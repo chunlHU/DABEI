@@ -1,0 +1,1203 @@
+import 'dart:math';
+
+import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/painting.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart' show SizedBox, WidgetSpan;
+
+import '../../../app/strings.dart';
+import 'cjk_spacing.dart';
+import 'content.dart';
+
+/// 阅读排版参数（来自用户的阅读设置）。
+class ReaderTypography {
+  const ReaderTypography({
+    this.fontSize = 19,
+    this.lineHeight = 1.8,
+    this.paragraphSpacing = 0.5,
+    this.titleScale = 1.3,
+    this.textColor = const Color(0xFF2B2B2B),
+    this.secondaryColor = const Color(0xFF8A8580),
+    this.background = const Color(0xFFFBFAF7),
+    this.fontFamily,
+    this.uiFontFamily,
+    this.indent = 2,
+    this.justify = true,
+    this.dimImages = false,
+    this.fontWeight = 330,
+    this.letterSpacing = 0.02,
+  });
+
+  final double fontSize;
+
+  /// 正文字重（300 细 – 700 粗）；标题、加粗的字在这个基础上再粗一档。
+  /// 默认 330：小米的系统字体 MiSans 是可变字体，系统界面用的是它的默认粗细 330；
+  /// Flutter 的"常规"是 400，同一个字墨量多 17%，看着粗一圈。字体只有常规体时照样显示常规体
+  final int fontWeight;
+
+  FontWeight get _bodyWeight => FontWeight(fontWeight.clamp(100, 900));
+
+  /// 标题、加粗：比正文粗两档（至少 600）
+  FontWeight get boldWeight =>
+      FontWeight(max(fontWeight + 200, 600).clamp(100, 900));
+
+  /// 字间距（字号的倍数）
+  final double letterSpacing;
+
+  /// 行高（字号的倍数）
+  final double lineHeight;
+
+  /// 段落间距（字号的倍数）
+  final double paragraphSpacing;
+  final double titleScale;
+  final Color textColor;
+
+  /// 页眉页脚等次要文字
+  final Color secondaryColor;
+  final Color background;
+  final String? fontFamily;
+
+  /// 只给截图自查工具用（tools/screens）：测试环境的默认字体没有中文，指定一个；App 里始终为 null
+  static String? debugFontFamily;
+
+  /// 页眉页脚（章节名、页码、时间）用的界面字体：书正文以外的字都跟界面字体走
+  final String? uiFontFamily;
+
+  /// 正文首行缩进（字数）
+  final int indent;
+
+  /// 正文两端对齐
+  final bool justify;
+
+  /// 深色主题下图片稍微调暗，不刺眼
+  final bool dimImages;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ReaderTypography &&
+      other.fontSize == fontSize &&
+      other.lineHeight == lineHeight &&
+      other.paragraphSpacing == paragraphSpacing &&
+      other.titleScale == titleScale &&
+      other.textColor == textColor &&
+      other.secondaryColor == secondaryColor &&
+      other.background == background &&
+      other.fontFamily == fontFamily &&
+      other.uiFontFamily == uiFontFamily &&
+      other.indent == indent &&
+      other.justify == justify &&
+      other.dimImages == dimImages &&
+      other.fontWeight == fontWeight &&
+      other.letterSpacing == letterSpacing;
+
+  @override
+  int get hashCode => Object.hash(
+    fontSize,
+    lineHeight,
+    paragraphSpacing,
+    titleScale,
+    textColor,
+    secondaryColor,
+    background,
+    fontFamily,
+    uiFontFamily,
+    indent,
+    justify,
+    dimImages,
+    fontWeight,
+    letterSpacing,
+  );
+
+  static const _locale = Locale('zh', 'CN');
+
+  // 行距上下平分（像网页的 line-height）：默认按字体的上下比例分，中文字体上面留得多，
+  // 字在行里偏下，页面最上面一行离页眉也显得远
+  TextStyle get body => TextStyle(
+    fontSize: fontSize,
+    height: lineHeight,
+    leadingDistribution: TextLeadingDistribution.even,
+    letterSpacing: fontSize * letterSpacing,
+    color: textColor,
+    fontFamily: fontFamily ?? debugFontFamily,
+    fontWeight: _bodyWeight,
+    locale: _locale,
+  );
+
+  TextStyle get title => TextStyle(
+    fontSize: fontSize * titleScale,
+    height: 1.5,
+    leadingDistribution: TextLeadingDistribution.even,
+    letterSpacing: fontSize * titleScale * letterSpacing,
+    color: textColor,
+    fontFamily: fontFamily ?? debugFontFamily,
+    fontWeight: boldWeight,
+    locale: _locale,
+  );
+
+  /// 段落的 strut：每一行都是同样的高度（见 [_layoutText]）。
+  StrutStyle strutFor(TextStyle style, {required bool force}) => StrutStyle(
+    fontFamily: style.fontFamily,
+    fontSize: style.fontSize,
+    height: style.height,
+    leadingDistribution: TextLeadingDistribution.even,
+    forceStrutHeight: force,
+  );
+
+  static final _punctCache =
+      <(String?, double, int, FontStyle?), Map<int, double>>{};
+
+  /// 引号、省略号、破折号在这个字体里实际有多宽（像素）。系统字体里它们常常是西文的窄引号。
+  Map<int, double> punctWidths(TextStyle style) {
+    final key = (
+      style.fontFamily,
+      style.fontSize ?? fontSize,
+      style.fontWeight?.value ?? 400,
+      style.fontStyle,
+    );
+    return _punctCache[key] ??= () {
+      if (_punctCache.length > 64) _punctCache.clear();
+      final out = <int, double>{};
+      for (final c in ambiguousPunct) {
+        final p = TextPainter(
+          text: TextSpan(
+            text: String.fromCharCode(c),
+            style: TextStyle(
+              fontFamily: style.fontFamily,
+              fontSize: style.fontSize ?? fontSize,
+              fontWeight: style.fontWeight,
+              fontStyle: style.fontStyle,
+              locale: _locale,
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        out[c] = p.width;
+        p.dispose();
+      }
+      return out;
+    }();
+  }
+
+  TextStyle get small => TextStyle(
+    fontSize: 12,
+    color: secondaryColor,
+    fontFamily: uiFontFamily ?? debugFontFamily,
+    // 和界面一样的字重
+    fontWeight: const FontWeight(330),
+    locale: _locale,
+  );
+
+  /// 段落的文字样式：样式里没写的按段落类型取默认值。
+  TextStyle blockStyle(BlockStyle s) {
+    final base = s.role == BlockRole.title ? title : body;
+    final scale =
+        s.fontScale ??
+        switch (s.role) {
+          BlockRole.title => titleScale,
+          BlockRole.heading => 1.1,
+          BlockRole.body => 1.0,
+        };
+    return base.copyWith(
+      fontSize: fontSize * scale,
+      letterSpacing: fontSize * scale * letterSpacing,
+      fontWeight: s.bold || s.role != BlockRole.body ? boldWeight : _bodyWeight,
+      fontStyle: s.italic ? FontStyle.italic : FontStyle.normal,
+    );
+  }
+
+  /// 段前、段后间距（像素）。
+  (double, double) blockSpacing(BlockStyle s) {
+    final (before, after) = switch (s.role) {
+      BlockRole.title => (1.0, 1.4),
+      BlockRole.heading => (0.8, 0.6),
+      BlockRole.body => (0.0, paragraphSpacing),
+    };
+    return ((s.before ?? before) * fontSize, (s.after ?? after) * fontSize);
+  }
+}
+
+/// 页面尺寸与正文区域（正文区域之外是页眉、页脚和边距）。
+class PageGeometry {
+  const PageGeometry({required this.size, required this.body});
+
+  /// 根据屏幕尺寸、安全区（刘海、手势条）和左右页边距 [side] 算出正文区域。
+  /// [maxBodyWidth]：正文最宽多少（平板横屏时一行太长不好读，多出来的宽度留作两边的空白）。
+  factory PageGeometry.forScreen(
+    Size size,
+    EdgeInsets safe, {
+    double side = 24,
+    double? maxBodyWidth,
+  }) {
+    if (maxBodyWidth != null && size.width - side * 2 > maxBodyWidth) {
+      side = (size.width - maxBodyWidth) / 2;
+    }
+    const headerH = 36.0, footerH = 32.0;
+    final top = safe.top + headerH;
+    final bottom = safe.bottom + footerH;
+    return PageGeometry(
+      size: size,
+      body: Rect.fromLTRB(
+        side,
+        top,
+        size.width - side,
+        max(top + 1, size.height - bottom),
+      ),
+    );
+  }
+
+  final Size size;
+  final Rect body;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PageGeometry && other.size == size && other.body == body;
+
+  @override
+  int get hashCode => Object.hash(size, body);
+}
+
+/// 排好版的一个内容块（段落、图片或分隔线）。
+class LaidOutParagraph {
+  LaidOutParagraph({
+    required this.offset,
+    required this.text,
+    required this.painter,
+    required this.indent,
+    this.prefixLength = 0,
+    required this.lineTops,
+    required this.lineBottoms,
+    required this.lineStarts,
+    required this.isTitle,
+    required this.generated,
+    required this.spacingBefore,
+    required this.spacingAfter,
+    this.left = 0,
+    this.width = 0,
+    this.image,
+    this.imageSize,
+    this.isRule = false,
+    this.inlines = const [],
+    this.hidden,
+  });
+
+  /// 位置（见 [ParaPosition.offset]）
+  final int offset;
+
+  /// 段落原文（不含缩进）；图片和分隔线为空
+  final String text;
+
+  /// 文字段落的排版结果；图片和分隔线为 null
+  final TextPainter? painter;
+
+  /// 首行缩进（字数）
+  final int indent;
+
+  /// 显示文本里段首多出来的字符数：有缩进时是 1（缩进是段首一个占位，宽度 = 缩进的字数，
+  /// 不用全角空格——两端对齐时段首的空格会被压成 0 宽，缩进就没了）
+  final int prefixLength;
+  final List<double> lineTops;
+  final List<double> lineBottoms;
+
+  /// 每一行第一个字在显示文本（含缩进）中的下标
+  final List<int> lineStarts;
+  final bool isTitle;
+
+  /// 原文里没有、补出来的标题
+  final bool generated;
+  final double spacingBefore;
+  final double spacingAfter;
+
+  /// 相对正文区域左边的缩进（像素）和可用宽度
+  final double left;
+  final double width;
+
+  /// 图片块：图片和显示尺寸
+  final ImageRef? image;
+  final Size? imageSize;
+  final bool isRule;
+
+  /// 整段被净化隐藏（画一个"广"字标记）
+  final HiddenText? hidden;
+
+  /// 行内图片（顺序与 [TextPainter.inlinePlaceholderBoxes] 一致）
+  /// 行内的占位：图片（[ImageRef]）或被隐藏的一截（[HiddenText]），顺序与 [TextPainter.inlinePlaceholderBoxes] 一致
+  final List<Object> inlines;
+
+  Iterable<ImageRef> get inlineImages => inlines.whereType<ImageRef>();
+
+  int get lineCount => lineTops.length;
+
+  /// 原文第 [char] 个字所在的行。
+  int lineOfChar(int char) {
+    final c = char + prefixLength;
+    var line = 0;
+    for (var i = 0; i < lineStarts.length; i++) {
+      if (lineStarts[i] <= c) line = i;
+    }
+    return line;
+  }
+
+  /// 第 [line] 行第一个字是原文的第几个字。
+  int charOfLine(int line) => max(0, lineStarts[line] - prefixLength);
+
+  void dispose() => painter?.dispose();
+}
+
+/// 页面上的一段连续的行（来自同一个段落）。
+class PageFragment {
+  const PageFragment(this.para, this.firstLine, this.lastLine, this.y);
+
+  final int para;
+  final int firstLine;
+  final int lastLine;
+
+  /// 这段第一行在正文区域内的纵坐标
+  final double y;
+}
+
+class LayoutPage {
+  const LayoutPage({
+    required this.index,
+    required this.fragments,
+    required this.startOffset,
+    required this.startChar,
+  });
+
+  /// 在本章中是第几页
+  final int index;
+  final List<PageFragment> fragments;
+
+  /// 页首第一个字：所在段落的位置、是这段的第几个字（用于记住阅读位置）
+  final int startOffset;
+  final int startChar;
+}
+
+/// 一个章节排版后的结果。
+class SectionLayout {
+  SectionLayout(
+    this.content,
+    this.paragraphs,
+    this.pages,
+    this.geometry,
+    this.typography,
+  );
+
+  final SectionContent content;
+  final List<LaidOutParagraph> paragraphs;
+  final List<LayoutPage> pages;
+  final PageGeometry geometry;
+  final ReaderTypography typography;
+
+  int get pageCount => pages.length;
+
+  /// 阅读位置所在的页：段落位置 [offset]、这段第 [char] 个字（这段共 [len] 个字，
+  /// 用于换编码后按比例换算）。[offset] 落在段落中间时取这段的开头。
+  int pageOf(int offset, [int char = 0, int len = 0]) {
+    final at = locateLine(paragraphs, offset, char, len);
+    if (at == null) return 0;
+    final (k, line) = at;
+    for (final page in pages) {
+      for (final f in page.fragments) {
+        if (f.para == k && line >= f.firstLine && line <= f.lastLine) {
+          return page.index;
+        }
+      }
+    }
+    return 0;
+  }
+
+  /// 阅读位置是不是正好在某一页的页首（是的话重新打开时不需要按这个位置重新分页）。
+  bool startsPageAt(int offset, [int char = 0, int len = 0]) {
+    final at = locateLine(paragraphs, offset, char, len);
+    if (at == null) return true;
+    final page = pages[pageOf(offset, char, len)];
+    for (final f in page.fragments) {
+      if (paragraphs[f.para].generated) continue;
+      return f.para == at.$1 && f.firstLine == at.$2;
+    }
+    return false;
+  }
+
+  /// 页面上 [point]（页面坐标）处是哪一段（下标）的第几个字；点在空白处、图片上时返回 null。
+  (int, int)? hitTest(LayoutPage page, Offset point) {
+    final body = geometry.body;
+    for (final f in page.fragments) {
+      final p = paragraphs[f.para];
+      final top = body.top + f.y;
+      final bottom = top + p.lineBottoms[f.lastLine] - p.lineTops[f.firstLine];
+      if (point.dy < top || point.dy > bottom) continue;
+      final painter = p.painter;
+      if (painter == null || p.generated) return null;
+      final local = Offset(
+        point.dx - body.left - p.left,
+        point.dy - top + p.lineTops[f.firstLine],
+      );
+      final i = painter.getPositionForOffset(local).offset - p.prefixLength;
+      return (f.para, i.clamp(0, p.text.length));
+    }
+    return null;
+  }
+
+  /// [page] 上纵向 [top]–[bottom]（页面坐标）碰到的文字段落（下标，从上到下；图片、标题占位等不算）。拖动选段落用。
+  List<int> paragraphsIn(LayoutPage page, double top, double bottom) {
+    final body = geometry.body;
+    return [
+      for (final f in page.fragments)
+        if (paragraphs[f.para] case final p
+            when p.painter != null && !p.generated && p.text.trim().isNotEmpty)
+          if (body.top + f.y <= bottom &&
+              body.top +
+                      f.y +
+                      p.lineBottoms[f.lastLine] -
+                      p.lineTops[f.firstLine] >=
+                  top)
+            f.para,
+    ];
+  }
+
+  /// 框住的文字（[r] 是页面坐标里的矩形，框选笔记用）：从框住的第一行的左边到最后一行的右边。
+  /// 返回起止（段落下标, 段内第几个字），止点不含；没框到文字时返回 null。
+  ({(int, int) start, (int, int) end})? textIn(LayoutPage page, Rect r) {
+    final body = geometry.body;
+    final lines = <(int, int, double, double)>[]; // 段落、行、行顶、行底（页面坐标）
+    for (final f in page.fragments) {
+      final p = paragraphs[f.para];
+      if (p.painter == null || p.generated) continue;
+      for (var line = f.firstLine; line <= f.lastLine; line++) {
+        final top = body.top + f.y + p.lineTops[line] - p.lineTops[f.firstLine];
+        final bottom = top + p.lineBottoms[line] - p.lineTops[line];
+        // 这一行有三成以上在框里才算
+        final overlap = min(bottom, r.bottom) - max(top, r.top);
+        if (overlap >= (bottom - top) * 0.3) {
+          lines.add((f.para, line, top, bottom));
+        }
+      }
+    }
+    if (lines.isEmpty) return null;
+    int charAt((int, int, double, double) l, double x) {
+      final (k, line, _, _) = l;
+      final p = paragraphs[k];
+      // 这一行的竖直中点（段落排版坐标）
+      final local = Offset(
+        x - body.left - p.left,
+        (p.lineTops[line] + p.lineBottoms[line]) / 2,
+      );
+      final i = p.painter!.getPositionForOffset(local).offset - p.prefixLength;
+      final lineStart = p.charOfLine(line);
+      final lineEnd = line + 1 < p.lineCount
+          ? p.charOfLine(line + 1)
+          : p.text.length;
+      return i.clamp(lineStart, lineEnd);
+    }
+
+    final first = lines.first, last = lines.last;
+    final s = charAt(first, r.left), e = charAt(last, r.right);
+    if (first.$1 == last.$1 && e <= s) return null;
+    return (start: (first.$1, s), end: (last.$1, e));
+  }
+
+  /// 选中范围（[textIn] / [sentenceAt] 的结果）在 [page] 上的高亮方框（页面坐标，框选笔记时显示框住了哪些字）。
+  List<Rect> selectionBoxes(
+    LayoutPage page,
+    ({(int, int) start, (int, int) end}) range,
+  ) {
+    final body = geometry.body;
+    final (k1, c1) = range.start;
+    final (k2, c2) = range.end;
+    final out = <Rect>[];
+    for (final f in page.fragments) {
+      if (f.para < k1 || f.para > k2) continue;
+      final p = paragraphs[f.para];
+      final painter = p.painter;
+      if (painter == null || p.generated) continue;
+      final s = f.para == k1 ? c1 : 0;
+      final e = f.para == k2 ? c2 : p.text.length;
+      if (e <= s) continue;
+      final top = p.lineTops[f.firstLine], bottom = p.lineBottoms[f.lastLine];
+      final origin = Offset(body.left + p.left, body.top + f.y - top);
+      for (final b in painter.getBoxesForSelection(
+        TextSelection(
+          baseOffset: s + p.prefixLength,
+          extentOffset: e + p.prefixLength,
+        ),
+      )) {
+        // 只要这一页上显示的那几行
+        if (b.bottom <= top + 0.5 || b.top >= bottom - 0.5) continue;
+        out.add(b.toRect().shift(origin));
+      }
+    }
+    return out;
+  }
+
+  /// [point] 处那一句（框很小、只点了一下时用）。
+  ({(int, int) start, (int, int) end})? sentenceAt(
+    LayoutPage page,
+    Offset point,
+  ) {
+    final hit = hitTest(page, point);
+    if (hit == null) return null;
+    final (k, c) = hit;
+    final (s, e) = sentenceRange(paragraphs[k].text, c);
+    if (e <= s) return null;
+    return (start: (k, s), end: (k, e));
+  }
+
+  /// 笔记标记的位置：段落位置 [offset] 第 [char] 个字（这段共 [len] 个字）所在的那一行在 [page] 上时，
+  /// 返回标记的方框（页面坐标，画在这一行右边的页边距里）；不在这一页时返回 null。
+  Rect? noteMarkRect(LayoutPage page, int offset, int char, int len) {
+    if (offset < content.start || offset >= content.end) return null;
+    final at = locateLine(paragraphs, offset, char, len);
+    if (at == null) return null;
+    final (k, line) = at;
+    final body = geometry.body;
+    for (final f in page.fragments) {
+      if (f.para != k || line < f.firstLine || line > f.lastLine) continue;
+      final p = paragraphs[k];
+      final top = body.top + f.y + p.lineTops[line] - p.lineTops[f.firstLine];
+      final bottom = top + p.lineBottoms[line] - p.lineTops[line];
+      final room = geometry.size.width - body.right;
+      final d = min(
+        (typography.fontSize * noteMarkEm).clamp(7.0, 12.0),
+        max(6.0, room - 2),
+      );
+      return Rect.fromCenter(
+        center: Offset(body.right + room / 2, (top + bottom) / 2),
+        width: d,
+        height: d,
+      );
+    }
+    return null;
+  }
+
+  /// 页面上 [point] 附近（[slop] 像素内）的"广"字标记；没有时返回 null。
+  HiddenText? markerAt(LayoutPage page, Offset point, {double slop = 16}) {
+    final body = geometry.body;
+    for (final f in page.fragments) {
+      final p = paragraphs[f.para];
+      final top = body.top + f.y;
+      final h = p.hidden;
+      if (h != null) {
+        final d = typography.fontSize * markerEm;
+        final rect = Rect.fromLTWH(body.left + p.left, top, d, d);
+        if (rect.inflate(slop).contains(point)) return h;
+        continue;
+      }
+      final painter = p.painter;
+      if (painter == null || p.inlines.every((x) => x is! HiddenText)) continue;
+      final origin = Offset(body.left + p.left, top - p.lineTops[f.firstLine]);
+      final boxes = painter.inlinePlaceholderBoxes ?? const <TextBox>[];
+      for (var i = 0; i < boxes.length && i < p.inlines.length; i++) {
+        final item = p.inlines[i];
+        if (item is! HiddenText) continue;
+        final rect = boxes[i].toRect().shift(origin);
+        // 只看这一页上显示的行
+        if (rect.top < top - 1 ||
+            rect.bottom >
+                top + p.lineBottoms[f.lastLine] - p.lineTops[f.firstLine] + 1) {
+          continue;
+        }
+        if (rect.inflate(slop).contains(point)) return item;
+      }
+    }
+    return null;
+  }
+
+  /// 这一章用到的全部图片（预先解码用）
+  Iterable<ImageRef> imagesOn(LayoutPage page) sync* {
+    for (final f in page.fragments) {
+      final p = paragraphs[f.para];
+      if (p.image != null) yield p.image!;
+      yield* p.inlineImages;
+    }
+  }
+
+  void dispose() {
+    for (final p in paragraphs) {
+      p.dispose();
+    }
+  }
+}
+
+/// 阅读位置落在哪个段落（下标）的哪一行；章节里没有原文段落时为 null。
+(int, int)? locateLine(
+  List<LaidOutParagraph> paragraphs,
+  int offset, [
+  int char = 0,
+  int len = 0,
+]) {
+  var k = -1;
+  for (var i = 0; i < paragraphs.length; i++) {
+    final p = paragraphs[i];
+    if (p.generated) continue;
+    if (p.offset <= offset) {
+      k = i;
+    } else {
+      break;
+    }
+  }
+  if (k < 0) return null;
+  final p = paragraphs[k];
+  var c = 0;
+  if (p.offset == offset && char > 0) {
+    c = len > 0 && len != p.text.length
+        ? (char * p.text.length / len).round()
+        : char;
+    c = c.clamp(0, max(0, p.text.length - 1));
+  }
+  return (k, p.lineOfChar(c));
+}
+
+/// 行内图片的显示高度上限（字号的倍数）：生僻字、表情等小图跟文字一样大。
+const _inlineImageMaxEm = 1.2;
+
+/// "广"字标记的直径（字号的倍数）
+const markerEm = 0.95;
+
+/// 笔记标记（页边距里的小圆点）的直径（字号的倍数）
+const noteMarkEm = 0.5;
+
+/// 排版一个章节：每个文字段落用 TextPainter 排版（首行缩进、两端对齐、标题样式等按段落样式），
+/// 图片按页面宽度缩放，再按行分页。
+///
+/// 同样的内容、排版参数和页面尺寸，结果完全一样——所以记住"页首是哪个字"就能精确回到同一页。
+///
+/// [anchor] 是要打开的阅读位置：分页时在这一行强制换页，保证它正好是某一页的页首。
+/// 这样即使上次是在临时首屏或别的分页方式下读的，重新打开时页面也一字不差
+/// （代价是它前面可能有一页没排满，只有往回翻才看得到）。
+SectionLayout layoutSection(
+  SectionContent content,
+  ReaderTypography t,
+  PageGeometry g, {
+  ParaPosition? anchor,
+}) => _paginate(
+  content,
+  [for (final b in content.blocks) _layoutBlockSafe(b, t, g)],
+  t,
+  g,
+  anchor,
+);
+
+/// 排一段；这一段排不出来（书里有不规范的地方）时换成一句说明，整章照样能看、能往后翻。
+LaidOutParagraph _layoutBlockSafe(
+  ContentBlock b,
+  ReaderTypography t,
+  PageGeometry g,
+) {
+  try {
+    return _layoutBlock(b, t, g);
+  } catch (e) {
+    debugPrint('排版出错（偏移 ${b.offset}）：$e');
+    return _layoutBlock(
+      TextBlock(
+        offset: b.offset,
+        text: S.readerBlockBroken,
+        style: const BlockStyle(align: TextAlign.center, indent: 0),
+      ),
+      t,
+      g,
+    );
+  }
+}
+
+/// 分片排版：每片最多 [slice]，片与片之间让出主线程；翻页动画进行时等动画结束再排，
+/// 所以后台排版相邻章节不会挤占动画的帧。结果和 [layoutSection] 完全一样。
+///
+/// [cancelled] 返回 true 时放弃（释放已排好的段落）并返回 null。[cpuMs] 记录实际排版耗时（不含等待）。
+Future<SectionLayout?> layoutSectionSliced(
+  SectionContent content,
+  ReaderTypography t,
+  PageGeometry g, {
+  ParaPosition? anchor,
+  Duration slice = const Duration(milliseconds: 4),
+  bool Function()? cancelled,
+  void Function(int cpuMs)? cpuMs,
+}) async {
+  final blocks = content.blocks;
+  final paras = <LaidOutParagraph>[];
+  var i = 0;
+  var cpu = 0;
+  while (i < blocks.length) {
+    await waitForNoAnimation();
+    if (cancelled?.call() ?? false) {
+      for (final p in paras) {
+        p.dispose();
+      }
+      return null;
+    }
+    final sw = Stopwatch()..start();
+    while (i < blocks.length && sw.elapsed < slice) {
+      paras.add(_layoutBlockSafe(blocks[i++], t, g));
+    }
+    cpu += sw.elapsedMilliseconds;
+    // 让出主线程：排队的触摸事件、下一帧先处理
+    await Future<void>.delayed(Duration.zero);
+  }
+  final sw = Stopwatch()..start();
+  final layout = _paginate(content, paras, t, g, anchor);
+  cpuMs?.call(cpu + sw.elapsedMilliseconds);
+  return layout;
+}
+
+/// 有动画在跑（动画每帧都会登记下一帧的回调）就等这一帧画完再看。
+/// 不用调度器的空闲任务：它在动画期间会不停地重新检查，白白占 CPU。
+/// 最多等 [limit]：有一直不停的动画时也不能让后面的章节永远排不出来。
+Future<void> waitForNoAnimation({
+  Duration limit = const Duration(milliseconds: 1500),
+}) async {
+  final b = SchedulerBinding.instance;
+  final sw = Stopwatch()..start();
+  while (b.transientCallbackCount > 0 && sw.elapsed < limit) {
+    await b.endOfFrame;
+  }
+}
+
+SectionLayout _paginate(
+  SectionContent content,
+  List<LaidOutParagraph> paras,
+  ReaderTypography t,
+  PageGeometry g,
+  ParaPosition? anchor,
+) {
+  final anchorAt = anchor == null
+      ? null
+      : locateLine(paras, anchor.offset, anchor.char, anchor.len);
+
+  // 分页
+  final bodyH = g.body.height;
+  final pages = <LayoutPage>[];
+  var frags = <PageFragment>[];
+  var y = 0.0;
+  // 上一段的段后间距（和下一段的段前间距取较大的，跟网页一样）
+  var gap = 0.0;
+
+  void flush() {
+    if (frags.isEmpty) return;
+    var start = content.start, startChar = 0;
+    for (final f in frags) {
+      final p = paras[f.para];
+      if (p.generated) continue;
+      start = p.offset;
+      startChar = p.charOfLine(f.firstLine);
+      break;
+    }
+    if (frags.every((f) => paras[f.para].generated)) {
+      // 这一页只有补出来的标题：位置记为下一段的开头
+      final next = paras.indexWhere((p) => !p.generated);
+      if (next >= 0) start = paras[next].offset;
+    }
+    // 一页只有一张图（插图页、扉页）：上下居中
+    if (frags.length == 1 && paras[frags.first.para].image != null) {
+      final f = frags.first;
+      final h = paras[f.para].lineBottoms.last;
+      frags = [
+        PageFragment(f.para, f.firstLine, f.lastLine, max(0, (bodyH - h) / 2)),
+      ];
+    }
+    pages.add(
+      LayoutPage(
+        index: pages.length,
+        fragments: frags,
+        startOffset: start,
+        startChar: startChar,
+      ),
+    );
+    frags = <PageFragment>[];
+    y = 0;
+    gap = 0;
+  }
+
+  for (var k = 0; k < paras.length; k++) {
+    final p = paras[k];
+    if (p.lineCount == 0) continue;
+    final space = y > 0 ? max(gap, p.spacingBefore) : 0.0;
+    // 标题不要孤零零地留在页底：放不下标题加正文第一行，就换到下一页
+    if (p.isTitle && y > 0 && k + 1 < paras.length) {
+      final next = paras[k + 1];
+      final need =
+          space +
+          (p.lineBottoms.last - p.lineTops.first) +
+          max(p.spacingAfter, next.spacingBefore) +
+          (next.lineCount > 0
+              ? next.lineBottoms.first - next.lineTops.first
+              : 0);
+      if (y + need > bodyH) flush();
+    }
+    if (y > 0) y += max(gap, p.spacingBefore);
+    var fragStart = 0;
+    var fragY = y;
+    for (var line = 0; line < p.lineCount; line++) {
+      final h = p.lineBottoms[line] - p.lineTops[line];
+      // 打开位置：这一页上已经有原文（不只是补出来的标题）就在这里换页
+      final forced =
+          anchorAt != null &&
+          anchorAt.$1 == k &&
+          anchorAt.$2 == line &&
+          (line > fragStart || frags.any((f) => !paras[f.para].generated));
+      if ((forced || y + h > bodyH + 0.5) && (y > 0 || line > fragStart)) {
+        if (line > fragStart) {
+          frags.add(PageFragment(k, fragStart, line - 1, fragY));
+        }
+        flush();
+        fragStart = line;
+        fragY = 0;
+      }
+      y += h;
+    }
+    frags.add(PageFragment(k, fragStart, p.lineCount - 1, fragY));
+    gap = p.spacingAfter;
+  }
+  flush();
+  if (pages.isEmpty) {
+    pages.add(
+      LayoutPage(
+        index: 0,
+        fragments: const [],
+        startOffset: content.start,
+        startChar: 0,
+      ),
+    );
+  }
+  return SectionLayout(content, paras, pages, g, t);
+}
+
+LaidOutParagraph _layoutBlock(
+  ContentBlock b,
+  ReaderTypography t,
+  PageGeometry g,
+) {
+  final s = b.style;
+  final (before, after) = t.blockSpacing(s);
+  final left = min(s.left * t.fontSize, g.body.width / 3);
+  final width = g.body.width - left;
+
+  switch (b) {
+    case ImageBlock(:final image):
+      // 图片按 1 个原始像素 = 1 个逻辑像素显示，太宽缩到页宽，太高缩到一页
+      final w = max(1.0, image.size.width), h = max(1.0, image.size.height);
+      final scale = min(1.0, min(width / w, g.body.height / h));
+      final size = Size(w * scale, h * scale);
+      return LaidOutParagraph(
+        offset: b.offset,
+        text: '',
+        painter: null,
+        indent: 0,
+        lineTops: const [0],
+        lineBottoms: [size.height],
+        lineStarts: const [0],
+        isTitle: false,
+        generated: false,
+        spacingBefore: before,
+        spacingAfter: after,
+        left: left,
+        width: width,
+        image: image,
+        imageSize: size,
+      );
+    case HiddenBlock(:final hidden):
+      return LaidOutParagraph(
+        offset: b.offset,
+        text: '',
+        painter: null,
+        indent: 0,
+        lineTops: const [0],
+        lineBottoms: [t.fontSize * markerEm],
+        lineStarts: const [0],
+        isTitle: false,
+        generated: false,
+        spacingBefore: t.fontSize * t.paragraphSpacing,
+        spacingAfter: t.fontSize * t.paragraphSpacing,
+        left: left,
+        width: width,
+        hidden: hidden,
+      );
+    case RuleBlock():
+      return LaidOutParagraph(
+        offset: b.offset,
+        text: '',
+        painter: null,
+        indent: 0,
+        lineTops: const [0],
+        lineBottoms: [t.fontSize],
+        lineStarts: const [0],
+        isTitle: false,
+        generated: false,
+        spacingBefore: before,
+        spacingAfter: after,
+        left: left,
+        width: width,
+        isRule: true,
+      );
+    case TextBlock():
+      return _layoutText(b, t, left, width, before, after);
+  }
+}
+
+LaidOutParagraph _layoutText(
+  TextBlock b,
+  ReaderTypography t,
+  double left,
+  double width,
+  double before,
+  double after,
+) {
+  final s = b.style;
+  final isTitle = s.role != BlockRole.body;
+  final indent = (s.indent ?? (isTitle ? 0 : t.indent)).round().clamp(0, 4);
+  final align =
+      s.align ?? (isTitle || !t.justify ? TextAlign.start : TextAlign.justify);
+  final style = t.blockStyle(s);
+  final em = style.fontSize ?? t.fontSize;
+  final ls = style.letterSpacing ?? 0;
+  final text = b.text;
+
+  // 中文排版的字间微调：中西文间距、引号补成全角、标点挤压
+  final widths = t.punctWidths(style);
+  final spacing = cjkSpacing(text, em: em, widthOf: (c) => widths[c] ?? em);
+  final extra = spacing.after;
+
+  // 带样式的片段、行内图片和被隐藏的一截
+  final inlines = <Object>[];
+  final dims = <PlaceholderDimensions>[];
+  var scaled = false;
+
+  // 首行缩进：段首一个占位（不用全角空格：两端对齐时段首空格会被压没）
+  final prefixLength = indent > 0 ? 1 : 0;
+  if (indent > 0) {
+    inlines.add(const _IndentSlot());
+    dims.add(
+      PlaceholderDimensions(
+        size: Size(indent * (em + ls) + spacing.indentExtra, 1),
+        alignment: PlaceholderAlignment.middle,
+      ),
+    );
+  }
+  for (final r in b.runs) {
+    final img = r.image;
+    final hidden = r.hidden;
+    if (img != null) {
+      final h = min(img.size.height, em * _inlineImageMaxEm);
+      inlines.add(img);
+      dims.add(
+        PlaceholderDimensions(
+          size: Size(
+            min(width, img.size.width * h / max(1, img.size.height)),
+            h,
+          ),
+          alignment: PlaceholderAlignment.middle,
+        ),
+      );
+    } else if (hidden != null) {
+      inlines.add(hidden);
+      dims.add(
+        PlaceholderDimensions(
+          size: Size.square(t.fontSize * markerEm),
+          alignment: PlaceholderAlignment.middle,
+        ),
+      );
+    } else if (r.style.scale != 1 || r.style.script != 0) {
+      scaled = true;
+    }
+  }
+
+  // 行高统一：中文、英文、数字常常来自不同的字体，各自的上下留白不一样，
+  // 混排的行会比纯中文的行高一点，一页里行距忽大忽小。用 strut 把每一行固定成同样的高度；
+  // 有行内图片、放大缩小的字时只把它当最小行高（强制的话会和上下行叠在一起）。
+  final strut = t.strutFor(
+    style,
+    force: dims.length == prefixLength && !scaled,
+  );
+
+  /// 排一遍；[skip]：这些字不加额外的空
+  TextPainter build(Set<int> skip) {
+    final children = <InlineSpan>[if (indent > 0) _placeholder];
+
+    /// 一段文字：需要多留空的字单独成一小段（加字距）
+    void addText(int from, int to, TextStyle? runStyle) {
+      var a = from;
+      for (var i = from; i < to; i++) {
+        final x = extra[i];
+        if (x == null || skip.contains(i)) continue;
+        if (i > a) {
+          children.add(TextSpan(text: text.substring(a, i), style: runStyle));
+        }
+        children.add(
+          TextSpan(
+            text: text.substring(i, i + 1),
+            style: (runStyle ?? const TextStyle()).copyWith(
+              letterSpacing: ls + x,
+            ),
+          ),
+        );
+        a = i + 1;
+      }
+      if (to > a) {
+        children.add(TextSpan(text: text.substring(a, to), style: runStyle));
+      }
+    }
+
+    var pos = 0;
+    for (final r in b.runs) {
+      if (r.start > pos) addText(pos, r.start, null);
+      if (r.image != null || r.hidden != null) {
+        children.add(_placeholder);
+      } else {
+        addText(r.start, r.end, _runStyle(r.style, em, t));
+      }
+      pos = r.end;
+    }
+    if (pos < text.length) addText(pos, text.length, null);
+    final painter = TextPainter(
+      text: TextSpan(style: style, children: children),
+      textAlign: align,
+      textDirection: TextDirection.ltr,
+      strutStyle: strut,
+    );
+    if (dims.isNotEmpty) painter.setPlaceholderDimensions(dims);
+    return painter;
+  }
+
+  /// 按宽度排版。行首、行尾的字不加额外的空：行首的字加了字距整行会往右错开半个空
+  /// （Flutter 把行首那个字的字距分一半放在它前面），行尾的空没有意义、还让右边不齐
+  TextPainter layoutAt(double maxWidth) {
+    final skip = <int>{};
+    var painter = build(skip)..layout(maxWidth: maxWidth);
+    for (var pass = 0; pass < 3 && extra.isNotEmpty; pass++) {
+      final edges = _lineEdgeChars(painter, prefixLength, text.length);
+      final more = edges.where(
+        (i) => extra.containsKey(i) && !skip.contains(i),
+      );
+      if (more.isEmpty) break;
+      skip.addAll(more);
+      painter.dispose();
+      painter = build(skip)..layout(maxWidth: maxWidth);
+    }
+    return painter;
+  }
+
+  var painter = layoutAt(width);
+
+  // 标题折行时两行尽量一样长，不要最后一行孤零零一两个字（像网页的 text-wrap: balance）
+  var paraLeft = left, paraWidth = width;
+  if (isTitle && painter.computeLineMetrics().length > 1) {
+    final balanced = _balancedWidth(painter, width);
+    if (balanced < width - 1) {
+      paraLeft += switch (align) {
+        TextAlign.center => (width - balanced) / 2,
+        TextAlign.right || TextAlign.end => width - balanced,
+        _ => 0.0,
+      };
+      paraWidth = balanced;
+    }
+    painter.dispose();
+    painter = layoutAt(paraWidth);
+  }
+
+  final shownLength = prefixLength + text.length;
+  final metrics = painter.computeLineMetrics();
+  final tops = <double>[], bottoms = <double>[], starts = <int>[];
+  for (final m in metrics) {
+    tops.add(m.baseline - m.ascent);
+    bottoms.add(m.baseline + m.descent);
+  }
+  var at = 0;
+  while (at < shownLength && starts.length < metrics.length) {
+    final lb = painter.getLineBoundary(TextPosition(offset: at));
+    starts.add(lb.start);
+    at = lb.end > at ? lb.end : at + 1;
+  }
+  while (starts.length < metrics.length) {
+    starts.add(shownLength);
+  }
+  return LaidOutParagraph(
+    offset: b.offset,
+    text: text,
+    painter: painter,
+    indent: indent,
+    prefixLength: prefixLength,
+    lineTops: tops,
+    lineBottoms: bottoms,
+    lineStarts: starts,
+    isTitle: isTitle,
+    generated: b.generated,
+    spacingBefore: before,
+    spacingAfter: after,
+    left: paraLeft,
+    width: paraWidth,
+    inlines: inlines,
+  );
+}
+
+/// 首行缩进的占位（画页面时跳过）
+class _IndentSlot {
+  const _IndentSlot();
+}
+
+const _placeholder = WidgetSpan(
+  child: SizedBox.shrink(),
+  alignment: PlaceholderAlignment.middle,
+);
+
+/// 每一行第一个字和最后一个字（原文下标）。
+Iterable<int> _lineEdgeChars(
+  TextPainter painter,
+  int prefix,
+  int length,
+) sync* {
+  final shown = prefix + length;
+  var at = 0;
+  while (at < shown) {
+    final lb = painter.getLineBoundary(TextPosition(offset: at));
+    // 第一行的缩进占位不算字
+    final first = max(lb.start, prefix) - prefix;
+    final last = lb.end - 1 - prefix;
+    if (first < length) yield first;
+    if (last >= 0 && last < length && last != first) yield last;
+    at = lb.end > at ? lb.end : at + 1;
+  }
+}
+
+/// 行数不变的前提下最窄能排多宽（二分查找）。
+double _balancedWidth(TextPainter painter, double width) {
+  final lines = painter.computeLineMetrics().length;
+  var lo = width / lines, hi = width;
+  for (var i = 0; i < 8 && hi - lo > 2; i++) {
+    final mid = (lo + hi) / 2;
+    painter.layout(maxWidth: mid);
+    if (painter.computeLineMetrics().length > lines) {
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+  return hi.ceilToDouble();
+}
+
+TextStyle? _runStyle(RunStyle r, double fontPx, ReaderTypography t) {
+  if (r.isPlain) return null;
+  final scale = r.scale * (r.script != 0 ? 0.75 : 1);
+  return TextStyle(
+    fontWeight: r.bold ? t.boldWeight : null,
+    fontStyle: r.italic ? FontStyle.italic : null,
+    decoration: r.underline ? TextDecoration.underline : null,
+    fontSize: scale == 1 ? null : fontPx * scale,
+  );
+}
+
+/// 第 [at] 个字所在的那一句：从上一个句末标点之后到这一句的句末标点（含）。
+(int, int) sentenceRange(String text, int at) {
+  const ends = '。！？!?；;…';
+  if (text.isEmpty) return (0, 0);
+  final i = min(max(at, 0), text.length - 1);
+  var s = i, e = i;
+  while (s > 0 && !ends.contains(text[s - 1])) {
+    s--;
+  }
+  while (e < text.length && !ends.contains(text[e])) {
+    e++;
+  }
+  // 带上句末标点（连着的几个也算，如"！？""……"）
+  while (e < text.length && ends.contains(text[e])) {
+    e++;
+  }
+  return (s, e);
+}

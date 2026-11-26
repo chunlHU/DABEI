@@ -1,0 +1,1785 @@
+// 繁体中文：由 tools/gen_strings.py 用 OpenCC 从 strings_zh_hans.dart 转换生成，不要手改。
+// ignore_for_file: lines_longer_than_80_chars
+import 'strings_zh_hans.dart';
+
+class StringsZhHant extends StringsZhHans {
+  const StringsZhHant();
+
+  @override
+  String get appName => '大備讀書';
+
+  @override
+  String get bookshelfTitle => '書架';
+
+  @override
+  String get bookshelfEmptyTitle => '書架還是空的';
+
+  @override
+  String get bookshelfEmptyHint => '匯入手機裡的 TXT 或 EPUB，開啟就能讀';
+
+  @override
+  String get importBooks => '匯入書籍';
+
+  @override
+  String get shelfSearch => '搜尋';
+
+  @override
+  String get shelfSearchHint => '搜尋書名或作者';
+
+  @override
+  String get shelfSearchEmpty => '沒有找到相關的書';
+
+  @override
+  String get shelfGridView => '網格檢視';
+
+  @override
+  String get shelfListView => '列表檢視';
+
+  @override
+  String get shelfNotImported => '本機未匯入';
+
+  @override
+  String get shelfUnread => '未讀';
+
+  @override
+  String shelfProgress(int percent) => '已讀 $percent%';
+
+  @override
+  String get shelfMissingTap =>
+      '這本書的檔案不在這臺手機上（來自其他裝置或備份）。匯入同一個檔案後會自動匹配，進度和筆記都會恢復。';
+
+  @override
+  String get bookDelete => '刪除';
+
+  @override
+  String bookDeleteTitle(String title) => '從書架刪除《$title》？';
+
+  @override
+  String bookDeleteFile(String size) => '同時刪除已匯入的書籍檔案（釋放 $size）';
+
+  @override
+  String get bookDeleteHint => '手機裡原來的那份檔案不受影響。';
+
+  @override
+  String bookDeleted(String title) => '已刪除《$title》';
+
+  @override
+  String get bookshelfLoadFailed => '書架載入失敗';
+
+  @override
+  String get importing => '正在匯入';
+
+  @override
+  String get importUnsupportedPlatform => '當前平臺暫不支援匯入';
+
+  @override
+  String importDoneOne(String title) => '已匯入《$title》';
+
+  @override
+  String importAlreadyOnShelf(String title) => '《$title》已在書架';
+
+  @override
+  String importRestored(String title) => '《$title》已恢復到書架，閱讀進度和筆記都還在';
+
+  @override
+  String importDoneMany(int added, int existing, int failed) =>
+      '匯入完成：新增 $added 本'
+      '${existing > 0 ? '，$existing 本已在書架' : ''}'
+      '${failed > 0 ? '，$failed 本失敗' : ''}';
+
+  @override
+  String get importHintDeleteOriginal => '書已複製到 App 內，手機裡原來的檔案可以刪除以節省空間';
+
+  @override
+  String get importErrorEmpty => '檔案是空的';
+
+  @override
+  String get importErrorFormat => '暫不支援這種格式（支援 TXT、EPUB、MOBI、AZW3、PDF）';
+
+  @override
+  String get pdfErrorPassword => '這個 PDF 設了開啟密碼，暫時打不開';
+
+  @override
+  String get pdfErrorBroken => 'PDF 檔案損壞或無法識別';
+
+  @override
+  String get pdfErrorUnsupported => '這臺裝置上暫時不能開啟 PDF';
+
+  @override
+  String pdfPageOf(int n, int total) => '第 $n / $total 頁';
+
+  @override
+  String get importErrorMobi => 'MOBI / AZW3 檔案損壞或無法識別';
+
+  @override
+  String get importErrorDrm => '這本書有版權保護（DRM），打不開。只能匯入沒有 DRM 的檔案';
+
+  @override
+  String get importErrorKfx => '暫不支援 KFX 格式。可以用電腦上的 Calibre 轉成 EPUB 再匯入';
+
+  @override
+  String get importErrorTooLarge => '檔案超過 1 GB，暫不支援';
+
+  @override
+  String get importErrorNoSpace => '手機儲存空間不夠，清理一些空間後再匯入';
+
+  @override
+  String get startupStorageError => '讀不到手機儲存，請重啟手機後再開啟';
+
+  @override
+  String get importErrorEpub => 'EPUB 檔案損壞或無法識別';
+
+  @override
+  String get importErrorCopy => '複製檔案失敗，請檢查手機儲存空間';
+
+  @override
+  String get importErrorGeneric => '匯入失敗';
+
+  @override
+  String get readerStyleUnified => '統一排版';
+
+  @override
+  String get readerStyleBook => '使用書籍自帶樣式';
+
+  @override
+  String readerBattery(int level, bool charging) =>
+      charging ? '充電 $level%' : '電量 $level%';
+
+  @override
+  String get readerSettings => '設定';
+
+  @override
+  String get setFontSize => '字號';
+
+  @override
+  String get setMargin => '頁邊距';
+
+  @override
+  String get setIndent => '首行縮排';
+
+  @override
+  String get setJustify => '兩端對齊';
+
+  @override
+  String get setTheme => '主題';
+
+  @override
+  String get themeYellow => '護眼黃';
+
+  @override
+  String get themeGreen => '護眼綠';
+
+  @override
+  String get themeNight => '夜間';
+
+  @override
+  String get themeBlack => '純黑';
+
+  @override
+  String get setFollowSystem => '跟隨系統深色模式';
+
+  @override
+  String get setDarkTheme => '夜晚閱讀主題';
+
+  @override
+  String get setColorMode => '顏色模式';
+
+  @override
+  List<String> get colorModeNames => const ['白天', '夜晚', '跟隨系統'];
+
+  @override
+  String get setTurnMode => '翻頁方式';
+
+  @override
+  String get turnCover => '覆蓋';
+
+  @override
+  String get turnScroll => '上下滾動';
+
+  @override
+  String get setVolumeKeys => '音量鍵翻頁';
+
+  @override
+  String get setVolumeKeysHint => '音量下鍵下一頁，音量上鍵上一頁';
+
+  @override
+  String get setKeepScreenOn => '閱讀時螢幕常亮';
+
+  @override
+  String get setImmersiveHint => '閱讀時隱藏狀態列和導航欄（撥出選單時也不顯示）';
+
+  @override
+  String get setClockBattery => '頁面底部顯示時間和電量';
+
+  @override
+  List<String> get fontWeightNames => const ['細', '標準', '粗'];
+
+  @override
+  String get setUiWeight => '介面字重';
+
+  @override
+  String get setLetterSpacing => '字間距';
+
+  @override
+  List<String> get letterSpacingNames => const ['緊湊', '標準', '舒展', '寬鬆'];
+
+  @override
+  String get noteEntry => '隨筆記';
+
+  @override
+  String get selectHint => '點一下選一句，再點一下取消；上下拖動選整段';
+
+  @override
+  String selectCount(int n) => '已選 $n 字 · 點已選的句子可取消';
+
+  @override
+  String get markLine => '直線';
+
+  @override
+  String get markWave => '波浪線';
+
+  @override
+  String get selectExcerpt => '摘錄';
+
+  @override
+  String get selectRowMark => '標記';
+
+  @override
+  String get selectRowNote => '筆記';
+
+  @override
+  String get selectNoteVoice => '語音';
+
+  @override
+  String get selectListen => '聽書';
+
+  @override
+  String get selectMarkAd => '標為廣告';
+
+  @override
+  String get selectAd => '廣告';
+
+  @override
+  String get selectTranslate => '翻譯';
+
+  @override
+  String get selectNoteTextFull => '文字筆記';
+
+  @override
+  String get selectNoteVoiceFull => '語音筆記';
+
+  @override
+  String get selectMarkHint => '點一下用第一個顏色，按住用第二個顏色';
+
+  @override
+  String get translateNone => '手機上沒找到翻譯應用，已複製，可以貼上到翻譯軟體裡';
+
+  @override
+  String get translateChooser => '用哪個應用翻譯';
+
+  @override
+  String get selectClear => '清除劃線';
+
+  @override
+  String get selectPrevPage => '上一頁';
+
+  @override
+  String get selectNextPage => '下一頁';
+
+  @override
+  String get marksCleared => '已清除劃線';
+
+  @override
+  String get excerptSaved => '已摘錄到筆記（摘錄類別）';
+
+  @override
+  String markAdDone(int n) =>
+      n == 1 ? '已標為廣告，這本書裡同樣的文字都隱藏了' : '已把 $n 處文字標為廣告，這本書裡同樣的文字都隱藏了';
+
+  @override
+  String copiedTrimmed(int n) => '已複製前 $n 字（一次最多複製 $n 字）';
+
+  @override
+  String get setSelectMode => '選文字的方式';
+
+  @override
+  String get selectModeTap => '右下角點按';
+
+  @override
+  String get selectModeLongPress => '長按';
+
+  @override
+  String get setSelectModeTapHint => '點頁面右下角的小筆，再點選或拖動選文字';
+
+  @override
+  String get setSelectModeLongPressHint => '長按文字選中一句，接著可以點選、拖動';
+
+  @override
+  String get notePreparing => '正在準備錄音…';
+
+  @override
+  String get noteSaving => '正在儲存…';
+
+  @override
+  String get noteRecordingAuto => '正在錄音，點停止即儲存（最長 5 分鐘）';
+
+  @override
+  String get noteRecordTooShort => '錄音太短，沒有儲存';
+
+  @override
+  String get noteVoiceSaved => '已儲存語音筆記';
+
+  @override
+  String get noteRecordLimitSaved => '已錄滿 5 分鐘，自動儲存';
+
+  @override
+  String get noteAudioMissingShort => '錄音不在本機';
+
+  @override
+  String get cardMyNote => '我的隨筆';
+
+  @override
+  String get cardBrand => '大備讀書';
+
+  @override
+  String shareCardExcerptAt(String date) => '摘錄於 $date';
+
+  @override
+  String shareCardMarkedAt(String date) => '劃線於 $date';
+
+  @override
+  String shareCardWrittenAt(String date) => '寫於 $date';
+
+  @override
+  String get shareCardReader => '讀書人';
+
+  @override
+  String get shareCardBrand => '大備讀書';
+
+  @override
+  String get readerNotes => '筆記';
+
+  @override
+  String get noteVoice => '語音筆記';
+
+  @override
+  String get noteText => '文字筆記';
+
+  @override
+  String get setNoteBall => '顯示隨筆記圖示';
+
+  @override
+  String get setNoteBallHint => '在頁面右下角，跟著頁面一起翻；點一下框選文字記筆記';
+
+  @override
+  String get noteTextHint => '寫下你的想法';
+
+  @override
+  String get noteTextExtraHint => '補充文字（可選）';
+
+  @override
+  String get noteSave => '儲存';
+
+  @override
+  String get noteDelete => '刪除';
+
+  @override
+  String get noteDeleteConfirm => '刪除這條筆記？';
+
+  @override
+  String get noteDeleted => '已刪除筆記';
+
+  @override
+  String get noteSaved => '筆記已儲存';
+
+  @override
+  String get noteLinks => '關聯筆記';
+
+  @override
+  String get linkPickTitle => '選擇要關聯的筆記';
+
+  @override
+  String get linkPickHint => '關聯以後，兩條筆記的詳情裡都能看到對方';
+
+  @override
+  String linkPickDone(int n) => n == 0 ? '確定' : '確定（$n）';
+
+  @override
+  String get linkPickSearch => '搜原文、想法、書名';
+
+  @override
+  String get linkPickEmpty => '還沒有別的筆記';
+
+  @override
+  String get linkPickThisBook => '這本書';
+
+  @override
+  String get linkPickOtherBooks => '其他書';
+
+  @override
+  String get linkRemove => '去掉這條關聯';
+
+  @override
+  String get linkNone => '還沒有關聯的筆記';
+
+  @override
+  String linkOutgoing(int n) => '連結到（$n）';
+
+  @override
+  String get linkAdd => '關聯筆記';
+
+  @override
+  String get linkUnlinkTitle => '取消關聯？';
+
+  @override
+  String get linkUnlink => '取消關聯';
+
+  @override
+  String linkDeleteWarn(int n) => '它和下面 $n 條筆記有關聯，刪除後這些關聯會一起取消：';
+
+  @override
+  String linkDeleteMore(int n) => '還有 $n 條';
+
+  @override
+  String get noteAddTags => '標籤';
+
+  @override
+  String get noteAddColor => '顏色';
+
+  @override
+  String get noteAddLinks => '關聯筆記';
+
+  @override
+  String get filterLinkedOnly => '只看有關聯的';
+
+  @override
+  String get notesNoLinked => '還沒有關聯的筆記。開啟一條筆記，在"關聯筆記"裡可以關聯別的筆記。';
+
+  @override
+  String get noteSaveFailed => '沒儲存上，請再試一次';
+
+  @override
+  String get markSaveFailed => '劃線沒儲存上，請再試一次';
+
+  @override
+  String get noteSaveRetry => '再試一次';
+
+  @override
+  String get noteDiscardTitle => '放棄這條筆記？';
+
+  @override
+  String get noteDiscard => '放棄';
+
+  @override
+  String get noteKeepEditing => '繼續編輯';
+
+  @override
+  String get noteRecordStart => '點一下開始錄音';
+
+  @override
+  String get noteRecording => '錄音中，再點一下結束';
+
+  @override
+  String get noteRecordAgain => '重錄';
+
+  @override
+  String get noteRecordLimit => '最長 5 分鐘';
+
+  @override
+  String get noteRecordReachedLimit => '已到 5 分鐘，自動停止';
+
+  @override
+  String get noteRecordFailed => '錄音失敗，請重試';
+
+  @override
+  String get noteAudioMissing => '找不到錄音檔案（只儲存在錄音的那臺手機上）';
+
+  @override
+  String get noteMicTitle => '需要麥克風許可權';
+
+  @override
+  String get noteMicExplain => '語音筆記需要用麥克風錄音。錄音只儲存在這臺手機上，不會上傳。';
+
+  @override
+  String get noteMicContinue => '繼續';
+
+  @override
+  String get noteMicDenied => '沒有麥克風許可權，無法錄音。可以在系統設定 → 應用 → 大備讀書 → 許可權裡開啟。';
+
+  @override
+  String get noteToVoice => '轉成語音';
+
+  @override
+  String get noteToVoiceAgain => '重新合成語音';
+
+  @override
+  String get noteToVoiceDone => '已轉成語音（系統朗讀引擎合成）';
+
+  @override
+  String get noteToVoiceFailed => '合成失敗：請檢查系統設定裡的"文字轉語音"是否可用';
+
+  @override
+  String get noteSynthesized => '合成語音';
+
+  @override
+  String get notesOfBook => '本書筆記';
+
+  @override
+  String get notesAll => '全部筆記';
+
+  @override
+  String get notesSearch => '搜尋筆記內容或原文';
+
+  @override
+  String get notesEmptyBook => '這本書還沒有筆記。\n點頁面最底部的"隨筆記"，框選文字就能記筆記。';
+
+  @override
+  String get notesEmptyAll => '還沒有筆記。\n閱讀時點頁面最底部的"隨筆記"，框選文字就能記筆記。';
+
+  @override
+  String get notesNoMatch => '沒有找到相關筆記';
+
+  @override
+  String get notesBookMissing => '這本書已經刪除';
+
+  @override
+  String noteVoiceLength(String t) => '語音 $t';
+
+  @override
+  String get listen => '聽書';
+
+  @override
+  String get listenFromHere => '從這裡朗讀';
+
+  @override
+  String get longPressMarkAd => '標為廣告';
+
+  @override
+  String get copy => '複製';
+
+  @override
+  String get copied => '已複製';
+
+  @override
+  String get listenPlay => '繼續';
+
+  @override
+  String get listenPause => '暫停';
+
+  @override
+  String get listenExit => '退出聽書';
+
+  @override
+  String get listenBack => '回到朗讀處';
+
+  @override
+  String get listenRate => '語速';
+
+  @override
+  String get listenVoice => '聲音';
+
+  @override
+  String get listenVoiceDefault => '系統預設';
+
+  @override
+  String listenVoiceN(int n) => '聲音 $n';
+
+  @override
+  String get listenVoiceOnline => '（聯網）';
+
+  @override
+  String get listenOpenPanel => '聽書面板';
+
+  @override
+  String get listenSleep => '定時';
+
+  @override
+  String get sleepOff => '不定時';
+
+  @override
+  String sleepMinutes(int m) => '$m 分鐘';
+
+  @override
+  String sleepLeft(String t) => '$t 後停止';
+
+  @override
+  String get sleepAtChapterEnd => '讀完本章停止';
+
+  @override
+  String get listenPaused => '已暫停';
+
+  @override
+  String get listenPlaying => '正在朗讀';
+
+  @override
+  String get listenFinished => '全書讀完了';
+
+  @override
+  String get listenFailed => '朗讀引擎出錯，已暫停。可以在系統"文字轉語音"設定裡換一個引擎再試。';
+
+  @override
+  String get noChineseTitle => '沒有可用的中文語音';
+
+  @override
+  String get noChineseBody => '手機的朗讀引擎裡沒有中文語音。按下面的步驟開啟或下載中文語音後，再點"聽書"：';
+
+  @override
+  String get noChineseSteps =>
+      '小米 / 紅米：設定 → 更多設定 → 無障礙 → 文字轉語音（TTS）輸出，首選引擎選"系統語音引擎"，下載中文語音包\n'
+      '華為 / 榮耀：設定 → 輔助功能 → 無障礙 → 文字轉語音輸出，選擇系統自帶的語音引擎\n'
+      'OPPO / 一加 / realme：設定 → 其他設定 → 無障礙 → 文字轉語音，選擇系統自帶的引擎\n'
+      'vivo / iQOO：設定 → 快捷與輔助 → 無障礙 → 文字轉語音輸出，選擇系統自帶的語音引擎\n'
+      '其他手機：在系統設定裡搜尋"文字轉語音"，選一個支援中文的引擎並下載中文語音';
+
+  @override
+  String get noChineseHint => '不同系統版本位置可能略有不同，找不到時在設定裡搜尋"文字轉語音"。';
+
+  @override
+  String get openTtsSettings => '開啟語音設定';
+
+  @override
+  String get backgroundTitle => '鎖屏後繼續聽書';
+
+  @override
+  String get backgroundBody =>
+      '為了鎖屏、切到其他應用後還能接著讀，請把大備讀書設成允許後臺執行：\n\n'
+      '小米 / 紅米：應用設定裡開啟"自啟動"，"省電策略"選"無限制"\n'
+      '華為 / 榮耀：應用啟動管理裡改為"手動管理"，開啟"允許後臺活動"\n'
+      'OPPO / vivo 等：耗電管理裡開啟"允許後臺執行"\n\n'
+      '只需要設定一次。';
+
+  @override
+  String get backgroundGo => '去設定';
+
+  @override
+  String get hiddenTitle => '這裡隱藏了廣告';
+
+  @override
+  String get setPurify => '廣告淨化';
+
+  @override
+  String get setPurifyHint => '自動識別並隱藏廣告文字，原檔案不會改動';
+
+  @override
+  String get setPurifyMarker => '隱藏的地方';
+
+  @override
+  String get purifyMarkerShow => '顯示"廣"字標記';
+
+  @override
+  String get purifyMarkerHide => '完全隱藏';
+
+  @override
+  String get purifyRulesAdvanced => '淨化規則（高階）';
+
+  @override
+  String get hiddenHint => '下面是被隱藏的原文。如果不是廣告，可以恢復顯示，以後這本書裡同樣的文字不再隱藏。';
+
+  @override
+  String get hiddenRestore => '這不是廣告，恢復顯示';
+
+  @override
+  String get hiddenRestored => '已恢復顯示';
+
+  @override
+  String get close => '關閉';
+
+  @override
+  String get purifyAllowed => '恢復顯示的（不當作廣告）';
+
+  @override
+  String get builtinAdFeature => '廣告特徵識別';
+
+  @override
+  String get builtinAdFeatureHint =>
+      '自動認出不在上面規則裡的廣告，如"××店歡迎您""加微信××領取""客服電話 138…"';
+
+  @override
+  String get purifyUndo => '撤銷';
+
+  @override
+  String get purifyOn => '已開啟淨化';
+
+  @override
+  String get purifyOff => '已關閉淨化，顯示原文';
+
+  @override
+  String get purifyToggle => '淨化開關';
+
+  @override
+  String get purifyRules => '淨化規則';
+
+  @override
+  String get purifyEnabled => '淨化廣告文字';
+
+  @override
+  String get purifyEnabledHint => '關掉後顯示原文；原檔案從不修改';
+
+  @override
+  String get purifyBuiltin => '內建規則';
+
+  @override
+  String get purifyAuto => '自動識別（本書）';
+
+  @override
+  String get purifyAutoHint => '在很多章節裡重複出現的行（生成目錄時識別，只有 TXT 會自動識別）';
+
+  @override
+  String get purifyAutoEmpty => '沒有識別到重複行';
+
+  @override
+  String get purifyUser => '我新增的';
+
+  @override
+  String get purifyUserEmpty => '還沒有。閱讀時選中文字（或長按一段話）點"標為廣告"，就會加到這裡。';
+
+  @override
+  String get purifyScopeLabelAll => '所有書';
+
+  @override
+  String get purifyScopeLabelBook => '本書';
+
+  @override
+  String purifyScopeLabelOf(String? title) =>
+      title == null ? '某一本書（已刪除）' : '只用於《$title》';
+
+  @override
+  String get purifyDelete => '刪除';
+
+  @override
+  String get builtinUrlLine => '網址廣告（整行）';
+
+  @override
+  String get builtinUrlLineHint => '帶網址的短廣告行，如"天才一秒記住本站地址：××.net"';
+
+  @override
+  String get builtinPromoLineHint => '如"加入書友QQ群""關注公眾號【××】""本書由××整理""求月票"';
+
+  @override
+  String get builtinInline => '段落中的網址廣告';
+
+  @override
+  String get builtinInlineHint => '長段落裡夾著的"（最新章節請訪問 www.××.com）"，只刪這一截';
+
+  @override
+  String get readerChapterBroken => '這一章無法顯示（檔案缺失或損壞）';
+
+  @override
+  String get layoutBookOnly => '字號、字型、間距只用於這本書';
+
+  @override
+  String get layoutBookOnlyChanged => '這本書的排版單獨調過，不跟著"設定"走';
+
+  @override
+  String get layoutFollowSettings => '跟隨設定';
+
+  @override
+  String get layoutAllBooks => '這裡的排版對全部書籍生效；在書裡單獨調過排版的書，以書裡的為準。';
+
+  @override
+  String get readerEncodingShort => '編碼';
+
+  @override
+  String get readerBlockBroken => '（這一段顯示不出來，已跳過）';
+
+  @override
+  String readerSectionBroken(String e) => '這一部分讀取或排版出錯，已跳過，可以繼續往後翻。\n\n（$e）';
+
+  @override
+  String get readerFixedLayout => '這本書是固定版式（漫畫、繪本等），暫不支援，顯示可能不完整';
+
+  @override
+  String get readerToc => '目錄';
+
+  @override
+  String readerTocBuilding(int percent, int found) =>
+      '目錄生成中… $percent%（已找到 $found 章）';
+
+  @override
+  String get readerTocFailed => '目錄生成失敗，可以先按進度條閱讀';
+
+  @override
+  String get readerEncoding => '文字編碼';
+
+  @override
+  String get readerEncodingHint => '出現亂碼時切換編碼';
+
+  @override
+  String readerEncodingChanged(String label) => '已切換為$label';
+
+  @override
+  String get readerSwitchingEncoding => '正在切換編碼…';
+
+  @override
+  String get readerFirstPage => '已經是第一頁';
+
+  @override
+  String get readerLastPage => '已經是最後一頁';
+
+  @override
+  String get readerIndexBuilding => '目錄還在生成，請稍候';
+
+  @override
+  String get readerFileMissing => '找不到書籍檔案，請重新匯入';
+
+  @override
+  String readerOpenFailed(String e) => '開啟失敗：$e';
+
+  @override
+  String get readerBookMissing => '找不到這本書';
+
+  @override
+  String get txtPreamble => '開頭';
+
+  @override
+  String txtSection(int n) => '第 $n 節';
+
+  @override
+  String get account => '我的賬號';
+
+  @override
+  String get accountLoginTitle => '登入';
+
+  @override
+  String get accountLoginIntro => '登入後，書單、閱讀進度、筆記和淨化規則會在你的手機之間同步。書籍檔案和正文不會上傳。';
+
+  @override
+  String get accountLoginIntroOffline =>
+      '這一版是單機版：書、筆記和設定都只儲存在這臺手機上。賬號和多裝置同步會在後續版本開放。';
+
+  @override
+  String get accountComingSoon => '賬號功能將在後續版本開放，現在所有資料都儲存在這臺手機上';
+
+  @override
+  String get accountPhone => '手機號';
+
+  @override
+  String get accountCode => '驗證碼';
+
+  @override
+  String get accountSendCode => '獲取驗證碼';
+
+  @override
+  String accountResendIn(int s) => '$s 秒後重新獲取';
+
+  @override
+  String get accountCodeSent => '驗證碼已傳送';
+
+  @override
+  String get accountDevCodeHint => '開發模式：不發真簡訊，驗證碼看伺服器視窗';
+
+  @override
+  String get accountLogin => '登入';
+
+  @override
+  String get accountLoggingIn => '正在登入…';
+
+  @override
+  String get accountNewUserHint => '未註冊的手機號驗證後自動建立賬號';
+
+  @override
+  String get accountBadPhone => '請輸入 11 位手機號';
+
+  @override
+  String get accountBadCode => '請輸入 6 位驗證碼';
+
+  @override
+  String accountWelcome(bool isNew) => isNew ? '註冊成功，已開始同步' : '登入成功，已開始同步';
+
+  @override
+  String get accountServer => '伺服器地址（開發用）';
+
+  @override
+  String get accountServerHelp => '填電腦上伺服器視窗裡顯示的地址；手機和電腦要連同一個 Wi-Fi';
+
+  @override
+  String get accountTestServer => '測試連線';
+
+  @override
+  String get accountServerOk => '連線正常';
+
+  @override
+  String get accountServerOkDev => '連線正常（開發模式，驗證碼看伺服器視窗）';
+
+  @override
+  String get accountSyncDesc => '書單、閱讀進度、筆記、淨化規則';
+
+  @override
+  String get accountNeverSynced => '還沒有同步過';
+
+  @override
+  String get accountSyncOff => '同步已關閉，本機的改動不會上傳';
+
+  @override
+  String get accountPrivacy =>
+      '只同步書名、作者、閱讀進度、筆記文字和淨化規則；書籍檔案和正文永遠不上傳；語音筆記的錄音只儲存在錄音的那臺手機上。';
+
+  @override
+  String get accountLogout => '退出登入';
+
+  @override
+  String get accountLogoutConfirm => '退出登入後不再同步。這臺手機上的書、進度和筆記都會保留。';
+
+  @override
+  String get accountDelete => '登出賬號';
+
+  @override
+  String get accountDeleteTitle => '登出賬號？';
+
+  @override
+  String get accountDeleteConfirm =>
+      '登出後，雲端的賬號和全部同步資料（書單、閱讀進度、筆記、淨化規則）會被永久刪除，無法恢復。\n\n這臺手機上的書、進度和筆記會保留。';
+
+  @override
+  String get accountDeleteAction => '登出';
+
+  @override
+  String get accountDeleted => '賬號已登出，雲端資料已全部刪除';
+
+  @override
+  String get accountLoggedOut => '已退出登入';
+
+  @override
+  String get justNow => '剛剛';
+
+  @override
+  String minutesAgo(int m) => '$m 分鐘前';
+
+  @override
+  String get syncErrorNetwork => '連不上伺服器：檢查網路，以及伺服器是否開著、地址是否正確';
+
+  @override
+  String get syncNoServer => '還沒有填伺服器地址';
+
+  @override
+  String get syncBadServer => '伺服器地址格式不對';
+
+  @override
+  String get syncNotOurServer => '這個地址不是大備讀書的伺服器';
+
+  @override
+  String get syncLoginExpired => '登入已過期，請重新登入';
+
+  @override
+  String syncErrorServer(int status) => '伺服器出錯了（$status），請稍後再試';
+
+  @override
+  String syncErrorUnknown(String e) => '同步失敗：$e';
+
+  @override
+  String remoteProgress(String where) => '其他裝置讀到了$where，要跳過去嗎？';
+
+  @override
+  String get remoteProgressJump => '跳轉';
+
+  @override
+  String get noteAudioElsewhere => '錄音儲存在錄音的那臺手機上';
+
+  @override
+  String get tabShelf => '書架';
+
+  @override
+  String get tabNotes => '筆記';
+
+  @override
+  String get setFont => '字型';
+
+  @override
+  String get setSpacing => '間距';
+
+  @override
+  List<String> get spacingNames => const ['緊湊', '標準', '寬鬆'];
+
+  @override
+  String get setTurnShort => '翻頁';
+
+  @override
+  String get turnScrollShort => '滾動';
+
+  @override
+  String get moreSettings => '更多設定';
+
+  @override
+  String get readingSettings => '閱讀設定';
+
+  @override
+  String get settingsReading => '閱讀';
+
+  @override
+  String get settingsFonts => '字型';
+
+  @override
+  String get settingsPurify => '淨化';
+
+  @override
+  String get settingsListen => '聽書';
+
+  @override
+  String get settingsAbout => '關於';
+
+  @override
+  String get epubUnifiedShort => '統一';
+
+  @override
+  String get epubBookShort => '書籍自帶';
+
+  @override
+  String get purifyMarkerShowShort => '留"廣"字';
+
+  @override
+  String get aboutLicenses => '開源許可';
+
+  @override
+  String aboutVersionValue(String v) => '測試版 v$v';
+
+  @override
+  String updateTitle(String v) => '發現新版本 v$v';
+
+  @override
+  String updateSize(String size) => '安裝包約 $size';
+
+  @override
+  String get updateKeepData => '直接安裝就會覆蓋舊版，書、筆記和閱讀進度都會保留。請不要先解除安裝舊版。';
+
+  @override
+  String get updateSkip => '跳過這個版本';
+
+  @override
+  String get updateLater => '以後再說';
+
+  @override
+  String get updateDownload => '去下載';
+
+  @override
+  String get updateCheck => '檢查更新';
+
+  @override
+  String get updateChecking => '正在檢查…';
+
+  @override
+  String get updateLatest => '已經是最新版本';
+
+  @override
+  String get updateFailed => '檢查更新沒成功，請稍後再試';
+
+  @override
+  String get updateAuto => '自動檢查更新';
+
+  @override
+  String get updateAutoHint => '開啟 App 時讀取官網上的版本號，不傳送任何個人資訊';
+
+  @override
+  String get updateOpenFailed => '打不開瀏覽器，下載地址已複製';
+
+  @override
+  String get meDataStorage => '資料與儲存';
+
+  @override
+  String get dataWhere => '這些都存在這臺手機上 App 自己的資料夾裡，不上傳';
+
+  @override
+  String get dataBooks => '書籍檔案';
+
+  @override
+  String get dataDatabase => '筆記、進度和設定';
+
+  @override
+  String get dataVoice => '語音筆記的錄音';
+
+  @override
+  String dataVoiceCount(int n) => '$n 條';
+
+  @override
+  String get dataImages => '封面和圖片';
+
+  @override
+  String get dataFonts => '下載的字型';
+
+  @override
+  String get dataTotal => '合計';
+
+  @override
+  String get dataExportNotes => '匯出全部筆記';
+
+  @override
+  String get dataExportNotesSub => 'Obsidian 能開啟的資料夾，存到"下載/大備讀書"';
+
+  @override
+  String get dataNoNotes => '還沒有筆記';
+
+  @override
+  String get dataBackup => '備份全部資料';
+
+  @override
+  String get dataBackupSub => '筆記、劃線、進度、書單、設定和錄音，存到"下載/大備讀書"；不含書的檔案';
+
+  @override
+  String get dataRestore => '從備份恢復';
+
+  @override
+  String get dataRestoreSub => '選一個備份檔案，換回備份時的資料';
+
+  @override
+  String get dataNoSpace => '手機儲存空間不夠，清理一些空間後再試';
+
+  @override
+  String get backupWorking => '正在備份…';
+
+  @override
+  String get backupFailed => '備份沒成功，請再試一次';
+
+  @override
+  String get backupDoneTitle => '已備份';
+
+  @override
+  String backupDoneBody(String name) =>
+      '儲存在"下載/大備讀書/$name"。\n\n建議再發到電腦或網盤存一份：換手機、手機丟了也能找回。';
+
+  @override
+  String get backupSend => '傳送到…';
+
+  @override
+  String get backupFilePrefix => '大備讀書備份';
+
+  @override
+  String backupReadme(
+    String date,
+    int books,
+    int notes,
+    int voices,
+    String folder,
+  ) =>
+      '''大備讀書備份
+備份時間：$date
+內容：$books 本書的閱讀進度、書單和設定，$notes 條筆記（其中 $voices 條有錄音）。書的檔案本身不在備份裡。
+
+1. 恢復：在大備讀書裡開啟 我的 → 資料與儲存 → 從備份恢復，選這個檔案。
+
+2. 不用大備讀書也能看筆記："$folder"資料夾裡每條筆記是一個 .md 檔案（Markdown 純文字），
+   用任何文字編輯器都能開啟；用 Obsidian 開啟這個資料夾，筆記之間的關聯也在。
+
+3. data/dabeidushu.sqlite 是 SQLite 資料庫（公開的通用格式），可以用免費的 DB Browser for SQLite 等工具開啟，
+   筆記在 notes 表裡，書在 books 表裡。語音筆記的錄音在 data/notes/ 資料夾裡，檔名是筆記的編號。
+''';
+
+  @override
+  String get restoreReading => '正在讀取備份…';
+
+  @override
+  String get restoreWorking => '正在恢復…';
+
+  @override
+  String restoreConfirmTitle(String date) => '恢復 $date 的備份？';
+
+  @override
+  String restoreConfirmBody(int books, int notes) =>
+      '書架、筆記、閱讀進度、書單和設定會換成備份裡的（$books 本書、$notes 條筆記），備份之後新加的筆記和劃線會沒有。\n\n書的檔案不在備份裡：這臺手機上沒有的書，重新匯入同一個檔案就會接上進度和筆記。';
+
+  @override
+  String get restoreAction => '恢復';
+
+  @override
+  String get restoreDone => '已恢復備份';
+
+  @override
+  String get restoreFailed => '恢復沒成功，請再試一次';
+
+  @override
+  String get restoreNotBackup => '這不是大備讀書的備份檔案';
+
+  @override
+  String get restoreTooNew => '這個備份來自更新版本的大備讀書，請先升級 App';
+
+  @override
+  String get restoreCorrupt => '備份檔案損壞了（可能沒下載完），換一個試試';
+
+  @override
+  String get restoreUnsupported => '這臺手機暫時不能從備份恢復';
+
+  @override
+  String get accountLoginOrRegister => '登入 / 註冊';
+
+  @override
+  String get accountPitch => '在多臺手機之間同步書單、閱讀進度和筆記';
+
+  @override
+  String get accountPitchOffline => '單機版：資料只儲存在這臺手機上（賬號功能後續開放）';
+
+  @override
+  String get fontSystem => '系統';
+
+  @override
+  String get fontSystemFull => '系統字型';
+
+  @override
+  String get fontSystemMeta => '手機自帶的字型，不用下載';
+
+  @override
+  String get fontsTitle => '正文字型';
+
+  @override
+  String get fontsIntro => '下載後所有書都能用。都是開源字型（SIL OFL），可以免費使用；字型檔案只存在這臺手機上。';
+
+  @override
+  String fontDownloadTitle(String name) => '下載「$name」？';
+
+  @override
+  String fontDownloadBody(String size, String style) =>
+      '$style。大小約 $size，下載後所有書都能用。';
+
+  @override
+  String get fontDownload => '下載';
+
+  @override
+  String fontDownloadSize(String size) => '下載 $size';
+
+  @override
+  String get fontDelete => '刪除字型';
+
+  @override
+  String get fontLicense => 'OFL 開源';
+
+  @override
+  List<String> get shelfViewNames => const ['網格', '列表'];
+
+  @override
+  String shelfSwitchView(String name) => '切換檢視（現在是$name）';
+
+  @override
+  String get shelfFilter => '篩選';
+
+  @override
+  String get filterGroupBy => '分類方式';
+
+  @override
+  List<String> get groupByNames => const ['不分類', '標籤', '作者', '狀態', '字數', '書單'];
+
+  @override
+  String selectedCount(int n) => '已選 $n 本';
+
+  @override
+  String get selectAll => '全選';
+
+  @override
+  String get addToBooklist => '加入書單';
+
+  @override
+  String get editTags => '標籤';
+
+  @override
+  String get deleteSelected => '刪除';
+
+  @override
+  String get exitSelection => '退出多選';
+
+  @override
+  String deleteManyTitle(int n) => '從書架刪除這 $n 本書？';
+
+  @override
+  String get deleteManyFile => '同時刪除已匯入的書籍檔案';
+
+  @override
+  String deletedMany(int n) => '已刪除 $n 本書';
+
+  @override
+  String get tagsTitle => '標籤';
+
+  @override
+  String get tagsHintSingle => '點選標籤，第一個是主標籤（書脊檢視按它分類）';
+
+  @override
+  String tagsHintMany(int n) => '給這 $n 本書加上標籤（已有的保留）';
+
+  @override
+  String get tagsCustomHint => '自定義標籤';
+
+  @override
+  String get tagsAdd => '新增';
+
+  @override
+  String get tagsSaved => '標籤已更新';
+
+  @override
+  String get booklistNew => '新建書單';
+
+  @override
+  String get booklistName => '書單名字';
+
+  @override
+  String booklistAdded(String name, int n) => '已把 $n 本書加入「$name」';
+
+  @override
+  String get booklistNone => '還沒有書單，先新建一個';
+
+  @override
+  String get suggestTagsTitle => '使用書自帶的分類標籤？';
+
+  @override
+  String get confirm => '確定';
+
+  @override
+  String notesCount(int n) => '$n條筆記';
+
+  @override
+  String get notesViewGrid => '網格';
+
+  @override
+  String notesSwitchView(String name) => '切換檢視（現在是$name）';
+
+  @override
+  String notesSelected(int n) => '已選 $n 條';
+
+  @override
+  String get notesSelectGroup => '全選本組';
+
+  @override
+  String get notesUnselectGroup => '取消本組';
+
+  @override
+  String notesDeleteMany(int n) => '刪除這 $n 條筆記？';
+
+  @override
+  String notesDeleted(int n) => '已刪除 $n 條筆記';
+
+  @override
+  List<String> get noteGroupNames => const ['按書', '按類別', '按顏色', '不分組'];
+
+  @override
+  String get notesNoTag => '未分類';
+
+  @override
+  String get notesNoColor => '無顏色';
+
+  @override
+  String get noteDetail => '筆記';
+
+  @override
+  String get noteTags => '類別';
+
+  @override
+  String get noteTagNew => '自定義';
+
+  @override
+  String get noteColor => '顏色';
+
+  @override
+  String get noteColorNone => '無';
+
+  @override
+  String get noteEdit => '編輯';
+
+  @override
+  String cardMore(int n) => '一張卡片最多放 $n 條，只放了前 $n 條';
+
+  @override
+  String get cardSaveToGallery => '存到相簿';
+
+  @override
+  String get cardSaved => '已存到相簿（圖片/大備讀書）';
+
+  @override
+  String get shareUnsupported => '這臺手機的系統版本太低，暫時不能儲存（需要安卓 10 及以上）';
+
+  @override
+  String get mdExport => '匯出';
+
+  @override
+  String get exportTitle => '匯出筆記';
+
+  @override
+  String get exportHint => '匯出成 Obsidian 能開啟的資料夾（壓縮包），筆記之間的關聯會保留。可以多選幾本書。';
+
+  @override
+  String exportPicked(int books, int notes) => '已選 $books 本書 · $notes 條筆記';
+
+  @override
+  String exportGo(int books, int notes) => books == 0 ? '匯出' : '匯出（$notes 條）';
+
+  @override
+  String get exportAllBooks => '全選所有書';
+
+  @override
+  String exportManyBooks(int n) => '$n本書';
+
+  @override
+  String exportSaved(String name, int n) => '已匯出 $n 條筆記，儲存到"下載/大備讀書/$name"';
+
+  @override
+  String exportBrokenTitle(int n) => '有 $n 條關聯的筆記不在這次匯出裡';
+
+  @override
+  String get exportBrokenHint =>
+      '匯出的檔案裡，這些關聯會顯示成沒連上的連結。以後把它們也匯出、解壓到同一個資料夾，會自動連上。';
+
+  @override
+  String get exportAnyway => '仍然匯出';
+
+  @override
+  String get mdExportBook => '匯出本書筆記';
+
+  @override
+  String get mdExportGroup => '匯出這一組筆記';
+
+  @override
+  String get mdNote => '筆記';
+
+  @override
+  String get mdManyBooks => '多本書';
+
+  @override
+  String mdSaved(String name) => '已儲存到"下載/大備讀書/$name"';
+
+  @override
+  String get mdShare => '分享筆記';
+
+  @override
+  String get settingsTitle => '設定';
+
+  @override
+  String get catVisual => '視覺';
+
+  @override
+  String get catVisualSummary => '語言、介面字型、夜間、沉浸式、時間電量';
+
+  @override
+  String get setLanguage => '語言';
+
+  @override
+  String get setLanguageHint => '介面上的文字；書的正文不翻譯';
+
+  @override
+  String get catLayoutSummary => '字號、正文字型、行距、段距、頁邊距、縮排、對齊、字重（全部書籍）';
+
+  @override
+  String get catControlSummary => '翻頁方式、選文字的方式、音量鍵、螢幕常亮、隨筆記圖示';
+
+  @override
+  String get catPurify => '淨化';
+
+  @override
+  String get catPurifySummary => '淨化開關、隱藏方式、淨化規則';
+
+  @override
+  String get catListen => '聽書';
+
+  @override
+  String get catListenSummary => '語速、朗讀聲音';
+
+  @override
+  String get appFont => '介面字型';
+
+  @override
+  String get meBooklists => '書單';
+
+  @override
+  String meBooklistCount(int n) => '$n 個';
+
+  @override
+  String get meStats => '閱讀統計';
+
+  @override
+  String get booklistsEmpty => '還沒有書單。\n可以在書架上長按書，選"加入書單"，也可以在這裡新建。';
+
+  @override
+  String get booklistDelete => '刪除書單';
+
+  @override
+  String booklistDeleteTitle(String name) => '刪除書單「$name」？';
+
+  @override
+  String get booklistDeleteBody => '只刪除書單，書還在書架上。';
+
+  @override
+  String get booklistAddBooks => '加書';
+
+  @override
+  String get booklistRemove => '移出書單';
+
+  @override
+  String get booklistEmpty => '書單裡還沒有書，點右上角加書。';
+
+  @override
+  String get booklistViewSpine => '換成書脊';
+
+  @override
+  String get booklistViewCover => '換成封面';
+
+  @override
+  String get booklistEmptyShort => '還沒有書，點"管理"加書';
+
+  @override
+  String get booklistAllIn => '書架上的書都在這個書單裡了';
+
+  @override
+  String get timeUnderMinute => '不到 1 分鐘';
+
+  @override
+  String timeMinutes(int m) => '$m 分鐘';
+
+  @override
+  String timeHours(String h) => '$h 小時';
+
+  @override
+  String timeHoursMinutes(int h, int m) => '$h 小時 $m 分鐘';
+
+  @override
+  String statsListen(String t) => '其中聽書 $t';
+
+  @override
+  String statsListenShort(String t) => '聽書 $t';
+
+  @override
+  String get statsBookGone => '已刪除的書';
+
+  @override
+  String shelfTotal(int n) => '$n本書';
+
+  @override
+  String get shelfFilterEmpty => '這一類裡還沒有書';
+
+  @override
+  List<String> get readingScopeNames => const ['本次', '今日', '本週'];
+
+  @override
+  List<String> get readingScopeTitles => const ['本次在讀', '今日在讀', '本週在讀'];
+
+  @override
+  List<String> get readingScopeEmpty => const [
+    '這次開啟後讀過的書\n會放在這裡',
+    '今天讀過的書\n會放在這裡',
+    '這周讀過的書\n會放在這裡',
+  ];
+
+  @override
+  String get mottoDefault => '我的書架我做主，不是演算法。';
+
+  @override
+  String get mottoTitle => '書架語錄';
+
+  @override
+  String get mottoEdit => '修改書架語錄';
+
+  @override
+  String get mottoReset => '恢復預設';
+
+  @override
+  String get selectNone => '全不選';
+
+  @override
+  String get bookRename => '重新命名';
+
+  @override
+  String get bookRenameTitle => '書名';
+
+  @override
+  String get bookInfo => '詳情';
+
+  @override
+  String get bookInfoChars => '字數';
+
+  @override
+  String bookInfoCharsValue(int n) => '約 ${formatWan(n)} 字';
+
+  @override
+  String get bookInfoAdded => '匯入時間';
+
+  @override
+  String get bookInfoOpened => '上次開啟';
+
+  @override
+  String get bookInfoNever => '還沒開啟過';
+
+  @override
+  String get bookInfoProgress => '進度';
+
+  @override
+  String get bookInfoDone => '讀完';
+
+  @override
+  String get profileNoName => '給自己起個暱稱';
+
+  @override
+  String get profileNoSignature => '寫一句個性簽名';
+
+  @override
+  String get profileAvatar => '頭像';
+
+  @override
+  String get profileAvatarPreset => '預設頭像';
+
+  @override
+  String get profilePickPhoto => '從相簿選擇';
+
+  @override
+  String get profilePhotoHint => '最後一個是從相簿選一張圖片';
+
+  @override
+  String get profilePhotoUnsupported => '這臺裝置暫時不能選圖片';
+
+  @override
+  String get profilePhotoFailed => '沒能讀取這張圖片，換一張試試';
+
+  @override
+  String get profileNickname => '暱稱';
+
+  @override
+  String get profileSignature => '個性簽名';
+
+  @override
+  String get mottoShowAvatar => '顯示我的頭像';
+
+  @override
+  List<String> get mottoBackgroundNames => const [
+    '素色',
+    '宣紙',
+    '亞麻',
+    '稿紙',
+    '青海波',
+    '遠山',
+    '我的圖片',
+  ];
+
+  @override
+  String get mottoPickPhoto => '選一張圖片做背景';
+
+  @override
+  String get mottoPhotoHint => '自己選的圖片會淡淡地鋪在底下，不影響看字';
+
+  @override
+  String get profilePet => '書架小寵物';
+
+  @override
+  String get profilePetHint => '待在書架語錄的右下角，隔一會兒動一動；點它也會動';
+
+  @override
+  String get paperAdd => '錄入紙質書';
+
+  @override
+  String get paperEdit => '紙質書';
+
+  @override
+  String get paperTitle => '書名';
+
+  @override
+  String get paperAuthorHint => '可以以後再補';
+
+  @override
+  String get paperHint => '錄入的紙質書算作已讀完，單獨放在"讀完的書"下面的"紙質書"一排裡（不算進"已在大備讀完"和總覽）';
+
+  @override
+  String get paperSave => '儲存';
+
+  @override
+  String get paperDelete => '刪除';
+
+  @override
+  String get paperAdded => '已錄入';
+
+  @override
+  String paperRow(int n) => n == 0 ? '紙質書' : '紙質書 $n 本';
+
+  @override
+  String get paperEmpty => '讀完的紙質書也可以記在這裡，點"錄入紙質書"填上書名就行。';
+
+  @override
+  String get readStateTitle => '閱讀狀態';
+
+  @override
+  String get readStateReading => '在讀';
+
+  @override
+  String get readStateUnread => '未讀';
+
+  @override
+  String get readStateDone => '讀完';
+
+  @override
+  String get readStateHint => '不選時按閱讀進度算（沒開啟過是未讀，讀到最後是讀完）；再點一下選中的就取消';
+
+  @override
+  List<String> get petNames => const ['小狗', '小貓', '小鳥', '兔子', '不要'];
+
+  @override
+  String get statsOverview => '總覽';
+
+  @override
+  String get statsPace => '節奏';
+
+  @override
+  String get statsEachBook => '每本書';
+
+  @override
+  String get statsFinishedTitle => '讀完的書';
+
+  @override
+  String get statsActivity => '活動';
+
+  @override
+  String get statsTime => '閱讀時長';
+
+  @override
+  String get statsChars => '閱讀字數';
+
+  @override
+  String statsAbout(String n) => '約 $n 字';
+
+  @override
+  String get statsBooks => '讀過';
+
+  @override
+  String statsFinishedCount(int n) => '讀完 $n 本';
+
+  @override
+  String get statsDays => '讀書天數';
+
+  @override
+  String get statsPerWeek => '平均每週讀完';
+
+  @override
+  String get statsPerMonth => '平均每月讀完';
+
+  @override
+  String get statsSpeed => '閱讀速度';
+
+  @override
+  String get statsSpeedUnknown => '多讀一會兒再看';
+
+  @override
+  String statsSpeedValue(String n) => '每小時約 $n 字';
+
+  @override
+  String statsBookChars(String n) => '全書約 $n 字';
+
+  @override
+  String statsReadChars(String n) => '讀了約 $n 字';
+
+  @override
+  String get statsFinishedLead => '已在大備讀完';
+
+  @override
+  String get statsFinishedUnit => '本書';
+
+  @override
+  String get statsFinishedEmpty => '還沒有讀完的書。\n讀完一本，它就會立在這裡。';
+
+  @override
+  String get catShelf => '書架';
+
+  @override
+  String get catShelfSummary => '在讀區顯示哪些書、封面每排的高度';
+
+  @override
+  String get setReadingScope => '在讀區顯示';
+
+  @override
+  String get setReadingScopeHint => '書架第一排右邊，讀完的書不顯示';
+
+  @override
+  String get setGridRow => '封面檢視每排高度';
+
+  @override
+  String get setGridRowHint => '等於列表檢視的兩排或一排，切換檢視時每排的細線不動';
+
+  @override
+  List<String> get gridRowNames => const ['列表兩排', '列表一排'];
+}

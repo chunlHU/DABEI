@@ -1,0 +1,16 @@
+{
+  "file": "few_chapters_long.txt",
+  "description": "只识别出 2 个章节（少于 3 个），应走兜底：按约 1 万字切分",
+  "encoding": "gbk",
+  "detect": "gb18030",
+  "newline": "CRLF",
+  "size": 146576,
+  "fallback": true,
+  "chapters": [],
+  "approx_sections": 7,
+  "title_lines": [
+    "第一章 远行",
+    "第二章 灯火"
+  ],
+  "preamble_lines": 0
+}

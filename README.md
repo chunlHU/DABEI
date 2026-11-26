@@ -1,0 +1,82 @@
+<p align="center">
+  <img src="docs/images/logo.png" width="88" alt="大备读书">
+</p>
+
+<h1 align="center">大备读书</h1>
+
+<p align="center">
+  本地优先的手机电子书阅读器：书只在你的手机上，不上传，也不帮你在网上找书。
+</p>
+
+<p align="center">
+  <a href="README.en.md">English</a> ·
+  <a href="https://dabeidushu.com">官网下载</a> ·
+  <a href="PRIVACY.md">隐私说明</a> ·
+  <a href="docs/building.md">从源码编译</a>
+</p>
+
+> **测试版 v0.9.0**：主要功能都已完成，还在打磨。安卓可用，iOS 正在适配。欢迎试用和[反馈问题](https://github.com/chunlHU/DABEI/issues)。
+
+| 书架 | 阅读（夜晚） | 笔记 | 笔记详情 | 阅读统计（夜晚） |
+|---|---|---|---|---|
+| <img src="docs/screenshots/shelf.png" width="160"> | <img src="docs/screenshots/reader-dark.png" width="160"> | <img src="docs/screenshots/notes.png" width="160"> | <img src="docs/screenshots/note-detail.png" width="160"> | <img src="docs/screenshots/stats-dark.png" width="160"> |
+
+<sub>截图里的书名、作者和文字都是虚构的测试内容。</sub>
+
+## 能做什么
+
+- **大文件秒开**：几百 MB 的 TXT 直接打开，第一次打开约 0.7 秒就看到正文，目录在后台生成（200 MB、5 万多章约 2 秒）。
+- **认得准**：自动识别 GBK / GB18030 / Big5 / UTF-8 编码；智能分章（"第一章""卷一""Chapter 1"……），没有章节标题的书按字数切成小节；按固定宽度硬换行的文本会自动接回段落。
+- **中文排版**：TXT 和 EPUB 用同一套排版——统一行高、标点挤压、两端对齐、首行缩进、中西文间距；字号、字体、字重、行距、段距、页边距都能调；翻页跟手。
+- **多种格式**：TXT、EPUB、MOBI / AZW3（导入时转成 EPUB，排版和笔记都能用）、PDF（简化版：看原样页面、翻页、放大）。
+- **净化**：自动认出夹在正文里的广告、网址和反复出现的推广语，隐藏起来；随时能看原文、标"这不是广告"，也能自己加规则。
+- **听书**：用手机系统的朗读引擎，朗读前先把数字、符号整理成好听的中文；当前句高亮、自动翻页、锁屏和耳机控制、定时停止。
+- **随笔记**：选中文字记文字或语音笔记；划线、波浪线、高亮；类别、颜色；笔记之间可以互相关联（双链）；导出成 Obsidian 能直接打开的 Markdown 文件夹，或者做成卡片图片。
+- **书架**：标签、书单、筛选、本次在读、阅读统计、读完的纸质书记录；书架语录和会动的小宠物。
+- **界面**：白天 / 夜晚 / 跟随系统；简体中文、繁體中文、English。
+- **数据在你手里**：一键备份全部数据，一键恢复；备份里的笔记就是 Markdown 文件，没有这个 App 也能打开。
+
+## 隐私
+
+- 不用注册，没有广告，没有统计、推送或其他第三方数据 SDK，不读取设备标识。
+- 书的文件和正文从不上传。
+- 这一版只有两种联网：打开 App 时读取官网上的版本号看有没有新版本（可以关掉），以及你主动下载正文字体时；都不发送任何个人信息。
+- 不提供在线书源、书城或网页抓取，只读你自己导入的书。
+
+详见 [PRIVACY.md](PRIVACY.md)。
+
+## 下载和安装
+
+测试版安装包（安卓 APK）在官网 [dabeidushu.com](https://dabeidushu.com) 下载，同时发布在 [Releases](https://github.com/chunlHU/DABEI/releases)，每个版本都附校验值。
+装好以后，有新版本时 App 会提示（可以在"我的 → 版本"里关掉）；直接覆盖安装，数据不会丢，**不要先卸载**。
+
+- 安卓 7.0 及以上可以安装；导出笔记、备份数据需要安卓 10 及以上。
+- iOS 版还在适配，暂时请从源码自行编译试用。
+
+## 从源码编译
+
+需要 Flutter 3.50（stable）。
+
+```bash
+flutter pub get
+flutter test
+flutter run
+```
+
+完整说明（安卓打包、签名、iOS、各种生成脚本）见 [docs/building.md](docs/building.md)；代码结构和关键设计见 [docs/architecture.md](docs/architecture.md)。
+
+## 参与
+
+- 发现问题、想要新功能：请提 [Issue](https://github.com/chunlHU/DABEI/issues)。**不要上传受版权保护的书籍文件**，描述现象或用自己做的小样本即可。
+- 提交代码：请先看 [CONTRIBUTING.md](CONTRIBUTING.md)。
+- 安全问题请不要公开提 Issue，见 [SECURITY.md](SECURITY.md)。
+- 社区准则：[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
+- 每个版本改了什么：[CHANGELOG.md](CHANGELOG.md)。
+
+## 许可证
+
+代码使用 [Apache License 2.0](LICENSE)。用到的第三方组件和它们的许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+"大备读书"这个名字和图标不在许可证授权范围内：你可以修改代码、自己发布，但请换一个名字和图标，见 [TRADEMARK.md](TRADEMARK.md)。
+
+Copyright 2026 chunlHU

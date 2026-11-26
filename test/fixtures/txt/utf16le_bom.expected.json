@@ -1,0 +1,192 @@
+{
+  "file": "utf16le_bom.txt",
+  "description": "UTF-16LE 带 BOM",
+  "encoding": "utf-16le",
+  "detect": "utf-16le",
+  "newline": "CRLF",
+  "size": 34168,
+  "fallback": false,
+  "chapters": [
+    {
+      "title": "第一章 初雪",
+      "level": 2,
+      "line": 5,
+      "offset": 60
+    },
+    {
+      "title": "第二章 青石镇余温",
+      "level": 2,
+      "line": 18,
+      "offset": 1640
+    },
+    {
+      "title": "第三章 客栈余温",
+      "level": 2,
+      "line": 32,
+      "offset": 3170
+    },
+    {
+      "title": "第四章 北境风起",
+      "level": 2,
+      "line": 40,
+      "offset": 4058
+    },
+    {
+      "title": "第五章 远行",
+      "level": 2,
+      "line": 51,
+      "offset": 5288
+    },
+    {
+      "title": "第六章 落霞城风起",
+      "level": 2,
+      "line": 59,
+      "offset": 6136
+    },
+    {
+      "title": "第七章 书院破晓",
+      "level": 2,
+      "line": 66,
+      "offset": 6866
+    },
+    {
+      "title": "第八章 心事（上）",
+      "level": 2,
+      "line": 75,
+      "offset": 7764
+    },
+    {
+      "title": "第九章 破晓（中）",
+      "level": 2,
+      "line": 82,
+      "offset": 8460
+    },
+    {
+      "title": "第十章 夜雨（上）",
+      "level": 2,
+      "line": 95,
+      "offset": 9956
+    },
+    {
+      "title": "第十一章 重逢",
+      "level": 2,
+      "line": 108,
+      "offset": 11490
+    },
+    {
+      "title": "第十二章 码头雾散",
+      "level": 2,
+      "line": 117,
+      "offset": 12278
+    },
+    {
+      "title": "第十三章 离别（上）",
+      "level": 2,
+      "line": 129,
+      "offset": 13758
+    },
+    {
+      "title": "第十四章 暗流",
+      "level": 2,
+      "line": 140,
+      "offset": 15192
+    },
+    {
+      "title": "第十五章 暗流",
+      "level": 2,
+      "line": 150,
+      "offset": 16296
+    },
+    {
+      "title": "第十六章 心事",
+      "level": 2,
+      "line": 158,
+      "offset": 17172
+    },
+    {
+      "title": "第十七章 离别",
+      "level": 2,
+      "line": 170,
+      "offset": 18628
+    },
+    {
+      "title": "第十八章 风起（中）",
+      "level": 2,
+      "line": 182,
+      "offset": 20042
+    },
+    {
+      "title": "第十九章 破晓（上）",
+      "level": 2,
+      "line": 191,
+      "offset": 21072
+    },
+    {
+      "title": "第二十章 暗流",
+      "level": 2,
+      "line": 203,
+      "offset": 22344
+    },
+    {
+      "title": "第二十一章 余温（中）",
+      "level": 2,
+      "line": 214,
+      "offset": 23610
+    },
+    {
+      "title": "第二十二章 风起",
+      "level": 2,
+      "line": 223,
+      "offset": 24454
+    },
+    {
+      "title": "第二十三章 夜雨（中）",
+      "level": 2,
+      "line": 236,
+      "offset": 25986
+    },
+    {
+      "title": "第二十四章 落霞城夜雨",
+      "level": 2,
+      "line": 250,
+      "offset": 27472
+    },
+    {
+      "title": "第二十五章 故人（上）",
+      "level": 2,
+      "line": 260,
+      "offset": 28416
+    },
+    {
+      "title": "第二十六章 书院旧信",
+      "level": 2,
+      "line": 270,
+      "offset": 29500
+    },
+    {
+      "title": "第二十七章 故人",
+      "level": 2,
+      "line": 278,
+      "offset": 30240
+    },
+    {
+      "title": "第二十八章 远行",
+      "level": 2,
+      "line": 287,
+      "offset": 30962
+    },
+    {
+      "title": "第二十九章 重逢",
+      "level": 2,
+      "line": 296,
+      "offset": 31820
+    },
+    {
+      "title": "第三十章 雾散",
+      "level": 2,
+      "line": 311,
+      "offset": 33416
+    }
+  ],
+  "preamble_lines": 3
+}

@@ -1,0 +1,162 @@
+{
+  "file": "english_chapters.txt",
+  "description": "英文书：Chapter N / Chapter N: Title / CHAPTER N",
+  "encoding": "utf-8",
+  "detect": "utf-8",
+  "newline": "LF",
+  "size": 30818,
+  "fallback": false,
+  "chapters": [
+    {
+      "title": "Chapter 1: First Snow",
+      "level": 2,
+      "line": 4,
+      "offset": 31
+    },
+    {
+      "title": "CHAPTER 2",
+      "level": 2,
+      "line": 18,
+      "offset": 1161
+    },
+    {
+      "title": "Chapter 3",
+      "level": 2,
+      "line": 36,
+      "offset": 2608
+    },
+    {
+      "title": "Chapter 4: The Road Home",
+      "level": 2,
+      "line": 52,
+      "offset": 3862
+    },
+    {
+      "title": "CHAPTER 5",
+      "level": 2,
+      "line": 74,
+      "offset": 5392
+    },
+    {
+      "title": "Chapter 6",
+      "level": 2,
+      "line": 92,
+      "offset": 6796
+    },
+    {
+      "title": "Chapter 7: Echoes",
+      "level": 2,
+      "line": 108,
+      "offset": 7932
+    },
+    {
+      "title": "CHAPTER 8",
+      "level": 2,
+      "line": 126,
+      "offset": 9452
+    },
+    {
+      "title": "Chapter 9",
+      "level": 2,
+      "line": 146,
+      "offset": 10959
+    },
+    {
+      "title": "Chapter 10: The River",
+      "level": 2,
+      "line": 158,
+      "offset": 11851
+    },
+    {
+      "title": "CHAPTER 11",
+      "level": 2,
+      "line": 168,
+      "offset": 12580
+    },
+    {
+      "title": "Chapter 12",
+      "level": 2,
+      "line": 182,
+      "offset": 13601
+    },
+    {
+      "title": "Chapter 13: The Road Home",
+      "level": 2,
+      "line": 202,
+      "offset": 15119
+    },
+    {
+      "title": "CHAPTER 14",
+      "level": 2,
+      "line": 222,
+      "offset": 16356
+    },
+    {
+      "title": "Chapter 15",
+      "level": 2,
+      "line": 242,
+      "offset": 17965
+    },
+    {
+      "title": "Chapter 16: Night Rain",
+      "level": 2,
+      "line": 260,
+      "offset": 18972
+    },
+    {
+      "title": "CHAPTER 17",
+      "level": 2,
+      "line": 288,
+      "offset": 20456
+    },
+    {
+      "title": "Chapter 18",
+      "level": 2,
+      "line": 300,
+      "offset": 21491
+    },
+    {
+      "title": "Chapter 19: Night Rain",
+      "level": 2,
+      "line": 314,
+      "offset": 22542
+    },
+    {
+      "title": "CHAPTER 20",
+      "level": 2,
+      "line": 330,
+      "offset": 23583
+    },
+    {
+      "title": "Chapter 21",
+      "level": 2,
+      "line": 342,
+      "offset": 24312
+    },
+    {
+      "title": "Chapter 22: Old Letters",
+      "level": 2,
+      "line": 364,
+      "offset": 25805
+    },
+    {
+      "title": "CHAPTER 23",
+      "level": 2,
+      "line": 382,
+      "offset": 27130
+    },
+    {
+      "title": "Chapter 24",
+      "level": 2,
+      "line": 402,
+      "offset": 28613
+    },
+    {
+      "title": "Chapter 25: Old Letters",
+      "level": 2,
+      "line": 422,
+      "offset": 30004
+    }
+  ],
+  "preamble_lines": 2
+}

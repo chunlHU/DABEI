@@ -1,0 +1,1119 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/app_info.dart';
+import '../../app/builtin_labels.dart';
+import '../../app/category_card.dart';
+import '../../app/format.dart';
+import '../../app/logo.dart';
+import '../../app/pills.dart';
+import '../../app/router.dart';
+import '../../app/strings.dart';
+import '../../app/theme.dart';
+import '../../platform/reader_platform.dart';
+import '../bookshelf/library.dart' show booklistsProvider;
+import '../bookshelf/shelf_prefs.dart';
+import '../purify/purify_rules_page.dart';
+import '../stats/reading_stats.dart';
+import '../update/update_checker.dart';
+import '../update/update_ui.dart';
+import 'app_color_mode.dart';
+import 'app_font.dart';
+import 'app_language.dart';
+import 'my_profile.dart';
+import 'reader_fonts.dart';
+import 'reader_settings.dart';
+import 'system_weight.dart';
+
+// "我的"页面和设置页：设置按类折叠，阅读时的快捷面板只放常调的几项。
+
+/// 分组标题：小字、字距拉开、淡色
+class SettingsHeader extends StatelessWidget {
+  const SettingsHeader(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 28, 20, 6),
+    child: Text(
+      text,
+      style: TextStyle(
+        fontSize: 12,
+        letterSpacing: 0.3,
+        color: context.palette.inkFaint,
+      ),
+    ),
+  );
+}
+
+/// 加减一档的一行（行距、段距、页边距）
+class _StepRow extends StatelessWidget {
+  const _StepRow({
+    required this.label,
+    required this.value,
+    required this.onMinus,
+    required this.onPlus,
+  });
+
+  final String label;
+  final String value;
+  final VoidCallback onMinus;
+  final VoidCallback onPlus;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    Widget btn(IconData icon, VoidCallback onTap, String tip) => IconButton(
+      tooltip: tip,
+      onPressed: onTap,
+      visualDensity: VisualDensity.compact,
+      icon: Icon(icon, size: 18, color: p.inkSoft),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 2, 12, 2),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(label, style: Theme.of(context).textTheme.bodyLarge),
+          ),
+          btn(Icons.remove_rounded, onMinus, '$label −'),
+          SizedBox(
+            width: 44,
+            child: Text(
+              value,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                color: p.ink,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+          btn(Icons.add_rounded, onPlus, '$label +'),
+        ],
+      ),
+    );
+  }
+}
+
+/// 一行选项：标题 + 右边的一组小块
+class _ChoiceRow<T> extends StatelessWidget {
+  const _ChoiceRow({
+    required this.label,
+    required this.options,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final List<(T, String)> options;
+  final T value;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final labelStyle = Theme.of(context).textTheme.bodyLarge;
+    Widget pill(T v, String name) => Semantics(
+      button: true,
+      selected: v == value,
+      child: GestureDetector(
+        onTap: () => onChanged(v),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: v == value ? p.accentWash : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: v == value ? p.accentSoft : p.hairline,
+              width: v == value ? 1 : hairlineWidth * 1.5,
+            ),
+          ),
+          child: Text(
+            name,
+            style: TextStyle(
+              fontSize: 13,
+              color: v == value ? p.accent : p.inkSoft,
+              fontWeight: v == value ? AppWeights.semibold : AppWeights.regular,
+            ),
+          ),
+        ),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          // 名字和选项放得下一行就一行；放不下（比如英文界面选项多）时选项换到下一行
+          double width(String t, TextStyle? st) => (TextPainter(
+            text: TextSpan(text: t, style: st),
+            textDirection: TextDirection.ltr,
+            textScaler: MediaQuery.textScalerOf(context),
+          )..layout()).width;
+          final pills = options.fold<double>(
+            0,
+            (a, o) => a + width(o.$2, const TextStyle(fontSize: 13)) + 28,
+          );
+          final oneLine = width(label, labelStyle) + 12 + pills <= c.maxWidth;
+          final row = [for (final (v, name) in options) pill(v, name)];
+          if (oneLine) {
+            return Row(
+              children: [
+                Expanded(child: Text(label, style: labelStyle)),
+                for (final w in row)
+                  Padding(padding: const EdgeInsets.only(left: 6), child: w),
+              ],
+            );
+          }
+          return SizedBox(
+            width: c.maxWidth,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: labelStyle),
+                const SizedBox(height: 8),
+                Wrap(spacing: 6, runSpacing: 6, children: row),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// 设置的一类（设置页里默认折叠，点开再改）
+typedef SettingsCategory = ({
+  String title,
+  IconData icon,
+  String summary,
+  List<Widget> children,
+});
+
+/// 全部设置，按类分好（"我的 → 设置"和阅读页的"更多设置"共用）。
+List<SettingsCategory> settingsCategories(
+  BuildContext context,
+  WidgetRef ref,
+  ReaderSettings s, {
+  String? bookId,
+}) {
+  void change(ReaderSettings Function(ReaderSettings) edit) =>
+      unawaited(ref.read(readerSettingsProvider.notifier).change(edit));
+  Widget toggle(
+    String title,
+    bool value,
+    ReaderSettings Function(ReaderSettings, bool) edit, {
+    String? subtitle,
+  }) => SwitchListTile(
+    title: Text(title),
+    // 说明文字：和其他说明一样小一号、灰色
+    subtitle: subtitle == null ? null : _HintText(subtitle, padding: false),
+    value: value,
+    onChanged: (v) => change((s) => edit(s, v)),
+  );
+
+  return [
+    (
+      title: S.catVisual,
+      icon: Icons.palette_outlined,
+      summary: S.catVisualSummary,
+      children: [
+        _ChoiceRow<AppLanguage>(
+          label: S.setLanguage,
+          value: ref.watch(appLanguageProvider),
+          options: [
+            for (final e in AppLanguageController.names.entries)
+              (e.key, e.value),
+          ],
+          onChanged: (v) =>
+              unawaited(ref.read(appLanguageProvider.notifier).set(v)),
+        ),
+        const _AppFontRow(),
+        // 界面字重三档
+        _ChoiceRow<int>(
+          label: S.setUiWeight,
+          value: ref.watch(uiWeightProvider),
+          options: [for (var i = 0; i < 3; i++) (i, S.fontWeightNames[i])],
+          onChanged: (v) =>
+              unawaited(ref.read(uiWeightProvider.notifier).set(v)),
+        ),
+        // 颜色模式：白天 / 夜晚 / 跟随系统
+        _ChoiceRow<AppColorMode>(
+          label: S.setColorMode,
+          value: ref.watch(appColorModeProvider),
+          options: [
+            for (final m in AppColorMode.values) (m, S.colorModeNames[m.index]),
+          ],
+          onChanged: (v) =>
+              unawaited(ref.read(appColorModeProvider.notifier).set(v)),
+        ),
+        if (ref.watch(appColorModeProvider) != AppColorMode.light)
+          _ChoiceRow<ReaderTheme>(
+            label: S.setDarkTheme,
+            value: s.darkTheme == ReaderTheme.black
+                ? ReaderTheme.black
+                : ReaderTheme.night,
+            options: [
+              (ReaderTheme.night, S.themeNight),
+              (ReaderTheme.black, S.themeBlack),
+            ],
+            onChanged: (v) => change((s) => s.copyWith(darkTheme: v)),
+          ),
+        toggle(
+          S.setImmersive,
+          s.immersive,
+          (s, v) => s.copyWith(immersive: v),
+          subtitle: S.setImmersiveHint,
+        ),
+        toggle(
+          S.setClockBattery,
+          s.clockBattery,
+          (s, v) => s.copyWith(clockBattery: v),
+        ),
+      ],
+    ),
+    (
+      title: S.catLayout,
+      icon: Icons.format_line_spacing_rounded,
+      summary: S.catLayoutSummary,
+      children: [
+        // 设置里改的排版对全部书籍生效（在书里单独调过的书以书里的为准）
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 6),
+          child: Text(
+            S.layoutAllBooks,
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.5,
+              color: context.palette.inkFaint,
+            ),
+          ),
+        ),
+        _StepRow(
+          label: S.setFontSize,
+          value: s.fontSize.toStringAsFixed(0),
+          onMinus: () => change(
+            (s) => s.copyWith(
+              fontSize: s.fontSize - ReaderSettings.fontSizes.step,
+            ),
+          ),
+          onPlus: () => change(
+            (s) => s.copyWith(
+              fontSize: s.fontSize + ReaderSettings.fontSizes.step,
+            ),
+          ),
+        ),
+        // 字重紧跟在字号下面
+        _ChoiceRow<int>(
+          label: S.setFontWeight,
+          value: s.fontWeight,
+          options: [
+            for (final (i, w) in ReaderSettings.fontWeights.indexed)
+              (w, S.fontWeightNames[i]),
+          ],
+          onChanged: (v) => change((s) => s.copyWith(fontWeight: v)),
+        ),
+        ListTile(
+          title: Text(S.fontsTitle),
+          subtitle: Text(readerFontOf(s.fontId)?.name ?? S.fontSystemFull),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => unawaited(
+            Navigator.of(
+              context,
+            ).push(MaterialPageRoute<void>(builder: (_) => const FontsPage())),
+          ),
+        ),
+        _StepRow(
+          label: S.setLineHeight,
+          value: s.lineHeight.toStringAsFixed(1),
+          onMinus: () => change(
+            (s) => s.copyWith(
+              lineHeight: s.lineHeight - ReaderSettings.lineHeights.step,
+            ),
+          ),
+          onPlus: () => change(
+            (s) => s.copyWith(
+              lineHeight: s.lineHeight + ReaderSettings.lineHeights.step,
+            ),
+          ),
+        ),
+        _StepRow(
+          label: S.setParagraphSpacing,
+          value: s.paragraphSpacing.toStringAsFixed(2),
+          onMinus: () => change(
+            (s) => s.copyWith(
+              paragraphSpacing:
+                  s.paragraphSpacing - ReaderSettings.paragraphSpacings.step,
+            ),
+          ),
+          onPlus: () => change(
+            (s) => s.copyWith(
+              paragraphSpacing:
+                  s.paragraphSpacing + ReaderSettings.paragraphSpacings.step,
+            ),
+          ),
+        ),
+        _StepRow(
+          label: S.setMargin,
+          value: s.margin.toStringAsFixed(0),
+          onMinus: () => change(
+            (s) => s.copyWith(margin: s.margin - ReaderSettings.margins.step),
+          ),
+          onPlus: () => change(
+            (s) => s.copyWith(margin: s.margin + ReaderSettings.margins.step),
+          ),
+        ),
+        _ChoiceRow<double>(
+          label: S.setLetterSpacing,
+          value: s.letterSpacing,
+          options: [
+            for (final (i, v) in ReaderSettings.letterSpacings.indexed)
+              (v, S.letterSpacingNames[i]),
+          ],
+          onChanged: (v) => change((s) => s.copyWith(letterSpacing: v)),
+        ),
+        toggle(S.setIndent, s.indent, (s, v) => s.copyWith(indent: v)),
+        toggle(S.setJustify, s.justify, (s, v) => s.copyWith(justify: v)),
+        _ChoiceRow<bool>(
+          label: S.setEpubStyle,
+          value: s.epubBookStyle,
+          options: [(false, S.epubUnifiedShort), (true, S.epubBookShort)],
+          onChanged: (v) => change((s) => s.copyWith(epubBookStyle: v)),
+        ),
+      ],
+    ),
+    (
+      title: S.catControl,
+      icon: Icons.touch_app_outlined,
+      summary: S.catControlSummary,
+      children: [
+        _ChoiceRow<PageTurnMode>(
+          label: S.setTurnMode,
+          value: s.turnMode,
+          options: [
+            (PageTurnMode.slide, S.turnSlide),
+            (PageTurnMode.cover, S.turnCover),
+            (PageTurnMode.scroll, S.turnScrollShort),
+          ],
+          onChanged: (v) => change((s) => s.copyWith(turnMode: v)),
+        ),
+        if (ReaderPlatform.supported)
+          toggle(
+            S.setVolumeKeys,
+            s.volumeKeys,
+            (s, v) => s.copyWith(volumeKeys: v),
+            subtitle: S.setVolumeKeysHint,
+          ),
+        toggle(
+          S.setKeepScreenOn,
+          s.keepScreenOn,
+          (s, v) => s.copyWith(keepScreenOn: v),
+        ),
+        // 阅读时选文字的方式：默认点右下角的小笔，也可以改成长按
+        _ChoiceRow<bool>(
+          label: S.setSelectMode,
+          value: s.longPressSelect,
+          options: [(false, S.selectModeTap), (true, S.selectModeLongPress)],
+          onChanged: (v) => change((s) => s.copyWith(longPressSelect: v)),
+        ),
+        // 左对齐，和其他说明一样的字
+        _HintText(
+          s.longPressSelect
+              ? S.setSelectModeLongPressHint
+              : S.setSelectModeTapHint,
+        ),
+        if (!s.longPressSelect)
+          toggle(
+            S.setNoteBall,
+            s.noteBall,
+            (s, v) => s.copyWith(noteBall: v),
+            subtitle: S.setNoteBallHint,
+          ),
+      ],
+    ),
+    (
+      title: S.catShelf,
+      icon: Icons.shelves,
+      summary: S.catShelfSummary,
+      children: const [_ShelfPrefsRows()],
+    ),
+    (
+      title: S.catPurify,
+      icon: Icons.cleaning_services_outlined,
+      summary: S.catPurifySummary,
+      children: [
+        toggle(
+          S.purifyEnabled,
+          s.purify,
+          (s, v) => s.copyWith(purify: v),
+          subtitle: S.setPurifyHint,
+        ),
+        if (s.purify)
+          _ChoiceRow<bool>(
+            label: S.setPurifyMarker,
+            value: s.purifyMarker,
+            options: [
+              (true, S.purifyMarkerShowShort),
+              (false, S.purifyMarkerHide),
+            ],
+            onChanged: (v) => change((s) => s.copyWith(purifyMarker: v)),
+          ),
+        ListTile(
+          title: Text(S.purifyRules),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => unawaited(
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => PurifyRulesPage(bookId: bookId),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+    (
+      title: S.catListen,
+      icon: Icons.headphones_outlined,
+      summary: S.catListenSummary,
+      children: [
+        _StepRow(
+          label: S.listenRate,
+          value:
+              '${s.ttsRate.toStringAsFixed(s.ttsRate == s.ttsRate.roundToDouble() ? 1 : 2)}×',
+          onMinus: () => change(
+            (s) =>
+                s.copyWith(ttsRate: s.ttsRate - ReaderSettings.ttsRates.step),
+          ),
+          onPlus: () => change(
+            (s) =>
+                s.copyWith(ttsRate: s.ttsRate + ReaderSettings.ttsRates.step),
+          ),
+        ),
+      ],
+    ),
+  ];
+}
+
+/// 设置页：每一类默认折叠，点开再改。从阅读页"更多设置"进来时带着 [bookId]（净化规则页显示这本书的规则），
+/// 并默认展开 [open] 那几类。
+class SettingsPage extends ConsumerStatefulWidget {
+  const SettingsPage({super.key, this.bookId, this.open = const {}});
+
+  final String? bookId;
+  final Set<String> open;
+
+  @override
+  ConsumerState<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends ConsumerState<SettingsPage> {
+  /// 展开的类（按第几类记：换界面语言时类名变了，展开的还是那几类）
+  Set<int>? _open;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.watch(readerSettingsProvider).value;
+    return Scaffold(
+      appBar: AppBar(title: Text(S.settingsTitle)),
+      body: s == null
+          ? const SizedBox.shrink()
+          : Builder(
+              builder: (context) {
+                final cats = settingsCategories(
+                  context,
+                  ref,
+                  s,
+                  bookId: widget.bookId,
+                );
+                final open = _open ??= {
+                  for (final (i, c) in cats.indexed)
+                    if (widget.open.contains(c.title)) i,
+                };
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(0, 4, 0, 32),
+                  children: [
+                    for (final (i, c) in cats.indexed)
+                      CategoryCard(
+                        title: c.title,
+                        icon: c.icon,
+                        summary: c.summary,
+                        open: open.contains(i),
+                        onToggle: () => setState(() {
+                          if (!open.remove(i)) open.add(i);
+                        }),
+                        children: c.children,
+                      ),
+                  ],
+                );
+              },
+            ),
+    );
+  }
+}
+
+/// 书架：在读区显示哪些书（本次 / 今日 / 本周）、封面视图每排的高度
+class _ShelfPrefsRows extends ConsumerWidget {
+  const _ShelfPrefsRows();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final prefs = ref.watch(shelfPrefsProvider);
+    final ctl = ref.read(shelfPrefsProvider.notifier);
+    final p = context.palette;
+    Widget hint(String t) => Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+      child: Text(t, style: TextStyle(fontSize: 12, color: p.inkFaint)),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _ChoiceRow<ReadingScope>(
+          label: S.setReadingScope,
+          value: prefs.scope,
+          options: [
+            for (final v in ReadingScope.values)
+              (v, S.readingScopeNames[v.index]),
+          ],
+          onChanged: (v) => unawaited(ctl.set(prefs.copyWith(scope: v))),
+        ),
+        hint(S.setReadingScopeHint),
+        _ChoiceRow<GridRow>(
+          label: S.setGridRow,
+          value: prefs.gridRow,
+          options: [
+            for (final v in GridRow.values) (v, S.gridRowNames[v.index]),
+          ],
+          onChanged: (v) => unawaited(ctl.set(prefs.copyWith(gridRow: v))),
+        ),
+        hint(S.setGridRowHint),
+      ],
+    );
+  }
+}
+
+/// 界面字体：系统 / 下载过的正文字体（没下载的先问要不要下载）
+class _AppFontRow extends ConsumerWidget {
+  const _AppFontRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(appFontProvider);
+    final ctl = ref.read(appFontProvider.notifier);
+    final store = ref.watch(fontStoreProvider);
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) {
+        final current = ctl.id;
+        Future<void> pick(ReaderFont? f) async {
+          if (f == null) return ctl.set(null);
+          if (!store.isReady(f)) {
+            if (!await confirmFontDownload(context, f)) return;
+            if (!await store.install(f)) return;
+          }
+          await ctl.set(f.id);
+        }
+
+        final busy = readerFonts.where((f) => store.status(f).busy).firstOrNull;
+        // 占满整行：不然这一块只有选项那么宽，在分类卡片里被居中，看起来比别的行靠后
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(S.appFont, style: Theme.of(context).textTheme.bodyLarge),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    SelectPill(
+                      label: S.fontSystem,
+                      selected: current == null,
+                      onTap: () => unawaited(pick(null)),
+                    ),
+                    for (final f in readerFonts)
+                      SelectPill(
+                        label: store.isReady(f)
+                            ? builtinLabel(f.short)
+                            : '${builtinLabel(f.short)} ${formatBytes(f.bytes)}',
+                        selected: current == f.id,
+                        onTap: busy != null ? null : () => unawaited(pick(f)),
+                      ),
+                  ],
+                ),
+                if (busy != null) ...[
+                  const SizedBox(height: 10),
+                  LinearProgressIndicator(
+                    value: store.status(busy).stage == FontStage.downloading
+                        ? store.status(busy).progress
+                        : null,
+                    minHeight: 2,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// 下载字体前问一下（几 MB 到二十几 MB）。
+Future<bool> confirmFontDownload(BuildContext context, ReaderFont f) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(S.fontDownloadTitle(builtinLabel(f.name))),
+        content: Text(
+          S.fontDownloadBody(formatBytes(f.bytes), builtinLabel(f.style)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(S.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(S.fontDownload),
+          ),
+        ],
+      ),
+    ) ==
+    true;
+
+/// 正文字体：每种字体的样张、大小；下载、使用、删除。
+class FontsPage extends ConsumerWidget {
+  const FontsPage({super.key});
+
+  static const sample = '春水初生，春林初盛，春风十里，不如你。';
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(readerSettingsProvider).value;
+    final store = ref.watch(fontStoreProvider);
+    final p = context.palette;
+    void use(String? id) => unawaited(
+      ref
+          .read(readerSettingsProvider.notifier)
+          .change(
+            (s) => id == null
+                ? s.copyWith(clearFont: true)
+                : s.copyWith(fontId: id),
+          ),
+    );
+    return Scaffold(
+      appBar: AppBar(title: Text(S.fontsTitle)),
+      body: ListenableBuilder(
+        listenable: store,
+        builder: (context, _) {
+          // 已经下载的先加载进来，样张才能用那种字体显示
+          for (final f in readerFonts) {
+            if (store.isReady(f) && !store.isLoaded(f)) {
+              unawaited(store.ensureLoaded(f));
+            }
+          }
+          final current = readerFontOf(s?.fontId)?.id;
+          Widget card({
+            required String name,
+            required String meta,
+            String? family,
+            required bool selected,
+            required Widget action,
+            Widget? progress,
+          }) => Container(
+            margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+            padding: const EdgeInsets.fromLTRB(18, 16, 12, 14),
+            decoration: BoxDecoration(
+              color: p.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: selected ? p.accentSoft : p.hairline,
+                width: selected ? 1.2 : hairlineWidth * 1.5,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            name,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: AppWeights.semibold,
+                              color: p.ink,
+                              fontFamily: family,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            meta,
+                            style: TextStyle(fontSize: 11.5, color: p.inkFaint),
+                          ),
+                        ],
+                      ),
+                    ),
+                    action,
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  sample,
+                  style: TextStyle(
+                    fontSize: 17,
+                    height: 1.6,
+                    color: p.ink,
+                    fontFamily: family,
+                  ),
+                ),
+                ?progress,
+              ],
+            ),
+          );
+
+          return ListView(
+            padding: const EdgeInsets.only(top: 8, bottom: 32),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                child: Text(
+                  S.fontsIntro,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    height: 1.5,
+                    color: p.inkSoft,
+                  ),
+                ),
+              ),
+              card(
+                name: S.fontSystemFull,
+                meta: S.fontSystemMeta,
+                selected: current == null,
+                action: current == null
+                    ? _InUse()
+                    : TextButton(
+                        onPressed: () => use(null),
+                        child: Text(S.fontUse),
+                      ),
+              ),
+              for (final f in readerFonts)
+                () {
+                  final st = store.status(f);
+                  final ready = st.stage == FontStage.ready;
+                  final selected = current == f.id;
+                  final Widget action;
+                  if (st.busy) {
+                    action = TextButton(
+                      onPressed: () => store.cancel(f),
+                      child: Text(S.cancel),
+                    );
+                  } else if (!ready) {
+                    action = TextButton(
+                      onPressed: () async {
+                        if (await store.install(f)) use(f.id);
+                      },
+                      child: Text(S.fontDownloadSize(formatBytes(f.bytes))),
+                    );
+                  } else if (selected) {
+                    action = _InUse();
+                  } else {
+                    action = Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: S.fontDelete,
+                          icon: Icon(
+                            Icons.delete_outline_rounded,
+                            size: 20,
+                            color: p.inkFaint,
+                          ),
+                          onPressed: () => unawaited(store.remove(f)),
+                        ),
+                        TextButton(
+                          onPressed: () => use(f.id),
+                          child: Text(S.fontUse),
+                        ),
+                      ],
+                    );
+                  }
+                  return card(
+                    name: builtinLabel(f.name),
+                    meta:
+                        '${builtinLabel(f.style)} · ${formatBytes(f.bytes)} · ${S.fontLicense}',
+                    family: store.isLoaded(f) ? f.family : null,
+                    selected: selected,
+                    action: action,
+                    progress: st.busy || st.stage == FontStage.failed
+                        ? Padding(
+                            padding: const EdgeInsets.only(top: 10),
+                            child: st.stage == FontStage.failed
+                                ? Text(
+                                    st.error ?? '',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .error,
+                                    ),
+                                  )
+                                : LinearProgressIndicator(
+                                    value: st.stage == FontStage.downloading
+                                        ? st.progress
+                                        : null,
+                                    minHeight: 2,
+                                  ),
+                          )
+                        : null,
+                  );
+                }(),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _InUse extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 12),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.check_rounded, size: 16, color: context.palette.accent),
+        const SizedBox(width: 4),
+        Text(
+          S.fontInUse,
+          style: TextStyle(fontSize: 13, color: context.palette.accent),
+        ),
+      ],
+    ),
+  );
+}
+
+/// "我的"：账号（登录、同步）、书单、阅读统计、设置、版本。
+class MePage extends ConsumerStatefulWidget {
+  const MePage({super.key});
+
+  @override
+  ConsumerState<MePage> createState() => _MePageState();
+}
+
+class _MePageState extends ConsumerState<MePage> {
+  @override
+  Widget build(BuildContext context) {
+    final lists = ref.watch(booklistsProvider).value;
+    final stats = ref.watch(readingSummaryProvider).value;
+    final update = ref.watch(updateControllerProvider);
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 32),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
+              child: Row(
+                children: [
+                  const LogoMark(size: 44),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      S.appName,
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            // 我的形象：只在本机的头像、昵称、签名（不需要账号）
+            const ProfileCard(),
+            const SizedBox(height: 14),
+            _MeGroup(
+              children: [
+                _MeRow(
+                  icon: Icons.collections_bookmark_outlined,
+                  title: S.meBooklists,
+                  value: lists == null ? '' : S.meBooklistCount(lists.length),
+                  onTap: () => context.push(AppRoutes.booklists),
+                ),
+                _MeRow(
+                  icon: Icons.insights_outlined,
+                  title: S.meStats,
+                  value: stats == null
+                      ? ''
+                      : S.meStatsToday(formatReadingTime(stats.todayMs)),
+                  onTap: () => context.push(AppRoutes.stats),
+                ),
+                _MeRow(
+                  icon: Icons.tune_rounded,
+                  title: S.settingsTitle,
+                  value: '',
+                  onTap: () => context.push(AppRoutes.settings),
+                ),
+                // 数据与存储：占用空间、导出全部笔记、备份、恢复
+                _MeRow(
+                  icon: Icons.folder_outlined,
+                  title: S.meDataStorage,
+                  value: '',
+                  onTap: () => context.push(AppRoutes.dataStorage),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            _MeGroup(
+              children: [
+                // 版本：点开看版本号、手动检查更新、自动检查的开关；有新版本时显示"有新版本"
+                _MeRow(
+                  icon: Icons.info_outline_rounded,
+                  title: S.aboutVersion,
+                  value: update.available == null
+                      ? S.aboutVersionValue(appVersion)
+                      : S.updateNew,
+                  highlight: update.available != null,
+                  onTap: () => showVersionSheet(context),
+                ),
+                // 开源许可：系统自带的许可页，列出所有用到的开源库和 Inter 字体的许可证
+                //（Apache-2.0、OFL 等许可证都要求随软件附上声明）
+                _MeRow(
+                  icon: Icons.description_outlined,
+                  title: S.aboutLicenses,
+                  value: '',
+                  onTap: () => showLicensePage(
+                    context: context,
+                    applicationName: S.appName,
+                    applicationVersion: S.aboutVersionValue(appVersion),
+                    useRootNavigator: true,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 一组行（一张圆角卡片，行之间极细线）
+class _MeGroup extends StatelessWidget {
+  const _MeGroup({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Material(
+        color: p.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: p.hairline, width: hairlineWidth * 1.5),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          children: [
+            for (final (i, c) in children.indexed) ...[
+              if (i > 0) const Divider(height: hairlineWidth, indent: 52),
+              c,
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MeRow extends StatelessWidget {
+  const _MeRow({
+    required this.icon,
+    required this.title,
+    required this.value,
+    this.onTap,
+    this.highlight = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String value;
+  final VoidCallback? onTap;
+
+  /// 右边的文字用强调色（例如"有新版本"）
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: p.accent),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Text(title, style: TextStyle(fontSize: 15, color: p.ink)),
+            ),
+            Text(
+              value,
+              style: TextStyle(
+                fontSize: 13,
+                color: highlight ? p.accent : p.inkFaint,
+              ),
+            ),
+            if (onTap != null) ...[
+              const SizedBox(width: 2),
+              Icon(Icons.chevron_right_rounded, color: p.inkFaint),
+            ] else
+              const SizedBox(width: 8),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 设置里的说明文字：左对齐、小一号、灰色
+class _HintText extends StatelessWidget {
+  const _HintText(this.text, {this.padding = true});
+
+  final String text;
+
+  /// false：放在开关的副标题里，不另加边距
+  final bool padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Text(
+      text,
+      textAlign: TextAlign.start,
+      style: TextStyle(
+        fontSize: 12,
+        height: 1.5,
+        color: context.palette.inkFaint,
+      ),
+    );
+    if (!padding) return t;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+      child: Align(alignment: AlignmentDirectional.centerStart, child: t),
+    );
+  }
+}

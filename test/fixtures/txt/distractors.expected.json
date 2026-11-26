@@ -1,0 +1,302 @@
+{
+  "file": "distractors.txt",
+  "description": "正文中出现“第三章”等字样的干扰行（行首、行内、单独成行、序号跳跃），都不能当成章节",
+  "encoding": "utf-8",
+  "detect": "utf-8",
+  "newline": "LF",
+  "size": 72163,
+  "fallback": false,
+  "chapters": [
+    {
+      "title": "第一章 心事",
+      "level": 2,
+      "line": 1,
+      "offset": 0
+    },
+    {
+      "title": "第二章 药铺暗流",
+      "level": 2,
+      "line": 12,
+      "offset": 1824
+    },
+    {
+      "title": "第三章 破晓（中）",
+      "level": 2,
+      "line": 25,
+      "offset": 3713
+    },
+    {
+      "title": "第四章 旧信",
+      "level": 2,
+      "line": 38,
+      "offset": 5992
+    },
+    {
+      "title": "第五章 破晓（上）",
+      "level": 2,
+      "line": 51,
+      "offset": 8148
+    },
+    {
+      "title": "第六章 惊变",
+      "level": 2,
+      "line": 61,
+      "offset": 9707
+    },
+    {
+      "title": "第七章 惊变（上）",
+      "level": 2,
+      "line": 73,
+      "offset": 11502
+    },
+    {
+      "title": "第八章 夜雨",
+      "level": 2,
+      "line": 81,
+      "offset": 12528
+    },
+    {
+      "title": "第九章 破晓",
+      "level": 2,
+      "line": 93,
+      "offset": 14701
+    },
+    {
+      "title": "第十章 初雪",
+      "level": 2,
+      "line": 103,
+      "offset": 16266
+    },
+    {
+      "title": "第十一章 心事（中）",
+      "level": 2,
+      "line": 114,
+      "offset": 17673
+    },
+    {
+      "title": "第十二章 灯火",
+      "level": 2,
+      "line": 127,
+      "offset": 20081
+    },
+    {
+      "title": "第十三章 入局",
+      "level": 2,
+      "line": 141,
+      "offset": 22260
+    },
+    {
+      "title": "第十四章 故人",
+      "level": 2,
+      "line": 149,
+      "offset": 23367
+    },
+    {
+      "title": "第十五章 心事",
+      "level": 2,
+      "line": 161,
+      "offset": 24892
+    },
+    {
+      "title": "第十六章 山门余温",
+      "level": 2,
+      "line": 171,
+      "offset": 26385
+    },
+    {
+      "title": "第十七章 初雪",
+      "level": 2,
+      "line": 185,
+      "offset": 28761
+    },
+    {
+      "title": "第十八章 离别（下）",
+      "level": 2,
+      "line": 193,
+      "offset": 29994
+    },
+    {
+      "title": "第十九章 破晓",
+      "level": 2,
+      "line": 208,
+      "offset": 32248
+    },
+    {
+      "title": "第二十章 离别",
+      "level": 2,
+      "line": 217,
+      "offset": 33617
+    },
+    {
+      "title": "第二十一章 破晓（上）",
+      "level": 2,
+      "line": 231,
+      "offset": 35921
+    },
+    {
+      "title": "第二十二章 长夜（中）",
+      "level": 2,
+      "line": 238,
+      "offset": 37177
+    },
+    {
+      "title": "第二十三章 旧宅离别",
+      "level": 2,
+      "line": 247,
+      "offset": 38537
+    },
+    {
+      "title": "第二十四章 惊变（下）",
+      "level": 2,
+      "line": 255,
+      "offset": 39662
+    },
+    {
+      "title": "第二十五章 灯火（下）",
+      "level": 2,
+      "line": 269,
+      "offset": 41771
+    },
+    {
+      "title": "第二十六章 客栈心事",
+      "level": 2,
+      "line": 285,
+      "offset": 44161
+    },
+    {
+      "title": "第二十七章 归途",
+      "level": 2,
+      "line": 295,
+      "offset": 45969
+    },
+    {
+      "title": "第二十八章 东海之滨风起",
+      "level": 2,
+      "line": 309,
+      "offset": 48234
+    },
+    {
+      "title": "第二十九章 渡口风起",
+      "level": 2,
+      "line": 322,
+      "offset": 50036
+    },
+    {
+      "title": "第三十章 重逢（下）",
+      "level": 2,
+      "line": 331,
+      "offset": 51561
+    },
+    {
+      "title": "第三十一章 破晓",
+      "level": 2,
+      "line": 342,
+      "offset": 53469
+    },
+    {
+      "title": "第三十二章 余温（中）",
+      "level": 2,
+      "line": 350,
+      "offset": 54738
+    },
+    {
+      "title": "第三十三章 初雪",
+      "level": 2,
+      "line": 365,
+      "offset": 57223
+    },
+    {
+      "title": "第三十四章 心事",
+      "level": 2,
+      "line": 378,
+      "offset": 59658
+    },
+    {
+      "title": "第三十五章 回声",
+      "level": 2,
+      "line": 389,
+      "offset": 61560
+    },
+    {
+      "title": "第三十六章 故人",
+      "level": 2,
+      "line": 399,
+      "offset": 63269
+    },
+    {
+      "title": "第三十七章 重逢",
+      "level": 2,
+      "line": 409,
+      "offset": 64759
+    },
+    {
+      "title": "第三十八章 夜雨",
+      "level": 2,
+      "line": 419,
+      "offset": 66219
+    },
+    {
+      "title": "第三十九章 余温",
+      "level": 2,
+      "line": 430,
+      "offset": 67926
+    },
+    {
+      "title": "第四十章 离别（上）",
+      "level": 2,
+      "line": 445,
+      "offset": 70243
+    }
+  ],
+  "preamble_lines": 0,
+  "distractors": [
+    {
+      "line": 41,
+      "text": "第二节课结束后，林远一个人去了书院。"
+    },
+    {
+      "line": 84,
+      "text": "他翻到第五章，那里夹着一片干枯的叶子。"
+    },
+    {
+      "line": 130,
+      "text": "“第五章呢？”苏晚问。"
+    },
+    {
+      "line": 136,
+      "text": "第一百章 终局"
+    },
+    {
+      "line": 174,
+      "text": "第一集的内容他早就忘了，只记得开头下着雨。"
+    },
+    {
+      "line": 220,
+      "text": "第三章讲的是一个关于渡口的故事，他读了很多遍，却始终没有读懂结尾。"
+    },
+    {
+      "line": 258,
+      "text": "第二节课结束后，林远一个人去了书院。"
+    },
+    {
+      "line": 278,
+      "text": "第三章"
+    },
+    {
+      "line": 312,
+      "text": "他翻到第五章，那里夹着一片干枯的叶子。"
+    },
+    {
+      "line": 353,
+      "text": "“第五章呢？”苏晚问。"
+    },
+    {
+      "line": 402,
+      "text": "第一集的内容他早就忘了，只记得开头下着雨。"
+    },
+    {
+      "line": 448,
+      "text": "第三章讲的是一个关于渡口的故事，他读了很多遍，却始终没有读懂结尾。"
+    }
+  ]
+}

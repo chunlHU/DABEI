@@ -1,0 +1,58 @@
+name: 问题反馈 / Bug report
+description: App 出错、显示不对、和预期不一样
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        谢谢反馈！**请不要上传受版权保护的书籍文件，也不要贴大段书的原文**，描述现象就好；需要样本时请用自己做的小文件。
+        Please never upload copyrighted book files.
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么 / What happened
+      description: 看到了什么，你期望的是什么
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 怎么复现 / Steps to reproduce
+      placeholder: |
+        1. 打开……
+        2. 点……
+        3. 看到……
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: 手机型号和系统版本 / Device and OS
+      placeholder: 例如：某品牌某型号，安卓 15
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App 版本 / App version
+      description: 我的 → 版本
+      placeholder: 0.9.0
+    validations:
+      required: true
+  - type: input
+    id: book
+    attributes:
+      label: 书的格式和大小 / Book format and size
+      placeholder: 例如：TXT，80 MB，GBK 编码
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: 截图 / Screenshots
+      description: 可以直接粘贴图片（注意别露出受版权保护的大段正文）
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 确认 / Confirm
+      options:
+        - label: 我没有上传受版权保护的书籍文件 / I did not upload copyrighted books
+          required: true

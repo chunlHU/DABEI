@@ -1,0 +1,162 @@
+{
+  "file": "numbered_only.txt",
+  "description": "只有纯数字标题（1、标题 / 2. 标题 / 3 标题），低置信度的兜底规则",
+  "encoding": "utf-8",
+  "detect": "utf-8",
+  "newline": "LF",
+  "size": 39080,
+  "fallback": false,
+  "chapters": [
+    {
+      "title": "1. 回声（下）",
+      "level": 2,
+      "line": 1,
+      "offset": 0
+    },
+    {
+      "title": "2. 重逢",
+      "level": 2,
+      "line": 11,
+      "offset": 1795
+    },
+    {
+      "title": "3 余温",
+      "level": 2,
+      "line": 17,
+      "offset": 2752
+    },
+    {
+      "title": "4、归途",
+      "level": 2,
+      "line": 30,
+      "offset": 4801
+    },
+    {
+      "title": "5 长夜",
+      "level": 2,
+      "line": 43,
+      "offset": 6510
+    },
+    {
+      "title": "6 夜雨（中）",
+      "level": 2,
+      "line": 50,
+      "offset": 7626
+    },
+    {
+      "title": "7. 心事",
+      "level": 2,
+      "line": 58,
+      "offset": 8854
+    },
+    {
+      "title": "8. 惊变",
+      "level": 2,
+      "line": 69,
+      "offset": 10530
+    },
+    {
+      "title": "9、残局",
+      "level": 2,
+      "line": 81,
+      "offset": 12111
+    },
+    {
+      "title": "10 入局",
+      "level": 2,
+      "line": 90,
+      "offset": 13393
+    },
+    {
+      "title": "11、初雪（下）",
+      "level": 2,
+      "line": 100,
+      "offset": 14783
+    },
+    {
+      "title": "12. 远行（下）",
+      "level": 2,
+      "line": 113,
+      "offset": 16865
+    },
+    {
+      "title": "13、渡口重逢",
+      "level": 2,
+      "line": 125,
+      "offset": 18714
+    },
+    {
+      "title": "14 灯火",
+      "level": 2,
+      "line": 138,
+      "offset": 20400
+    },
+    {
+      "title": "15 渡口心事",
+      "level": 2,
+      "line": 147,
+      "offset": 21735
+    },
+    {
+      "title": "16. 入局",
+      "level": 2,
+      "line": 159,
+      "offset": 23676
+    },
+    {
+      "title": "17 残局（中）",
+      "level": 2,
+      "line": 174,
+      "offset": 25999
+    },
+    {
+      "title": "18 入局",
+      "level": 2,
+      "line": 185,
+      "offset": 27954
+    },
+    {
+      "title": "19. 入局",
+      "level": 2,
+      "line": 196,
+      "offset": 29750
+    },
+    {
+      "title": "20 雾散",
+      "level": 2,
+      "line": 204,
+      "offset": 30932
+    },
+    {
+      "title": "21、破晓",
+      "level": 2,
+      "line": 214,
+      "offset": 32664
+    },
+    {
+      "title": "22. 归途（中）",
+      "level": 2,
+      "line": 222,
+      "offset": 33892
+    },
+    {
+      "title": "23. 城隍庙暗流",
+      "level": 2,
+      "line": 232,
+      "offset": 35094
+    },
+    {
+      "title": "24. 重逢",
+      "level": 2,
+      "line": 242,
+      "offset": 36374
+    },
+    {
+      "title": "25、夜雨",
+      "level": 2,
+      "line": 251,
+      "offset": 37857
+    }
+  ],
+  "preamble_lines": 0
+}

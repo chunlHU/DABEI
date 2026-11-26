@@ -1,0 +1,13 @@
+{
+  "file": "tiny_gbk.txt",
+  "description": "极短的 GBK 文件（一段话），编码识别的样本很少",
+  "encoding": "gbk",
+  "detect": "gb18030",
+  "newline": "LF",
+  "size": 207,
+  "fallback": true,
+  "chapters": [],
+  "approx_sections": 0,
+  "title_lines": [],
+  "preamble_lines": 0
+}

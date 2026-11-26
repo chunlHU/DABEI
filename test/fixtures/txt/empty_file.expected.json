@@ -1,0 +1,13 @@
+{
+  "file": "empty_file.txt",
+  "description": "空文件（0 字节），导入和打开都不能崩溃",
+  "encoding": "utf-8",
+  "detect": "utf-8",
+  "newline": "LF",
+  "size": 0,
+  "fallback": true,
+  "chapters": [],
+  "approx_sections": 0,
+  "title_lines": [],
+  "preamble_lines": 0
+}

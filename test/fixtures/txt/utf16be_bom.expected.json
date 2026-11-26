@@ -1,0 +1,192 @@
+{
+  "file": "utf16be_bom.txt",
+  "description": "UTF-16BE 带 BOM",
+  "encoding": "utf-16be",
+  "detect": "utf-16be",
+  "newline": "CRLF",
+  "size": 33476,
+  "fallback": false,
+  "chapters": [
+    {
+      "title": "第1章 长夜（上）",
+      "level": 2,
+      "line": 1,
+      "offset": 2
+    },
+    {
+      "title": "第2章 旧信",
+      "level": 2,
+      "line": 9,
+      "offset": 804
+    },
+    {
+      "title": "第3章 东海之滨惊变",
+      "level": 2,
+      "line": 19,
+      "offset": 1866
+    },
+    {
+      "title": "第4章 初雪",
+      "level": 2,
+      "line": 29,
+      "offset": 3110
+    },
+    {
+      "title": "第5章 惊变",
+      "level": 2,
+      "line": 43,
+      "offset": 4720
+    },
+    {
+      "title": "第6章 北境灯火",
+      "level": 2,
+      "line": 52,
+      "offset": 5618
+    },
+    {
+      "title": "第7章 旧信",
+      "level": 2,
+      "line": 62,
+      "offset": 6556
+    },
+    {
+      "title": "第8章 山门初雪",
+      "level": 2,
+      "line": 70,
+      "offset": 7394
+    },
+    {
+      "title": "第9章 离别（上）",
+      "level": 2,
+      "line": 78,
+      "offset": 8276
+    },
+    {
+      "title": "第10章 旧宅灯火",
+      "level": 2,
+      "line": 91,
+      "offset": 9790
+    },
+    {
+      "title": "第11章 落霞城重逢",
+      "level": 2,
+      "line": 103,
+      "offset": 11108
+    },
+    {
+      "title": "第12章 青石镇回声",
+      "level": 2,
+      "line": 111,
+      "offset": 11766
+    },
+    {
+      "title": "第13章 惊变（上）",
+      "level": 2,
+      "line": 119,
+      "offset": 12538
+    },
+    {
+      "title": "第14章 暗流",
+      "level": 2,
+      "line": 129,
+      "offset": 13562
+    },
+    {
+      "title": "第15章 长夜（中）",
+      "level": 2,
+      "line": 135,
+      "offset": 14182
+    },
+    {
+      "title": "第16章 心事（下）",
+      "level": 2,
+      "line": 144,
+      "offset": 15126
+    },
+    {
+      "title": "第17章 夜雨（中）",
+      "level": 2,
+      "line": 152,
+      "offset": 15894
+    },
+    {
+      "title": "第18章 码头初雪",
+      "level": 2,
+      "line": 162,
+      "offset": 17114
+    },
+    {
+      "title": "第19章 归途（中）",
+      "level": 2,
+      "line": 176,
+      "offset": 18734
+    },
+    {
+      "title": "第20章 旧信（中）",
+      "level": 2,
+      "line": 187,
+      "offset": 20016
+    },
+    {
+      "title": "第21章 风起",
+      "level": 2,
+      "line": 200,
+      "offset": 21470
+    },
+    {
+      "title": "第22章 书院风起",
+      "level": 2,
+      "line": 212,
+      "offset": 22764
+    },
+    {
+      "title": "第23章 落霞城回声",
+      "level": 2,
+      "line": 223,
+      "offset": 23912
+    },
+    {
+      "title": "第24章 药铺余温",
+      "level": 2,
+      "line": 235,
+      "offset": 25412
+    },
+    {
+      "title": "第25章 风起",
+      "level": 2,
+      "line": 248,
+      "offset": 26820
+    },
+    {
+      "title": "第26章 长夜（下）",
+      "level": 2,
+      "line": 257,
+      "offset": 27570
+    },
+    {
+      "title": "第27章 夜雨",
+      "level": 2,
+      "line": 269,
+      "offset": 29062
+    },
+    {
+      "title": "第28章 山门心事",
+      "level": 2,
+      "line": 279,
+      "offset": 30068
+    },
+    {
+      "title": "第29章 初雪",
+      "level": 2,
+      "line": 287,
+      "offset": 30956
+    },
+    {
+      "title": "第30章 离别",
+      "level": 2,
+      "line": 300,
+      "offset": 32242
+    }
+  ],
+  "preamble_lines": 0
+}

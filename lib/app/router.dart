@@ -1,0 +1,252 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../features/bookshelf/book_open.dart';
+import '../features/bookshelf/booklists_page.dart';
+import '../features/bookshelf/bookshelf_page.dart';
+import '../features/notes/note_detail.dart';
+import '../features/notes/notes_page.dart';
+import '../features/reader/reader_page.dart';
+import '../features/settings/data_storage/data_storage_page.dart';
+import '../features/settings/settings_pages.dart';
+import '../features/stats/stats_page.dart';
+import '../features/sync/account_page.dart';
+import 'selection_bar.dart';
+import 'strings.dart';
+import 'theme.dart';
+
+abstract final class AppRoutes {
+  static const bookshelf = '/';
+  static const notes = '/notes';
+  static const me = '/me';
+  static const account = '/account';
+
+  static const settings = '/settings';
+  static const booklists = '/booklists';
+  static const stats = '/stats';
+
+  /// 我的 → 数据与存储
+  static const dataStorage = '/data';
+  static String booklist(String id) => '/booklist/${Uri.encodeComponent(id)}';
+
+  /// 一条笔记的详情
+  static String note(String noteId) => '/note/${Uri.encodeComponent(noteId)}';
+
+  /// 阅读页；[noteId] 不为 null 时打开后跳到这条笔记的位置（从全部笔记跳过来）
+  static String reader(String bookId, {String? noteId}) =>
+      '/reader/${Uri.encodeComponent(bookId)}'
+      '${noteId == null ? '' : '?note=${Uri.encodeQueryComponent(noteId)}'}';
+}
+
+/// 最外层的导航（App 级的弹窗用它的 context）
+final rootNavigatorKey = GlobalKey<NavigatorState>();
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final router = GoRouter(
+    navigatorKey: rootNavigatorKey,
+    initialLocation: AppRoutes.bookshelf,
+    routes: [
+      // 底部三个页面：书架、笔记、我的（各自保留滚动位置）；左右滑动也能切换
+      StatefulShellRoute(
+        builder: (context, state, shell) => AppShell(shell: shell),
+        navigatorContainerBuilder: (context, shell, children) =>
+            SwipeBranches(shell: shell, children: children),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.bookshelf,
+                builder: (context, state) => const BookshelfPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.notes,
+                builder: (context, state) => const AllNotesPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.me,
+                builder: (context, state) => const MePage(),
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: AppRoutes.account,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const AccountPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.settings,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const SettingsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.booklists,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const BooklistsPage(),
+      ),
+      GoRoute(
+        path: '/booklist/:id',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) =>
+            BooklistPage(id: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.stats,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const StatsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.dataStorage,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const DataStoragePage(),
+      ),
+      GoRoute(
+        path: '/note/:noteId',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) =>
+            NoteDetailPage(noteId: state.pathParameters['noteId']!),
+      ),
+      GoRoute(
+        path: '/reader/:bookId',
+        parentNavigatorKey: rootNavigatorKey,
+        // 从书架打开时翻书动画（书的位置放在 extra 里）
+        pageBuilder: (context, state) => readerRoutePage(
+          state,
+          ReaderPage(
+            bookId: state.pathParameters['bookId']!,
+            noteId: state.uri.queryParameters['note'],
+          ),
+        ),
+      ),
+    ],
+  );
+  ref.onDispose(router.dispose);
+  return router;
+});
+
+/// 底部导航：书架 · 笔记 · 我的。上面一道极细线，没有色块和阴影。
+/// 书架、笔记多选时藏起来，那个位置换成多选的操作栏。
+class AppShell extends ConsumerWidget {
+  const AppShell({super.key, required this.shell});
+
+  final StatefulNavigationShell shell;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
+    final hidden = ref.watch(shellNavHiddenProvider);
+    return Scaffold(
+      body: shell,
+      bottomNavigationBar: hidden
+          ? null
+          : DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border(
+                  top: BorderSide(color: p.hairline, width: hairlineWidth),
+                ),
+              ),
+              child: NavigationBar(
+                selectedIndex: shell.currentIndex,
+                onDestinationSelected: (i) =>
+                    shell.goBranch(i, initialLocation: i == shell.currentIndex),
+                destinations: [
+                  NavigationDestination(
+                    icon: const Icon(Icons.auto_stories_outlined),
+                    selectedIcon: const Icon(Icons.auto_stories),
+                    label: S.tabShelf,
+                  ),
+                  NavigationDestination(
+                    icon: const Icon(Icons.edit_note_outlined),
+                    selectedIcon: const Icon(Icons.edit_note),
+                    label: S.tabNotes,
+                  ),
+                  NavigationDestination(
+                    icon: const Icon(Icons.person_outline_rounded),
+                    selectedIcon: const Icon(Icons.person_rounded),
+                    label: S.tabMe,
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
+}
+
+/// 底部三个页面左右滑动切换：滑到哪一页，底部导航跟着选中；点底部导航直接换页，不滑动。
+/// 每一页都保留着（滚动位置、展开折叠都在）。书架、笔记多选时不能滑（底部换成了多选的操作栏）。
+class SwipeBranches extends ConsumerStatefulWidget {
+  const SwipeBranches({super.key, required this.shell, required this.children});
+
+  final StatefulNavigationShell shell;
+  final List<Widget> children;
+
+  @override
+  ConsumerState<SwipeBranches> createState() => _SwipeBranchesState();
+}
+
+class _SwipeBranchesState extends ConsumerState<SwipeBranches> {
+  late final _pages = PageController(initialPage: widget.shell.currentIndex);
+
+  @override
+  void didUpdateWidget(SwipeBranches old) {
+    super.didUpdateWidget(old);
+    final i = widget.shell.currentIndex;
+    // 点底部导航：直接换到那一页，不滑过去（只有用手滑才有滑动）
+    if (_pages.hasClients && (_pages.page ?? i.toDouble()).round() != i) {
+      _pages.jumpToPage(i);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final locked = ref.watch(shellNavHiddenProvider);
+    return PageView(
+      controller: _pages,
+      physics: locked
+          ? const NeverScrollableScrollPhysics()
+          : const PageScrollPhysics(),
+      onPageChanged: (i) {
+        if (i != widget.shell.currentIndex) widget.shell.goBranch(i);
+      },
+      children: [for (final c in widget.children) _KeepAlive(child: c)],
+    );
+  }
+}
+
+/// 滑走的页面不销毁
+class _KeepAlive extends StatefulWidget {
+  const _KeepAlive({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_KeepAlive> createState() => _KeepAliveState();
+}
+
+class _KeepAliveState extends State<_KeepAlive>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
+  }
+}

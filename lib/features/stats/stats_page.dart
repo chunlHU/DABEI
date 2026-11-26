@@ -1,0 +1,811 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/category_card.dart';
+import '../../app/router.dart';
+import '../../app/strings.dart';
+import '../../app/theme.dart';
+import '../../data/book_repository.dart';
+import '../../data/database.dart';
+import '../../data/providers.dart';
+import '../bookshelf/shelf_grouping.dart';
+import '../bookshelf/shelf_views.dart' show spineOf;
+import '../bookshelf/widgets/book_cover.dart';
+import 'paper_books.dart';
+import 'reading_stats.dart';
+
+/// 进度条的颜色：比界面的鼠尾草绿稍微饱和一点，免得看着发灰
+Color _barColor(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? const Color(0xFF5E9A5A)
+    : const Color(0xFF4A8048);
+
+/// 阅读统计：和设置页一样，一类一张可以折叠的卡片——
+/// 读完的书（书脊立在书架上）、总览（时长、字数、本数、天数，一行四格）、节奏（每周 / 每月读完几本、阅读速度、今天和近 7 天）、
+/// 活动（一年里每天读了多久，像日历一样一格一天）、每本书（默认折叠）。只统计这台手机上的记录。
+class StatsPage extends ConsumerStatefulWidget {
+  const StatsPage({super.key});
+
+  @override
+  ConsumerState<StatsPage> createState() => _StatsPageState();
+}
+
+class _StatsPageState extends ConsumerState<StatsPage> {
+  /// 折叠起来的类（按图标记，换界面语言不受影响；每本书默认折叠，其他默认展开）
+  final _closed = <IconData>{Icons.menu_book_outlined};
+
+  @override
+  Widget build(BuildContext context) {
+    final sum = ref.watch(readingSummaryProvider).value;
+    final shelf = ref.watch(shelfProvider).value;
+    final books = ref.watch(_allBooksProvider).value ?? const <String, Book>{};
+    if (sum == null || shelf == null) {
+      return Scaffold(appBar: AppBar(title: Text(S.meStats)));
+    }
+    final finished = finishedBooks(shelf);
+    // 读完的纸质书：算在"读完的书"和总览的"读过"里
+    final paper = ref.watch(paperBooksProvider).value ?? const <PaperBook>[];
+    final rate = finishRate(finished, sum.firstDay, DateTime.now());
+    final byId = {for (final i in shelf) i.book.id: i};
+    // 标题下面不写说明
+    Widget card(String title, IconData icon, List<Widget> children) =>
+        CategoryCard(
+          title: title,
+          icon: icon,
+          open: !_closed.contains(icon),
+          onToggle: () => setState(() {
+            if (!_closed.remove(icon)) _closed.add(icon);
+          }),
+          children: children,
+        );
+    return Scaffold(
+      appBar: AppBar(title: Text(S.meStats)),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(0, 4, 0, 32),
+        children: [
+          card(S.statsFinishedTitle, Icons.auto_stories_outlined, [
+            _FinishedShelf(items: finished, paper: paper),
+          ]),
+          card(S.statsOverview, Icons.insights_rounded, [
+            _Tiles(
+              cells: [
+                (
+                  S.statsTime,
+                  formatReadingTimeShort(sum.totalMs),
+                  sum.listenMs > 0
+                      ? S.statsListenShort(formatReadingTimeShort(sum.listenMs))
+                      : null,
+                ),
+                (
+                  S.statsChars,
+                  sum.chars == 0 ? '—' : formatWan(sum.chars),
+                  sum.chars == 0 ? null : S.statsCharsEstimated,
+                ),
+                (
+                  S.statsBooks,
+                  // 只算在大备里读的（纸质书只在"读完的书"下面那一排）
+                  S.statsBookCount(sum.books),
+                  S.statsFinishedCount(finished.length),
+                ),
+                (
+                  S.statsDays,
+                  S.statsDayCount(sum.days),
+                  sum.firstDay == null
+                      ? null
+                      : S.statsSince(_shortDate(sum.firstDay!)),
+                ),
+              ],
+            ),
+          ]),
+          card(S.statsPace, Icons.speed_rounded, [
+            _Rows(
+              rows: [
+                (S.statsPerWeek, S.statsBooksRate(rate.perWeek)),
+                (S.statsPerMonth, S.statsBooksRate(rate.perMonth)),
+                (
+                  S.statsSpeed,
+                  sum.charsPerHour == null
+                      ? S.statsSpeedUnknown
+                      : S.statsSpeedValue(formatWan(sum.charsPerHour!)),
+                ),
+                (S.statsTodayLabel, formatReadingTime(sum.todayMs)),
+                (S.statsWeek, formatReadingTime(sum.weekMs)),
+              ],
+            ),
+          ]),
+          card(S.statsActivity, Icons.calendar_month_outlined, [
+            _Activity(daily: sum.daily, first: sum.firstDay),
+          ]),
+          if (sum.perBook.isNotEmpty)
+            card(S.statsEachBook, Icons.menu_book_outlined, [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                child: Column(
+                  children: [
+                    for (final r in sum.perBook.take(30))
+                      _BookRow(
+                        reading: r,
+                        book: books[r.bookId],
+                        item: byId[r.bookId],
+                      ),
+                  ],
+                ),
+              ),
+            ]),
+        ],
+      ),
+    );
+  }
+}
+
+String _shortDate(DateTime d) =>
+    '${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+/// 所有书（包括删掉的，每本书的统计里要显示书名）
+final _allBooksProvider = StreamProvider.autoDispose<Map<String, Book>>((ref) {
+  final db = ref.watch(appDatabaseProvider);
+  return db
+      .select(db.books)
+      .watch()
+      .map((list) => {for (final b in list) b.id: b});
+});
+
+/// 读完的书：书脊立在一层书架上（书多了左右滑）；最上面一行写着在大备读完了几本（只算 App 里读完的）。
+/// 下面是读完的纸质书（自己录入的）：默认折叠，点"纸质书 N 本"展开，同样一层左右滑；
+/// 点一本可以改、删，"录入纸质书"加一本。
+class _FinishedShelf extends ConsumerStatefulWidget {
+  const _FinishedShelf({required this.items, required this.paper});
+
+  final List<ShelfItem> items;
+  final List<PaperBook> paper;
+
+  static const scale = 0.78;
+  static const gap = 3.0;
+
+  /// 纸质书的书脊宽度（没有文件大小，按一本普通厚度的书）
+  static const paperBytes = 1 << 20;
+
+  @override
+  ConsumerState<_FinishedShelf> createState() => _FinishedShelfState();
+}
+
+class _FinishedShelfState extends ConsumerState<_FinishedShelf> {
+  /// 纸质书展开了没有（默认折叠，像笔记的分组）
+  var _paperOpen = false;
+  final _scroll = ScrollController();
+  final _paperScroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _toEnd(_scroll);
+  }
+
+  @override
+  void didUpdateWidget(_FinishedShelf old) {
+    super.didUpdateWidget(old);
+    if (old.items.length != widget.items.length) _toEnd(_scroll);
+    if (old.paper.length != widget.paper.length) _toEnd(_paperScroll);
+  }
+
+  /// 最近读完的在最右边：一打开就滑到最右
+  void _toEnd(ScrollController c) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && c.hasClients) c.jumpTo(c.position.maxScrollExtent);
+      });
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _paperScroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final items = widget.items;
+    final paper = widget.paper;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: S.statsFinishedLead,
+                  style: TextStyle(fontSize: 13, color: p.inkSoft),
+                ),
+                TextSpan(
+                  text: ' ${items.length} ',
+                  style: TextStyle(
+                    fontFamily: context.titleFont,
+                    fontSize: 26,
+                    fontWeight: AppWeights.semibold,
+                    color: p.ink,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                TextSpan(
+                  text: S.statsFinishedUnit,
+                  style: TextStyle(fontSize: 13, color: p.inkSoft),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          _plank(
+            context,
+            _scroll,
+            items.isEmpty
+                ? null
+                : [
+                    for (final i in items)
+                      GestureDetector(
+                        onTap: i.missingFile
+                            ? null
+                            : () => unawaited(
+                                context.push(AppRoutes.reader(i.book.id)),
+                              ),
+                        child: spineOf(i, scale: _FinishedShelf.scale),
+                      ),
+                  ],
+            empty: S.statsFinishedEmpty,
+          ),
+          // 纸质书：一排，默认折叠
+          Row(
+            children: [
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => setState(() {
+                    _paperOpen = !_paperOpen;
+                    if (_paperOpen) _toEnd(_paperScroll);
+                  }),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Row(
+                      children: [
+                        AnimatedRotation(
+                          turns: _paperOpen ? 0 : -0.25,
+                          duration: const Duration(milliseconds: 180),
+                          child: Icon(
+                            Icons.expand_more_rounded,
+                            size: 20,
+                            color: p.inkFaint,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          S.paperRow(paper.length),
+                          style: TextStyle(fontSize: 13, color: p.inkSoft),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: () => unawaited(editPaperBook(context, ref)),
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: Text(S.paperAdd),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+            ],
+          ),
+          if (_paperOpen)
+            _plank(
+              context,
+              _paperScroll,
+              paper.isEmpty
+                  ? null
+                  : [
+                      for (final b in paper)
+                        Semantics(
+                          button: true,
+                          label: b.title,
+                          child: GestureDetector(
+                            onTap: () =>
+                                unawaited(editPaperBook(context, ref, book: b)),
+                            child: BookSpine(
+                              title: b.title,
+                              author: b.author,
+                              fileSize: _FinishedShelf.paperBytes,
+                              scale: _FinishedShelf.scale,
+                            ),
+                          ),
+                        ),
+                    ],
+              empty: S.paperEmpty,
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// 一层书架：书多了左右滑；没有书时一句说明
+  Widget _plank(
+    BuildContext context,
+    ScrollController scroll,
+    List<Widget>? row, {
+    required String empty,
+  }) {
+    final p = context.palette;
+    const height = 180 * _FinishedShelf.scale + 8;
+    return Container(
+      height: height + 12,
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: p.hairline, width: 2)),
+      ),
+      alignment: Alignment.bottomLeft,
+      child: row == null
+          ? Center(
+              child: Text(
+                empty,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.7,
+                  color: p.inkFaint,
+                ),
+              ),
+            )
+          : SingleChildScrollView(
+              controller: scroll,
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.only(left: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (final w in row)
+                    Padding(
+                      padding: const EdgeInsets.only(right: _FinishedShelf.gap),
+                      child: w,
+                    ),
+                ],
+              ),
+            ),
+    );
+  }
+}
+
+/// 总览：一行四个小格（名字、数字、一行小字）
+class _Tiles extends StatelessWidget {
+  const _Tiles({required this.cells});
+
+  final List<(String, String, String?)> cells;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    Widget tile((String, String, String?) c) => Container(
+      padding: const EdgeInsets.fromLTRB(9, 9, 6, 9),
+      decoration: BoxDecoration(
+        color: p.paper,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: p.hairline, width: hairlineWidth * 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            c.$1,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 10.5, color: p.inkFaint),
+          ),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              c.$2,
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: AppWeights.semibold,
+                color: p.ink,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            c.$3 ?? ' ',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 9.5, color: p.inkSoft),
+          ),
+        ],
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, c) in cells.indexed) ...[
+              if (i > 0) const SizedBox(width: 6),
+              Expanded(child: tile(c)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 节奏：一行一项（左边名字，右边数字），和设置页展开后的一行一样
+class _Rows extends StatelessWidget {
+  const _Rows({required this.rows});
+
+  final List<(String, String)> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Column(
+      children: [
+        for (final (i, (k, v)) in rows.indexed) ...[
+          if (i > 0)
+            Divider(
+              height: hairlineWidth,
+              indent: 20,
+              endIndent: 20,
+              color: p.hairline,
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 11, 20, 11),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(k, style: Theme.of(context).textTheme.bodyLarge),
+                ),
+                Text(
+                  v,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: AppWeights.semibold,
+                    color: p.ink,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// 活动：一年一张，上半年、下半年各一块；一列是一周（周一在上），一格是一天，
+/// 读得越久颜色越深。左右箭头换年份，点一格看那天读了多久。
+class _Activity extends StatefulWidget {
+  const _Activity({required this.daily, required this.first});
+
+  final Map<DateTime, int> daily;
+  final DateTime? first;
+
+  @override
+  State<_Activity> createState() => _ActivityState();
+}
+
+class _ActivityState extends State<_Activity> {
+  late int _year = DateTime.now().year;
+  DateTime? _picked;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final now = DateTime.now();
+    final firstYear = min(widget.first?.year ?? now.year, now.year);
+    final total = widget.daily.entries
+        .where((e) => e.key.year == _year)
+        .fold(0, (a, e) => a + e.value);
+    Widget arrow(IconData icon, bool enabled, int delta, String tip) =>
+        IconButton(
+          tooltip: tip,
+          visualDensity: VisualDensity.compact,
+          onPressed: enabled
+              ? () => setState(() {
+                  _year += delta;
+                  _picked = null;
+                })
+              : null,
+          icon: Icon(icon, size: 20),
+        );
+    final picked = _picked;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 14, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '$_year',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: AppWeights.semibold,
+                    color: p.ink,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+              arrow(
+                Icons.chevron_left_rounded,
+                _year > firstYear,
+                -1,
+                S.statsPrevYear,
+              ),
+              arrow(
+                Icons.chevron_right_rounded,
+                _year < now.year,
+                1,
+                S.statsNextYear,
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: LayoutBuilder(
+              builder: (context, c) => Column(
+                children: [
+                  _HalfYear(
+                    year: _year,
+                    firstHalf: true,
+                    width: c.maxWidth,
+                    daily: widget.daily,
+                    today: DateTime(now.year, now.month, now.day),
+                    picked: picked,
+                    onPick: (d) => setState(() => _picked = d),
+                  ),
+                  const SizedBox(height: 12),
+                  _HalfYear(
+                    year: _year,
+                    firstHalf: false,
+                    width: c.maxWidth,
+                    daily: widget.daily,
+                    today: DateTime(now.year, now.month, now.day),
+                    picked: picked,
+                    onPick: (d) => setState(() => _picked = d),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    picked == null
+                        ? S.statsYearTotal(_year, formatReadingTime(total))
+                        : S.statsDayTotal(
+                            picked.month,
+                            picked.day,
+                            formatReadingTime(widget.daily[picked] ?? 0),
+                          ),
+                    style: TextStyle(fontSize: 12.5, color: p.inkSoft),
+                  ),
+                ),
+                Text(
+                  S.statsLess,
+                  style: TextStyle(fontSize: 11, color: p.inkFaint),
+                ),
+                const SizedBox(width: 4),
+                for (var l = 0; l <= 4; l++)
+                  Container(
+                    width: 10,
+                    height: 10,
+                    margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                    decoration: BoxDecoration(
+                      color: _levelColor(context, l),
+                      borderRadius: BorderRadius.circular(2.5),
+                    ),
+                  ),
+                const SizedBox(width: 4),
+                Text(
+                  S.statsMore,
+                  style: TextStyle(fontSize: 11, color: p.inkFaint),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 一格的颜色：没读是淡淡的格子，读得越久越接近主色
+Color _levelColor(BuildContext context, int level) {
+  final p = context.palette;
+  final empty = Color.alphaBlend(p.ink.withValues(alpha: 0.07), p.surface);
+  if (level <= 0) return empty;
+  const alphas = [0.0, 0.3, 0.5, 0.72, 1.0];
+  return Color.alphaBlend(
+    _barColor(context).withValues(alpha: alphas[level]),
+    empty,
+  );
+}
+
+/// 半年：上面一行月份，下面 7 行（周一到周日）× 若干列（周）
+class _HalfYear extends StatelessWidget {
+  const _HalfYear({
+    required this.year,
+    required this.firstHalf,
+    required this.width,
+    required this.daily,
+    required this.today,
+    required this.picked,
+    required this.onPick,
+  });
+
+  final int year;
+  final bool firstHalf;
+  final double width;
+  final Map<DateTime, int> daily;
+  final DateTime today;
+  final DateTime? picked;
+  final ValueChanged<DateTime> onPick;
+
+  /// 一年最多 27 列（半年最多跨 27 周），按这个定格子大小，两块对齐
+  static const _cols = 27;
+  static const _monthRow = 16.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final start = DateTime(year, firstHalf ? 1 : 7, 1);
+    final end = DateTime(year, firstHalf ? 7 : 13, 1); // 不含
+    final step = width / _cols;
+    final cell = step - 2.5;
+    // 第一天在第一列的第几行（周一 = 0）
+    final lead = start.weekday - 1;
+    final days = end.difference(start).inHours ~/ 24 + 1;
+    final cols = ((lead + days) / 7).ceil();
+    final cells = <Widget>[];
+    final months = <Widget>[];
+    for (var i = 0; i < days; i++) {
+      final d = DateTime(start.year, start.month, start.day + i);
+      if (!d.isBefore(end)) break;
+      final k = lead + i;
+      final col = k ~/ 7, row = k % 7;
+      if (d.day == 1) {
+        months.add(
+          Positioned(
+            left: col * step,
+            top: 0,
+            child: Text(
+              S.statsMonth(d.month),
+              style: TextStyle(fontSize: 11, color: p.inkSoft),
+            ),
+          ),
+        );
+      }
+      final future = d.isAfter(today);
+      final level = future ? 0 : activityLevel(daily[d] ?? 0);
+      final isPicked = picked == d;
+      cells.add(
+        Positioned(
+          left: col * step,
+          top: _monthRow + row * step,
+          child: GestureDetector(
+            onTap: future ? null : () => onPick(d),
+            child: Container(
+              width: cell,
+              height: cell,
+              decoration: BoxDecoration(
+                color: future
+                    ? _levelColor(context, 0).withValues(alpha: 0.45)
+                    : _levelColor(context, level),
+                borderRadius: BorderRadius.circular(2.5),
+                border: isPicked || d == today
+                    ? Border.all(color: p.accent, width: 1)
+                    : null,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    return SizedBox(
+      width: max(width, cols * step),
+      height: _monthRow + 7 * step,
+      child: Stack(children: [...months, ...cells]),
+    );
+  }
+}
+
+/// 每本书：书名、读了多久；全书字数、读了多少字、进度（细进度条）
+class _BookRow extends StatelessWidget {
+  const _BookRow({required this.reading, this.book, this.item});
+
+  final BookReading reading;
+  final Book? book;
+  final ShelfItem? item;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final b = book;
+    final gone = b == null || b.deletedAt != null;
+    final pct = item?.percent;
+    final parts = [
+      if (b != null) S.statsBookChars(formatWan(estimateChars(b))),
+      if (reading.chars > 0) S.statsReadChars(formatWan(reading.chars)),
+      if (pct != null)
+        ReadState.of(item!) == ReadState.done
+            ? S.bookInfoDone
+            : '${(pct * 100).clamp(0, 100).floor()}%',
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  gone ? S.statsBookGone : b.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: context.titleFont,
+                    fontSize: 14,
+                    color: p.ink,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                formatReadingTime(reading.ms),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: p.ink,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+          if (parts.isNotEmpty) ...[
+            const SizedBox(height: 3),
+            Text(
+              parts.join(' · '),
+              style: TextStyle(fontSize: 11.5, color: p.inkSoft),
+            ),
+          ],
+          if (pct != null) ...[
+            const SizedBox(height: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(2),
+              child: LinearProgressIndicator(
+                value: pct.clamp(0, 1),
+                minHeight: 3,
+                color: _barColor(context),
+                backgroundColor: p.hairline,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,48 @@
+name: dabeidushu
+description: "大备读书：本地电子书阅读器"
+publish_to: 'none'
+
+version: 0.9.0+900
+
+environment:
+  sdk: ^3.14.0
+
+# 新增依赖前先核对许可证（只允许 MIT / BSD / Apache-2.0 等宽松协议），
+# 并更新 docs/third_party_sdks.md；可运行 tools/check_licenses.py 检查全部依赖。
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.11.0          # BSD-3-Clause
+  flutter_riverpod: ^3.5.0      # MIT
+  go_router: ^18.1.4            # BSD-3-Clause
+  drift: ^2.35.4                # MIT
+  drift_flutter: ^0.3.1         # MIT
+  path_provider: ^2.1.6         # BSD-3-Clause
+  path: ^1.9.1                  # BSD-3-Clause
+  flutter_tts: ^4.2.5           # MIT
+  audio_service: ^0.18.19       # MIT
+  audio_session: ^0.2.4         # MIT
+  xml: ^7.1.0                   # MIT
+  crypto: ^3.0.8                # BSD-3-Clause
+  uuid: ^4.6.0                  # MIT
+  html: ^0.15.7                 # MIT（EPUB 正文解析）
+  record: ^7.2.0                # BSD-3-Clause（语音笔记录音）
+  just_audio: ^0.10.6           # MIT，内含 ExoPlayer（Apache-2.0）（语音笔记播放）
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0         # BSD-3-Clause
+  drift_dev: ^2.35.3            # MIT
+  build_runner: ^2.17.1         # BSD-3-Clause
+
+flutter:
+  uses-material-design: true
+  # Inter（英文界面、书里的英文字母和数字）：只打包拉丁字母这一部分（可变字体，约 120 KB）。
+  # SIL Open Font License 1.1（字体用的宽松协议，可以随 App 分发），许可证见 assets/fonts/Inter-OFL.txt
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Latin.ttf
+  assets:
+    - assets/fonts/Inter-OFL.txt

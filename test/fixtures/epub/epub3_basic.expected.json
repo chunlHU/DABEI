@@ -1,0 +1,81 @@
+{
+  "file": "epub3_basic.epub",
+  "version": "3.0",
+  "title": "云岚山记（EPUB3）",
+  "author": "大备读书测试",
+  "language": "zh-CN",
+  "has_cover": true,
+  "vertical": false,
+  "spine_count": 12,
+  "image_count": 0,
+  "toc": [
+    {
+      "title": "第一部",
+      "href": "text/ch0001.xhtml",
+      "children": [
+        {
+          "title": "第一章 灯火（中）",
+          "href": "text/ch0001.xhtml"
+        },
+        {
+          "title": "第二章 雾散（上）",
+          "href": "text/ch0002.xhtml"
+        },
+        {
+          "title": "第三章 故人",
+          "href": "text/ch0003.xhtml"
+        },
+        {
+          "title": "第四章 重逢",
+          "href": "text/ch0004.xhtml"
+        }
+      ]
+    },
+    {
+      "title": "第二部",
+      "href": "text/ch0005.xhtml",
+      "children": [
+        {
+          "title": "第五章 故人（中）",
+          "href": "text/ch0005.xhtml"
+        },
+        {
+          "title": "第六章 青石镇入局",
+          "href": "text/ch0006.xhtml"
+        },
+        {
+          "title": "第七章 城隍庙回声",
+          "href": "text/ch0007.xhtml"
+        },
+        {
+          "title": "第八章 初雪（下）",
+          "href": "text/ch0008.xhtml"
+        }
+      ]
+    },
+    {
+      "title": "第三部",
+      "href": "text/ch0009.xhtml",
+      "children": [
+        {
+          "title": "第九章 风起",
+          "href": "text/ch0009.xhtml"
+        },
+        {
+          "title": "第十章 夜雨（上）",
+          "href": "text/ch0010.xhtml"
+        },
+        {
+          "title": "第十一章 渡口残局",
+          "href": "text/ch0011.xhtml"
+        },
+        {
+          "title": "第十二章 灯火",
+          "href": "text/ch0012.xhtml"
+        }
+      ]
+    }
+  ],
+  "size": 25109,
+  "description": "EPUB 3.0：nav.xhtml + NCX 两级目录（部 / 章），带封面"
+}

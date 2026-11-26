@@ -1,0 +1,55 @@
+{
+  "file": "epub2_basic.epub",
+  "version": "2.0",
+  "title": "青石镇旧事（EPUB2）",
+  "author": "大备读书测试",
+  "language": "zh-CN",
+  "has_cover": true,
+  "vertical": false,
+  "spine_count": 10,
+  "image_count": 0,
+  "toc": [
+    {
+      "title": "第一章 云岚山夜雨",
+      "href": "text/ch0001.xhtml"
+    },
+    {
+      "title": "第二章 破晓",
+      "href": "text/ch0002.xhtml"
+    },
+    {
+      "title": "第三章 初雪",
+      "href": "text/ch0003.xhtml"
+    },
+    {
+      "title": "第四章 远行",
+      "href": "text/ch0004.xhtml"
+    },
+    {
+      "title": "第五章 余温",
+      "href": "text/ch0005.xhtml"
+    },
+    {
+      "title": "第六章 破晓",
+      "href": "text/ch0006.xhtml"
+    },
+    {
+      "title": "第七章 暗流",
+      "href": "text/ch0007.xhtml"
+    },
+    {
+      "title": "第八章 入局（上）",
+      "href": "text/ch0008.xhtml"
+    },
+    {
+      "title": "第九章 归途（下）",
+      "href": "text/ch0009.xhtml"
+    },
+    {
+      "title": "第十章 风起",
+      "href": "text/ch0010.xhtml"
+    }
+  ],
+  "size": 21215,
+  "description": "EPUB 2.0：OPF + NCX 目录，带封面"
+}

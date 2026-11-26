@@ -1,0 +1,778 @@
+// 界面文案：简体中文（源头）。英文在 strings_en.dart，繁体由 tools/gen_strings.py 生成。
+// 代码里照旧写 S.xxx（lib/app/strings.dart，生成的门面）。加新文案后运行 python3 tools/gen_strings.py。
+// ignore_for_file: lines_longer_than_80_chars
+import 'strings.dart';
+
+class StringsZhHans {
+  const StringsZhHans();
+  String get appName => '大备读书';
+
+  // 书架
+  String get bookshelfTitle => '书架';
+  String get bookshelfEmptyTitle => '书架还是空的';
+  String get bookshelfEmptyHint => '导入手机里的 TXT 或 EPUB，打开就能读';
+  String get importBooks => '导入书籍';
+  String get shelfSearch => '搜索';
+  String get shelfSearchHint => '搜索书名或作者';
+  String get shelfSearchEmpty => '没有找到相关的书';
+  String get shelfGridView => '网格视图';
+  String get shelfListView => '列表视图';
+  String get shelfNotImported => '本机未导入';
+  String get shelfUnread => '未读';
+  String shelfProgress(int percent) => '已读 $percent%';
+  String get shelfMissingTap =>
+      '这本书的文件不在这台手机上（来自其他设备或备份）。导入同一个文件后会自动匹配，进度和笔记都会恢复。';
+  String get bookDelete => '删除';
+  String bookDeleteTitle(String title) => '从书架删除《$title》？';
+  String bookDeleteFile(String size) => '同时删除已导入的书籍文件（释放 $size）';
+  String get bookDeleteHint => '手机里原来的那份文件不受影响。';
+  String bookDeleted(String title) => '已删除《$title》';
+  String get cancel => '取消';
+  String get bookshelfLoadFailed => '书架加载失败';
+
+  // 导入
+  String get importing => '正在导入';
+  String get importUnsupportedPlatform => '当前平台暂不支持导入';
+  String importDoneOne(String title) => '已导入《$title》';
+  String importAlreadyOnShelf(String title) => '《$title》已在书架';
+  String importRestored(String title) => '《$title》已恢复到书架，阅读进度和笔记都还在';
+  String importDoneMany(int added, int existing, int failed) =>
+      '导入完成：新增 $added 本'
+      '${existing > 0 ? '，$existing 本已在书架' : ''}'
+      '${failed > 0 ? '，$failed 本失败' : ''}';
+  String get importHintDeleteOriginal => '书已复制到 App 内，手机里原来的文件可以删除以节省空间';
+  String get importErrorEmpty => '文件是空的';
+  String get importErrorFormat => '暂不支持这种格式（支持 TXT、EPUB、MOBI、AZW3、PDF）';
+  // PDF 简化版
+  String get pdfErrorPassword => '这个 PDF 设了打开密码，暂时打不开';
+  String get pdfErrorBroken => 'PDF 文件损坏或无法识别';
+  String get pdfErrorUnsupported => '这台设备上暂时不能打开 PDF';
+  String pdfPageOf(int n, int total) => '第 $n / $total 页';
+  String get importErrorMobi => 'MOBI / AZW3 文件损坏或无法识别';
+  String get importErrorDrm => '这本书有版权保护（DRM），打不开。只能导入没有 DRM 的文件';
+  String get importErrorKfx => '暂不支持 KFX 格式。可以用电脑上的 Calibre 转成 EPUB 再导入';
+  String get importErrorTooLarge => '文件超过 1 GB，暂不支持';
+  String get importErrorNoSpace => '手机存储空间不够，清理一些空间后再导入';
+  String get startupStorageError => '读不到手机存储，请重启手机后再打开';
+  String get importErrorEpub => 'EPUB 文件损坏或无法识别';
+  String get importErrorCopy => '复制文件失败，请检查手机存储空间';
+  String get importErrorGeneric => '导入失败';
+
+  // 阅读页
+  String get readerStyleUnified => '统一排版';
+  String get readerStyleBook => '使用书籍自带样式';
+  String readerBattery(int level, bool charging) =>
+      charging ? '充电 $level%' : '电量 $level%';
+  String get readerSettings => '设置';
+  String get setFontSize => '字号';
+  String get setLineHeight => '行距';
+  String get setParagraphSpacing => '段距';
+  String get setMargin => '页边距';
+  String get setIndent => '首行缩进';
+  String get setJustify => '两端对齐';
+  String get setTheme => '主题';
+  String get themeWhite => '白色';
+  String get themeYellow => '护眼黄';
+  String get themeGreen => '护眼绿';
+  String get themeNight => '夜间';
+  String get themeBlack => '纯黑';
+  String get setFollowSystem => '跟随系统深色模式';
+  String get setDarkTheme => '夜晚阅读主题';
+  String get setColorMode => '颜色模式';
+  List<String> get colorModeNames => const ['白天', '夜晚', '跟随系统'];
+  String get setTurnMode => '翻页方式';
+  String get turnSlide => '平移';
+  String get turnCover => '覆盖';
+  String get turnScroll => '上下滚动';
+  String get setVolumeKeys => '音量键翻页';
+  String get setVolumeKeysHint => '音量下键下一页，音量上键上一页';
+  String get setKeepScreenOn => '阅读时屏幕常亮';
+  String get setImmersive => '沉浸式全屏';
+  String get setImmersiveHint => '阅读时隐藏状态栏和导航栏（呼出菜单时也不显示）';
+  String get setClockBattery => '页面底部显示时间和电量';
+  String get setEpubStyle => 'EPUB 排版方式';
+  String get setFontWeight => '字重';
+  List<String> get fontWeightNames => const ['细', '标准', '粗'];
+  String get setUiWeight => '界面字重';
+  String get setLetterSpacing => '字间距';
+  List<String> get letterSpacingNames => const ['紧凑', '标准', '舒展', '宽松'];
+  // 笔记
+  String get noteEntry => '随笔记';
+  // 选文字
+  String get selectHint => '点一下选一句，再点一下取消；上下拖动选整段';
+  String selectCount(int n) => '已选 $n 字 · 点已选的句子可取消';
+  String get markLine => '直线';
+  String get markWave => '波浪线';
+  String get markHighlight => '高亮';
+  String get selectExcerpt => '摘录';
+  String get selectRowMark => '标记';
+  String get selectRowNote => '笔记';
+  String get selectRowAction => '操作';
+  String get selectNoteText => '文字';
+  String get selectNoteVoice => '语音';
+  String get selectListen => '听书';
+  String get selectMarkAd => '标为广告';
+  String get selectAd => '广告';
+  String get selectTranslate => '翻译';
+  String get selectNoteTextFull => '文字笔记';
+  String get selectNoteVoiceFull => '语音笔记';
+  String get selectMarkHint => '点一下用第一个颜色，按住用第二个颜色';
+  String get translateNone => '手机上没找到翻译应用，已复制，可以粘贴到翻译软件里';
+  String get translateChooser => '用哪个应用翻译';
+  String get selectClear => '清除划线';
+  String get selectPrevPage => '上一页';
+  String get selectNextPage => '下一页';
+  String get marksCleared => '已清除划线';
+  String get excerptSaved => '已摘录到笔记（摘录类别）';
+  String markAdDone(int n) =>
+      n == 1 ? '已标为广告，这本书里同样的文字都隐藏了' : '已把 $n 处文字标为广告，这本书里同样的文字都隐藏了';
+  String copiedTrimmed(int n) => '已复制前 $n 字（一次最多复制 $n 字）';
+  String get setSelectMode => '选文字的方式';
+  String get selectModeTap => '右下角点按';
+  String get selectModeLongPress => '长按';
+  String get setSelectModeTapHint => '点页面右下角的小笔，再点选或拖动选文字';
+  String get setSelectModeLongPressHint => '长按文字选中一句，接着可以点选、拖动';
+  String get noteStop => '停止';
+  String get notePreparing => '正在准备录音…';
+  String get noteSaving => '正在保存…';
+  String get noteRecordingAuto => '正在录音，点停止即保存（最长 5 分钟）';
+  String get noteRecordTooShort => '录音太短，没有保存';
+  String get noteVoiceSaved => '已保存语音笔记';
+  String get noteRecordLimitSaved => '已录满 5 分钟，自动保存';
+  String get noteAudioMissingShort => '录音不在本机';
+  String get cardMyNote => '我的随笔';
+  String get cardBrand => '大备读书';
+  String shareCardExcerptAt(String date) => '摘录于 $date';
+  String shareCardMarkedAt(String date) => '划线于 $date';
+  String shareCardWrittenAt(String date) => '写于 $date';
+  String get shareCardReader => '读书人';
+  String get shareCardBrand => '大备读书';
+  String get readerNotes => '笔记';
+  String get noteVoice => '语音笔记';
+  String get noteText => '文字笔记';
+  String get setNoteBall => '显示随笔记图标';
+  String get setNoteBallHint => '在页面右下角，跟着页面一起翻；点一下框选文字记笔记';
+  String get noteTextHint => '写下你的想法';
+  String get noteTextExtraHint => '补充文字（可选）';
+  String get noteSave => '保存';
+  String get noteCancel => '取消';
+  String get noteDelete => '删除';
+  String get noteDeleteConfirm => '删除这条笔记？';
+  String get noteDeleted => '已删除笔记';
+  String get noteSaved => '笔记已保存';
+  // 双链笔记
+  String get noteLinks => '关联笔记';
+  String get linkPickTitle => '选择要关联的笔记';
+  String get linkPickHint => '关联以后，两条笔记的详情里都能看到对方';
+  String linkPickDone(int n) => n == 0 ? '确定' : '确定（$n）';
+  String get linkPickSearch => '搜原文、想法、书名';
+  String get linkPickEmpty => '还没有别的笔记';
+  String get linkPickThisBook => '这本书';
+  String get linkPickOtherBooks => '其他书';
+  String get linkRemove => '去掉这条关联';
+  String get linkNone => '还没有关联的笔记';
+  String linkOutgoing(int n) => '链接到（$n）';
+  String linkIncoming(int n) => '被引用（$n）';
+  String get linkAdd => '关联笔记';
+  String get linkUnlinkTitle => '取消关联？';
+  String get linkUnlink => '取消关联';
+  String linkDeleteWarn(int n) => '它和下面 $n 条笔记有关联，删除后这些关联会一起取消：';
+  String linkDeleteMore(int n) => '还有 $n 条';
+  String get noteAddTags => '标签';
+  String get noteAddColor => '颜色';
+  String get noteAddLinks => '关联笔记';
+  String get filterLinkedOnly => '只看有关联的';
+  String get notesNoLinked => '还没有关联的笔记。打开一条笔记，在"关联笔记"里可以关联别的笔记。';
+  String get noteSaveFailed => '没保存上，请再试一次';
+  String get markSaveFailed => '划线没保存上，请再试一次';
+  String get noteSaveRetry => '再试一次';
+  String get noteDiscardTitle => '放弃这条笔记？';
+  String get noteDiscard => '放弃';
+  String get noteKeepEditing => '继续编辑';
+  String get noteRecordStart => '点一下开始录音';
+  String get noteRecording => '录音中，再点一下结束';
+  String get noteRecordAgain => '重录';
+  String get noteRecordLimit => '最长 5 分钟';
+  String get noteRecordReachedLimit => '已到 5 分钟，自动停止';
+  String get noteRecordFailed => '录音失败，请重试';
+  String get noteAudioMissing => '找不到录音文件（只保存在录音的那台手机上）';
+  String get noteMicTitle => '需要麦克风权限';
+  String get noteMicExplain => '语音笔记需要用麦克风录音。录音只保存在这台手机上，不会上传。';
+  String get noteMicContinue => '继续';
+  String get noteMicDenied => '没有麦克风权限，无法录音。可以在系统设置 → 应用 → 大备读书 → 权限里打开。';
+  String get noteToVoice => '转成语音';
+  String get noteToVoiceAgain => '重新合成语音';
+  String get noteToVoiceBusy => '正在合成…';
+  String get noteToVoiceDone => '已转成语音（系统朗读引擎合成）';
+  String get noteToVoiceFailed => '合成失败：请检查系统设置里的"文字转语音"是否可用';
+  String get noteSynthesized => '合成语音';
+  String get noteJump => '跳到原文';
+  String get notesOfBook => '本书笔记';
+  String get notesAll => '全部笔记';
+  String get notesSearch => '搜索笔记内容或原文';
+  String get notesEmptyBook => '这本书还没有笔记。\n点页面最底部的"随笔记"，框选文字就能记笔记。';
+  String get notesEmptyAll => '还没有笔记。\n阅读时点页面最底部的"随笔记"，框选文字就能记笔记。';
+  String get notesNoMatch => '没有找到相关笔记';
+  String get notesBookMissing => '这本书已经删除';
+  String noteVoiceLength(String t) => '语音 $t';
+
+  // 听书
+  String get listen => '听书';
+  String get listenFromHere => '从这里朗读';
+  String get longPressMarkAd => '标为广告';
+  String get copy => '复制';
+  String get copied => '已复制';
+  String get listenPrev => '上一句';
+  String get listenNext => '下一句';
+  String get listenPlay => '继续';
+  String get listenPause => '暂停';
+  String get listenExit => '退出听书';
+  String get listenBack => '回到朗读处';
+  String get listenRate => '语速';
+  String get listenVoice => '声音';
+  String get listenVoiceDefault => '系统默认';
+  String listenVoiceN(int n) => '声音 $n';
+  String get listenVoiceOnline => '（联网）';
+  String get listenOpenPanel => '听书面板';
+  String get listenEngine => '引擎';
+  String get listenSleep => '定时';
+  String get sleepOff => '不定时';
+  String get sleepChapter => '本章';
+  String sleepMinutes(int m) => '$m 分钟';
+  String sleepLeft(String t) => '$t 后停止';
+  String get sleepAtChapterEnd => '读完本章停止';
+  String get listenPaused => '已暂停';
+  String get listenPlaying => '正在朗读';
+  String get listenFinished => '全书读完了';
+  String get listenFailed => '朗读引擎出错，已暂停。可以在系统"文字转语音"设置里换一个引擎再试。';
+  String get noChineseTitle => '没有可用的中文语音';
+  String get noChineseBody => '手机的朗读引擎里没有中文语音。按下面的步骤打开或下载中文语音后，再点"听书"：';
+  String get noChineseSteps =>
+      '小米 / 红米：设置 → 更多设置 → 无障碍 → 文字转语音（TTS）输出，首选引擎选"系统语音引擎"，下载中文语音包\n'
+      '华为 / 荣耀：设置 → 辅助功能 → 无障碍 → 文字转语音输出，选择系统自带的语音引擎\n'
+      'OPPO / 一加 / realme：设置 → 其他设置 → 无障碍 → 文字转语音，选择系统自带的引擎\n'
+      'vivo / iQOO：设置 → 快捷与辅助 → 无障碍 → 文字转语音输出，选择系统自带的语音引擎\n'
+      '其他手机：在系统设置里搜索"文字转语音"，选一个支持中文的引擎并下载中文语音';
+  String get noChineseHint => '不同系统版本位置可能略有不同，找不到时在设置里搜索"文字转语音"。';
+  String get openTtsSettings => '打开语音设置';
+  String get backgroundTitle => '锁屏后继续听书';
+  String get backgroundBody =>
+      '为了锁屏、切到其他应用后还能接着读，请把大备读书设成允许后台运行：\n\n'
+      '小米 / 红米：应用设置里打开"自启动"，"省电策略"选"无限制"\n'
+      '华为 / 荣耀：应用启动管理里改为"手动管理"，打开"允许后台活动"\n'
+      'OPPO / vivo 等：耗电管理里打开"允许后台运行"\n\n'
+      '只需要设置一次。';
+  String get backgroundGo => '去设置';
+  String get backgroundLater => '知道了';
+
+  // 净化
+  String get hiddenTitle => '这里隐藏了广告';
+  String get setPurify => '广告净化';
+  String get setPurifyHint => '自动识别并隐藏广告文字，原文件不会改动';
+  String get setPurifyMarker => '隐藏的地方';
+  String get purifyMarkerShow => '显示"广"字标记';
+  String get purifyMarkerHide => '完全隐藏';
+  String get purifyRulesAdvanced => '净化规则（高级）';
+  String get hiddenHint => '下面是被隐藏的原文。如果不是广告，可以恢复显示，以后这本书里同样的文字不再隐藏。';
+  String get hiddenRestore => '这不是广告，恢复显示';
+  String get hiddenRestored => '已恢复显示';
+  String get close => '关闭';
+  String get purifyAllowed => '恢复显示的（不当作广告）';
+  String get builtinAdFeature => '广告特征识别';
+  String get builtinAdFeatureHint =>
+      '自动认出不在上面规则里的广告，如"××店欢迎您""加微信××领取""客服电话 138…"';
+  String get purifyUndo => '撤销';
+  String get purifyOn => '已开启净化';
+  String get purifyOff => '已关闭净化，显示原文';
+  String get purifyToggle => '净化开关';
+  String get purifyRules => '净化规则';
+  String get purifyEnabled => '净化广告文字';
+  String get purifyEnabledHint => '关掉后显示原文；原文件从不修改';
+  String get purifyBuiltin => '内置规则';
+  String get purifyAuto => '自动识别（本书）';
+  String get purifyAutoHint => '在很多章节里重复出现的行（生成目录时识别，只有 TXT 会自动识别）';
+  String get purifyAutoEmpty => '没有识别到重复行';
+  String get purifyUser => '我添加的';
+  String get purifyUserEmpty => '还没有。阅读时选中文字（或长按一段话）点"标为广告"，就会加到这里。';
+  String get purifyScopeLabelAll => '所有书';
+  String get purifyScopeLabelBook => '本书';
+  String purifyScopeLabelOf(String? title) =>
+      title == null ? '某一本书（已删除）' : '只用于《$title》';
+  String get purifyDelete => '删除';
+  String get builtinUrlLine => '网址广告（整行）';
+  String get builtinUrlLineHint => '带网址的短广告行，如"天才一秒记住本站地址：××.net"';
+  String get builtinPromoLine => '引流文字（整行）';
+  String get builtinPromoLineHint => '如"加入书友QQ群""关注公众号【××】""本书由××整理""求月票"';
+  String get builtinInline => '段落中的网址广告';
+  String get builtinInlineHint => '长段落里夹着的"（最新章节请访问 www.××.com）"，只删这一截';
+  String get readerChapterBroken => '这一章无法显示（文件缺失或损坏）';
+  String get readerBack => '返回';
+  String get layoutBookOnly => '字号、字体、间距只用于这本书';
+  String get layoutBookOnlyChanged => '这本书的排版单独调过，不跟着"设置"走';
+  String get layoutFollowSettings => '跟随设置';
+  String get layoutAllBooks => '这里的排版对全部书籍生效；在书里单独调过排版的书，以书里的为准。';
+  String get readerEncodingShort => '编码';
+  String get readerBlockBroken => '（这一段显示不出来，已跳过）';
+  String readerSectionBroken(String e) => '这一部分读取或排版出错，已跳过，可以继续往后翻。\n\n（$e）';
+  String get readerFixedLayout => '这本书是固定版式（漫画、绘本等），暂不支持，显示可能不完整';
+  String get readerToc => '目录';
+  String readerTocBuilding(int percent, int found) =>
+      '目录生成中… $percent%（已找到 $found 章）';
+  String get readerTocFailed => '目录生成失败，可以先按进度条阅读';
+  String get readerPrevChapter => '上一章';
+  String get readerNextChapter => '下一章';
+  String get readerEncoding => '文字编码';
+  String get readerEncodingHint => '出现乱码时切换编码';
+  String readerEncodingChanged(String label) => '已切换为$label';
+  String get readerSwitchingEncoding => '正在切换编码…';
+  String get readerFirstPage => '已经是第一页';
+  String get readerLastPage => '已经是最后一页';
+  String get readerIndexBuilding => '目录还在生成，请稍候';
+  String get readerFileMissing => '找不到书籍文件，请重新导入';
+  String readerOpenFailed(String e) => '打开失败：$e';
+  String get readerBookMissing => '找不到这本书';
+
+  // TXT 目录
+  String get txtPreamble => '开头';
+  String txtSection(int n) => '第 $n 节';
+
+  // ---------------- 技术验证（开发用，上线前隐藏） ----------------
+
+  // 账号与同步
+  String get account => '我的账号';
+  String get accountLoginTitle => '登录';
+  String get accountLoginIntro => '登录后，书单、阅读进度、笔记和净化规则会在你的手机之间同步。书籍文件和正文不会上传。';
+  String get accountLoginIntroOffline =>
+      '这一版是单机版：书、笔记和设置都只保存在这台手机上。账号和多设备同步会在后续版本开放。';
+  String get accountComingSoon => '账号功能将在后续版本开放，现在所有数据都保存在这台手机上';
+  String get accountPhone => '手机号';
+  String get accountCode => '验证码';
+  String get accountSendCode => '获取验证码';
+  String accountResendIn(int s) => '$s 秒后重新获取';
+  String get accountCodeSent => '验证码已发送';
+  String get accountDevCodeHint => '开发模式：不发真短信，验证码看服务器窗口';
+  String get accountLogin => '登录';
+  String get accountLoggingIn => '正在登录…';
+  String get accountNewUserHint => '未注册的手机号验证后自动创建账号';
+  String get accountBadPhone => '请输入 11 位手机号';
+  String get accountBadCode => '请输入 6 位验证码';
+  String accountWelcome(bool isNew) => isNew ? '注册成功，已开始同步' : '登录成功，已开始同步';
+  String get accountServer => '服务器地址（开发用）';
+  String get accountServerHint => '例如 http://192.168.x.x:8080';
+  String get accountServerHelp => '填电脑上服务器窗口里显示的地址；手机和电脑要连同一个 Wi-Fi';
+  String get accountTestServer => '测试连接';
+  String get accountServerOk => '连接正常';
+  String get accountServerOkDev => '连接正常（开发模式，验证码看服务器窗口）';
+  String get accountSync => '同步';
+  String get accountSyncDesc => '书单、阅读进度、笔记、净化规则';
+  String get accountSyncNow => '立即同步';
+  String get accountSyncing => '正在同步…';
+  String get accountNeverSynced => '还没有同步过';
+  String accountLastSync(String when) => '上次同步：$when';
+  String get accountSyncOff => '同步已关闭，本机的改动不会上传';
+  String get accountSyncDone => '同步完成';
+  String get accountPrivacy =>
+      '只同步书名、作者、阅读进度、笔记文字和净化规则；书籍文件和正文永远不上传；语音笔记的录音只保存在录音的那台手机上。';
+  String get accountLogout => '退出登录';
+  String get accountLogoutConfirm => '退出登录后不再同步。这台手机上的书、进度和笔记都会保留。';
+  String get accountDelete => '注销账号';
+  String get accountDeleteTitle => '注销账号？';
+  String get accountDeleteConfirm =>
+      '注销后，云端的账号和全部同步数据（书单、阅读进度、笔记、净化规则）会被永久删除，无法恢复。\n\n这台手机上的书、进度和笔记会保留。';
+  String get accountDeleteAction => '注销';
+  String get accountDeleted => '账号已注销，云端数据已全部删除';
+  String get accountLoggedOut => '已退出登录';
+  String get justNow => '刚刚';
+  String minutesAgo(int m) => '$m 分钟前';
+  String todayAt(String hm) => '今天 $hm';
+  String dateAt(int month, int day, String hm) => '$month月$day日 $hm';
+
+  String get syncErrorNetwork => '连不上服务器：检查网络，以及服务器是否开着、地址是否正确';
+  String get syncNoServer => '还没有填服务器地址';
+  String get syncBadServer => '服务器地址格式不对';
+  String get syncNotOurServer => '这个地址不是大备读书的服务器';
+  String get syncLoginExpired => '登录已过期，请重新登录';
+  String syncErrorServer(int status) => '服务器出错了（$status），请稍后再试';
+  String syncErrorUnknown(String e) => '同步失败：$e';
+
+  // 其他设备的进度
+  String remoteProgress(String where) => '其他设备读到了$where，要跳过去吗？';
+  String remoteProgressWhere(String? chapter, int percent) =>
+      chapter == null ? ' $percent%' : '「$chapter」（$percent%）';
+  String get remoteProgressJump => '跳转';
+
+  // 笔记：录音在另一台手机上
+  String get noteAudioElsewhere => '录音保存在录音的那台手机上';
+
+  // 导航、我的、快捷设置、字体
+  String get tabShelf => '书架';
+  String get tabNotes => '笔记';
+  String get tabMe => '我的';
+  String get setFont => '字体';
+  String get setBackground => '背景';
+  String get setSpacing => '间距';
+  List<String> get spacingNames => const ['紧凑', '标准', '宽松'];
+  String get setTurnShort => '翻页';
+  String get turnScrollShort => '滚动';
+  String get moreSettings => '更多设置';
+  String get readingSettings => '阅读设置';
+  String get settingsReading => '阅读';
+  String get settingsFonts => '字体';
+  String get settingsPurify => '净化';
+  String get settingsListen => '听书';
+  String get settingsAbout => '关于';
+  String get epubUnifiedShort => '统一';
+  String get epubBookShort => '书籍自带';
+  String get purifyMarkerShowShort => '留"广"字';
+  String get aboutVersion => '版本';
+  String get aboutLicenses => '开源许可';
+
+  // ---------------- 版本和检查更新 ----------------
+  String aboutVersionValue(String v) => '测试版 v$v';
+  String updateTitle(String v) => '发现新版本 v$v';
+  String updateSize(String size) => '安装包约 $size';
+  String get updateKeepData => '直接安装就会覆盖旧版，书、笔记和阅读进度都会保留。请不要先卸载旧版。';
+  String get updateSkip => '跳过这个版本';
+  String get updateLater => '以后再说';
+  String get updateDownload => '去下载';
+  String get updateCheck => '检查更新';
+  String get updateChecking => '正在检查…';
+  String get updateLatest => '已经是最新版本';
+  String get updateFailed => '检查更新没成功，请稍后再试';
+  String get updateAuto => '自动检查更新';
+  String get updateAutoHint => '打开 App 时读取官网上的版本号，不发送任何个人信息';
+  String get updateNew => '有新版本';
+  String get updateOpenFailed => '打不开浏览器，下载地址已复制';
+
+  // ---------------- 数据与存储 ----------------
+  String get meDataStorage => '数据与存储';
+  String get dataWhere => '这些都存在这台手机上 App 自己的文件夹里，不上传';
+  String get dataBooks => '书籍文件';
+  String dataBooksCount(int n) => '$n 本';
+  String get dataDatabase => '笔记、进度和设置';
+  String get dataVoice => '语音笔记的录音';
+  String dataVoiceCount(int n) => '$n 条';
+  String get dataImages => '封面和图片';
+  String get dataFonts => '下载的字体';
+  String get dataTotal => '合计';
+  String get dataExportNotes => '导出全部笔记';
+  String get dataExportNotesSub => 'Obsidian 能打开的文件夹，存到"下载/大备读书"';
+  String get dataNoNotes => '还没有笔记';
+  String get dataBackup => '备份全部数据';
+  String get dataBackupSub => '笔记、划线、进度、书单、设置和录音，存到"下载/大备读书"；不含书的文件';
+  String get dataRestore => '从备份恢复';
+  String get dataRestoreSub => '选一个备份文件，换回备份时的数据';
+  String get dataNoSpace => '手机存储空间不够，清理一些空间后再试';
+  String get backupWorking => '正在备份…';
+  String get backupFailed => '备份没成功，请再试一次';
+  String get backupDoneTitle => '已备份';
+  String backupDoneBody(String name) =>
+      '保存在"下载/大备读书/$name"。\n\n建议再发到电脑或网盘存一份：换手机、手机丢了也能找回。';
+  String get backupSend => '发送到…';
+  String get backupFilePrefix => '大备读书备份';
+  String backupReadme(
+    String date,
+    int books,
+    int notes,
+    int voices,
+    String folder,
+  ) =>
+      '''大备读书备份
+备份时间：$date
+内容：$books 本书的阅读进度、书单和设置，$notes 条笔记（其中 $voices 条有录音）。书的文件本身不在备份里。
+
+1. 恢复：在大备读书里打开 我的 → 数据与存储 → 从备份恢复，选这个文件。
+
+2. 不用大备读书也能看笔记："$folder"文件夹里每条笔记是一个 .md 文件（Markdown 纯文本），
+   用任何文本编辑器都能打开；用 Obsidian 打开这个文件夹，笔记之间的关联也在。
+
+3. data/dabeidushu.sqlite 是 SQLite 数据库（公开的通用格式），可以用免费的 DB Browser for SQLite 等工具打开，
+   笔记在 notes 表里，书在 books 表里。语音笔记的录音在 data/notes/ 文件夹里，文件名是笔记的编号。
+''';
+  String get restoreReading => '正在读取备份…';
+  String get restoreWorking => '正在恢复…';
+  String restoreConfirmTitle(String date) => '恢复 $date 的备份？';
+  String restoreConfirmBody(int books, int notes) =>
+      '书架、笔记、阅读进度、书单和设置会换成备份里的（$books 本书、$notes 条笔记），备份之后新加的笔记和划线会没有。\n\n书的文件不在备份里：这台手机上没有的书，重新导入同一个文件就会接上进度和笔记。';
+  String get restoreAction => '恢复';
+  String get restoreDone => '已恢复备份';
+  String get restoreFailed => '恢复没成功，请再试一次';
+  String get restoreNotBackup => '这不是大备读书的备份文件';
+  String get restoreTooNew => '这个备份来自更新版本的大备读书，请先升级 App';
+  String get restoreCorrupt => '备份文件损坏了（可能没下载完），换一个试试';
+  String get restoreUnsupported => '这台手机暂时不能从备份恢复';
+  String get accountLoginOrRegister => '登录 / 注册';
+  String get accountPitch => '在多台手机之间同步书单、阅读进度和笔记';
+  String get accountPitchOffline => '单机版：数据只保存在这台手机上（账号功能后续开放）';
+  String get fontSystem => '系统';
+  String get fontSystemFull => '系统字体';
+  String get fontSystemMeta => '手机自带的字体，不用下载';
+  String get fontsTitle => '正文字体';
+  String get fontsIntro => '下载后所有书都能用。都是开源字体（SIL OFL），可以免费使用；字体文件只存在这台手机上。';
+  String fontDownloadTitle(String name) => '下载「$name」？';
+  String fontDownloadBody(String size, String style) =>
+      '$style。大小约 $size，下载后所有书都能用。';
+  String get fontDownload => '下载';
+  String fontDownloadSize(String size) => '下载 $size';
+  String get fontUse => '使用';
+  String get fontInUse => '使用中';
+  String get fontDelete => '删除字体';
+  String get fontLicense => 'OFL 开源';
+  String shelfCount(int n) => '$n 本';
+
+  // 书架 2
+  List<String> get shelfViewNames => const ['网格', '列表'];
+  String shelfSwitchView(String name) => '切换视图（现在是$name）';
+  String get shelfFilter => '筛选';
+  String get filterGroupBy => '分类方式';
+  String get filterOnly => '只看';
+  String get filterAll => '全部';
+  List<String> get groupByNames => const ['不分类', '标签', '作者', '状态', '字数', '书单'];
+  String selectedCount(int n) => '已选 $n 本';
+  String get selectAll => '全选';
+  String get addToBooklist => '加入书单';
+  String get editTags => '标签';
+  String get deleteSelected => '删除';
+  String get exitSelection => '退出多选';
+  String deleteManyTitle(int n) => '从书架删除这 $n 本书？';
+  String get deleteManyFile => '同时删除已导入的书籍文件';
+  String deletedMany(int n) => '已删除 $n 本书';
+  String get tagsTitle => '标签';
+  String get tagsHintSingle => '点选标签，第一个是主标签（书脊视图按它分类）';
+  String tagsHintMany(int n) => '给这 $n 本书加上标签（已有的保留）';
+  String get tagsCustomHint => '自定义标签';
+  String get tagsAdd => '添加';
+  String get tagsPrimary => '主';
+  String get tagsSaved => '标签已更新';
+  String get booklistNew => '新建书单';
+  String get booklistName => '书单名字';
+  String booklistAdded(String name, int n) => '已把 $n 本书加入「$name」';
+  String get booklistNone => '还没有书单，先新建一个';
+  String get suggestTagsTitle => '使用书自带的分类标签？';
+  String get suggestTagsUse => '使用';
+  String get suggestTagsSkip => '不用';
+  String get confirm => '确定';
+  String get done => '完成';
+
+  // 笔记 2
+  String notesCount(int n) => '$n条笔记';
+  String get notesViewGrid => '网格';
+  String get notesViewList => '列表';
+  String notesSwitchView(String name) => '切换视图（现在是$name）';
+  String notesSelected(int n) => '已选 $n 条';
+  String get notesSelectGroup => '全选本组';
+  String get notesUnselectGroup => '取消本组';
+  String notesDeleteMany(int n) => '删除这 $n 条笔记？';
+  String notesDeleted(int n) => '已删除 $n 条笔记';
+  List<String> get noteGroupNames => const ['按书', '按类别', '按颜色', '不分组'];
+  String get notesNoTag => '未分类';
+  String get notesNoColor => '无颜色';
+  String get noteDetail => '笔记';
+  String get noteTags => '类别';
+  String get noteTagNew => '自定义';
+  String get noteColor => '颜色';
+  String get noteColorNone => '无';
+  String get noteEdit => '编辑';
+  String get cardTitle => '生成卡片';
+  String cardMore(int n) => '一张卡片最多放 $n 条，只放了前 $n 条';
+  String get cardSaveToGallery => '存到相册';
+  String get cardShare => '分享';
+  String get cardSaved => '已存到相册（图片/大备读书）';
+  String get shareUnsupported => '这台手机的系统版本太低，暂时不能保存（需要安卓 10 及以上）';
+  String get mdExport => '导出';
+  String get exportTitle => '导出笔记';
+  String get exportHint => '导出成 Obsidian 能打开的文件夹（压缩包），笔记之间的关联会保留。可以多选几本书。';
+  String exportPicked(int books, int notes) => '已选 $books 本书 · $notes 条笔记';
+  String exportGo(int books, int notes) => books == 0 ? '导出' : '导出（$notes 条）';
+  String get exportAllBooks => '全选所有书';
+  String exportManyBooks(int n) => '$n本书';
+  String exportSaved(String name, int n) => '已导出 $n 条笔记，保存到"下载/大备读书/$name"';
+  String exportBrokenTitle(int n) => '有 $n 条关联的笔记不在这次导出里';
+  String get exportBrokenHint =>
+      '导出的文件里，这些关联会显示成没连上的链接。以后把它们也导出、解压到同一个文件夹，会自动连上。';
+  String get exportAnyway => '仍然导出';
+  String get mdExportBook => '导出本书笔记';
+  String get mdExportGroup => '导出这一组笔记';
+  String get mdNote => '笔记';
+  String get mdManyBooks => '多本书';
+  String mdSaved(String name) => '已保存到"下载/大备读书/$name"';
+  String get mdShare => '分享笔记';
+
+  // 我的 2、设置、书单、阅读统计
+  String get settingsTitle => '设置';
+  String get catVisual => '视觉';
+  String get catVisualSummary => '语言、界面字体、夜间、沉浸式、时间电量';
+  String get setLanguage => '语言';
+  String get setLanguageHint => '界面上的文字；书的正文不翻译';
+  String get catLayout => '排版';
+  String get catLayoutSummary => '字号、正文字体、行距、段距、页边距、缩进、对齐、字重（全部书籍）';
+  String get catControl => '操作';
+  String get catControlSummary => '翻页方式、选文字的方式、音量键、屏幕常亮、随笔记图标';
+  String get catPurify => '净化';
+  String get catPurifySummary => '净化开关、隐藏方式、净化规则';
+  String get catListen => '听书';
+  String get catListenSummary => '语速、朗读声音';
+  String get appFont => '界面字体';
+  String get meBooklists => '书单';
+  String meBooklistCount(int n) => '$n 个';
+  String get meStats => '阅读统计';
+  String meStatsToday(String t) => '今天 $t';
+  String get booklistsEmpty => '还没有书单。\n可以在书架上长按书，选"加入书单"，也可以在这里新建。';
+  String get booklistRename => '改名';
+  String get booklistDelete => '删除书单';
+  String booklistDeleteTitle(String name) => '删除书单「$name」？';
+  String get booklistDeleteBody => '只删除书单，书还在书架上。';
+  String get booklistAddBooks => '加书';
+  String get booklistRemove => '移出书单';
+  String get booklistEmpty => '书单里还没有书，点右上角加书。';
+  String get booklistViewSpine => '换成书脊';
+  String get booklistViewCover => '换成封面';
+  String get booklistManage => '管理';
+  String get booklistEmptyShort => '还没有书，点"管理"加书';
+  String get booklistAllIn => '书架上的书都在这个书单里了';
+  String get statsTodayLabel => '今天';
+  // 时长（阅读统计、我的）
+  String get timeUnderMinute => '不到 1 分钟';
+  String timeMinutes(int m) => '$m 分钟';
+  String timeHours(String h) => '$h 小时';
+  String timeHoursMinutes(int h, int m) => '$h 小时 $m 分钟';
+  String get statsWeek => '近 7 天';
+  String statsListen(String t) => '其中听书 $t';
+  String statsListenShort(String t) => '听书 $t';
+  String get statsCharsEstimated => '字（估算）';
+  String get statsBookGone => '已删除的书';
+
+  // 书架、笔记、统计
+  String shelfTotal(int n) => '$n本书';
+  String get shelfFilterEmpty => '这一类里还没有书';
+  List<String> get readingScopeNames => const ['本次', '今日', '本周'];
+  List<String> get readingScopeTitles => const ['本次在读', '今日在读', '本周在读'];
+  List<String> get readingScopeEmpty => const [
+    '这次打开后读过的书\n会放在这里',
+    '今天读过的书\n会放在这里',
+    '这周读过的书\n会放在这里',
+  ];
+  String get mottoDefault => '我的书架我做主，不是算法。';
+  String get mottoTitle => '书架语录';
+  String get mottoEdit => '修改书架语录';
+  String get mottoReset => '恢复默认';
+  String get selectNone => '全不选';
+  String get bookRename => '重命名';
+  String get bookRenameTitle => '书名';
+  String get bookRenameAuthor => '作者';
+  String get bookInfo => '详情';
+  String get bookInfoFormat => '格式';
+  String get bookInfoChars => '字数';
+  String bookInfoCharsValue(int n) => '约 ${formatWan(n)} 字';
+  String get bookInfoAdded => '导入时间';
+  String get bookInfoOpened => '上次打开';
+  String get bookInfoNever => '还没打开过';
+  String get bookInfoProgress => '进度';
+  String get bookInfoDone => '读完';
+  // 我的形象
+  String get profileTitle => '我的形象';
+  String get profileNoName => '给自己起个昵称';
+  String get profileNoSignature => '写一句个性签名';
+  String get profileAvatar => '头像';
+  String get profileAvatarPreset => '预设头像';
+  String get profilePickPhoto => '从相册选择';
+  String get profilePhotoHint => '最后一个是从相册选一张图片';
+  String get profilePhotoUnsupported => '这台设备暂时不能选图片';
+  String get profilePhotoFailed => '没能读取这张图片，换一张试试';
+  String get profileNickname => '昵称';
+  String get profileSignature => '个性签名';
+  String get mottoShowAvatar => '显示我的头像';
+  String get mottoBackground => '背景';
+  List<String> get mottoBackgroundNames => const [
+    '素色',
+    '宣纸',
+    '亚麻',
+    '稿纸',
+    '青海波',
+    '远山',
+    '我的图片',
+  ];
+  String get mottoPickPhoto => '选一张图片做背景';
+  String get mottoPhotoHint => '自己选的图片会淡淡地铺在底下，不影响看字';
+  String get profilePet => '书架小宠物';
+  String get profilePetHint => '待在书架语录的右下角，隔一会儿动一动；点它也会动';
+  String get paperAdd => '录入纸质书';
+  String get paperEdit => '纸质书';
+  String get paperTitle => '书名';
+  String get paperAuthor => '作者';
+  String get paperAuthorHint => '可以以后再补';
+  String get paperHint => '录入的纸质书算作已读完，单独放在"读完的书"下面的"纸质书"一排里（不算进"已在大备读完"和总览）';
+  String get paperSave => '保存';
+  String get paperDelete => '删除';
+  String get paperAdded => '已录入';
+  String paperRow(int n) => n == 0 ? '纸质书' : '纸质书 $n 本';
+  String get paperEmpty => '读完的纸质书也可以记在这里，点"录入纸质书"填上书名就行。';
+  String get readStateTitle => '阅读状态';
+  String get readStateReading => '在读';
+  String get readStateUnread => '未读';
+  String get readStateDone => '读完';
+  String get readStateHint => '不选时按阅读进度算（没打开过是未读，读到最后是读完）；再点一下选中的就取消';
+  List<String> get petNames => const ['小狗', '小猫', '小鸟', '兔子', '不要'];
+
+  String get statsOverview => '总览';
+  String get statsPace => '节奏';
+  String get statsEachBook => '每本书';
+  String get statsFinishedTitle => '读完的书';
+  String get statsActivity => '活动';
+  String get statsPrevYear => '上一年';
+  String get statsNextYear => '下一年';
+  String statsYearTotal(int year, String t) => '$year 年共 $t';
+  String statsDayTotal(int m, int d, String t) => '$m 月 $d 日 · $t';
+  String statsMonth(int m) => '$m月';
+  String get statsLess => '少';
+  String get statsMore => '更多';
+  String get statsTime => '阅读时长';
+  String get statsChars => '阅读字数';
+  String statsAbout(String n) => '约 $n 字';
+  String get statsBooks => '读过';
+  String statsBookCount(int n) => '$n 本';
+  String statsFinishedCount(int n) => '读完 $n 本';
+  String get statsDays => '读书天数';
+  String statsDayCount(int n) => '$n 天';
+  String statsSince(String d) => '$d 起';
+  String get statsPerWeek => '平均每周读完';
+  String get statsPerMonth => '平均每月读完';
+  String statsBooksRate(double v) => v == 0
+      ? '0 本'
+      : v < 0.05
+      ? '不到 0.1 本'
+      : '${v < 10 ? v.toStringAsFixed(1) : v.toStringAsFixed(0)} 本';
+  String get statsSpeed => '阅读速度';
+  String get statsSpeedUnknown => '多读一会儿再看';
+  String statsSpeedValue(String n) => '每小时约 $n 字';
+  String statsBookChars(String n) => '全书约 $n 字';
+  String statsReadChars(String n) => '读了约 $n 字';
+  String get statsFinishedLead => '已在大备读完';
+  String get statsFinishedUnit => '本书';
+  String get statsFinishedEmpty => '还没有读完的书。\n读完一本，它就会立在这里。';
+  String get catShelf => '书架';
+  String get catShelfSummary => '在读区显示哪些书、封面每排的高度';
+  String get setReadingScope => '在读区显示';
+  String get setReadingScopeHint => '书架第一排右边，读完的书不显示';
+  String get setGridRow => '封面视图每排高度';
+  String get setGridRowHint => '等于列表视图的两排或一排，切换视图时每排的细线不动';
+  List<String> get gridRowNames => const ['列表两排', '列表一排'];
+}
+
+/// 字数写成"32 万""8,600"（一万以上按万）；英文写成"320K""1.2M"
+String formatWan(int n) {
+  if (S.language == AppLanguage.en) {
+    if (n >= 1000000) {
+      final m = n / 1000000;
+      return '${m >= 100 ? m.toStringAsFixed(0) : m.toStringAsFixed(1)}M';
+    }
+    if (n >= 10000) return '${(n / 1000).round()}K';
+    return n.toString();
+  }
+  if (n >= 10000) {
+    final w = n / 10000;
+    final unit = S.language == AppLanguage.zhHant ? '萬' : '万';
+    return '${w >= 100 ? w.toStringAsFixed(0) : w.toStringAsFixed(1)} $unit';
+  }
+  return n.toString();
+}

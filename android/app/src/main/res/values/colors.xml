@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 应用图标底色：米白纸色（lib/app/logo.dart 的 BrandColors.paper） -->
+    <color name="ic_launcher_background">#F6F1E5</color>
+    <!-- 启动页底色（深色模式见 values-night） -->
+    <color name="splash_background">#F6F1E5</color>
+</resources>

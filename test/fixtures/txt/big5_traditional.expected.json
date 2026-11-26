@@ -1,0 +1,192 @@
+{
+  "file": "big5_traditional.txt",
+  "description": "繁体中文，Big5 编码",
+  "encoding": "big5",
+  "detect": "big5",
+  "newline": "CRLF",
+  "size": 32318,
+  "fallback": false,
+  "chapters": [
+    {
+      "title": "第一章 燈火",
+      "level": 2,
+      "line": 5,
+      "offset": 50
+    },
+    {
+      "title": "第二章 北境故人",
+      "level": 2,
+      "line": 13,
+      "offset": 867
+    },
+    {
+      "title": "第三章 重逢",
+      "level": 2,
+      "line": 28,
+      "offset": 2444
+    },
+    {
+      "title": "第四章 霧散（中）",
+      "level": 2,
+      "line": 37,
+      "offset": 3245
+    },
+    {
+      "title": "第五章 北境餘溫",
+      "level": 2,
+      "line": 50,
+      "offset": 4724
+    },
+    {
+      "title": "第六章 渡口殘局",
+      "level": 2,
+      "line": 60,
+      "offset": 5721
+    },
+    {
+      "title": "第七章 暗流（上）",
+      "level": 2,
+      "line": 68,
+      "offset": 6402
+    },
+    {
+      "title": "第八章 離別（上）",
+      "level": 2,
+      "line": 82,
+      "offset": 7679
+    },
+    {
+      "title": "第九章 碼頭回聲",
+      "level": 2,
+      "line": 94,
+      "offset": 9026
+    },
+    {
+      "title": "第十章 遠行（下）",
+      "level": 2,
+      "line": 103,
+      "offset": 9817
+    },
+    {
+      "title": "第十一章 青石鎮歸途",
+      "level": 2,
+      "line": 113,
+      "offset": 10858
+    },
+    {
+      "title": "第十二章 書院初雪",
+      "level": 2,
+      "line": 125,
+      "offset": 11929
+    },
+    {
+      "title": "第十三章 風起",
+      "level": 2,
+      "line": 136,
+      "offset": 13162
+    },
+    {
+      "title": "第十四章 殘局（下）",
+      "level": 2,
+      "line": 147,
+      "offset": 14497
+    },
+    {
+      "title": "第十五章 夜雨（下）",
+      "level": 2,
+      "line": 159,
+      "offset": 15800
+    },
+    {
+      "title": "第十六章 落霞城驚變",
+      "level": 2,
+      "line": 170,
+      "offset": 17015
+    },
+    {
+      "title": "第十七章 初雪（上）",
+      "level": 2,
+      "line": 183,
+      "offset": 18236
+    },
+    {
+      "title": "第十八章 舊宅風起",
+      "level": 2,
+      "line": 194,
+      "offset": 19179
+    },
+    {
+      "title": "第十九章 舊宅霧散",
+      "level": 2,
+      "line": 201,
+      "offset": 19814
+    },
+    {
+      "title": "第二十章 餘溫（下）",
+      "level": 2,
+      "line": 212,
+      "offset": 20905
+    },
+    {
+      "title": "第二十一章 重逢",
+      "level": 2,
+      "line": 222,
+      "offset": 22086
+    },
+    {
+      "title": "第二十二章 故人",
+      "level": 2,
+      "line": 234,
+      "offset": 23227
+    },
+    {
+      "title": "第二十三章 入局",
+      "level": 2,
+      "line": 242,
+      "offset": 23990
+    },
+    {
+      "title": "第二十四章 驚變（下）",
+      "level": 2,
+      "line": 254,
+      "offset": 25225
+    },
+    {
+      "title": "第二十五章 舊宅長夜",
+      "level": 2,
+      "line": 261,
+      "offset": 25846
+    },
+    {
+      "title": "第二十六章 殘局（中）",
+      "level": 2,
+      "line": 270,
+      "offset": 26749
+    },
+    {
+      "title": "第二十七章 落霞城重逢",
+      "level": 2,
+      "line": 280,
+      "offset": 27856
+    },
+    {
+      "title": "第二十八章 遠行",
+      "level": 2,
+      "line": 296,
+      "offset": 29351
+    },
+    {
+      "title": "第二十九章 初雪",
+      "level": 2,
+      "line": 306,
+      "offset": 30406
+    },
+    {
+      "title": "第三十章 雲嵐山歸途",
+      "level": 2,
+      "line": 315,
+      "offset": 31345
+    }
+  ],
+  "preamble_lines": 3
+}

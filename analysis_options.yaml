@@ -1,0 +1,36 @@
+# 静态检查规则。提交前 `flutter analyze` 要输出 "No issues found!"。
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+  errors:
+    # 漏掉 await 的 Future 很容易造成数据写入时序问题，按警告处理
+    unawaited_futures: warning
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - server/**
+    - "**/*.g.dart"
+
+linter:
+  rules:
+    always_declare_return_types: true
+    avoid_dynamic_calls: true
+    avoid_print: true
+    avoid_slow_async_io: true
+    cancel_subscriptions: true
+    close_sinks: true
+    directives_ordering: true
+    prefer_const_constructors: true
+    prefer_const_declarations: true
+    prefer_final_fields: true
+    prefer_final_locals: true
+    prefer_single_quotes: true
+    sort_child_properties_last: true
+    unawaited_futures: true
+    unnecessary_lambdas: true
+    use_super_parameters: true

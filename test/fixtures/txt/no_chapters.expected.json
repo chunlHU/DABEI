@@ -1,0 +1,13 @@
+{
+  "file": "no_chapters.txt",
+  "description": "完全没有章节标题（约 6 万字），应按约 1 万字切成“第 N 节”",
+  "encoding": "utf-8",
+  "detect": "utf-8",
+  "newline": "LF",
+  "size": 186306,
+  "fallback": true,
+  "chapters": [],
+  "approx_sections": 6,
+  "title_lines": [],
+  "preamble_lines": 0
+}

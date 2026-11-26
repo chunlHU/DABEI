@@ -1,0 +1,314 @@
+{
+  "file": "duplicate_titles.txt",
+  "description": "每章标题重复出现两次（常见于网文 TXT），应合并为一章，章节起点取第一次出现的位置",
+  "encoding": "utf-8",
+  "detect": "utf-8",
+  "newline": "LF",
+  "size": 46072,
+  "fallback": false,
+  "chapters": [
+    {
+      "title": "第一章 北境破晓",
+      "level": 2,
+      "line": 1,
+      "offset": 0
+    },
+    {
+      "title": "第二章 归途（下）",
+      "level": 2,
+      "line": 15,
+      "offset": 1933
+    },
+    {
+      "title": "第三章 余温",
+      "level": 2,
+      "line": 25,
+      "offset": 3103
+    },
+    {
+      "title": "第四章 雾散（下）",
+      "level": 2,
+      "line": 35,
+      "offset": 4369
+    },
+    {
+      "title": "第五章 灯火",
+      "level": 2,
+      "line": 49,
+      "offset": 6080
+    },
+    {
+      "title": "第六章 雾散（中）",
+      "level": 2,
+      "line": 60,
+      "offset": 7380
+    },
+    {
+      "title": "第七章 暗流",
+      "level": 2,
+      "line": 73,
+      "offset": 9333
+    },
+    {
+      "title": "第八章 客栈风起",
+      "level": 2,
+      "line": 88,
+      "offset": 11207
+    },
+    {
+      "title": "第九章 回声（下）",
+      "level": 2,
+      "line": 97,
+      "offset": 12241
+    },
+    {
+      "title": "第十章 离别（下）",
+      "level": 2,
+      "line": 108,
+      "offset": 13676
+    },
+    {
+      "title": "第十一章 破晓",
+      "level": 2,
+      "line": 121,
+      "offset": 15626
+    },
+    {
+      "title": "第十二章 入局",
+      "level": 2,
+      "line": 134,
+      "offset": 17177
+    },
+    {
+      "title": "第十三章 离别",
+      "level": 2,
+      "line": 145,
+      "offset": 18411
+    },
+    {
+      "title": "第十四章 归途",
+      "level": 2,
+      "line": 158,
+      "offset": 20091
+    },
+    {
+      "title": "第十五章 青石镇离别",
+      "level": 2,
+      "line": 169,
+      "offset": 21103
+    },
+    {
+      "title": "第十六章 入局",
+      "level": 2,
+      "line": 182,
+      "offset": 22921
+    },
+    {
+      "title": "第十七章 长夜",
+      "level": 2,
+      "line": 195,
+      "offset": 24814
+    },
+    {
+      "title": "第十八章 灯火",
+      "level": 2,
+      "line": 210,
+      "offset": 26556
+    },
+    {
+      "title": "第十九章 离别（上）",
+      "level": 2,
+      "line": 225,
+      "offset": 28427
+    },
+    {
+      "title": "第二十章 山门初雪",
+      "level": 2,
+      "line": 235,
+      "offset": 29570
+    },
+    {
+      "title": "第二十一章 长夜（中）",
+      "level": 2,
+      "line": 250,
+      "offset": 31306
+    },
+    {
+      "title": "第二十二章 客栈长夜",
+      "level": 2,
+      "line": 265,
+      "offset": 33228
+    },
+    {
+      "title": "第二十三章 回声",
+      "level": 2,
+      "line": 278,
+      "offset": 34926
+    },
+    {
+      "title": "第二十四章 入局",
+      "level": 2,
+      "line": 291,
+      "offset": 36393
+    },
+    {
+      "title": "第二十五章 云岚山入局",
+      "level": 2,
+      "line": 301,
+      "offset": 37569
+    },
+    {
+      "title": "第二十六章 雾散",
+      "level": 2,
+      "line": 314,
+      "offset": 39465
+    },
+    {
+      "title": "第二十七章 夜雨（上）",
+      "level": 2,
+      "line": 326,
+      "offset": 41069
+    },
+    {
+      "title": "第二十八章 初雪",
+      "level": 2,
+      "line": 335,
+      "offset": 42181
+    },
+    {
+      "title": "第二十九章 旧信",
+      "level": 2,
+      "line": 345,
+      "offset": 43405
+    },
+    {
+      "title": "第三十章 书院雾散",
+      "level": 2,
+      "line": 357,
+      "offset": 44835
+    }
+  ],
+  "preamble_lines": 0,
+  "distractors": [
+    {
+      "line": 3,
+      "text": "第一章 北境破晓"
+    },
+    {
+      "line": 17,
+      "text": "第二章 归途（下）"
+    },
+    {
+      "line": 27,
+      "text": "第三章 余温"
+    },
+    {
+      "line": 37,
+      "text": "第四章 雾散（下）"
+    },
+    {
+      "line": 51,
+      "text": "第五章 灯火"
+    },
+    {
+      "line": 62,
+      "text": "第六章 雾散（中）"
+    },
+    {
+      "line": 75,
+      "text": "第七章 暗流"
+    },
+    {
+      "line": 90,
+      "text": "第八章 客栈风起"
+    },
+    {
+      "line": 99,
+      "text": "第九章 回声（下）"
+    },
+    {
+      "line": 110,
+      "text": "第十章 离别（下）"
+    },
+    {
+      "line": 123,
+      "text": "第十一章 破晓"
+    },
+    {
+      "line": 136,
+      "text": "第十二章 入局"
+    },
+    {
+      "line": 147,
+      "text": "第十三章 离别"
+    },
+    {
+      "line": 160,
+      "text": "第十四章 归途"
+    },
+    {
+      "line": 171,
+      "text": "第十五章 青石镇离别"
+    },
+    {
+      "line": 184,
+      "text": "第十六章 入局"
+    },
+    {
+      "line": 197,
+      "text": "第十七章 长夜"
+    },
+    {
+      "line": 212,
+      "text": "第十八章 灯火"
+    },
+    {
+      "line": 227,
+      "text": "第十九章 离别（上）"
+    },
+    {
+      "line": 237,
+      "text": "第二十章 山门初雪"
+    },
+    {
+      "line": 252,
+      "text": "第二十一章 长夜（中）"
+    },
+    {
+      "line": 267,
+      "text": "第二十二章 客栈长夜"
+    },
+    {
+      "line": 280,
+      "text": "第二十三章 回声"
+    },
+    {
+      "line": 293,
+      "text": "第二十四章 入局"
+    },
+    {
+      "line": 303,
+      "text": "第二十五章 云岚山入局"
+    },
+    {
+      "line": 316,
+      "text": "第二十六章 雾散"
+    },
+    {
+      "line": 328,
+      "text": "第二十七章 夜雨（上）"
+    },
+    {
+      "line": 337,
+      "text": "第二十八章 初雪"
+    },
+    {
+      "line": 347,
+      "text": "第二十九章 旧信"
+    },
+    {
+      "line": 359,
+      "text": "第三十章 书院雾散"
+    }
+  ]
+}

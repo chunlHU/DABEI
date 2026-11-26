@@ -1,0 +1,204 @@
+{
+  "file": "title_variants.txt",
+  "description": "标题格式混用：第001章、全角数字第１２章、冒号、无空格、全角空格、以！？结尾（不能被当成正文过滤掉）、只有“第X章”没有标题名",
+  "encoding": "utf-8",
+  "detect": "utf-8",
+  "newline": "LF",
+  "size": 46226,
+  "fallback": false,
+  "chapters": [
+    {
+      "title": "第001章 惊变（中）",
+      "level": 2,
+      "line": 1,
+      "offset": 0
+    },
+    {
+      "title": "第２章 灯火",
+      "level": 2,
+      "line": 11,
+      "offset": 1616
+    },
+    {
+      "title": "第三章：长夜（下）",
+      "level": 2,
+      "line": 18,
+      "offset": 2551
+    },
+    {
+      "title": "第四章回声",
+      "level": 2,
+      "line": 28,
+      "offset": 4337
+    },
+    {
+      "title": "第5章　离别",
+      "level": 2,
+      "line": 39,
+      "offset": 5770
+    },
+    {
+      "title": "第六章 渡口破晓！",
+      "level": 2,
+      "line": 47,
+      "offset": 6772
+    },
+    {
+      "title": "第7章 破晓？",
+      "level": 2,
+      "line": 58,
+      "offset": 8455
+    },
+    {
+      "title": "第八章",
+      "level": 2,
+      "line": 68,
+      "offset": 9733
+    },
+    {
+      "title": "第009章 残局",
+      "level": 2,
+      "line": 79,
+      "offset": 11574
+    },
+    {
+      "title": "第１０章 入局",
+      "level": 2,
+      "line": 87,
+      "offset": 12768
+    },
+    {
+      "title": "第十一章：残局",
+      "level": 2,
+      "line": 94,
+      "offset": 13613
+    },
+    {
+      "title": "第十二章心事（中）",
+      "level": 2,
+      "line": 105,
+      "offset": 15658
+    },
+    {
+      "title": "第13章　落霞城入局",
+      "level": 2,
+      "line": 113,
+      "offset": 16779
+    },
+    {
+      "title": "第十四章 远行（中）！",
+      "level": 2,
+      "line": 125,
+      "offset": 18698
+    },
+    {
+      "title": "第15章 旧信？",
+      "level": 2,
+      "line": 134,
+      "offset": 20151
+    },
+    {
+      "title": "第十六章",
+      "level": 2,
+      "line": 144,
+      "offset": 21346
+    },
+    {
+      "title": "第017章 入局（中）",
+      "level": 2,
+      "line": 155,
+      "offset": 22842
+    },
+    {
+      "title": "第１８章 故人",
+      "level": 2,
+      "line": 167,
+      "offset": 24487
+    },
+    {
+      "title": "第十九章：破晓",
+      "level": 2,
+      "line": 176,
+      "offset": 25643
+    },
+    {
+      "title": "第二十章残局",
+      "level": 2,
+      "line": 185,
+      "offset": 27107
+    },
+    {
+      "title": "第21章　故人（上）",
+      "level": 2,
+      "line": 194,
+      "offset": 28571
+    },
+    {
+      "title": "第二十二章 旧信！",
+      "level": 2,
+      "line": 205,
+      "offset": 30150
+    },
+    {
+      "title": "第23章 余温（上）？",
+      "level": 2,
+      "line": 216,
+      "offset": 32001
+    },
+    {
+      "title": "第二十四章",
+      "level": 2,
+      "line": 228,
+      "offset": 33903
+    },
+    {
+      "title": "第025章 重逢（中）",
+      "level": 2,
+      "line": 237,
+      "offset": 35394
+    },
+    {
+      "title": "第２６章 心事",
+      "level": 2,
+      "line": 246,
+      "offset": 36367
+    },
+    {
+      "title": "第二十七章：回声",
+      "level": 2,
+      "line": 254,
+      "offset": 37306
+    },
+    {
+      "title": "第二十八章雾散（中）",
+      "level": 2,
+      "line": 266,
+      "offset": 39187
+    },
+    {
+      "title": "第29章　归途",
+      "level": 2,
+      "line": 276,
+      "offset": 40223
+    },
+    {
+      "title": "第三十章 破晓！",
+      "level": 2,
+      "line": 286,
+      "offset": 41723
+    },
+    {
+      "title": "第31章 暗流（上）？",
+      "level": 2,
+      "line": 297,
+      "offset": 43661
+    },
+    {
+      "title": "第三十二章",
+      "level": 2,
+      "line": 306,
+      "offset": 45227
+    }
+  ],
+  "preamble_lines": 0
+}

@@ -1,0 +1,365 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/drift.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
+import 'package:uuid/uuid.dart';
+
+import '../../data/app_paths.dart';
+import '../../data/database.dart';
+import '../../data/providers.dart';
+import '../../data/tags.dart';
+import '../reader/render/content.dart';
+
+/// 笔记最初的形式（互相转换后另一种形式也会有内容）。
+enum NoteKind { text, voice }
+
+/// 笔记位置：框住的原文从 [start] 到 [end]（不含）。
+///
+/// 段落位置对 TXT 是原文件字节偏移量（换分章规则不受影响），对 EPUB 是本章纯文本中的字符偏移量，
+/// 另记章节序号 [spine]。段内第几个字带上这段的字数，换编码后按比例换算；对不上时再用原文片段找回。
+class NoteAnchor {
+  const NoteAnchor({
+    required this.start,
+    required this.end,
+    this.spine,
+    this.prefix,
+    this.suffix,
+    this.chapter,
+    this.percent,
+  });
+
+  final int? spine;
+  final ParaPosition start;
+  final ParaPosition end;
+
+  /// 原文前后各约 [contextChars] 个字：书的文件变了（换版本、换编码、净化规则不同）时靠原文重新找到位置。
+  /// 只有新建的笔记有（可选字段，旧笔记没有）
+  final String? prefix;
+  final String? suffix;
+
+  /// 记笔记时的章节名、在全书的位置（0–1）：列表、导出里显示（不存页码，页码随排版变）
+  final String? chapter;
+  final double? percent;
+
+  static const contextChars = 30;
+
+  bool get isEpub => spine != null;
+
+  /// 带上上下文、章节快照
+  NoteAnchor withContext({
+    String? prefix,
+    String? suffix,
+    String? chapter,
+    double? percent,
+  }) => NoteAnchor(
+    start: start,
+    end: end,
+    spine: spine,
+    prefix: prefix ?? this.prefix,
+    suffix: suffix ?? this.suffix,
+    chapter: chapter ?? this.chapter,
+    percent: percent ?? this.percent,
+  );
+
+  Map<String, dynamic> toJson() => {
+    't': isEpub ? 'epub' : 'txt',
+    's': ?spine,
+    'o': start.offset,
+    'c': start.char,
+    'l': start.len,
+    'eo': end.offset,
+    'ec': end.char,
+    'el': end.len,
+    'pre': ?prefix,
+    'suf': ?suffix,
+    'ch': ?chapter,
+    if (percent case final p?) 'pct': (p * 10000).round() / 10000,
+  };
+
+  static NoteAnchor? fromJson(Map<String, dynamic> m) {
+    int? i(String k) => (m[k] as num?)?.toInt();
+    String? str(String k) => m[k] is String ? m[k] as String : null;
+    final o = i('o'), eo = i('eo');
+    if (o == null || eo == null) return null;
+    return NoteAnchor(
+      spine: m['t'] == 'epub' ? i('s') : null,
+      start: ParaPosition(o, i('c') ?? 0, i('l') ?? 0),
+      end: ParaPosition(eo, i('ec') ?? 0, i('el') ?? 0),
+      prefix: str('pre'),
+      suffix: str('suf'),
+      chapter: str('ch'),
+      percent: (m['pct'] as num?)?.toDouble(),
+    );
+  }
+
+  static NoteAnchor? parse(String json) {
+    try {
+      return fromJson(jsonDecode(json) as Map<String, dynamic>);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// 在书里的先后顺序（笔记列表按这个排）
+  (int, int, int) get sortKey => (spine ?? 0, start.offset, start.char);
+
+  @override
+  bool operator ==(Object other) =>
+      other is NoteAnchor &&
+      other.spine == spine &&
+      other.start == start &&
+      other.end == end;
+
+  @override
+  int get hashCode => Object.hash(spine, start, end);
+}
+
+extension NoteRowX on Note {
+  NoteAnchor? get anchor => NoteAnchor.parse(locator);
+  NoteKind get noteKind =>
+      kind == NoteKind.voice.name ? NoteKind.voice : NoteKind.text;
+  bool get hasAudio => audioPath != null;
+
+  /// 语音笔记的录音在另一台手机上（录音文件不同步）
+  bool get audioElsewhere =>
+      audioPath == null && noteKind == NoteKind.voice && (audioMs ?? 0) > 0;
+  bool get hasText => (body ?? '').trim().isNotEmpty;
+
+  /// 类别标签
+  List<String> get tagList => decodeTags(tags);
+}
+
+/// 全部笔记列表里的一项：笔记和它所在的书。
+typedef NoteWithBook = ({Note note, Book? book});
+
+/// 笔记的存取。删除是软删除（以后同步），录音文件同时删掉。
+class NoteRepository {
+  NoteRepository(this.db, this.paths);
+
+  final AppDatabase db;
+  final AppPaths paths;
+
+  int _now() => DateTime.now().millisecondsSinceEpoch;
+
+  /// 录音 / 合成语音文件的相对路径
+  String audioPathFor(String noteId, {String ext = 'm4a'}) =>
+      p.join(AppPaths.notesDir, '$noteId.$ext');
+
+  /// 一本书的笔记，按在书里的先后顺序（实时更新）。
+  Stream<List<Note>> watchBook(String bookId) =>
+      (db.select(db.notes)
+            ..where((n) => n.bookId.equals(bookId) & n.deletedAt.isNull()))
+          .watch()
+          .map(_sorted);
+
+  static List<Note> _sorted(List<Note> notes) {
+    final keyed = [for (final n in notes) (n, n.anchor?.sortKey ?? (0, 0, 0))]
+      ..sort((a, b) {
+        final (x, y) = (a.$2, b.$2);
+        if (x.$1 != y.$1) return x.$1.compareTo(y.$1);
+        if (x.$2 != y.$2) return x.$2.compareTo(y.$2);
+        return x.$3.compareTo(y.$3);
+      });
+    return [for (final (n, _) in keyed) n];
+  }
+
+  /// 查找笔记：笔记内容、被框住的原文里包含关键字。[bookId] 为 null 时查全部书；
+  /// 关键字为空时返回全部（全部书时按最近修改排在前面）。
+  Stream<List<NoteWithBook>> watchSearch(String query, {String? bookId}) {
+    final q = query.trim();
+    final pattern = '%${q.replaceAll('%', r'\%').replaceAll('_', r'\_')}%';
+    final sel = db.select(db.notes).join([
+      leftOuterJoin(db.books, db.books.id.equalsExp(db.notes.bookId)),
+    ])..where(db.notes.deletedAt.isNull());
+    if (bookId != null) sel.where(db.notes.bookId.equals(bookId));
+    if (q.isNotEmpty) {
+      sel.where(
+        db.notes.body.like(pattern, escapeChar: r'\') |
+            db.notes.quote.like(pattern, escapeChar: r'\'),
+      );
+    }
+    sel.orderBy([OrderingTerm.desc(db.notes.updatedAt)]);
+    return sel.watch().map((rows) {
+      final list = [
+        for (final r in rows)
+          (note: r.readTable(db.notes), book: r.readTableOrNull(db.books)),
+      ];
+      if (bookId == null) return list;
+      // 本书：按在书里的先后顺序
+      final order = {
+        for (final (i, n) in _sorted([for (final x in list) x.note]).indexed)
+          n.id: i,
+      };
+      return list
+        ..sort((a, b) => order[a.note.id]!.compareTo(order[b.note.id]!));
+    });
+  }
+
+  Future<Note?> byId(String id) =>
+      (db.select(db.notes)..where((n) => n.id.equals(id))).getSingleOrNull();
+
+  /// 一条笔记（实时更新；删掉后是 null）
+  Stream<Note?> watchNote(String id) => (db.select(
+    db.notes,
+  )..where((n) => n.id.equals(id) & n.deletedAt.isNull())).watchSingleOrNull();
+
+  /// 新建笔记，返回 id。语音笔记的录音文件由调用方先录到 [audioPathFor] 位置。
+  Future<String> add({
+    required String bookId,
+    required NoteKind kind,
+    required NoteAnchor anchor,
+    required String quote,
+    String? body,
+    String? audioPath,
+    int? audioMs,
+    String? id,
+    List<String> tags = const [],
+    String? color,
+    int? createdAt,
+  }) async {
+    final noteId = id ?? const Uuid().v4();
+    final now = _now();
+    final created = createdAt ?? now;
+    await db
+        .into(db.notes)
+        .insert(
+          NotesCompanion.insert(
+            id: noteId,
+            bookId: bookId,
+            kind: kind.name,
+            locator: jsonEncode(anchor.toJson()),
+            quote: quote,
+            body: Value(body),
+            audioPath: Value(audioPath),
+            audioMs: Value(audioMs),
+            tags: Value(encodeTags(tags)),
+            color: Value(color),
+            createdAt: created,
+            updatedAt: now,
+          ),
+        );
+    return noteId;
+  }
+
+  /// 类别标签
+  Future<void> setTags(String id, List<String> tags) =>
+      (db.update(db.notes)..where((n) => n.id.equals(id))).write(
+        NotesCompanion(tags: Value(encodeTags(tags)), updatedAt: Value(_now())),
+      );
+
+  /// 颜色标签（[color] 是 NoteColor 的名字；null = 不要颜色）
+  Future<void> setColor(String id, String? color) =>
+      (db.update(db.notes)..where((n) => n.id.equals(id))).write(
+        NotesCompanion(color: Value(color), updatedAt: Value(_now())),
+      );
+
+  static const _customTagsKey = 'noteTags.custom';
+
+  /// 用户自己加的笔记类别
+  Future<List<String>> customTags() async => decodeTags(
+    (await (db.select(
+      db.settings,
+    )..where((s) => s.key.equals(_customTagsKey))).getSingleOrNull())?.value,
+  );
+
+  Stream<List<String>> watchCustomTags() =>
+      (db.select(db.settings)..where((s) => s.key.equals(_customTagsKey)))
+          .watchSingleOrNull()
+          .map((r) => decodeTags(r?.value));
+
+  Future<void> addCustomTag(String tag) async {
+    final t = tag.trim();
+    if (t.isEmpty) return;
+    final list = await customTags();
+    if (list.contains(t)) return;
+    await db
+        .into(db.settings)
+        .insertOnConflictUpdate(
+          SettingsCompanion.insert(
+            key: _customTagsKey,
+            value: encodeTags([...list, t]),
+          ),
+        );
+  }
+
+  /// 改文字内容（文字笔记的内容，或以后语音转写出的文字）。
+  Future<void> setBody(String id, String? body) =>
+      (db.update(db.notes)..where((n) => n.id.equals(id))).write(
+        NotesCompanion(body: Value(body), updatedAt: Value(_now())),
+      );
+
+  /// 换语音（重新录音，或文字笔记合成语音）；旧文件删掉。
+  Future<void> setAudio(String id, String? audioPath, int? audioMs) async {
+    final old = await byId(id);
+    final oldPath = old?.audioPath;
+    await (db.update(db.notes)..where((n) => n.id.equals(id))).write(
+      NotesCompanion(
+        audioPath: Value(audioPath),
+        audioMs: Value(audioMs),
+        updatedAt: Value(_now()),
+      ),
+    );
+    // 数据库写好以后再删旧录音：写失败时旧录音还在
+    if (oldPath != null && oldPath != audioPath) _deleteFile(oldPath);
+  }
+
+  /// 删除（软删除，以后同步；录音文件直接删掉；它的关联一起软删除）。
+  Future<void> delete(String id) async {
+    final n = await byId(id);
+    final path = n?.audioPath;
+    final now = _now();
+    await db.transaction(() async {
+      await (db.update(db.notes)..where((x) => x.id.equals(id))).write(
+        NotesCompanion(
+          deletedAt: Value(now),
+          updatedAt: Value(now),
+          audioPath: const Value(null),
+        ),
+      );
+      // "划线"笔记：书里对应的划线一起删
+      await (db.update(db.marks)
+            ..where((m) => m.noteId.equals(id) & m.deletedAt.isNull()))
+          .write(MarksCompanion(deletedAt: Value(now), updatedAt: Value(now)));
+      // 它的关联一起删（两个方向）
+      await (db.update(db.noteLinks)..where(
+            (l) =>
+                l.deletedAt.isNull() &
+                (l.fromNote.equals(id) | l.toNote.equals(id)),
+          ))
+          .write(
+            NoteLinksCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+          );
+    });
+    // 数据库写好以后再删录音
+    if (path != null) _deleteFile(path);
+  }
+
+  /// 删文件失败（被占用、权限）不影响数据：最多留下一个没用的文件
+  void _deleteFile(String relative) {
+    try {
+      final f = File(paths.abs(relative));
+      if (f.existsSync()) f.deleteSync();
+    } on FileSystemException {
+      // 忽略
+    }
+  }
+}
+
+final noteRepositoryProvider = Provider<NoteRepository>(
+  (ref) => NoteRepository(
+    ref.watch(appDatabaseProvider),
+    ref.watch(appPathsProvider),
+  ),
+);
+
+/// 用户自己加的笔记类别（实时更新）
+final noteCustomTagsProvider = StreamProvider<List<String>>(
+  (ref) => ref.watch(noteRepositoryProvider).watchCustomTags(),
+);
+
+/// 一本书的笔记（实时更新，阅读页画标记用）。
+final bookNotesProvider = StreamProvider.family<List<Note>, String>(
+  (ref, bookId) => ref.watch(noteRepositoryProvider).watchBook(bookId),
+);

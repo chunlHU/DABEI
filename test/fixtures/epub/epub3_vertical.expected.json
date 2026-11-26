@@ -1,0 +1,39 @@
+{
+  "file": "epub3_vertical.epub",
+  "version": "3.0",
+  "title": "落霞城誌（直排）",
+  "author": "大備讀書測試",
+  "language": "zh-Hant",
+  "has_cover": false,
+  "vertical": true,
+  "spine_count": 6,
+  "image_count": 0,
+  "toc": [
+    {
+      "title": "第一章 燈火",
+      "href": "text/ch0001.xhtml"
+    },
+    {
+      "title": "第二章 重逢",
+      "href": "text/ch0002.xhtml"
+    },
+    {
+      "title": "第三章 青石鎮驚變",
+      "href": "text/ch0003.xhtml"
+    },
+    {
+      "title": "第四章 遠行（上）",
+      "href": "text/ch0004.xhtml"
+    },
+    {
+      "title": "第五章 回聲",
+      "href": "text/ch0005.xhtml"
+    },
+    {
+      "title": "第六章 遠行",
+      "href": "text/ch0006.xhtml"
+    }
+  ],
+  "size": 11983,
+  "description": "EPUB 3.0 繁体直排（vertical-rl，从右往左翻页），无封面"
+}

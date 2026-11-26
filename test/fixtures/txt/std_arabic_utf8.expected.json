@@ -1,0 +1,372 @@
+{
+  "file": "std_arabic_utf8.txt",
+  "description": "标准“第N章 标题”（阿拉伯数字），UTF-8 无 BOM，LF 换行，开头有书名/作者/简介",
+  "encoding": "utf-8",
+  "detect": "utf-8",
+  "newline": "LF",
+  "size": 96447,
+  "fallback": false,
+  "chapters": [
+    {
+      "title": "第1章 风起",
+      "level": 2,
+      "line": 7,
+      "offset": 141
+    },
+    {
+      "title": "第2章 旧宅远行",
+      "level": 2,
+      "line": 19,
+      "offset": 2471
+    },
+    {
+      "title": "第3章 长街雾散",
+      "level": 2,
+      "line": 30,
+      "offset": 4017
+    },
+    {
+      "title": "第4章 重逢（上）",
+      "level": 2,
+      "line": 40,
+      "offset": 5601
+    },
+    {
+      "title": "第5章 初雪（上）",
+      "level": 2,
+      "line": 47,
+      "offset": 6639
+    },
+    {
+      "title": "第6章 故人",
+      "level": 2,
+      "line": 56,
+      "offset": 7874
+    },
+    {
+      "title": "第7章 回声",
+      "level": 2,
+      "line": 68,
+      "offset": 9895
+    },
+    {
+      "title": "第8章 风起",
+      "level": 2,
+      "line": 80,
+      "offset": 11565
+    },
+    {
+      "title": "第9章 离别",
+      "level": 2,
+      "line": 92,
+      "offset": 13433
+    },
+    {
+      "title": "第10章 心事（下）",
+      "level": 2,
+      "line": 101,
+      "offset": 14701
+    },
+    {
+      "title": "第11章 雾散（上）",
+      "level": 2,
+      "line": 112,
+      "offset": 16533
+    },
+    {
+      "title": "第12章 初雪（上）",
+      "level": 2,
+      "line": 120,
+      "offset": 17363
+    },
+    {
+      "title": "第13章 离别",
+      "level": 2,
+      "line": 132,
+      "offset": 19415
+    },
+    {
+      "title": "第14章 故人（上）",
+      "level": 2,
+      "line": 143,
+      "offset": 21103
+    },
+    {
+      "title": "第15章 暗流（中）",
+      "level": 2,
+      "line": 151,
+      "offset": 22518
+    },
+    {
+      "title": "第16章 入局",
+      "level": 2,
+      "line": 161,
+      "offset": 24187
+    },
+    {
+      "title": "第17章 云岚山余温",
+      "level": 2,
+      "line": 176,
+      "offset": 26212
+    },
+    {
+      "title": "第18章 旧宅暗流",
+      "level": 2,
+      "line": 187,
+      "offset": 27993
+    },
+    {
+      "title": "第19章 灯火（中）",
+      "level": 2,
+      "line": 200,
+      "offset": 30055
+    },
+    {
+      "title": "第20章 山门惊变",
+      "level": 2,
+      "line": 208,
+      "offset": 31248
+    },
+    {
+      "title": "第21章 离别",
+      "level": 2,
+      "line": 220,
+      "offset": 33066
+    },
+    {
+      "title": "第22章 惊变",
+      "level": 2,
+      "line": 228,
+      "offset": 34214
+    },
+    {
+      "title": "第23章 回声",
+      "level": 2,
+      "line": 237,
+      "offset": 35153
+    },
+    {
+      "title": "第24章 归途",
+      "level": 2,
+      "line": 248,
+      "offset": 37324
+    },
+    {
+      "title": "第25章 回声（中）",
+      "level": 2,
+      "line": 259,
+      "offset": 39006
+    },
+    {
+      "title": "第26章 风起",
+      "level": 2,
+      "line": 269,
+      "offset": 40735
+    },
+    {
+      "title": "第27章 故人（上）",
+      "level": 2,
+      "line": 278,
+      "offset": 42037
+    },
+    {
+      "title": "第28章 惊变（上）",
+      "level": 2,
+      "line": 290,
+      "offset": 44005
+    },
+    {
+      "title": "第29章 风起",
+      "level": 2,
+      "line": 303,
+      "offset": 46121
+    },
+    {
+      "title": "第30章 心事",
+      "level": 2,
+      "line": 311,
+      "offset": 47215
+    },
+    {
+      "title": "第31章 药铺破晓",
+      "level": 2,
+      "line": 326,
+      "offset": 49141
+    },
+    {
+      "title": "第32章 长夜（下）",
+      "level": 2,
+      "line": 338,
+      "offset": 51154
+    },
+    {
+      "title": "第33章 暗流",
+      "level": 2,
+      "line": 345,
+      "offset": 52019
+    },
+    {
+      "title": "第34章 北境故人",
+      "level": 2,
+      "line": 352,
+      "offset": 52956
+    },
+    {
+      "title": "第35章 北境归途",
+      "level": 2,
+      "line": 361,
+      "offset": 54546
+    },
+    {
+      "title": "第36章 码头归途",
+      "level": 2,
+      "line": 372,
+      "offset": 56312
+    },
+    {
+      "title": "第37章 回声",
+      "level": 2,
+      "line": 386,
+      "offset": 58546
+    },
+    {
+      "title": "第38章 暗流",
+      "level": 2,
+      "line": 396,
+      "offset": 59807
+    },
+    {
+      "title": "第39章 初雪（上）",
+      "level": 2,
+      "line": 407,
+      "offset": 61711
+    },
+    {
+      "title": "第40章 落霞城归途",
+      "level": 2,
+      "line": 420,
+      "offset": 63821
+    },
+    {
+      "title": "第41章 入局（下）",
+      "level": 2,
+      "line": 431,
+      "offset": 65647
+    },
+    {
+      "title": "第42章 夜雨（下）",
+      "level": 2,
+      "line": 439,
+      "offset": 66921
+    },
+    {
+      "title": "第43章 残局",
+      "level": 2,
+      "line": 453,
+      "offset": 68951
+    },
+    {
+      "title": "第44章 余温",
+      "level": 2,
+      "line": 465,
+      "offset": 70697
+    },
+    {
+      "title": "第45章 云岚山风起",
+      "level": 2,
+      "line": 477,
+      "offset": 72353
+    },
+    {
+      "title": "第46章 入局（上）",
+      "level": 2,
+      "line": 487,
+      "offset": 73701
+    },
+    {
+      "title": "第47章 风起",
+      "level": 2,
+      "line": 495,
+      "offset": 74720
+    },
+    {
+      "title": "第48章 风起（中）",
+      "level": 2,
+      "line": 502,
+      "offset": 75648
+    },
+    {
+      "title": "第49章 旧信",
+      "level": 2,
+      "line": 512,
+      "offset": 77107
+    },
+    {
+      "title": "第50章 落霞城初雪",
+      "level": 2,
+      "line": 522,
+      "offset": 78803
+    },
+    {
+      "title": "第51章 重逢",
+      "level": 2,
+      "line": 530,
+      "offset": 79933
+    },
+    {
+      "title": "第52章 雾散（下）",
+      "level": 2,
+      "line": 538,
+      "offset": 81270
+    },
+    {
+      "title": "第53章 北境风起",
+      "level": 2,
+      "line": 549,
+      "offset": 83264
+    },
+    {
+      "title": "第54章 入局",
+      "level": 2,
+      "line": 560,
+      "offset": 85120
+    },
+    {
+      "title": "第55章 旧信",
+      "level": 2,
+      "line": 574,
+      "offset": 87081
+    },
+    {
+      "title": "第56章 入局",
+      "level": 2,
+      "line": 587,
+      "offset": 89125
+    },
+    {
+      "title": "第57章 长街雾散",
+      "level": 2,
+      "line": 598,
+      "offset": 90765
+    },
+    {
+      "title": "第58章 残局",
+      "level": 2,
+      "line": 607,
+      "offset": 91827
+    },
+    {
+      "title": "第59章 旧信（上）",
+      "level": 2,
+      "line": 619,
+      "offset": 93864
+    },
+    {
+      "title": "第60章 初雪",
+      "level": 2,
+      "line": 628,
+      "offset": 95034
+    }
+  ],
+  "preamble_lines": 4
+}

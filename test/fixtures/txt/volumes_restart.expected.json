@@ -1,0 +1,246 @@
+{
+  "file": "volumes_restart.txt",
+  "description": "两级目录（第X部 + 第X节），每部重新从第一节开始编号（序号连续性检查不能误删）",
+  "encoding": "utf-8",
+  "detect": "utf-8",
+  "newline": "LF",
+  "size": 54663,
+  "fallback": false,
+  "chapters": [
+    {
+      "title": "第一部 归途",
+      "level": 1,
+      "line": 1,
+      "offset": 0
+    },
+    {
+      "title": "第一节 旧宅破晓",
+      "level": 2,
+      "line": 3,
+      "offset": 18
+    },
+    {
+      "title": "第二节 余温",
+      "level": 2,
+      "line": 12,
+      "offset": 1369
+    },
+    {
+      "title": "第三节 残局",
+      "level": 2,
+      "line": 20,
+      "offset": 2434
+    },
+    {
+      "title": "第四节 青石镇长夜",
+      "level": 2,
+      "line": 31,
+      "offset": 4030
+    },
+    {
+      "title": "第五节 长夜",
+      "level": 2,
+      "line": 42,
+      "offset": 5557
+    },
+    {
+      "title": "第六节 故人",
+      "level": 2,
+      "line": 52,
+      "offset": 6753
+    },
+    {
+      "title": "第七节 故人",
+      "level": 2,
+      "line": 61,
+      "offset": 8086
+    },
+    {
+      "title": "第八节 北境长夜",
+      "level": 2,
+      "line": 71,
+      "offset": 9816
+    },
+    {
+      "title": "第九节 远行",
+      "level": 2,
+      "line": 80,
+      "offset": 11068
+    },
+    {
+      "title": "第十节 初雪（中）",
+      "level": 2,
+      "line": 90,
+      "offset": 12549
+    },
+    {
+      "title": "第十一节 心事",
+      "level": 2,
+      "line": 98,
+      "offset": 13755
+    },
+    {
+      "title": "第十二节 惊变",
+      "level": 2,
+      "line": 106,
+      "offset": 15111
+    },
+    {
+      "title": "第二部 落霞城初雪",
+      "level": 1,
+      "line": 113,
+      "offset": 16181
+    },
+    {
+      "title": "第一节 回声",
+      "level": 2,
+      "line": 115,
+      "offset": 16208
+    },
+    {
+      "title": "第二节 回声",
+      "level": 2,
+      "line": 125,
+      "offset": 17923
+    },
+    {
+      "title": "第三节 雾散（下）",
+      "level": 2,
+      "line": 132,
+      "offset": 19185
+    },
+    {
+      "title": "第四节 长街长夜",
+      "level": 2,
+      "line": 141,
+      "offset": 20854
+    },
+    {
+      "title": "第五节 长夜",
+      "level": 2,
+      "line": 151,
+      "offset": 22539
+    },
+    {
+      "title": "第六节 破晓（中）",
+      "level": 2,
+      "line": 161,
+      "offset": 24203
+    },
+    {
+      "title": "第七节 心事",
+      "level": 2,
+      "line": 173,
+      "offset": 25935
+    },
+    {
+      "title": "第八节 破晓",
+      "level": 2,
+      "line": 183,
+      "offset": 27515
+    },
+    {
+      "title": "第九节 旧信",
+      "level": 2,
+      "line": 194,
+      "offset": 29459
+    },
+    {
+      "title": "第十节 重逢",
+      "level": 2,
+      "line": 207,
+      "offset": 31021
+    },
+    {
+      "title": "第十一节 雾散",
+      "level": 2,
+      "line": 218,
+      "offset": 32836
+    },
+    {
+      "title": "第十二节 残局",
+      "level": 2,
+      "line": 225,
+      "offset": 33837
+    },
+    {
+      "title": "第三部 风起",
+      "level": 1,
+      "line": 232,
+      "offset": 34892
+    },
+    {
+      "title": "第一节 旧信",
+      "level": 2,
+      "line": 234,
+      "offset": 34910
+    },
+    {
+      "title": "第二节 回声（上）",
+      "level": 2,
+      "line": 243,
+      "offset": 36243
+    },
+    {
+      "title": "第三节 北境归途",
+      "level": 2,
+      "line": 254,
+      "offset": 38154
+    },
+    {
+      "title": "第四节 初雪",
+      "level": 2,
+      "line": 263,
+      "offset": 39388
+    },
+    {
+      "title": "第五节 惊变（上）",
+      "level": 2,
+      "line": 275,
+      "offset": 40865
+    },
+    {
+      "title": "第六节 回声",
+      "level": 2,
+      "line": 287,
+      "offset": 42798
+    },
+    {
+      "title": "第七节 心事",
+      "level": 2,
+      "line": 296,
+      "offset": 44179
+    },
+    {
+      "title": "第八节 初雪",
+      "level": 2,
+      "line": 309,
+      "offset": 45852
+    },
+    {
+      "title": "第九节 故人（中）",
+      "level": 2,
+      "line": 319,
+      "offset": 47609
+    },
+    {
+      "title": "第十节 书院灯火",
+      "level": 2,
+      "line": 330,
+      "offset": 49397
+    },
+    {
+      "title": "第十一节 旧信",
+      "level": 2,
+      "line": 344,
+      "offset": 51554
+    },
+    {
+      "title": "第十二节 远行",
+      "level": 2,
+      "line": 352,
+      "offset": 52724
+    }
+  ],
+  "preamble_lines": 0
+}

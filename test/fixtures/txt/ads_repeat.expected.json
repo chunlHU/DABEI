@@ -1,0 +1,896 @@
+{
+  "file": "ads_repeat.txt",
+  "description": "每章末尾重复出现的“求月票”（100% 章节）和“本书首发”（50% 章节）应被自动识别；高频短对话“嗯。”“是。”不能误删",
+  "encoding": "gbk",
+  "detect": "gb18030",
+  "newline": "CRLF",
+  "size": 42062,
+  "fallback": false,
+  "chapters": [
+    {
+      "title": "第一章 暗流",
+      "level": 2,
+      "line": 1,
+      "offset": 0
+    },
+    {
+      "title": "第二章 雾散",
+      "level": 2,
+      "line": 14,
+      "offset": 869
+    },
+    {
+      "title": "第三章 落霞城入局",
+      "level": 2,
+      "line": 28,
+      "offset": 2180
+    },
+    {
+      "title": "第四章 离别",
+      "level": 2,
+      "line": 40,
+      "offset": 3505
+    },
+    {
+      "title": "第五章 破晓",
+      "level": 2,
+      "line": 51,
+      "offset": 4644
+    },
+    {
+      "title": "第六章 余温",
+      "level": 2,
+      "line": 66,
+      "offset": 5949
+    },
+    {
+      "title": "第七章 入局",
+      "level": 2,
+      "line": 83,
+      "offset": 7322
+    },
+    {
+      "title": "第八章 书院归途",
+      "level": 2,
+      "line": 95,
+      "offset": 8339
+    },
+    {
+      "title": "第九章 初雪",
+      "level": 2,
+      "line": 106,
+      "offset": 9404
+    },
+    {
+      "title": "第十章 心事",
+      "level": 2,
+      "line": 117,
+      "offset": 10837
+    },
+    {
+      "title": "第十一章 故人（中）",
+      "level": 2,
+      "line": 130,
+      "offset": 12000
+    },
+    {
+      "title": "第十二章 惊变（上）",
+      "level": 2,
+      "line": 141,
+      "offset": 12899
+    },
+    {
+      "title": "第十三章 山门破晓",
+      "level": 2,
+      "line": 153,
+      "offset": 13954
+    },
+    {
+      "title": "第十四章 惊变（上）",
+      "level": 2,
+      "line": 162,
+      "offset": 14841
+    },
+    {
+      "title": "第十五章 旧宅归途",
+      "level": 2,
+      "line": 176,
+      "offset": 15960
+    },
+    {
+      "title": "第十六章 北境残局",
+      "level": 2,
+      "line": 189,
+      "offset": 17039
+    },
+    {
+      "title": "第十七章 故人",
+      "level": 2,
+      "line": 203,
+      "offset": 18324
+    },
+    {
+      "title": "第十八章 心事",
+      "level": 2,
+      "line": 219,
+      "offset": 19567
+    },
+    {
+      "title": "第十九章 重逢",
+      "level": 2,
+      "line": 231,
+      "offset": 20734
+    },
+    {
+      "title": "第二十章 雾散（中）",
+      "level": 2,
+      "line": 240,
+      "offset": 21449
+    },
+    {
+      "title": "第二十一章 渡口心事",
+      "level": 2,
+      "line": 252,
+      "offset": 22310
+    },
+    {
+      "title": "第二十二章 长夜（上）",
+      "level": 2,
+      "line": 261,
+      "offset": 23097
+    },
+    {
+      "title": "第二十三章 药铺暗流",
+      "level": 2,
+      "line": 272,
+      "offset": 23918
+    },
+    {
+      "title": "第二十四章 归途",
+      "level": 2,
+      "line": 283,
+      "offset": 25009
+    },
+    {
+      "title": "第二十五章 破晓",
+      "level": 2,
+      "line": 296,
+      "offset": 26278
+    },
+    {
+      "title": "第二十六章 风起",
+      "level": 2,
+      "line": 312,
+      "offset": 27327
+    },
+    {
+      "title": "第二十七章 山门旧信",
+      "level": 2,
+      "line": 327,
+      "offset": 28418
+    },
+    {
+      "title": "第二十八章 旧信（中）",
+      "level": 2,
+      "line": 336,
+      "offset": 29257
+    },
+    {
+      "title": "第二十九章 灯火",
+      "level": 2,
+      "line": 347,
+      "offset": 30228
+    },
+    {
+      "title": "第三十章 离别（中）",
+      "level": 2,
+      "line": 355,
+      "offset": 30975
+    },
+    {
+      "title": "第三十一章 暗流",
+      "level": 2,
+      "line": 367,
+      "offset": 31930
+    },
+    {
+      "title": "第三十二章 渡口入局",
+      "level": 2,
+      "line": 380,
+      "offset": 33169
+    },
+    {
+      "title": "第三十三章 重逢",
+      "level": 2,
+      "line": 393,
+      "offset": 34120
+    },
+    {
+      "title": "第三十四章 渡口余温",
+      "level": 2,
+      "line": 403,
+      "offset": 34989
+    },
+    {
+      "title": "第三十五章 入局（下）",
+      "level": 2,
+      "line": 412,
+      "offset": 35954
+    },
+    {
+      "title": "第三十六章 暗流（下）",
+      "level": 2,
+      "line": 424,
+      "offset": 36821
+    },
+    {
+      "title": "第三十七章 暗流",
+      "level": 2,
+      "line": 437,
+      "offset": 37850
+    },
+    {
+      "title": "第三十八章 落霞城风起",
+      "level": 2,
+      "line": 447,
+      "offset": 38645
+    },
+    {
+      "title": "第三十九章 旧信（下）",
+      "level": 2,
+      "line": 457,
+      "offset": 39498
+    },
+    {
+      "title": "第四十章 风起",
+      "level": 2,
+      "line": 470,
+      "offset": 40983
+    }
+  ],
+  "preamble_lines": 0,
+  "ads": [
+    {
+      "line": 12,
+      "offset": 827,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 25,
+      "offset": 2102,
+      "length": 34,
+      "text": "本书首发云间书屋，请支持正版阅读！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 26,
+      "offset": 2138,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 38,
+      "offset": 3463,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 48,
+      "offset": 4566,
+      "length": 34,
+      "text": "本书首发云间书屋，请支持正版阅读！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 49,
+      "offset": 4602,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 64,
+      "offset": 5907,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 80,
+      "offset": 7244,
+      "length": 34,
+      "text": "本书首发云间书屋，请支持正版阅读！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 81,
+      "offset": 7280,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 93,
+      "offset": 8297,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 103,
+      "offset": 9326,
+      "length": 34,
+      "text": "本书首发云间书屋，请支持正版阅读！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 104,
+      "offset": 9362,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 115,
+      "offset": 10795,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 127,
+      "offset": 11922,
+      "length": 34,
+      "text": "本书首发云间书屋，请支持正版阅读！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 128,
+      "offset": 11958,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 139,
+      "offset": 12857,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 150,
+      "offset": 13876,
+      "length": 34,
+      "text": "本书首发云间书屋，请支持正版阅读！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 151,
+      "offset": 13912,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 160,
+      "offset": 14799,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 173,
+      "offset": 15882,
+      "length": 34,
+      "text": "本书首发云间书屋，请支持正版阅读！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 174,
+      "offset": 15918,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 187,
+      "offset": 16997,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 200,
+      "offset": 18246,
+      "length": 34,
+      "text": "本书首发云间书屋，请支持正版阅读！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 201,
+      "offset": 18282,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 217,
+      "offset": 19525,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 228,
+      "offset": 20656,
+      "length": 34,
+      "text": "本书首发云间书屋，请支持正版阅读！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 229,
+      "offset": 20692,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 238,
+      "offset": 21407,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 249,
+      "offset": 22232,
+      "length": 34,
+      "text": "本书首发云间书屋，请支持正版阅读！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 250,
+      "offset": 22268,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 259,
+      "offset": 23055,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 269,
+      "offset": 23840,
+      "length": 34,
+      "text": "本书首发云间书屋，请支持正版阅读！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 270,
+      "offset": 23876,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 281,
+      "offset": 24967,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 293,
+      "offset": 26200,
+      "length": 34,
+      "text": "本书首发云间书屋，请支持正版阅读！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 294,
+      "offset": 26236,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 310,
+      "offset": 27285,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 324,
+      "offset": 28340,
+      "length": 34,
+      "text": "本书首发云间书屋，请支持正版阅读！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 325,
+      "offset": 28376,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 334,
+      "offset": 29215,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 344,
+      "offset": 30150,
+      "length": 34,
+      "text": "本书首发云间书屋，请支持正版阅读！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 345,
+      "offset": 30186,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 353,
+      "offset": 30933,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 364,
+      "offset": 31852,
+      "length": 34,
+      "text": "本书首发云间书屋，请支持正版阅读！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 365,
+      "offset": 31888,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 378,
+      "offset": 33127,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 390,
+      "offset": 34042,
+      "length": 34,
+      "text": "本书首发云间书屋，请支持正版阅读！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 391,
+      "offset": 34078,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 401,
+      "offset": 34947,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 409,
+      "offset": 35876,
+      "length": 34,
+      "text": "本书首发云间书屋，请支持正版阅读！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 410,
+      "offset": 35912,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 422,
+      "offset": 36779,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 434,
+      "offset": 37772,
+      "length": 34,
+      "text": "本书首发云间书屋，请支持正版阅读！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 435,
+      "offset": 37808,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 445,
+      "offset": 38603,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 454,
+      "offset": 39420,
+      "length": 34,
+      "text": "本书首发云间书屋，请支持正版阅读！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 455,
+      "offset": 39456,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 468,
+      "offset": 40941,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 480,
+      "offset": 41984,
+      "length": 34,
+      "text": "本书首发云间书屋，请支持正版阅读！",
+      "kind": "line",
+      "rule": "repeat"
+    },
+    {
+      "line": 481,
+      "offset": 42020,
+      "length": 38,
+      "text": "求月票！求推荐票！感谢各位书友的支持！",
+      "kind": "line",
+      "rule": "repeat"
+    }
+  ],
+  "keep": [
+    {
+      "line": 4,
+      "text": "“嗯。”"
+    },
+    {
+      "line": 6,
+      "text": "“是。”"
+    },
+    {
+      "line": 17,
+      "text": "“嗯。”"
+    },
+    {
+      "line": 54,
+      "text": "“嗯。”"
+    },
+    {
+      "line": 56,
+      "text": "“是。”"
+    },
+    {
+      "line": 69,
+      "text": "“嗯。”"
+    },
+    {
+      "line": 71,
+      "text": "“是。”"
+    },
+    {
+      "line": 86,
+      "text": "“嗯。”"
+    },
+    {
+      "line": 120,
+      "text": "“嗯。”"
+    },
+    {
+      "line": 122,
+      "text": "“是。”"
+    },
+    {
+      "line": 133,
+      "text": "“嗯。”"
+    },
+    {
+      "line": 135,
+      "text": "“是。”"
+    },
+    {
+      "line": 144,
+      "text": "“嗯。”"
+    },
+    {
+      "line": 179,
+      "text": "“嗯。”"
+    },
+    {
+      "line": 181,
+      "text": "“是。”"
+    },
+    {
+      "line": 192,
+      "text": "“嗯。”"
+    },
+    {
+      "line": 194,
+      "text": "“是。”"
+    },
+    {
+      "line": 206,
+      "text": "“嗯。”"
+    },
+    {
+      "line": 243,
+      "text": "“嗯。”"
+    },
+    {
+      "line": 245,
+      "text": "“是。”"
+    },
+    {
+      "line": 255,
+      "text": "“嗯。”"
+    },
+    {
+      "line": 257,
+      "text": "“是。”"
+    },
+    {
+      "line": 264,
+      "text": "“嗯。”"
+    },
+    {
+      "line": 299,
+      "text": "“嗯。”"
+    },
+    {
+      "line": 301,
+      "text": "“是。”"
+    },
+    {
+      "line": 315,
+      "text": "“嗯。”"
+    },
+    {
+      "line": 317,
+      "text": "“是。”"
+    },
+    {
+      "line": 330,
+      "text": "“嗯。”"
+    },
+    {
+      "line": 358,
+      "text": "“嗯。”"
+    },
+    {
+      "line": 360,
+      "text": "“是。”"
+    },
+    {
+      "line": 370,
+      "text": "“嗯。”"
+    },
+    {
+      "line": 372,
+      "text": "“是。”"
+    },
+    {
+      "line": 383,
+      "text": "“嗯。”"
+    },
+    {
+      "line": 415,
+      "text": "“嗯。”"
+    },
+    {
+      "line": 417,
+      "text": "“是。”"
+    },
+    {
+      "line": 427,
+      "text": "“嗯。”"
+    },
+    {
+      "line": 429,
+      "text": "“是。”"
+    },
+    {
+      "line": 440,
+      "text": "“嗯。”"
+    },
+    {
+      "line": 473,
+      "text": "“嗯。”"
+    },
+    {
+      "line": 475,
+      "text": "“是。”"
+    }
+  ]
+}

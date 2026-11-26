@@ -1,0 +1,192 @@
+{
+  "file": "gb18030_ext_chars.txt",
+  "description": "GB18030 独有字符（扩展 A 区汉字、€、表情），用 GBK 解码会出错",
+  "encoding": "gb18030",
+  "detect": "gb18030",
+  "newline": "CRLF",
+  "size": 29868,
+  "fallback": false,
+  "chapters": [
+    {
+      "title": "第一章 渡口重逢",
+      "level": 2,
+      "line": 5,
+      "offset": 50
+    },
+    {
+      "title": "第二章 故人（上）",
+      "level": 2,
+      "line": 15,
+      "offset": 947
+    },
+    {
+      "title": "第三章 远行",
+      "level": 2,
+      "line": 28,
+      "offset": 2270
+    },
+    {
+      "title": "第四章 惊变",
+      "level": 2,
+      "line": 37,
+      "offset": 3469
+    },
+    {
+      "title": "第五章 离别",
+      "level": 2,
+      "line": 46,
+      "offset": 4330
+    },
+    {
+      "title": "第六章 灯火",
+      "level": 2,
+      "line": 55,
+      "offset": 5217
+    },
+    {
+      "title": "第七章 城隍庙雾散",
+      "level": 2,
+      "line": 63,
+      "offset": 5844
+    },
+    {
+      "title": "第八章 残局（上）",
+      "level": 2,
+      "line": 72,
+      "offset": 6905
+    },
+    {
+      "title": "第九章 入局",
+      "level": 2,
+      "line": 86,
+      "offset": 8278
+    },
+    {
+      "title": "第十章 初雪（下）",
+      "level": 2,
+      "line": 96,
+      "offset": 9183
+    },
+    {
+      "title": "第十一章 残局（中）",
+      "level": 2,
+      "line": 104,
+      "offset": 10006
+    },
+    {
+      "title": "第十二章 暗流",
+      "level": 2,
+      "line": 113,
+      "offset": 10779
+    },
+    {
+      "title": "第十三章 北境故人",
+      "level": 2,
+      "line": 122,
+      "offset": 11652
+    },
+    {
+      "title": "第十四章 书院残局",
+      "level": 2,
+      "line": 137,
+      "offset": 12983
+    },
+    {
+      "title": "第十五章 归途",
+      "level": 2,
+      "line": 145,
+      "offset": 13634
+    },
+    {
+      "title": "第十六章 重逢",
+      "level": 2,
+      "line": 152,
+      "offset": 14335
+    },
+    {
+      "title": "第十七章 灯火（上）",
+      "level": 2,
+      "line": 162,
+      "offset": 15586
+    },
+    {
+      "title": "第十八章 回声（上）",
+      "level": 2,
+      "line": 173,
+      "offset": 16649
+    },
+    {
+      "title": "第十九章 残局",
+      "level": 2,
+      "line": 184,
+      "offset": 17522
+    },
+    {
+      "title": "第二十章 惊变",
+      "level": 2,
+      "line": 190,
+      "offset": 18087
+    },
+    {
+      "title": "第二十一章 暗流",
+      "level": 2,
+      "line": 197,
+      "offset": 18770
+    },
+    {
+      "title": "第二十二章 城隍庙离别",
+      "level": 2,
+      "line": 209,
+      "offset": 20017
+    },
+    {
+      "title": "第二十三章 渡口初雪",
+      "level": 2,
+      "line": 220,
+      "offset": 21192
+    },
+    {
+      "title": "第二十四章 残局（下）",
+      "level": 2,
+      "line": 229,
+      "offset": 22077
+    },
+    {
+      "title": "第二十五章 长夜",
+      "level": 2,
+      "line": 240,
+      "offset": 23034
+    },
+    {
+      "title": "第二十六章 长街初雪",
+      "level": 2,
+      "line": 252,
+      "offset": 24401
+    },
+    {
+      "title": "第二十七章 故人",
+      "level": 2,
+      "line": 264,
+      "offset": 25542
+    },
+    {
+      "title": "第二十八章 夜雨",
+      "level": 2,
+      "line": 275,
+      "offset": 26675
+    },
+    {
+      "title": "第二十九章 余温",
+      "level": 2,
+      "line": 289,
+      "offset": 27826
+    },
+    {
+      "title": "第三十章 故人",
+      "level": 2,
+      "line": 299,
+      "offset": 28693
+    }
+  ],
+  "preamble_lines": 3
+}

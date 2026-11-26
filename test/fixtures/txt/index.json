@@ -1,0 +1,212 @@
+[
+  {
+    "file": "std_arabic_utf8.txt",
+    "encoding": "utf-8",
+    "chapters": 60,
+    "fallback": false,
+    "description": "标准“第N章 标题”（阿拉伯数字），UTF-8 无 BOM，LF 换行，开头有书名/作者/简介"
+  },
+  {
+    "file": "std_chinese_gbk.txt",
+    "encoding": "gbk",
+    "chapters": 130,
+    "fallback": false,
+    "description": "标准“第一章”中文数字（含十一、一百零一、一百一十等），GBK，CRLF 换行"
+  },
+  {
+    "file": "std_chinese_utf8_bom.txt",
+    "encoding": "utf-8-bom",
+    "chapters": 40,
+    "fallback": false,
+    "description": "中文数字章节、标题前带全角缩进，UTF-8 带 BOM"
+  },
+  {
+    "file": "gb18030_ext_chars.txt",
+    "encoding": "gb18030",
+    "chapters": 30,
+    "fallback": false,
+    "description": "GB18030 独有字符（扩展 A 区汉字、€、表情），用 GBK 解码会出错"
+  },
+  {
+    "file": "utf16le_bom.txt",
+    "encoding": "utf-16le",
+    "chapters": 30,
+    "fallback": false,
+    "description": "UTF-16LE 带 BOM"
+  },
+  {
+    "file": "utf16be_bom.txt",
+    "encoding": "utf-16be",
+    "chapters": 30,
+    "fallback": false,
+    "description": "UTF-16BE 带 BOM"
+  },
+  {
+    "file": "big5_traditional.txt",
+    "encoding": "big5",
+    "chapters": 30,
+    "fallback": false,
+    "description": "繁体中文，Big5 编码"
+  },
+  {
+    "file": "volumes_continuous.txt",
+    "encoding": "gbk",
+    "chapters": 64,
+    "fallback": false,
+    "description": "卷 / 章两级目录（第X卷 + 第X章），章节序号跨卷连续"
+  },
+  {
+    "file": "volumes_restart.txt",
+    "encoding": "utf-8",
+    "chapters": 39,
+    "fallback": false,
+    "description": "两级目录（第X部 + 第X节），每部重新从第一节开始编号（序号连续性检查不能误删）"
+  },
+  {
+    "file": "hui_classic.txt",
+    "encoding": "utf-8",
+    "chapters": 40,
+    "fallback": false,
+    "description": "章回体“第X回　上联　下联”，标题内含全角空格，标题后无空行"
+  },
+  {
+    "file": "special_sections_a.txt",
+    "encoding": "utf-8",
+    "chapters": 26,
+    "fallback": false,
+    "description": "特殊章节：楔子、尾声、番外一/二、后记、完本感言"
+  },
+  {
+    "file": "special_sections_b.txt",
+    "encoding": "gbk",
+    "chapters": 23,
+    "fallback": false,
+    "description": "特殊章节：前言、序章、终章；文件末尾没有换行符"
+  },
+  {
+    "file": "english_chapters.txt",
+    "encoding": "utf-8",
+    "chapters": 25,
+    "fallback": false,
+    "description": "英文书：Chapter N / Chapter N: Title / CHAPTER N"
+  },
+  {
+    "file": "no_chapters.txt",
+    "encoding": "utf-8",
+    "chapters": 0,
+    "fallback": true,
+    "description": "完全没有章节标题（约 6 万字），应按约 1 万字切成“第 N 节”"
+  },
+  {
+    "file": "few_chapters_long.txt",
+    "encoding": "gbk",
+    "chapters": 0,
+    "fallback": true,
+    "description": "只识别出 2 个章节（少于 3 个），应走兜底：按约 1 万字切分"
+  },
+  {
+    "file": "tiny_gbk.txt",
+    "encoding": "gbk",
+    "chapters": 0,
+    "fallback": true,
+    "description": "极短的 GBK 文件（一段话），编码识别的样本很少"
+  },
+  {
+    "file": "empty_file.txt",
+    "encoding": "utf-8",
+    "chapters": 0,
+    "fallback": true,
+    "description": "空文件（0 字节），导入和打开都不能崩溃"
+  },
+  {
+    "file": "hard_wrap_30.txt",
+    "encoding": "gbk",
+    "chapters": 25,
+    "fallback": false,
+    "description": "每行固定 30 字硬换行（段首有全角缩进），应合并成正常段落"
+  },
+  {
+    "file": "hard_wrap_35_noindent.txt",
+    "encoding": "utf-8",
+    "chapters": 20,
+    "fallback": false,
+    "description": "每行固定 35 字硬换行、段首无缩进、段落之间用空行分隔"
+  },
+  {
+    "file": "messy_whitespace.txt",
+    "encoding": "utf-8",
+    "chapters": 20,
+    "fallback": false,
+    "description": "空行数量混乱、缩进混用（半角空格/全角空格/Tab/无缩进）、行尾多余空格"
+  },
+  {
+    "file": "title_variants.txt",
+    "encoding": "utf-8",
+    "chapters": 32,
+    "fallback": false,
+    "description": "标题格式混用：第001章、全角数字第１２章、冒号、无空格、全角空格、以！？结尾（不能被当成正文过滤掉）、只有“第X章”没有标题名"
+  },
+  {
+    "file": "numbers_large.txt",
+    "encoding": "gbk",
+    "chapters": 26,
+    "fallback": false,
+    "description": "从第九百九十五章开始（分卷下载的后半部），零/〇 混用，后半段改用阿拉伯数字"
+  },
+  {
+    "file": "numbered_only.txt",
+    "encoding": "utf-8",
+    "chapters": 25,
+    "fallback": false,
+    "description": "只有纯数字标题（1、标题 / 2. 标题 / 3 标题），低置信度的兜底规则"
+  },
+  {
+    "file": "distractors.txt",
+    "encoding": "utf-8",
+    "chapters": 40,
+    "fallback": false,
+    "description": "正文中出现“第三章”等字样的干扰行（行首、行内、单独成行、序号跳跃），都不能当成章节"
+  },
+  {
+    "file": "toc_at_start.txt",
+    "encoding": "gbk",
+    "chapters": 30,
+    "fallback": false,
+    "description": "开头有一份目录页（列出全部章节标题），目录页的标题不能当成章节"
+  },
+  {
+    "file": "duplicate_titles.txt",
+    "encoding": "utf-8",
+    "chapters": 30,
+    "fallback": false,
+    "description": "每章标题重复出现两次（常见于网文 TXT），应合并为一章，章节起点取第一次出现的位置"
+  },
+  {
+    "file": "ads_injected.txt",
+    "encoding": "utf-8",
+    "chapters": 40,
+    "fallback": false,
+    "description": "注入广告行（网址、中文写法的网址、QQ 群、公众号等）和段尾广告，以及必须保留的诱饵句"
+  },
+  {
+    "file": "ads_repeat.txt",
+    "encoding": "gbk",
+    "chapters": 40,
+    "fallback": false,
+    "description": "每章末尾重复出现的“求月票”（100% 章节）和“本书首发”（50% 章节）应被自动识别；高频短对话“嗯。”“是。”不能误删"
+  },
+  {
+    "file": "utf8_boundary_64k.txt",
+    "encoding": "utf-8",
+    "chapters": 40,
+    "fallback": false,
+    "description": "UTF-8 文件第 65536 字节落在一个汉字中间（编码识别只读前 64KB 时要容忍半个字符）"
+  },
+  {
+    "file": "gbk_boundary_64k.txt",
+    "encoding": "gbk",
+    "chapters": 40,
+    "fallback": false,
+    "description": "GBK 文件第 65536 字节落在一个双字节汉字中间"
+  }
+]

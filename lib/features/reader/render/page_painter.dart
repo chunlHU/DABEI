@@ -1,0 +1,465 @@
+import 'dart:math';
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart' show Icons;
+
+import 'content.dart';
+import 'layout.dart';
+
+/// 查找已经解码好的图片；还没解码好时返回 null（先画占位框，解码好后这一页重画）。
+typedef ImageLookup = ui.Image? Function(ImageRef ref);
+
+/// 画一页：正文按排好的行画出来，图片按排好的位置画，页眉显示章节名，页脚显示页码和全书进度。
+///
+/// 每页放在单独的 RepaintBoundary 里，翻页动画只移动图层、不会重画文字。
+class PagePainter extends CustomPainter {
+  PagePainter({
+    required this.layout,
+    required this.page,
+    required this.header,
+    required this.footer,
+    this.footerLeft = '',
+    this.noteIcon = false,
+    this.images,
+    this.imageVersion = 0,
+    this.bodyOnly = false,
+    this.marks = const [],
+    this.highlights = const [],
+    this.decorations = const [],
+  });
+
+  final SectionLayout layout;
+  final LayoutPage page;
+  final String header;
+  final String footer;
+
+  /// 页脚左边（时间和电量）
+  final String footerLeft;
+
+  /// 页脚最右边画随笔记的小图标（跟着页面一起翻）
+  final bool noteIcon;
+  final ImageLookup? images;
+
+  /// 上下滚动模式：只画正文区域（画布就是正文区域那么高），页眉页脚由 [PageChromePainter] 固定画
+  final bool bodyOnly;
+
+  /// 有图片解码完成时加 1，让这一页重画
+  final int imageVersion;
+
+  /// 笔记标记（页面坐标，见 [SectionLayout.noteMarkRect]）
+  final List<Rect> marks;
+
+  /// 听书时正在读的那一句（页面坐标，画在文字下面）
+  final List<Rect> highlights;
+
+  /// 选中的文字、划线、波浪线、高亮（页面坐标）
+  final List<PageDecoration> decorations;
+
+  /// 笔记标记的颜色
+  static const markColor = Color(0xFF7E9479);
+
+  /// 听书高亮的颜色
+  static const highlightColor = Color(0xFF3F8FD8);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = layout.typography;
+    final g = layout.geometry.body;
+    // 只画正文时，正文区域从画布顶部开始
+    final body = bodyOnly ? Rect.fromLTWH(g.left, 0, g.width, g.height) : g;
+    canvas.drawRect(Offset.zero & size, Paint()..color = t.background);
+    if (highlights.isNotEmpty) {
+      final paint = Paint()
+        ..color = highlightColor.withValues(alpha: t.dimImages ? 0.22 : 0.18);
+      final dy = body.top - g.top;
+      for (final r in highlights) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            r.inflate(1.5).translate(0, dy),
+            const Radius.circular(3),
+          ),
+          paint,
+        );
+      }
+    }
+
+    final decoDy = body.top - g.top;
+    // 高亮、选中：画在文字下面
+    for (final d in decorations) {
+      if (d.kind != DecorationKind.highlight &&
+          d.kind != DecorationKind.selection) {
+        continue;
+      }
+      final paint = Paint()
+        ..color = d.color.withValues(
+          alpha: d.kind == DecorationKind.selection
+              ? 0.30
+              : (t.dimImages ? 0.30 : 0.42),
+        );
+      for (final r in d.rects) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            r.inflate(1).translate(0, decoDy),
+            const Radius.circular(2),
+          ),
+          paint,
+        );
+      }
+    }
+
+    for (final f in page.fragments) {
+      final p = layout.paragraphs[f.para];
+      final top = p.lineTops[f.firstLine];
+      final bottom = p.lineBottoms[f.lastLine];
+      final x = body.left + p.left;
+      final y = body.top + f.y;
+      final painter = p.painter;
+      if (painter != null) {
+        canvas
+          ..save()
+          ..clipRect(
+            Rect.fromLTWH(body.left - 2, y, body.width + 4, bottom - top),
+          );
+        final origin = Offset(x, y - top);
+        painter.paint(canvas, origin);
+        _paintInlineImages(canvas, p, painter, origin);
+        canvas.restore();
+      } else if (p.image != null) {
+        final s = p.imageSize!;
+        _paintImage(
+          canvas,
+          p.image!,
+          Rect.fromLTWH(x + (p.width - s.width) / 2, y, s.width, s.height),
+        );
+      } else if (p.hidden != null) {
+        final d = t.fontSize * markerEm;
+        _paintMarker(canvas, Rect.fromLTWH(x, y, d, d));
+      } else if (p.isRule) {
+        final w = p.width / 3;
+        final ry = y + (bottom - top) / 2;
+        canvas.drawLine(
+          Offset(x + (p.width - w) / 2, ry),
+          Offset(x + (p.width + w) / 2, ry),
+          Paint()
+            ..color = t.secondaryColor
+            ..strokeWidth = 1,
+        );
+      }
+    }
+
+    // 直线、波浪线：画在文字下边
+    for (final d in decorations) {
+      if (d.kind != DecorationKind.line && d.kind != DecorationKind.wave) {
+        continue;
+      }
+      final paint = Paint()
+        ..color = d.color.withValues(alpha: t.dimImages ? 0.75 : 0.9)
+        ..strokeWidth = 1.4
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round;
+      for (final r0 in d.rects) {
+        final r = r0.translate(0, decoDy);
+        final y = r.bottom + 1;
+        if (d.kind == DecorationKind.line) {
+          canvas.drawLine(Offset(r.left, y), Offset(r.right, y), paint);
+        } else {
+          canvas.drawPath(wavePath(r.left, r.right, y), paint);
+        }
+      }
+    }
+
+    if (marks.isNotEmpty) {
+      final paint = Paint()
+        ..color = markColor.withValues(alpha: t.dimImages ? 0.6 : 0.85);
+      final dy = body.top - g.top;
+      for (final r in marks) {
+        canvas.drawCircle(r.center.translate(0, dy), r.shortestSide / 2, paint);
+      }
+    }
+
+    if (!bodyOnly) {
+      paintPageChrome(
+        canvas,
+        layout.typography,
+        body,
+        header,
+        footer,
+        footerLeft,
+        noteIcon: noteIcon,
+      );
+    }
+
+    // 选文字时整页蒙一层（像截图），选中的字、拖动的框里不蒙
+    for (final d in decorations) {
+      if (d.kind != DecorationKind.veil) continue;
+      final all = Offset.zero & size;
+      canvas
+        ..saveLayer(all, Paint())
+        ..drawRect(all, Paint()..color = d.color);
+      final clear = Paint()..blendMode = BlendMode.clear;
+      for (final r in d.rects) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            r.translate(0, decoDy).inflate(1.5),
+            const Radius.circular(3),
+          ),
+          clear,
+        );
+      }
+      canvas.restore();
+    }
+  }
+
+  void _paintInlineImages(
+    Canvas canvas,
+    LaidOutParagraph p,
+    TextPainter painter,
+    Offset origin,
+  ) {
+    if (p.inlines.isEmpty) return;
+    final boxes = painter.inlinePlaceholderBoxes ?? const <TextBox>[];
+    for (var i = 0; i < boxes.length && i < p.inlines.length; i++) {
+      final rect = boxes[i].toRect().shift(origin);
+      switch (p.inlines[i]) {
+        case final ImageRef ref:
+          _paintImage(canvas, ref, rect);
+        case HiddenText():
+          _paintMarker(canvas, rect);
+      }
+    }
+  }
+
+  /// 被净化隐藏的地方：灰色小圆圈里一个"广"字，点它可以看原文
+  void _paintMarker(Canvas canvas, Rect rect) {
+    final t = layout.typography;
+    final d = rect.shortestSide;
+    final c = rect.center;
+    canvas.drawCircle(
+      c,
+      d / 2,
+      Paint()..color = t.secondaryColor.withValues(alpha: 0.16),
+    );
+    canvas.drawCircle(
+      c,
+      d / 2 - 0.5,
+      Paint()
+        ..color = t.secondaryColor.withValues(alpha: 0.5)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
+    );
+    final tp = TextPainter(
+      text: TextSpan(
+        text: '广',
+        style: TextStyle(
+          fontSize: d * 0.6,
+          height: 1,
+          color: t.secondaryColor,
+          fontFamily: t.fontFamily,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, c - Offset(tp.width / 2, tp.height / 2));
+    tp.dispose();
+  }
+
+  void _paintImage(Canvas canvas, ImageRef ref, Rect dst) {
+    final img = images?.call(ref);
+    if (img == null) {
+      canvas.drawRect(
+        dst,
+        Paint()
+          ..color = layout.typography.secondaryColor.withValues(alpha: 0.12),
+      );
+      return;
+    }
+    final paint = Paint()..filterQuality = FilterQuality.medium;
+    if (layout.typography.dimImages) paint.colorFilter = _dim;
+    canvas.drawImageRect(
+      img,
+      Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+      dst,
+      paint,
+    );
+  }
+
+  /// 深色主题下图片亮度降到 80%
+  static const _dim = ColorFilter.matrix(<double>[
+    0.8, 0, 0, 0, 0, //
+    0, 0.8, 0, 0, 0,
+    0, 0, 0.8, 0, 0,
+    0, 0, 0, 1, 0,
+  ]);
+
+  @override
+  bool shouldRepaint(PagePainter old) =>
+      old.layout != layout ||
+      old.page != page ||
+      old.header != header ||
+      old.footer != footer ||
+      old.footerLeft != footerLeft ||
+      old.noteIcon != noteIcon ||
+      old.bodyOnly != bodyOnly ||
+      old.imageVersion != imageVersion ||
+      !listEquals(old.marks, marks) ||
+      !listEquals(old.highlights, highlights) ||
+      !listEquals(old.decorations, decorations);
+}
+
+/// 页眉（章节名）和页脚（左边时间电量，右边页码进度），画在正文区域 [body] 的上下方。
+/// 页脚右边随笔记小图标的位置（页面坐标）。点击区域见 [noteIconTapRect]。
+Rect noteIconRect(Rect body) => Rect.fromLTWH(
+  body.right - noteIconSize,
+  body.bottom + 9,
+  noteIconSize,
+  noteIconSize,
+);
+
+/// 随笔记小图标的点击区域（比图标大一圈，好点）
+Rect noteIconTapRect(Rect body) => noteIconRect(body).inflate(14);
+
+const noteIconSize = 15.0;
+
+/// 随笔记图标：一支细笔（画在页面上，颜色和页码一样淡）
+const noteIconGlyph = Icons.edit_outlined;
+
+void paintPageChrome(
+  Canvas canvas,
+  ReaderTypography t,
+  Rect body,
+  String header,
+  String footer,
+  String footerLeft, {
+  bool noteIcon = false,
+}) {
+  void draw(String text, Offset at, double width, TextAlign align) {
+    if (text.isEmpty) return;
+    final tp = TextPainter(
+      text: TextSpan(text: text, style: t.small),
+      textAlign: align,
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+      ellipsis: '…',
+    )..layout(minWidth: width, maxWidth: width);
+    tp.paint(canvas, at);
+    tp.dispose();
+  }
+
+  draw(header, Offset(body.left, body.top - 28), body.width, TextAlign.left);
+  // 有随笔记图标时页码往左让出图标的位置
+  final iconRoom = noteIcon ? noteIconSize + 10 : 0.0;
+  draw(
+    footer,
+    Offset(body.left, body.bottom + 10),
+    body.width - iconRoom,
+    TextAlign.right,
+  );
+  if (noteIcon) {
+    final r = noteIconRect(body);
+    final tp = TextPainter(
+      text: TextSpan(
+        text: String.fromCharCode(noteIconGlyph.codePoint),
+        style: TextStyle(
+          fontFamily: noteIconGlyph.fontFamily,
+          fontSize: noteIconSize,
+          height: 1,
+          color: t.secondaryColor.withValues(alpha: 0.9),
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, r.topLeft);
+    tp.dispose();
+  }
+  draw(
+    footerLeft,
+    Offset(body.left, body.bottom + 10),
+    body.width / 2,
+    TextAlign.left,
+  );
+}
+
+/// 上下滚动模式的固定页眉页脚：盖住正文区域以外滚过来的内容。
+class PageChromePainter extends CustomPainter {
+  PageChromePainter({
+    required this.typography,
+    required this.body,
+    required this.header,
+    required this.footer,
+    this.footerLeft = '',
+    this.noteIcon = false,
+  });
+
+  final ReaderTypography typography;
+  final Rect body;
+  final String header;
+  final String footer;
+  final String footerLeft;
+  final bool noteIcon;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bg = Paint()..color = typography.background;
+    canvas
+      ..drawRect(Rect.fromLTRB(0, 0, size.width, body.top), bg)
+      ..drawRect(Rect.fromLTRB(0, body.bottom, size.width, size.height), bg);
+    paintPageChrome(
+      canvas,
+      typography,
+      body,
+      header,
+      footer,
+      footerLeft,
+      noteIcon: noteIcon,
+    );
+  }
+
+  @override
+  bool shouldRepaint(PageChromePainter old) =>
+      old.typography != typography ||
+      old.body != body ||
+      old.header != header ||
+      old.footer != footer ||
+      old.footerLeft != footerLeft ||
+      old.noteIcon != noteIcon;
+}
+
+/// 页面上的装饰：选中、高亮（画在文字下面）、直线、波浪线（画在文字下边）、
+/// 选文字时整页的蒙层（[PageDecoration.rects] 是不蒙的地方：选中的字、拖动的框）
+enum DecorationKind { selection, highlight, line, wave, veil }
+
+/// 一种装饰的几个方框（页面坐标，一行一个）
+class PageDecoration {
+  const PageDecoration(this.kind, this.color, this.rects);
+
+  final DecorationKind kind;
+  final Color color;
+  final List<Rect> rects;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PageDecoration &&
+      other.kind == kind &&
+      other.color == color &&
+      listEquals(other.rects, rects);
+
+  @override
+  int get hashCode => Object.hash(kind, color, Object.hashAll(rects));
+}
+
+/// 波浪线：从 [left] 到 [right]，中线在 [y]
+Path wavePath(double left, double right, double y) {
+  const amp = 1.6, wave = 6.0;
+  final path = Path()..moveTo(left, y);
+  var x = left;
+  var up = true;
+  while (x < right) {
+    final nx = min(x + wave / 2, right);
+    path.quadraticBezierTo((x + nx) / 2, y + (up ? -amp : amp) * 2, nx, y);
+    x = nx;
+    up = !up;
+  }
+  return path;
+}

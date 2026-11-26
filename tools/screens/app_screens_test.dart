@@ -1,0 +1,1050 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:dabeidushu/app/app.dart';
+import 'package:dabeidushu/app/strings.dart';
+import 'package:dabeidushu/app/theme.dart';
+import 'package:dabeidushu/data/app_paths.dart';
+import 'package:dabeidushu/data/book_repository.dart';
+import 'package:dabeidushu/data/database.dart';
+import 'package:dabeidushu/features/bookshelf/bookshelf_page.dart';
+import 'package:dabeidushu/features/bookshelf/library.dart';
+import 'package:dabeidushu/features/bookshelf/motto_background.dart';
+import 'package:dabeidushu/features/bookshelf/shelf_pet.dart';
+import 'package:dabeidushu/features/bookshelf/shelf_prefs.dart';
+import 'package:dabeidushu/features/bookshelf/shelf_view.dart';
+import 'package:dabeidushu/features/bookshelf/shelf_views.dart';
+import 'package:dabeidushu/features/notes/marks.dart';
+import 'package:dabeidushu/features/notes/note_links.dart';
+import 'package:dabeidushu/features/notes/note_repository.dart';
+import 'package:dabeidushu/features/notes/note_sheet.dart';
+import 'package:dabeidushu/features/notes/note_tiles.dart';
+import 'package:dabeidushu/features/notes/notes_view.dart';
+import 'package:dabeidushu/features/reader/render/content.dart';
+import 'package:dabeidushu/features/reader/render/layout.dart';
+import 'package:dabeidushu/features/reader/txt_reader_view.dart';
+import 'package:dabeidushu/features/settings/app_language.dart';
+import 'package:dabeidushu/features/settings/my_profile.dart';
+import 'package:dabeidushu/features/settings/reader_settings.dart';
+import 'package:dabeidushu/features/stats/paper_books.dart';
+import 'package:dabeidushu/features/stats/reading_stats.dart';
+import 'package:dabeidushu/features/tts/listen_audio.dart';
+import 'package:dabeidushu/features/tts/tts_engine.dart';
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+
+import '../../test/helpers/fake_tts.dart';
+import '../../test/helpers/fixtures.dart';
+import '../../test/helpers/reader_tester.dart';
+import '../../test/helpers/test_app.dart';
+import 'shot.dart';
+
+/// 界面截图（自查用）：`flutter test tools/screens/app_screens_test.dart`
+///
+/// 环境变量 SERIF_FONT 指向一个中文宋体文件时，衬线字用它显示（更接近手机上的样子）。
+void main() {
+  late TestApp app;
+  setUp(() {
+    app = TestApp();
+    // 测试环境的默认字体没有中文：界面文字指定用加载进来的中文字体
+    AppTheme.debugFontFamily = 'Roboto';
+    ReaderTypography.debugFontFamily = 'Roboto';
+  });
+  tearDown(() => app.close());
+
+  final serif = Platform.environment['SERIF_FONT'];
+
+  Future<void> fonts(WidgetTester tester) =>
+      loadShotFonts(tester, extra: {'serif': ?serif});
+
+  Future<void> books(WidgetTester tester) async {
+    const list = [
+      ('a', '星海拾遗', '林远舟', 0.42, 3500000, '["科幻","小说"]'),
+      ('b', '麦田旧事', '周禾', 0.88, 300000, '["文学"]'),
+      ('c', '青瓦巷', '苏晚亭', null, 2600000, '["文学"]'),
+      ('d', '小窗词话', '顾清和', 0.05, 120000, '["诗词"]'),
+      ('e', '山那边的路', '陈北川', 0.2, 5200000, '["文学"]'),
+      ('f', '旧城门', '许知秋', 1.0, 600000, '["文学"]'),
+      ('g', '渡口', '沈溪', 1.0, 150000, '["文学"]'),
+      ('h', '灯下的猫', '白露', null, 400000, '["小说"]'),
+      ('i', '湖边一年', '叶知行', 0.3, 800000, '["哲学"]'),
+      ('j', '雨季往事（精校版）', '马伊', null, 1300000, '["小说"]'),
+      ('k', '驿路荔枝', '杜长风', 0.6, 450000, '["历史"]'),
+      ('l', '球形风暴', '林远舟', 0.99, 900000, '["科幻"]'),
+      ('m', '银河远航：七部曲', '诺亚·贝尔', null, 6000000, '["科幻"]'),
+    ];
+    var at = 100;
+    for (final (id, title, author, pct, size, tags) in list) {
+      await app.addBook(id, title, author: author, percent: pct, addedAt: at--);
+      await (app.db.update(app.db.books)..where((b) => b.id.equals(id))).write(
+        BooksCompanion(
+          fileSize: Value(size),
+          tags: Value(tags),
+          // 读过的书：最近一个月里打开过
+          lastReadAt: Value(
+            pct == null
+                ? null
+                : DateTime.now()
+                      .subtract(Duration(days: (at * 7) % 30))
+                      .millisecondsSinceEpoch,
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> setView(WidgetTester tester, ShelfView v) async {
+    await tester.runAsync(
+      () => app.db
+          .into(app.db.settings)
+          .insertOnConflictUpdate(
+            SettingsCompanion.insert(
+              key: ShelfViewController.key,
+              value: '"${v.name}"',
+            ),
+          ),
+    );
+  }
+
+  Widget appWidget() =>
+      ProviderScope(overrides: app.overrides, child: const DabeiApp());
+
+  for (final v in ShelfView.values) {
+    testWidgets('书架 ${v.name}', (tester) async {
+      await fonts(tester);
+      await tester.runAsync(() => books(tester));
+      await setView(tester, v);
+      final key = GlobalKey();
+      await shot(
+        tester,
+        'shelf_${v.name}',
+        RepaintBoundary(key: key, child: appWidget()),
+        settle: () async {
+          await tester.pumpAndSettle();
+          // 本次在读：打开过的三本（最近打开的在最右边）
+          final c = ProviderScope.containerOf(
+            tester.element(find.byType(BookshelfPage)),
+          );
+          c.read(sessionReadsProvider.notifier)
+            ..opened('d')
+            ..opened('k')
+            ..opened('a');
+          await tester.pumpAndSettle();
+          // 封面图片要真的解码（渐显）
+          for (var i = 0; i < 3; i++) {
+            await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 100)),
+            );
+            await tester.pumpAndSettle();
+          }
+        },
+      );
+      if (v == ShelfView.grid) {
+        // 多选：操作按键从底部拉出
+        await tester.longPress(find.text('麦田旧事').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('青瓦巷').last);
+        await tester.pumpAndSettle();
+        await capture(tester, key, 'shelf_select');
+        // 标签面板（最上面是阅读状态）
+        await tester.tap(find.text('标签').last);
+        await tester.pumpAndSettle();
+        await capture(tester, key, 'shelf_tags');
+        await tester.tap(find.text('取消').last);
+        await tester.pumpAndSettle();
+        if (find.byTooltip('退出多选').evaluate().isNotEmpty) {
+          await tester.tap(find.byTooltip('退出多选'));
+        }
+        await tester.pumpAndSettle();
+        // 书架语录
+        await tester.tap(find.byType(MottoBlock));
+        await tester.pumpAndSettle();
+        await capture(tester, key, 'shelf_motto');
+      }
+      await app.unmount(tester);
+    });
+  }
+
+  testWidgets('空书架', (tester) async {
+    await fonts(tester);
+    await shot(tester, 'shelf_empty', appWidget());
+    await app.unmount(tester);
+  });
+
+  Future<void> openMe(WidgetTester tester) async {
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text(S.tabMe),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> stats(WidgetTester tester) async {
+    final repo = ReadingStatsRepository(app.db);
+    final now = DateTime.now();
+    final day = DateTime(now.year, now.month, now.day);
+    // 最近 30 天里大部分天读了一会儿，晚上读得多
+    for (var d = 0; d < 30; d++) {
+      if (d % 4 == 3) continue;
+      final hour = [21, 22, 7, 13, 23][d % 5];
+      final mins = 10 + (d * 37) % 55;
+      await repo.add(
+        ['a', 'b', 'g', 'k', 'a'][d % 5],
+        startedAt: day
+            .subtract(Duration(days: d))
+            .add(Duration(hours: hour))
+            .millisecondsSinceEpoch,
+        durationMs: mins * 60000,
+        listening: d % 6 == 0,
+        progressDelta: mins * 0.0012,
+      );
+    }
+  }
+
+  testWidgets('我的', (tester) async {
+    await fonts(tester);
+    await tester.runAsync(() async {
+      await books(tester);
+      await stats(tester);
+      final lib = LibraryRepository(app.db);
+      await lib.createBooklist('今年想读', books: ['fp-a', 'fp-e', 'fp-h']);
+      await lib.createBooklist('睡前', books: ['fp-d']);
+      // 读完的纸质书
+      final paper = PaperBookRepository(app.db);
+      await paper.add('一万年的人', author: '赫·洛温');
+      await paper.add('小狐狸的信');
+      await paper.add('雨季往事', author: '马伊');
+      // 几条录音，数据与存储页上有数
+      for (var i = 0; i < 3; i++) {
+        File(app.paths.abs('notes/v$i.m4a'))
+          ..createSync(recursive: true)
+          ..writeAsBytesSync(List.filled(300000, 1));
+      }
+    });
+    final key = GlobalKey();
+    await shot(
+      tester,
+      'me',
+      RepaintBoundary(key: key, child: appWidget()),
+      settle: () async {
+        await openMe(tester);
+        // 占用空间在后台算
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 300)),
+        );
+        await tester.pumpAndSettle();
+      },
+    );
+    await tester.tap(find.text(S.meDataStorage));
+    await tester.pumpAndSettle();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'data_storage');
+    await tester.tap(find.byType(BackButton).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('设置'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('视觉'));
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'settings');
+    await tester.tap(find.text('视觉'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('书架'));
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'settings_shelf');
+    await tester.tap(find.byType(BackButton).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('阅读统计'));
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'stats');
+    await tester.drag(find.byType(ListView).last, const Offset(0, -700));
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'stats_2');
+    await tester.tap(find.byType(BackButton).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('书单'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('今年想读'));
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'booklists');
+    await tester.tap(find.byTooltip(S.booklistViewSpine));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 30)),
+    );
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'booklists_spine');
+    await tester.tap(find.text(S.booklistManage).first);
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'booklist');
+    await app.unmount(tester);
+  });
+
+  Future<void> notes(WidgetTester tester) async {
+    await books(tester);
+    final repo = NoteRepository(app.db, app.paths);
+    const anchor = NoteAnchor(start: ParaPosition(0), end: ParaPosition(0));
+    final list = [
+      (
+        'a',
+        '星星离我们很远，光走了很久才来见我们。',
+        '读到这里停了很久。文明的意义不在于延续多久，而在于活得是否有光。',
+        ['心得'],
+        'sage',
+      ),
+      ('a', '走得慢不要紧，怕的是忘了自己为什么出发。', '这句话放在哪个时代都成立。', ['感慨'], null),
+      ('a', '夜里的雪落得很轻，像是怕吵醒谁。', null, <String>[], 'slate'),
+      (
+        'g',
+        '船靠岸的时候，渡口的灯还亮着，像有人在等。',
+        '结尾的留白，比任何答案都动人。阿禾在渡口等着，读者也跟着等。',
+        ['心得', '摘录'],
+        'ochre',
+      ),
+      ('f', '城门开着的时候没人想走，关上了，人人都想出去。', '道理是对的，可是写成段子以后就有点油了。', ['吐槽'], 'clay'),
+      ('b', '麦子割完的那天，他坐在田埂上，第一次觉得日子是自己的。', '老周的一生，苦到极处反而平静。', ['心得'], null),
+    ];
+    for (final (book, quote, body, tags, color) in list) {
+      final id = await repo.add(
+        bookId: book,
+        kind: NoteKind.text,
+        anchor: anchor,
+        quote: quote,
+        body: body,
+      );
+      if (tags.isNotEmpty) await repo.setTags(id, tags);
+      if (color != null) await repo.setColor(id, color);
+    }
+    await repo.add(
+      bookId: 'g',
+      kind: NoteKind.voice,
+      anchor: anchor,
+      quote: '风从河上吹过来，带着一点水草的味道。',
+      audioMs: 23000,
+    );
+  }
+
+  Future<void> openNotes(WidgetTester tester) async {
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text(S.tabNotes),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  for (final grid in [false, true]) {
+    testWidgets('笔记 ${grid ? '网格' : '列表'}', (tester) async {
+      await fonts(tester);
+      await tester.runAsync(() => notes(tester));
+      if (grid) {
+        await tester.runAsync(
+          () => app.db
+              .into(app.db.settings)
+              .insertOnConflictUpdate(
+                SettingsCompanion.insert(
+                  key: NotesViewController.key,
+                  value: '{"view":"grid","by":"book","only":null}',
+                ),
+              ),
+        );
+      }
+      await shot(
+        tester,
+        grid ? 'notes_grid' : 'notes',
+        appWidget(),
+        settle: () => openNotes(tester),
+      );
+      await app.unmount(tester);
+    });
+  }
+
+  testWidgets('笔记按类别', (tester) async {
+    await fonts(tester);
+    await tester.runAsync(() async {
+      await notes(tester);
+      await app.db
+          .into(app.db.settings)
+          .insertOnConflictUpdate(
+            SettingsCompanion.insert(
+              key: NotesViewController.key,
+              value: '{"view":"list","by":"tag","only":null}',
+            ),
+          );
+    });
+    await shot(
+      tester,
+      'notes_by_tag',
+      appWidget(),
+      settle: () => openNotes(tester),
+    );
+    await app.unmount(tester);
+  });
+
+  testWidgets('笔记详情和卡片', (tester) async {
+    await fonts(tester);
+    await tester.runAsync(() => notes(tester));
+    final key = GlobalKey();
+    await shot(
+      tester,
+      'note_detail',
+      RepaintBoundary(key: key, child: appWidget()),
+      settle: () async {
+        await openNotes(tester);
+        await tester.tap(find.textContaining('城门开着的时候').first);
+        await tester.pumpAndSettle();
+      },
+    );
+    await tester.tap(find.byTooltip('生成卡片'));
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'note_card');
+    await app.unmount(tester);
+  });
+
+  testWidgets('笔记管理', (tester) async {
+    await fonts(tester);
+    await tester.runAsync(() => notes(tester));
+    await shot(
+      tester,
+      'notes_manage',
+      appWidget(),
+      settle: () async {
+        await openNotes(tester);
+        await tester.longPress(find.byType(NoteListTile).at(0));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(NoteListTile).at(2));
+        await tester.pumpAndSettle();
+      },
+    );
+    await app.unmount(tester);
+  });
+
+  testWidgets('双链笔记：新建时 @ 关联、选择面板、详情里的关联、导出选书', (tester) async {
+    await fonts(tester);
+    await tester.runAsync(() async {
+      await notes(tester);
+      final all = await NoteRepository(app.db, app.paths).watchSearch('').first;
+      String id(String head) =>
+          all.firstWhere((n) => n.note.quote.startsWith(head)).note.id;
+      final links = NoteLinkRepository(app.db);
+      await links.link(id('城门开着的时候'), [id('船靠岸的时候'), id('星星离我们很远')]);
+      await links.link(id('麦子割完的那天'), [id('城门开着的时候')]);
+    });
+
+    // 新建文字笔记：输入框下面的标签、颜色、@ 关联笔记
+    final key = GlobalKey();
+    await shot(
+      tester,
+      'link_new_note',
+      RepaintBoundary(
+        key: key,
+        child: ProviderScope(
+          overrides: app.overrides,
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => Center(
+                  child: TextButton(
+                    onPressed: () => showNewNoteSheet(context, (
+                      bookId: 'f',
+                      anchor: const NoteAnchor(
+                        start: ParaPosition(0),
+                        end: ParaPosition(0),
+                      ),
+                      quote: '你先走吧，我再等一会儿。',
+                      kind: NoteKind.text,
+                    )),
+                    child: const Text('打开'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      settle: () async {
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('打开'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), '他的犹豫，从这里就开始了。');
+        // 标签默认展开
+        await tester.tap(find.text('心得'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('关联笔记'));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pumpAndSettle();
+      },
+    );
+    await capture(tester, key, 'link_picker');
+    await tester.tap(find.textContaining('城门开着的时候').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('确定（1）'));
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'link_new_note');
+    await app.unmount(tester);
+
+    // 详情：链接到、被引用
+    final key2 = GlobalKey();
+    await shot(
+      tester,
+      'link_detail',
+      RepaintBoundary(key: key2, child: appWidget()),
+      settle: () async {
+        await openNotes(tester);
+        await tester.tap(find.textContaining('城门开着的时候').first);
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(find.textContaining('被引用'), 300);
+        await tester.pumpAndSettle();
+      },
+    );
+    Navigator.of(tester.element(find.textContaining('被引用'))).pop();
+    await tester.pumpAndSettle();
+    // 按书分组时组名右边的导出：选书
+    await tester.tap(find.byTooltip('导出本书笔记').first);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pumpAndSettle();
+    await capture(tester, key2, 'export_books');
+    await tester.tap(find.text('全选所有书'));
+    await tester.pumpAndSettle();
+    await capture(tester, key2, 'export_books_all');
+    await app.unmount(tester);
+  });
+
+  for (final lang in [AppLanguage.en, AppLanguage.zhHant]) {
+    testWidgets('界面语言 ${lang.name}：书架、笔记、我的、设置、统计', (tester) async {
+      AppLanguageController.debugDefault = lang;
+      addTearDown(() {
+        AppLanguageController.debugDefault = AppLanguage.zhHans;
+        S.language = AppLanguage.zhHans;
+      });
+      await fonts(tester);
+      await tester.runAsync(() async {
+        await notes(tester);
+        await stats(tester);
+      });
+      final key = GlobalKey();
+      final n = lang.name;
+      await shot(
+        tester,
+        'lang_${n}_shelf',
+        RepaintBoundary(key: key, child: appWidget()),
+      );
+      await openNotes(tester);
+      await capture(tester, key, 'lang_${n}_notes');
+      await openMe(tester);
+      await capture(tester, key, 'lang_${n}_me');
+      await tester.tap(find.text(S.settingsTitle));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(S.catVisual));
+      await tester.pumpAndSettle();
+      await capture(tester, key, 'lang_${n}_settings');
+      await tester.tap(find.text(S.catVisual));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(S.catLayout));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(ListView).last, const Offset(0, -500));
+      await tester.pumpAndSettle();
+      await capture(tester, key, 'lang_${n}_layout');
+      await tester.tap(find.byType(BackButton).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(S.meStats));
+      await tester.pumpAndSettle();
+      await capture(tester, key, 'lang_${n}_stats');
+      await app.unmount(tester);
+    });
+  }
+
+  testWidgets('夜晚模式：书架、笔记、我的、设置、统计', (tester) async {
+    await fonts(tester);
+    await tester.runAsync(() async {
+      await notes(tester);
+      await stats(tester);
+      await app.db
+          .into(app.db.settings)
+          .insertOnConflictUpdate(
+            SettingsCompanion.insert(key: 'app.colorMode', value: 'dark'),
+          );
+    });
+    final key = GlobalKey();
+    await shot(
+      tester,
+      'dark_shelf',
+      RepaintBoundary(key: key, child: appWidget()),
+      settle: () async {
+        await tester.pumpAndSettle();
+        final c = ProviderScope.containerOf(
+          tester.element(find.byType(BookshelfPage)),
+        );
+        c.read(sessionReadsProvider.notifier)
+          ..opened('d')
+          ..opened('k')
+          ..opened('a');
+        await tester.pumpAndSettle();
+      },
+    );
+    await openNotes(tester);
+    await capture(tester, key, 'dark_notes');
+    await openMe(tester);
+    await capture(tester, key, 'dark_me');
+    await tester.tap(find.text(S.settingsTitle));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(S.catVisual));
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'dark_settings');
+    await tester.tap(find.byType(BackButton).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(S.meStats));
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'dark_stats');
+    await app.unmount(tester);
+  });
+
+  testWidgets('我的形象', (tester) async {
+    await fonts(tester);
+    await tester.runAsync(() => books(tester));
+    final key = GlobalKey();
+    await shot(
+      tester,
+      'profile',
+      RepaintBoundary(key: key, child: appWidget()),
+      settle: () async {
+        await openMe(tester);
+        await tester.tap(find.byType(ProfileCard));
+        await tester.pumpAndSettle();
+        await tester.tap(find.bySemanticsLabel(S.profileAvatarPreset).at(4));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField).first, '小林');
+        await tester.enterText(find.byType(TextField).last, '一日不读书，胸臆无佳想');
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pumpAndSettle();
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+      },
+    );
+    await tester.tap(find.byType(BackButton).last);
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'profile_me');
+    await app.unmount(tester);
+  });
+
+  testWidgets('书架小宠物（动作分解）和语录背景', (tester) async {
+    await fonts(tester);
+    const phases = [0.0, 0.12, 0.25, 0.4, 0.55, 0.75];
+    Widget grid(bool dark) => MaterialApp(
+      theme: dark ? AppTheme.dark() : AppTheme.light(),
+      home: Builder(
+        builder: (context) {
+          final p = context.palette;
+          return Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                children: [
+                  for (final pet in ShelfPet.values.take(5))
+                    Row(
+                      children: [
+                        for (final t in phases)
+                          CustomPaint(
+                            size: const Size(62, 62),
+                            painter: PetPainter(
+                              pet,
+                              t: t,
+                              line: p.inkSoft.withValues(alpha: 0.7),
+                              dark: dark,
+                            ),
+                          ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    await shot(tester, 'pets_frames', grid(false), size: const Size(400, 340));
+    await shot(
+      tester,
+      'pets_frames_dark',
+      grid(true),
+      size: const Size(400, 340),
+    );
+
+    Widget backs(bool dark) => ProviderScope(
+      overrides: app.overrides,
+      child: MaterialApp(
+        theme: dark ? AppTheme.dark() : AppTheme.light(),
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                for (final b in MottoBackground.values.take(6))
+                  SizedBox(
+                    width: 170,
+                    height: 128,
+                    child: MottoBlock(
+                      motto: ShelfMotto(background: b),
+                      onTap: () {},
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await shot(
+      tester,
+      'motto_backgrounds',
+      backs(false),
+      size: const Size(393, 470),
+    );
+    await shot(
+      tester,
+      'motto_backgrounds_dark',
+      backs(true),
+      size: const Size(393, 470),
+    );
+    await app.unmount(tester);
+  });
+
+  // 平板（13 英寸这一类，横竖都能转）
+  for (final (name, size) in [
+    ('land', const Size(1280, 853)),
+    ('port', const Size(853, 1280)),
+  ]) {
+    testWidgets('平板 $name：书架、笔记、阅读页', (tester) async {
+      await fonts(tester);
+      await tester.runAsync(() async {
+        await notes(tester);
+        await stats(tester);
+      });
+      final key = GlobalKey();
+      await shot(
+        tester,
+        'tablet_${name}_shelf',
+        RepaintBoundary(key: key, child: appWidget()),
+        size: size,
+        pixelRatio: 1,
+      );
+      await openNotes(tester);
+      await capture(tester, key, 'tablet_${name}_notes', pixelRatio: 1);
+      await openMe(tester);
+      await tester.tap(find.text(S.meStats));
+      await tester.pumpAndSettle();
+      await capture(tester, key, 'tablet_${name}_stats', pixelRatio: 1);
+      await app.unmount(tester);
+    });
+  }
+
+  testWidgets('平板横屏：阅读页', (tester) async {
+    await fonts(tester);
+    await app.addBook('b1', '测试书');
+    File(app.paths.abs(p.join(AppPaths.booksDir, 'b1.txt')))
+        .writeAsBytesSync(TxtFixtures.bytes('std_chinese_gbk'));
+    final book = (await tester.runAsync(
+      () => app.db.select(app.db.books).getSingle(),
+    ))!;
+    tester.view.physicalSize = const Size(1280, 853) * 3;
+    tester.view.devicePixelRatio = 3;
+    final key = GlobalKey();
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: ProviderScope(
+          overrides: app.overrides,
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            home: TxtReaderView(book: book),
+          ),
+        ),
+      ),
+    );
+    await waitFor(tester, () async => currentPainter(tester) != null);
+    await capture(tester, key, 'tablet_land_reader', pixelRatio: 1);
+    final size = tester.getSize(find.byType(TxtReaderView));
+    await tester.tapAt(Offset(size.width / 2, size.height / 2));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('设置'));
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'tablet_land_reader_settings', pixelRatio: 1);
+    await app.unmount(tester);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+  });
+
+  testWidgets('阅读页 + 快捷设置面板', (tester) async {
+    await fonts(tester);
+    await app.addBook('b1', '测试书');
+    File(app.paths.abs(p.join(AppPaths.booksDir, 'b1.txt')))
+        .writeAsBytesSync(TxtFixtures.bytes('std_chinese_gbk'));
+    final book = (await tester.runAsync(
+      () => app.db.select(app.db.books).getSingle(),
+    ))!;
+    tester.view.physicalSize = const Size(393, 852) * 3;
+    tester.view.devicePixelRatio = 3;
+    final key = GlobalKey();
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: ProviderScope(
+          overrides: app.overrides,
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            home: TxtReaderView(book: book),
+          ),
+        ),
+      ),
+    );
+    await waitFor(tester, () async => currentPainter(tester) != null);
+    await capture(tester, key, 'reader_page');
+    final size = tester.getSize(find.byType(TxtReaderView));
+    await tester.tapAt(Offset(size.width / 2, size.height / 2));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await capture(tester, key, 'reader_menu');
+    await tester.tap(find.text('设置'));
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'reader_settings');
+    await tester.tap(find.text('更多设置'));
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'reader_more_settings');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await app.unmount(tester);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+  });
+
+  testWidgets('阅读页选文字：选中两段、操作栏；划线和高亮', (tester) async {
+    await fonts(tester);
+    await app.addBook('b1', '测试书');
+    File(app.paths.abs(p.join(AppPaths.booksDir, 'b1.txt')))
+        .writeAsBytesSync(TxtFixtures.bytes('std_chinese_gbk'));
+    final book = (await tester.runAsync(
+      () => app.db.select(app.db.books).getSingle(),
+    ))!;
+    tester.view.physicalSize = const Size(393, 852) * 3;
+    tester.view.devicePixelRatio = 3;
+    final key = GlobalKey();
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: ProviderScope(
+          overrides: app.overrides,
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            home: TxtReaderView(book: book),
+          ),
+        ),
+      ),
+    );
+    await waitFor(tester, () async => currentPainter(tester) != null);
+    final size = tester.getSize(find.byType(TxtReaderView));
+    await tester.tapAt(Offset(size.width * 0.85, size.height / 2));
+    await tester.pumpAndSettle();
+    final painter = currentPainter(tester)!;
+    final l = painter.layout;
+    final body = l.geometry.body;
+    final frags = [
+      for (final f in painter.page.fragments.skip(1))
+        if (!l.paragraphs[f.para].isTitle &&
+            l.paragraphs[f.para].text.trim().isNotEmpty)
+          f,
+    ];
+    // 先存两条划线（第三段波浪线、第四段高亮）
+    final marks = MarkRepository(app.db);
+    ParaPosition at(PageFragment f, int c) {
+      final x = l.paragraphs[f.para];
+      return ParaPosition(x.offset, c, x.text.length);
+    }
+
+    // 和阅读页里一样在测试的时钟里写（数据库的读写由 waitFor 推进）
+    unawaited(
+      marks.add(
+        'b1',
+        [NoteAnchor(start: at(frags[2], 0), end: at(frags[2], 20))],
+        MarkStyle.wave,
+        MarkColor.red,
+      ),
+    );
+    unawaited(
+      marks.add(
+        'b1',
+        [NoteAnchor(start: at(frags[3], 4), end: at(frags[3], 30))],
+        MarkStyle.highlight,
+        MarkColor.yellow,
+      ),
+    );
+    await waitFor(
+      tester,
+      () async => currentPainter(tester)!.decorations.length >= 2,
+      reason: '划线没画出来',
+    );
+    await capture(tester, key, 'reader_marks');
+
+    await tester.tap(find.byTooltip('随笔记'));
+    await tester.pump();
+    await capture(tester, key, 'reader_select_start');
+    for (final f in frags.take(2)) {
+      await tester.tapAt(Offset(body.left + 30, body.top + f.y + 8));
+      await tester.pumpAndSettle();
+    }
+    await capture(tester, key, 'reader_select');
+    // 拖动中：框里不蒙，四个角的粗线
+    final from = Offset(body.left + 40, body.top + frags[1].y + 8);
+    final drag = await tester.startGesture(from);
+    await drag.moveTo(from + const Offset(0, 40));
+    await drag.moveTo(from + const Offset(20, 110));
+    await tester.pump();
+    await capture(tester, key, 'reader_select_drag');
+    await drag.up();
+    await tester.pumpAndSettle();
+    // 顶部提示
+    await tester.tap(find.bySemanticsLabel('复制'));
+    await waitFor(tester, () async => find.text('已复制').evaluate().isNotEmpty);
+    await tester.pump(const Duration(milliseconds: 300));
+    await capture(tester, key, 'reader_toast');
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    await app.unmount(tester);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+  });
+
+  testWidgets('听书：右侧耳机图标和听书面板', (tester) async {
+    await fonts(tester);
+    await app.addBook('b1', '测试书');
+    File(app.paths.abs(p.join(AppPaths.booksDir, 'b1.txt')))
+        .writeAsBytesSync(TxtFixtures.bytes('std_chinese_gbk'));
+    await tester.runAsync(
+      () => BookRepository(
+        app.db,
+        app.paths,
+      ).setSetting('tts.backgroundGuide', '1'),
+    );
+    final book = (await tester.runAsync(
+      () => app.db.select(app.db.books).getSingle(),
+    ))!;
+    tester.view.physicalSize = const Size(393, 852) * 3;
+    tester.view.devicePixelRatio = 3;
+    final engine = FakeTtsEngine();
+    final key = GlobalKey();
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: ProviderScope(
+          overrides: [
+            ...app.overrides,
+            ttsEngineProvider.overrideWithValue(engine),
+            listenMediaProvider.overrideWithValue(FakeListenMedia()),
+          ],
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            home: TxtReaderView(book: book),
+          ),
+        ),
+      ),
+    );
+    await waitFor(tester, () async => currentPainter(tester) != null);
+    final size = tester.getSize(find.byType(TxtReaderView));
+    await tester.tapAt(Offset(size.width / 2, size.height / 2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('听书'));
+    await waitFor(tester, () async => engine.spoken.isNotEmpty);
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'listen_button');
+    await tester.tap(find.bySemanticsLabel('听书面板'));
+    await waitFor(tester, () async => find.text('声音 2').evaluate().isNotEmpty);
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'listen_sheet');
+    await tester.tap(find.byTooltip('退出听书'));
+    await tester.pumpAndSettle();
+    await app.unmount(tester);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+  });
+
+  testWidgets('深色阅读主题的面板', (tester) async {
+    await fonts(tester);
+    await app.addBook('b1', '测试书');
+    File(app.paths.abs(p.join(AppPaths.booksDir, 'b1.txt')))
+        .writeAsBytesSync(TxtFixtures.bytes('std_chinese_gbk'));
+    await tester.runAsync(
+      () => app.db
+          .into(app.db.settings)
+          .insertOnConflictUpdate(
+            SettingsCompanion.insert(
+              key: ReaderSettings.key,
+              value: '{"theme":"night","followSystem":false}',
+            ),
+          ),
+    );
+    final book = (await tester.runAsync(
+      () => app.db.select(app.db.books).getSingle(),
+    ))!;
+    tester.view.physicalSize = const Size(393, 852) * 3;
+    tester.view.devicePixelRatio = 3;
+    final key = GlobalKey();
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: ProviderScope(
+          overrides: app.overrides,
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            home: TxtReaderView(book: book),
+          ),
+        ),
+      ),
+    );
+    await waitFor(tester, () async => currentPainter(tester) != null);
+    final size = tester.getSize(find.byType(TxtReaderView));
+    await tester.tapAt(Offset(size.width / 2, size.height / 2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('设置'));
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'reader_settings_dark');
+    await app.unmount(tester);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+  });
+}
+
+// 让分析器知道用到了 rendering（capture 里用）
+// ignore: unused_element
+typedef _R = RenderRepaintBoundary;

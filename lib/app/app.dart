@@ -1,0 +1,129 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../features/bookshelf/import/import_controller.dart';
+import '../features/bookshelf/shelf_sheets.dart';
+import '../features/settings/app_color_mode.dart';
+import '../features/settings/app_font.dart';
+import '../features/settings/app_language.dart';
+import '../features/settings/system_weight.dart';
+import '../features/sync/account_controller.dart';
+import '../features/update/update_checker.dart';
+import '../features/update/update_ui.dart';
+import '../platform/import_channel.dart';
+import 'router.dart';
+import 'strings.dart';
+import 'theme.dart';
+import 'toast.dart';
+
+class DabeiApp extends ConsumerStatefulWidget {
+  const DabeiApp({super.key});
+
+  @override
+  ConsumerState<DabeiApp> createState() => _DabeiAppState();
+}
+
+class _DabeiAppState extends ConsumerState<DabeiApp>
+    with WidgetsBindingObserver {
+  StreamSubscription<List<String>>? _incoming;
+  late final AccountController _account = ref.read(accountProvider);
+
+  @override
+  void initState() {
+    super.initState();
+    // 账号与同步：登录着就在 App 打开、回到前台、退到后台时同步
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => unawaited(_account.load()),
+    );
+    // 手机系统的字重（HyperOS"字体粗细"）：界面和正文跟着走
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => unawaited(ref.read(systemWeightProvider.notifier).refresh()),
+    );
+    // "用其他应用打开"：启动前收到的文件 + 运行中收到的文件，导入后直接打开
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final pending = await ImportChannel.takePendingUris();
+      if (pending.isNotEmpty) _import(pending);
+    });
+    _incoming = ImportChannel.incomingUris.listen(_import);
+    // 检查更新（只有安卓）：打开几秒后再查，不和启动抢时间；最多 12 小时一次，可以在"我的 → 版本"里关掉
+    if (ref.read(updateSupportedProvider)) {
+      _updateTimer = Timer(const Duration(seconds: 4), _autoCheckUpdate);
+    }
+  }
+
+  Timer? _updateTimer;
+
+  Future<void> _autoCheckUpdate() async {
+    final info = await ref.read(updateControllerProvider.notifier).autoCheck();
+    final ctx = rootNavigatorKey.currentContext;
+    if (info == null || ctx == null || !mounted || !ctx.mounted) return;
+    await showUpdateDialog(ctx, ref, info);
+  }
+
+  void _import(List<String> uris) => unawaited(
+    ref
+        .read(importControllerProvider.notifier)
+        .importUris(uris, openWhenDone: true),
+  );
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _account.onLifecycle(state);
+    // 回到前台时再测一次系统字重：在系统设置里改了字体粗细，回来就跟上
+    if (state == AppLifecycleState.resumed) {
+      unawaited(ref.read(systemWeightProvider.notifier).refresh());
+    }
+  }
+
+  @override
+  void dispose() {
+    _updateTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    unawaited(_incoming?.cancel());
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(importControllerProvider.select((s) => s.notice), (prev, next) {
+      if (next == null || next.serial == prev?.serial) return;
+      // 导入结果（不依赖具体页面）：显示在最外层导航上
+      unawaited(
+        Toaster.on(rootNavigatorKey.currentState?.overlay)
+            .show(next.text, duration: const Duration(seconds: 4)),
+      );
+      final open = next.openBookId;
+      if (open != null) {
+        unawaited(ref.read(routerProvider).push(AppRoutes.reader(open)));
+      }
+      // 新导入的 EPUB 自带分类：问要不要当标签用
+      final ctx = rootNavigatorKey.currentContext;
+      if (next.suggestedTags.isNotEmpty && ctx != null) {
+        unawaited(offerSuggestedTags(ctx, ref, next.suggestedTags));
+      }
+    });
+    // 界面字体（英文界面默认 Inter）
+    final font = ref.watch(uiFontFamilyProvider);
+    // 系统字重、界面字重变了要重建主题（主题里的字重取自 AppWeights）
+    ref
+      ..watch(systemWeightProvider)
+      ..watch(uiWeightProvider);
+    final language = ref.watch(appLanguageProvider);
+    return MaterialApp.router(
+      title: S.appName,
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light(fontFamily: font),
+      darkTheme: AppTheme.dark(fontFamily: font),
+      // 颜色模式：白天 / 夜晚 / 跟随系统
+      themeMode: themeModeOf(ref.watch(appColorModeProvider)),
+      // 界面语言：简体、繁体、英文；系统控件（复制、粘贴等）跟着一起换
+      locale: localeOf(language),
+      supportedLocales: [for (final l in AppLanguage.values) localeOf(l)],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      routerConfig: ref.watch(routerProvider),
+    );
+  }
+}

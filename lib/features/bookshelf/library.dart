@@ -1,0 +1,210 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../data/database.dart';
+import '../../data/providers.dart';
+import '../../data/tags.dart';
+
+/// 预设的书籍标签。用户也可以自己加。
+const presetBookTags = [
+  '文学',
+  '小说',
+  '科幻',
+  '悬疑',
+  '历史',
+  '哲学',
+  '传记',
+  '心理',
+  '社科',
+  '经济',
+  '科普',
+  '艺术',
+  '诗词',
+  '武侠',
+  '玄幻',
+  '言情',
+  '成长',
+  '工具书',
+];
+
+/// 没有标签的书归到这一组
+const untaggedLabel = '未分类';
+
+extension BookTagsX on Book {
+  /// 标签（第一个是主标签）
+  List<String> get tagList => decodeTags(tags);
+
+  /// 主标签；没有标签时为 null
+  String? get primaryTag => tagList.firstOrNull;
+}
+
+/// 标签、书单。标签和书单跟着账号同步（改了就更新 updatedAt）。
+class LibraryRepository {
+  LibraryRepository(this.db);
+
+  final AppDatabase db;
+
+  int _now() => DateTime.now().millisecondsSinceEpoch;
+
+  static const _customTagsKey = 'tags.custom';
+
+  // ---------------- 标签 ----------------
+
+  /// 整个换掉一本书的标签（第一个是主标签）
+  Future<void> setTags(String bookId, List<String> tags) =>
+      (db.update(db.books)..where((b) => b.id.equals(bookId))).write(
+        BooksCompanion(tags: Value(encodeTags(tags)), updatedAt: Value(_now())),
+      );
+
+  /// 自己设阅读状态：reading / unread / done；null = 按进度自动算
+  Future<void> setReadState(Iterable<String> bookIds, String? state) =>
+      (db.update(db.books)..where((b) => b.id.isIn(bookIds))).write(
+        BooksCompanion(readState: Value(state), updatedAt: Value(_now())),
+      );
+
+  /// 给几本书加上标签（已有的保留；原来没有标签的，加的第一个成为主标签）
+  Future<void> addTags(Iterable<String> bookIds, List<String> tags) =>
+      db.transaction(() async {
+        final rows = await (db.select(
+          db.books,
+        )..where((b) => b.id.isIn(bookIds))).get();
+        for (final b in rows) {
+          await setTags(b.id, [...b.tagList, ...tags]);
+        }
+      });
+
+  /// 用户自己加过的标签（标签面板里和预设的一起列出来）
+  Future<List<String>> customTags() async {
+    final raw = await (db.select(
+      db.settings,
+    )..where((s) => s.key.equals(_customTagsKey))).getSingleOrNull();
+    return decodeTags(raw?.value);
+  }
+
+  Future<void> addCustomTag(String tag) async {
+    final t = tag.trim();
+    if (t.isEmpty || presetBookTags.contains(t)) return;
+    final list = await customTags();
+    if (list.contains(t)) return;
+    await db
+        .into(db.settings)
+        .insertOnConflictUpdate(
+          SettingsCompanion.insert(
+            key: _customTagsKey,
+            value: encodeTags([...list, t]),
+          ),
+        );
+  }
+
+  // ---------------- 书单 ----------------
+
+  Stream<List<Booklist>> watchBooklists() =>
+      (db.select(db.booklists)
+            ..where((l) => l.deletedAt.isNull())
+            ..orderBy([
+              (l) => OrderingTerm.asc(l.sort),
+              (l) => OrderingTerm.asc(l.createdAt),
+            ]))
+          .watch();
+
+  /// 新建书单，返回 id
+  Future<String> createBooklist(
+    String name, {
+    List<String> books = const [],
+  }) async {
+    final id = const Uuid().v4();
+    final now = _now();
+    await db
+        .into(db.booklists)
+        .insert(
+          BooklistsCompanion.insert(
+            id: id,
+            name: name.trim(),
+            books: Value(encodeTags(books)),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    return id;
+  }
+
+  Future<void> renameBooklist(String id, String name) =>
+      (db.update(db.booklists)..where((l) => l.id.equals(id))).write(
+        BooklistsCompanion(name: Value(name.trim()), updatedAt: Value(_now())),
+      );
+
+  Future<void> deleteBooklist(String id) {
+    final now = _now();
+    return (db.update(db.booklists)..where((l) => l.id.equals(id))).write(
+      BooklistsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+    );
+  }
+
+  /// 把书（指纹）加进书单（已经在里面的不重复）
+  Future<void> addToBooklist(String id, Iterable<String> fingerprints) =>
+      _editBooklist(id, (list) => [...list, ...fingerprints]);
+
+  Future<void> removeFromBooklist(String id, Iterable<String> fingerprints) {
+    final drop = fingerprints.toSet();
+    return _editBooklist(
+      id,
+      (list) => list.where((f) => !drop.contains(f)).toList(),
+    );
+  }
+
+  Future<void> _editBooklist(
+    String id,
+    List<String> Function(List<String>) edit,
+  ) => db.transaction(() async {
+    final l = await (db.select(
+      db.booklists,
+    )..where((x) => x.id.equals(id))).getSingleOrNull();
+    if (l == null) return;
+    // 书单里可能有几千本书，不用 encodeTags（它限制 20 个）
+    final next = <String>{...edit(decodeTags(l.books))}.toList();
+    await (db.update(db.booklists)..where((x) => x.id.equals(id))).write(
+      BooklistsCompanion(
+        books: Value(jsonEncode(next)),
+        updatedAt: Value(_now()),
+      ),
+    );
+  });
+}
+
+final libraryRepositoryProvider = Provider<LibraryRepository>(
+  (ref) => LibraryRepository(ref.watch(appDatabaseProvider)),
+);
+
+final booklistsProvider = StreamProvider<List<Booklist>>(
+  (ref) => ref.watch(libraryRepositoryProvider).watchBooklists(),
+);
+
+/// 本次在读：这次打开 App 以后打开过的书，按打开的先后从左往右排，
+/// 最近打开的在最右边（再打开一次也挪到最右边）。只在内存里，App 彻底退出后清空。
+class SessionReads extends Notifier<List<String>> {
+  @override
+  List<String> build() => const [];
+
+  void opened(String bookId) =>
+      state = [...state.where((id) => id != bookId), bookId];
+}
+
+final sessionReadsProvider = NotifierProvider<SessionReads, List<String>>(
+  SessionReads.new,
+);
+
+/// EPUB 自带的分类（dc:subject）换成标签：按 / ; , 拆开，去掉太长的，最多 5 个
+List<String> tagsFromSubjects(List<String> subjects) {
+  final out = <String>[];
+  for (final s in subjects) {
+    for (final part in s.split(RegExp(r'[/;,，；、|]'))) {
+      final t = part.trim();
+      if (t.isEmpty || t.length > 12) continue;
+      if (!out.contains(t)) out.add(t);
+    }
+  }
+  return out.take(5).toList();
+}

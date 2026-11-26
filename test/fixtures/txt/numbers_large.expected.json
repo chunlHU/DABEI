@@ -1,0 +1,168 @@
+{
+  "file": "numbers_large.txt",
+  "description": "从第九百九十五章开始（分卷下载的后半部），零/〇 混用，后半段改用阿拉伯数字",
+  "encoding": "gbk",
+  "detect": "gb18030",
+  "newline": "CRLF",
+  "size": 27162,
+  "fallback": false,
+  "chapters": [
+    {
+      "title": "第九百九十五章 远行（上）",
+      "level": 2,
+      "line": 1,
+      "offset": 0
+    },
+    {
+      "title": "第九百九十六章 渡口心事",
+      "level": 2,
+      "line": 10,
+      "offset": 775
+    },
+    {
+      "title": "第九百九十七章 风起",
+      "level": 2,
+      "line": 18,
+      "offset": 1476
+    },
+    {
+      "title": "第九百九十八章 重逢",
+      "level": 2,
+      "line": 29,
+      "offset": 2621
+    },
+    {
+      "title": "第九百九十九章 青石镇故人",
+      "level": 2,
+      "line": 40,
+      "offset": 3730
+    },
+    {
+      "title": "第一千章 青石镇破晓",
+      "level": 2,
+      "line": 49,
+      "offset": 4925
+    },
+    {
+      "title": "第一千〇一章 惊变",
+      "level": 2,
+      "line": 57,
+      "offset": 5784
+    },
+    {
+      "title": "第一千零二章 山门夜雨",
+      "level": 2,
+      "line": 64,
+      "offset": 6523
+    },
+    {
+      "title": "第一千〇三章 入局",
+      "level": 2,
+      "line": 71,
+      "offset": 7286
+    },
+    {
+      "title": "第一千零四章 离别",
+      "level": 2,
+      "line": 81,
+      "offset": 8277
+    },
+    {
+      "title": "第一千〇五章 余温",
+      "level": 2,
+      "line": 91,
+      "offset": 9402
+    },
+    {
+      "title": "第一千零六章 初雪（下）",
+      "level": 2,
+      "line": 100,
+      "offset": 10233
+    },
+    {
+      "title": "第一千〇七章 回声",
+      "level": 2,
+      "line": 111,
+      "offset": 11274
+    },
+    {
+      "title": "第一千零八章 离别（中）",
+      "level": 2,
+      "line": 122,
+      "offset": 12573
+    },
+    {
+      "title": "第一千〇九章 城隍庙重逢",
+      "level": 2,
+      "line": 135,
+      "offset": 14024
+    },
+    {
+      "title": "第一千零一十章 残局",
+      "level": 2,
+      "line": 145,
+      "offset": 15085
+    },
+    {
+      "title": "第一千〇一十一章 暗流（下）",
+      "level": 2,
+      "line": 156,
+      "offset": 16286
+    },
+    {
+      "title": "第一千零一十二章 入局",
+      "level": 2,
+      "line": 163,
+      "offset": 16853
+    },
+    {
+      "title": "第1013章 客栈远行",
+      "level": 2,
+      "line": 172,
+      "offset": 17826
+    },
+    {
+      "title": "第1014章 入局",
+      "level": 2,
+      "line": 186,
+      "offset": 19117
+    },
+    {
+      "title": "第1015章 旧宅重逢",
+      "level": 2,
+      "line": 199,
+      "offset": 20422
+    },
+    {
+      "title": "第1016章 城隍庙破晓",
+      "level": 2,
+      "line": 211,
+      "offset": 21675
+    },
+    {
+      "title": "第1017章 灯火（中）",
+      "level": 2,
+      "line": 221,
+      "offset": 22792
+    },
+    {
+      "title": "第1018章 码头回声",
+      "level": 2,
+      "line": 228,
+      "offset": 23705
+    },
+    {
+      "title": "第1019章 重逢",
+      "level": 2,
+      "line": 237,
+      "offset": 24658
+    },
+    {
+      "title": "第1020章 故人",
+      "level": 2,
+      "line": 250,
+      "offset": 26001
+    }
+  ],
+  "preamble_lines": 0
+}

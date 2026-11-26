@@ -1,0 +1,150 @@
+{
+  "file": "special_sections_b.txt",
+  "description": "特殊章节：前言、序章、终章；文件末尾没有换行符",
+  "encoding": "gbk",
+  "detect": "gb18030",
+  "newline": "CRLF",
+  "size": 24601,
+  "fallback": false,
+  "chapters": [
+    {
+      "title": "前言",
+      "level": 2,
+      "line": 1,
+      "offset": 0
+    },
+    {
+      "title": "序章 残局",
+      "level": 2,
+      "line": 11,
+      "offset": 1086
+    },
+    {
+      "title": "第1章 旧信",
+      "level": 2,
+      "line": 22,
+      "offset": 2107
+    },
+    {
+      "title": "第2章 旧宅重逢",
+      "level": 2,
+      "line": 34,
+      "offset": 3513
+    },
+    {
+      "title": "第3章 旧信",
+      "level": 2,
+      "line": 43,
+      "offset": 4577
+    },
+    {
+      "title": "第4章 心事（上）",
+      "level": 2,
+      "line": 51,
+      "offset": 5611
+    },
+    {
+      "title": "第5章 故人（上）",
+      "level": 2,
+      "line": 60,
+      "offset": 6441
+    },
+    {
+      "title": "第6章 北境回声",
+      "level": 2,
+      "line": 68,
+      "offset": 7213
+    },
+    {
+      "title": "第7章 长夜（上）",
+      "level": 2,
+      "line": 75,
+      "offset": 7833
+    },
+    {
+      "title": "第8章 客栈灯火",
+      "level": 2,
+      "line": 88,
+      "offset": 9085
+    },
+    {
+      "title": "第9章 药铺归途",
+      "level": 2,
+      "line": 99,
+      "offset": 10343
+    },
+    {
+      "title": "第10章 惊变（中）",
+      "level": 2,
+      "line": 108,
+      "offset": 11197
+    },
+    {
+      "title": "第11章 旧信（中）",
+      "level": 2,
+      "line": 116,
+      "offset": 11868
+    },
+    {
+      "title": "第12章 归途",
+      "level": 2,
+      "line": 128,
+      "offset": 13055
+    },
+    {
+      "title": "第13章 残局",
+      "level": 2,
+      "line": 143,
+      "offset": 14304
+    },
+    {
+      "title": "第14章 风起（中）",
+      "level": 2,
+      "line": 154,
+      "offset": 15507
+    },
+    {
+      "title": "第15章 重逢（下）",
+      "level": 2,
+      "line": 166,
+      "offset": 16928
+    },
+    {
+      "title": "第16章 心事（中）",
+      "level": 2,
+      "line": 176,
+      "offset": 18107
+    },
+    {
+      "title": "第17章 长街风起",
+      "level": 2,
+      "line": 188,
+      "offset": 18926
+    },
+    {
+      "title": "第18章 惊变",
+      "level": 2,
+      "line": 199,
+      "offset": 20105
+    },
+    {
+      "title": "第19章 码头故人",
+      "level": 2,
+      "line": 212,
+      "offset": 21354
+    },
+    {
+      "title": "第20章 夜雨",
+      "level": 2,
+      "line": 222,
+      "offset": 22477
+    },
+    {
+      "title": "终章 灯火",
+      "level": 2,
+      "line": 234,
+      "offset": 23750
+    }
+  ],
+  "preamble_lines": 0
+}

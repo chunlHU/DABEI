@@ -1,0 +1,2118 @@
+// 界面文案：英文。没写的项显示简体中文。加新文案时同时在这里加英文。
+// ignore_for_file: lines_longer_than_80_chars
+import 'strings_zh_hans.dart';
+
+class StringsEn extends StringsZhHans {
+  const StringsEn();
+
+  @override
+  String get appName => 'Dabei Reader';
+
+  @override
+  String get bookshelfTitle => 'Library';
+
+  @override
+  String get bookshelfEmptyTitle => 'Your library is empty';
+
+  @override
+  String get bookshelfEmptyHint =>
+      'Import TXT or EPUB files from your phone and start reading';
+
+  @override
+  String get importBooks => 'Import books';
+
+  @override
+  String get shelfSearch => 'Search';
+
+  @override
+  String get shelfSearchHint => 'Search by title or author';
+
+  @override
+  String get shelfSearchEmpty => 'No matching books';
+
+  @override
+  String get shelfGridView => 'Grid view';
+
+  @override
+  String get shelfListView => 'List view';
+
+  @override
+  String get shelfNotImported => 'Not on this phone';
+
+  @override
+  String get shelfUnread => 'Unread';
+
+  @override
+  String shelfProgress(int percent) => '$percent% read';
+
+  @override
+  String get shelfMissingTap =>
+      'This book’s file is not on this phone (it came from another device or a backup). Import the same file and it will be matched automatically, with progress and notes restored.';
+
+  @override
+  String get bookDelete => 'Delete';
+
+  @override
+  String bookDeleteTitle(String title) => 'Remove “$title” from the library?';
+
+  @override
+  String bookDeleteFile(String size) =>
+      'Also delete the imported file (frees $size)';
+
+  @override
+  String get bookDeleteHint =>
+      'The original file on your phone is not affected.';
+
+  @override
+  String bookDeleted(String title) => 'Deleted “$title”';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get bookshelfLoadFailed => 'Could not load the library';
+
+  @override
+  String get importing => 'Importing';
+
+  @override
+  String get importUnsupportedPlatform =>
+      'Importing is not supported on this platform yet';
+
+  @override
+  String importDoneOne(String title) => 'Imported “$title”';
+
+  @override
+  String importAlreadyOnShelf(String title) =>
+      '“$title” is already in the library';
+
+  @override
+  String importRestored(String title) =>
+      '“$title” is back in the library, with its progress and notes';
+
+  @override
+  String importDoneMany(int added, int existing, int failed) =>
+      'Import finished: $added added'
+      '${existing > 0 ? ', $existing already in the library' : ''}'
+      '${failed > 0 ? ', $failed failed' : ''}';
+
+  @override
+  String get importHintDeleteOriginal =>
+      'The book has been copied into the app; you can delete the original file to save space';
+
+  @override
+  String get importErrorEmpty => 'The file is empty';
+
+  @override
+  String get importErrorFormat =>
+      'This format is not supported yet (TXT, EPUB, MOBI, AZW3 and PDF are supported)';
+  @override
+  String get pdfErrorPassword =>
+      'This PDF is password-protected and cannot be opened yet';
+  @override
+  String get pdfErrorBroken => 'The PDF file is damaged or unrecognized';
+  @override
+  String get pdfErrorUnsupported => 'PDFs cannot be opened on this device yet';
+  @override
+  String pdfPageOf(int n, int total) => 'Page $n of $total';
+
+  @override
+  String get importErrorEpub => 'The EPUB file is damaged or unrecognized';
+  @override
+  String get importErrorMobi =>
+      'The MOBI / AZW3 file is damaged or unrecognized';
+  @override
+  String get importErrorDrm =>
+      'This book is DRM-protected and cannot be opened. Only DRM-free files can be imported';
+  @override
+  String get importErrorKfx =>
+      'KFX is not supported yet. Convert it to EPUB with Calibre on a computer, then import it';
+  @override
+  String get importErrorTooLarge =>
+      'Files larger than 1 GB are not supported yet';
+  @override
+  String get importErrorNoSpace =>
+      'Not enough storage on the phone. Free up some space and try again';
+  @override
+  String get startupStorageError =>
+      'Cannot access the phone storage. Please restart the phone and try again';
+
+  @override
+  String get importErrorCopy =>
+      'Could not copy the file. Please check your storage space';
+
+  @override
+  String get importErrorGeneric => 'Import failed';
+
+  @override
+  String get readerStyleUnified => 'Unified layout';
+
+  @override
+  String get readerStyleBook => 'Use the book’s own style';
+
+  @override
+  String readerBattery(int level, bool charging) =>
+      charging ? 'Charging $level%' : 'Battery $level%';
+
+  @override
+  String get readerSettings => 'Settings';
+
+  @override
+  String get setFontSize => 'Font size';
+
+  @override
+  String get setLineHeight => 'Line spacing';
+
+  @override
+  String get setParagraphSpacing => 'Paragraph spacing';
+
+  @override
+  String get setMargin => 'Margins';
+
+  @override
+  String get setIndent => 'First-line indent';
+
+  @override
+  String get setJustify => 'Justify text';
+
+  @override
+  String get setTheme => 'Theme';
+
+  @override
+  String get themeWhite => 'White';
+
+  @override
+  String get themeYellow => 'Sepia';
+
+  @override
+  String get themeGreen => 'Green';
+
+  @override
+  String get themeNight => 'Night';
+
+  @override
+  String get themeBlack => 'Black';
+
+  @override
+  String get setFollowSystem => 'Follow system dark mode';
+
+  @override
+  String get setDarkTheme => 'Night reading theme';
+
+  @override
+  String get setColorMode => 'Color mode';
+
+  @override
+  List<String> get colorModeNames => const ['Day', 'Night', 'System'];
+
+  @override
+  String get setTurnMode => 'Page turning';
+
+  @override
+  String get turnSlide => 'Slide';
+
+  @override
+  String get turnCover => 'Cover';
+
+  @override
+  String get turnScroll => 'Vertical scroll';
+
+  @override
+  String get setVolumeKeys => 'Turn pages with volume keys';
+
+  @override
+  String get setVolumeKeysHint =>
+      'Volume down for next page, volume up for previous page';
+
+  @override
+  String get setKeepScreenOn => 'Keep screen on while reading';
+
+  @override
+  String get setImmersive => 'Immersive full screen';
+
+  @override
+  String get setImmersiveHint =>
+      'Hide the status and navigation bars while reading (also when the menu is open)';
+
+  @override
+  String get setClockBattery => 'Show time and battery at the bottom';
+
+  @override
+  String get setEpubStyle => 'EPUB layout';
+
+  @override
+  String get setFontWeight => 'Font weight';
+
+  @override
+  List<String> get fontWeightNames => const ['Light', 'Standard', 'Bold'];
+
+  @override
+  String get setUiWeight => 'Interface font weight';
+
+  @override
+  String get setLetterSpacing => 'Letter spacing';
+
+  @override
+  List<String> get letterSpacingNames => const [
+    'Tight',
+    'Normal',
+    'Airy',
+    'Loose',
+  ];
+
+  @override
+  String get noteEntry => 'Quick note';
+
+  @override
+  String get selectHint =>
+      'Tap to select a sentence, tap again to deselect; drag up or down to select paragraphs';
+
+  @override
+  String selectCount(int n) =>
+      '$n characters selected · tap a selected sentence to deselect';
+
+  @override
+  String get markLine => 'Underline';
+
+  @override
+  String get markWave => 'Wavy line';
+
+  @override
+  String get markHighlight => 'Highlight';
+
+  @override
+  String get selectExcerpt => 'Excerpt';
+
+  @override
+  String get selectRowMark => 'Mark';
+
+  @override
+  String get selectRowNote => 'Note';
+
+  @override
+  String get selectRowAction => 'Actions';
+
+  @override
+  String get selectNoteText => 'Text';
+
+  @override
+  String get selectNoteVoice => 'Voice';
+
+  @override
+  String get selectListen => 'Listen';
+
+  @override
+  String get selectAd => 'Ad';
+
+  @override
+  String get selectTranslate => 'Translate';
+
+  @override
+  String get selectNoteTextFull => 'Text note';
+
+  @override
+  String get selectNoteVoiceFull => 'Voice note';
+
+  @override
+  String get selectMarkHint =>
+      'Tap for the first color, press and hold for the second';
+
+  @override
+  String get translateNone =>
+      'No translation app found on this phone. The text has been copied so you can paste it into one';
+
+  @override
+  String get translateChooser => 'Translate with';
+
+  @override
+  String get selectMarkAd => 'Mark as ad';
+
+  @override
+  String get selectClear => 'Clear marks';
+
+  @override
+  String get selectPrevPage => 'Previous page';
+
+  @override
+  String get selectNextPage => 'Next page';
+
+  @override
+  String get marksCleared => 'Marks cleared';
+
+  @override
+  String get excerptSaved => 'Saved to notes (Excerpt)';
+
+  @override
+  String markAdDone(int n) => n == 1
+      ? 'Marked as ad; the same text is hidden throughout this book'
+      : 'Marked $n passages as ads; the same text is hidden throughout this book';
+
+  @override
+  String copiedTrimmed(int n) =>
+      'Copied the first $n characters (up to $n at a time)';
+
+  @override
+  String get setSelectMode => 'How to select text';
+
+  @override
+  String get selectModeTap => 'Tap the pen icon';
+
+  @override
+  String get selectModeLongPress => 'Long press';
+
+  @override
+  String get setSelectModeTapHint =>
+      'Tap the small pen at the bottom right, then tap or drag to select text';
+
+  @override
+  String get setSelectModeLongPressHint =>
+      'Long press text to select a sentence, then tap or drag to adjust';
+
+  @override
+  String get noteStop => 'Stop';
+
+  @override
+  String get notePreparing => 'Getting ready to record…';
+
+  @override
+  String get noteSaving => 'Saving…';
+
+  @override
+  String get noteRecordingAuto =>
+      'Recording. Tap Stop to save (up to 5 minutes)';
+
+  @override
+  String get noteRecordTooShort =>
+      'The recording was too short and was not saved';
+
+  @override
+  String get noteVoiceSaved => 'Voice note saved';
+
+  @override
+  String get noteRecordLimitSaved => 'Reached 5 minutes, saved automatically';
+
+  @override
+  String get noteAudioMissingShort => 'Recording not on this phone';
+
+  @override
+  String get cardMyNote => 'My note';
+
+  @override
+  String get cardBrand => 'Dabei Reader';
+
+  @override
+  String shareCardExcerptAt(String date) => 'Excerpted on $date';
+
+  @override
+  String shareCardMarkedAt(String date) => 'Underlined on $date';
+
+  @override
+  String shareCardWrittenAt(String date) => 'Written on $date';
+
+  @override
+  String get shareCardReader => 'Reader';
+
+  @override
+  String get shareCardBrand => 'Dabei Reader';
+
+  @override
+  String get readerNotes => 'Notes';
+
+  @override
+  String get noteVoice => 'Voice note';
+
+  @override
+  String get noteText => 'Text note';
+
+  @override
+  String get setNoteBall => 'Show the quick note icon';
+
+  @override
+  String get setNoteBallHint =>
+      'At the bottom right of the page, turning with it; tap it to select text for a note';
+
+  @override
+  String get noteTextHint => 'Write down your thoughts';
+
+  @override
+  String get noteTextExtraHint => 'Add some text (optional)';
+
+  @override
+  String get noteSave => 'Save';
+
+  @override
+  String get noteCancel => 'Cancel';
+
+  @override
+  String get noteDelete => 'Delete';
+
+  @override
+  String get noteDeleteConfirm => 'Delete this note?';
+
+  @override
+  String get noteDeleted => 'Note deleted';
+
+  @override
+  String get noteSaved => 'Note saved';
+
+  @override
+  String get noteLinks => 'Linked notes';
+
+  @override
+  String get linkPickTitle => 'Choose notes to link';
+
+  @override
+  String get linkPickHint =>
+      'Once linked, each note shows the other in its details';
+
+  @override
+  String linkPickDone(int n) => n == 0 ? 'Done' : 'Done ($n)';
+
+  @override
+  String get linkPickSearch => 'Search quotes, thoughts, titles';
+
+  @override
+  String get linkPickEmpty => 'No other notes yet';
+
+  @override
+  String get linkPickThisBook => 'This book';
+
+  @override
+  String get linkPickOtherBooks => 'Other books';
+
+  @override
+  String get linkRemove => 'Remove this link';
+
+  @override
+  String get linkNone => 'No linked notes yet';
+
+  @override
+  String linkOutgoing(int n) => 'Links to ($n)';
+
+  @override
+  String linkIncoming(int n) => 'Linked from ($n)';
+
+  @override
+  String get linkAdd => 'Link notes';
+
+  @override
+  String get linkUnlinkTitle => 'Remove the link?';
+
+  @override
+  String get linkUnlink => 'Unlink';
+
+  @override
+  String linkDeleteWarn(int n) => n == 1
+      ? 'It is linked to the note below; the link will be removed too:'
+      : 'It is linked to the $n notes below; these links will be removed too:';
+
+  @override
+  String linkDeleteMore(int n) => 'and $n more';
+
+  @override
+  String get noteAddTags => 'Tags';
+
+  @override
+  String get noteAddColor => 'Color';
+
+  @override
+  String get noteAddLinks => 'Link notes';
+
+  @override
+  String get filterLinkedOnly => 'Linked only';
+
+  @override
+  String get notesNoLinked =>
+      'No linked notes yet. Open a note and use “Linked notes” to link it to others.';
+
+  @override
+  String get noteSaveFailed => 'Could not save. Please try again';
+  @override
+  String get markSaveFailed => 'The mark was not saved. Please try again';
+  @override
+  String get noteSaveRetry => 'Try again';
+  @override
+  String get noteDiscardTitle => 'Discard this note?';
+
+  @override
+  String get noteDiscard => 'Discard';
+
+  @override
+  String get noteKeepEditing => 'Keep editing';
+
+  @override
+  String get noteRecordStart => 'Tap to start recording';
+
+  @override
+  String get noteRecording => 'Recording, tap again to stop';
+
+  @override
+  String get noteRecordAgain => 'Record again';
+
+  @override
+  String get noteRecordLimit => 'Up to 5 minutes';
+
+  @override
+  String get noteRecordReachedLimit =>
+      'Reached 5 minutes, stopped automatically';
+
+  @override
+  String get noteRecordFailed => 'Recording failed, please try again';
+
+  @override
+  String get noteAudioMissing =>
+      'Recording not found (it is kept only on the phone that recorded it)';
+
+  @override
+  String get noteMicTitle => 'Microphone permission needed';
+
+  @override
+  String get noteMicExplain =>
+      'Voice notes use the microphone. Recordings stay on this phone and are never uploaded.';
+
+  @override
+  String get noteMicContinue => 'Continue';
+
+  @override
+  String get noteMicDenied =>
+      'No microphone permission, so recording is not possible. You can turn it on in Settings → Apps → Dabei Reader → Permissions.';
+
+  @override
+  String get noteToVoice => 'Convert to speech';
+
+  @override
+  String get noteToVoiceAgain => 'Convert again';
+
+  @override
+  String get noteToVoiceBusy => 'Converting…';
+
+  @override
+  String get noteToVoiceDone => 'Converted to speech (system text-to-speech)';
+
+  @override
+  String get noteToVoiceFailed =>
+      'Conversion failed. Please check that text-to-speech works in system settings';
+
+  @override
+  String get noteSynthesized => 'Synthesized speech';
+
+  @override
+  String get noteJump => 'Go to text';
+
+  @override
+  String get notesOfBook => 'Notes in this book';
+
+  @override
+  String get notesAll => 'All notes';
+
+  @override
+  String get notesSearch => 'Search notes or quotes';
+
+  @override
+  String get notesEmptyBook =>
+      'No notes in this book yet.\nTap “Quick note” at the bottom of the page and select text to take a note.';
+
+  @override
+  String get notesEmptyAll =>
+      'No notes yet.\nWhile reading, tap “Quick note” at the bottom of the page and select text to take a note.';
+
+  @override
+  String get notesNoMatch => 'No matching notes';
+
+  @override
+  String get notesBookMissing => 'This book was deleted';
+
+  @override
+  String noteVoiceLength(String t) => 'Voice $t';
+
+  @override
+  String get listen => 'Listen';
+
+  @override
+  String get listenFromHere => 'Read aloud from here';
+
+  @override
+  String get longPressMarkAd => 'Mark as ad';
+
+  @override
+  String get copy => 'Copy';
+
+  @override
+  String get copied => 'Copied';
+
+  @override
+  String get listenPrev => 'Previous sentence';
+
+  @override
+  String get listenNext => 'Next sentence';
+
+  @override
+  String get listenPlay => 'Resume';
+
+  @override
+  String get listenPause => 'Pause';
+
+  @override
+  String get listenExit => 'Stop listening';
+
+  @override
+  String get listenBack => 'Back to where it’s reading';
+
+  @override
+  String get listenRate => 'Speed';
+
+  @override
+  String get listenVoice => 'Voice';
+
+  @override
+  String get listenVoiceDefault => 'System default';
+
+  @override
+  String listenVoiceN(int n) => 'Voice $n';
+
+  @override
+  String get listenVoiceOnline => ' (online)';
+
+  @override
+  String get listenOpenPanel => 'Listening panel';
+
+  @override
+  String get listenEngine => 'Engine';
+
+  @override
+  String get listenSleep => 'Timer';
+
+  @override
+  String get sleepOff => 'No timer';
+
+  @override
+  String get sleepChapter => 'This chapter';
+
+  @override
+  String sleepMinutes(int m) => '$m min';
+
+  @override
+  String sleepLeft(String t) => 'Stops in $t';
+
+  @override
+  String get sleepAtChapterEnd => 'Stops at the end of this chapter';
+
+  @override
+  String get listenPaused => 'Paused';
+
+  @override
+  String get listenPlaying => 'Reading aloud';
+
+  @override
+  String get listenFinished => 'Reached the end of the book';
+
+  @override
+  String get listenFailed =>
+      'The speech engine hit an error and paused. You can switch to another engine in the system text-to-speech settings and try again.';
+
+  @override
+  String get noChineseTitle => 'No Chinese voice available';
+
+  @override
+  String get noChineseBody =>
+      'The phone’s speech engine has no Chinese voice. Turn on or download a Chinese voice using the steps below, then tap “Listen” again:';
+
+  @override
+  String get noChineseSteps =>
+      'Xiaomi / Redmi: Settings → Additional settings → Accessibility → Text-to-speech output; choose the system speech engine and download the Chinese voice pack\n'
+      'Huawei / Honor: Settings → Accessibility features → Accessibility → Text-to-speech output; choose the built-in engine\n'
+      'OPPO / OnePlus / realme: Settings → Additional settings → Accessibility → Text-to-speech; choose the built-in engine\n'
+      'vivo / iQOO: Settings → Shortcuts & accessibility → Accessibility → Text-to-speech output; choose the built-in engine\n'
+      'Other phones: search system settings for “text-to-speech”, choose an engine that supports Chinese and download the Chinese voice';
+
+  @override
+  String get noChineseHint =>
+      'Locations vary between system versions. If you can’t find it, search settings for “text-to-speech”.';
+
+  @override
+  String get openTtsSettings => 'Open speech settings';
+
+  @override
+  String get backgroundTitle => 'Keep listening with the screen off';
+
+  @override
+  String get backgroundBody =>
+      'To keep reading aloud after the screen locks or you switch apps, allow Dabei Reader to run in the background:\n\n'
+      'Xiaomi / Redmi: in app settings turn on “Autostart” and set “Battery saver” to “No restrictions”\n'
+      'Huawei / Honor: in app launch, switch to “Manage manually” and allow background activity\n'
+      'OPPO / vivo and others: in battery settings allow background running\n\n'
+      'You only need to do this once.';
+
+  @override
+  String get backgroundGo => 'Open settings';
+
+  @override
+  String get backgroundLater => 'Got it';
+
+  @override
+  String get hiddenTitle => 'An ad was hidden here';
+
+  @override
+  String get setPurify => 'Ad cleanup';
+
+  @override
+  String get setPurifyHint =>
+      'Find and hide ad text automatically; the original file is never changed';
+
+  @override
+  String get setPurifyMarker => 'Hidden spots';
+
+  @override
+  String get purifyMarkerShow => 'Show an “Ad” marker';
+
+  @override
+  String get purifyMarkerHide => 'Hide completely';
+
+  @override
+  String get purifyRulesAdvanced => 'Cleanup rules (advanced)';
+
+  @override
+  String get hiddenHint =>
+      'Below is the hidden text. If it isn’t an ad, you can show it again; the same text in this book won’t be hidden any more.';
+
+  @override
+  String get hiddenRestore => 'Not an ad, show it';
+
+  @override
+  String get hiddenRestored => 'Shown again';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get purifyAllowed => 'Shown again (not treated as ads)';
+
+  @override
+  String get builtinAdFeature => 'Ad pattern detection';
+
+  @override
+  String get builtinAdFeatureHint =>
+      'Catches ads not covered by the rules above, such as shop greetings, “add us on WeChat to claim…” or hotline numbers';
+
+  @override
+  String get purifyUndo => 'Undo';
+
+  @override
+  String get purifyOn => 'Ad cleanup on';
+
+  @override
+  String get purifyOff => 'Ad cleanup off, showing the original text';
+
+  @override
+  String get purifyToggle => 'Ad cleanup';
+
+  @override
+  String get purifyRules => 'Cleanup rules';
+
+  @override
+  String get purifyEnabled => 'Hide ad text';
+
+  @override
+  String get purifyEnabledHint =>
+      'When off, the original text is shown; the file itself is never modified';
+
+  @override
+  String get purifyBuiltin => 'Built-in rules';
+
+  @override
+  String get purifyAuto => 'Detected (this book)';
+
+  @override
+  String get purifyAutoHint =>
+      'Lines repeated across many chapters (found while building the contents; TXT only)';
+
+  @override
+  String get purifyAutoEmpty => 'No repeated lines found';
+
+  @override
+  String get purifyUser => 'Added by me';
+
+  @override
+  String get purifyUserEmpty =>
+      'Nothing yet. While reading, select text (or long press a passage) and tap “Mark as ad” to add it here.';
+
+  @override
+  String get purifyScopeLabelAll => 'All books';
+
+  @override
+  String get purifyScopeLabelBook => 'This book';
+
+  @override
+  String purifyScopeLabelOf(String? title) =>
+      title == null ? 'A book (deleted)' : 'Only for “$title”';
+
+  @override
+  String get purifyDelete => 'Delete';
+
+  @override
+  String get builtinUrlLine => 'Website ad lines';
+
+  @override
+  String get builtinUrlLineHint =>
+      'Short ad lines with a web address, such as “remember our site: ××.net”';
+
+  @override
+  String get builtinPromoLine => 'Promotion lines';
+
+  @override
+  String get builtinPromoLineHint =>
+      'Such as “join the readers’ QQ group”, “follow our account”, “compiled by ××”, “vote for this book”';
+
+  @override
+  String get builtinInline => 'Web ads inside paragraphs';
+
+  @override
+  String get builtinInlineHint =>
+      'Bits like “(read the latest chapter at www.××.com)” inside long paragraphs; only that part is removed';
+
+  @override
+  String get readerChapterBroken =>
+      'This chapter can’t be shown (file missing or damaged)';
+
+  @override
+  String get readerBack => 'Back';
+
+  @override
+  String get layoutBookOnly =>
+      'Font size, font and spacing apply to this book only';
+
+  @override
+  String get layoutBookOnlyChanged =>
+      'This book has its own layout and doesn’t follow Settings';
+
+  @override
+  String get layoutFollowSettings => 'Follow Settings';
+
+  @override
+  String get layoutAllBooks =>
+      'Layout here applies to all books; books with their own layout keep it.';
+
+  @override
+  String get readerEncodingShort => 'Encoding';
+
+  @override
+  String get readerBlockBroken =>
+      '(This passage couldn’t be shown and was skipped)';
+
+  @override
+  String readerSectionBroken(String e) =>
+      'This part couldn’t be read or laid out and was skipped; you can keep turning pages.\n\n($e)';
+
+  @override
+  String get readerFixedLayout =>
+      'This book uses a fixed layout (comics, picture books…), which isn’t supported yet; it may not display fully';
+
+  @override
+  String get readerToc => 'Contents';
+
+  @override
+  String readerTocBuilding(int percent, int found) =>
+      'Building contents… $percent% ($found chapters found)';
+
+  @override
+  String get readerTocFailed =>
+      'Couldn’t build the contents; you can use the progress bar for now';
+
+  @override
+  String get readerPrevChapter => 'Previous chapter';
+
+  @override
+  String get readerNextChapter => 'Next chapter';
+
+  @override
+  String get readerEncoding => 'Text encoding';
+
+  @override
+  String get readerEncodingHint => 'Switch encoding if the text looks garbled';
+
+  @override
+  String readerEncodingChanged(String label) => 'Switched to $label';
+
+  @override
+  String get readerSwitchingEncoding => 'Switching encoding…';
+
+  @override
+  String get readerFirstPage => 'This is the first page';
+
+  @override
+  String get readerLastPage => 'This is the last page';
+
+  @override
+  String get readerIndexBuilding =>
+      'Contents are still being built, please wait';
+
+  @override
+  String get readerFileMissing => 'Book file not found, please import it again';
+
+  @override
+  String readerOpenFailed(String e) => 'Could not open: $e';
+
+  @override
+  String get readerBookMissing => 'Book not found';
+
+  @override
+  String get txtPreamble => 'Opening';
+
+  @override
+  String txtSection(int n) => 'Section $n';
+
+  @override
+  String get account => 'My account';
+
+  @override
+  String get accountLoginTitle => 'Sign in';
+
+  @override
+  String get accountLoginIntro =>
+      'After signing in, booklists, reading progress, notes and cleanup rules sync between your phones. Book files and their text are never uploaded.';
+
+  @override
+  String get accountLoginIntroOffline =>
+      'This is the offline edition: books, notes and settings are kept on this phone only. Accounts and syncing will come in a later version.';
+
+  @override
+  String get accountComingSoon =>
+      'Accounts will come in a later version; for now everything stays on this phone';
+
+  @override
+  String get accountPhone => 'Phone number';
+
+  @override
+  String get accountCode => 'Verification code';
+
+  @override
+  String get accountSendCode => 'Get code';
+
+  @override
+  String accountResendIn(int s) => 'Resend in $s s';
+
+  @override
+  String get accountCodeSent => 'Code sent';
+
+  @override
+  String get accountDevCodeHint =>
+      'Dev mode: no real SMS; see the server window for the code';
+
+  @override
+  String get accountLogin => 'Sign in';
+
+  @override
+  String get accountLoggingIn => 'Signing in…';
+
+  @override
+  String get accountNewUserHint =>
+      'New numbers get an account automatically after verification';
+
+  @override
+  String get accountBadPhone => 'Please enter an 11-digit phone number';
+
+  @override
+  String get accountBadCode => 'Please enter the 6-digit code';
+
+  @override
+  String accountWelcome(bool isNew) =>
+      isNew ? 'Signed up, syncing started' : 'Signed in, syncing started';
+
+  @override
+  String get accountServer => 'Server address (dev)';
+
+  @override
+  String get accountServerHint => 'e.g. http://192.168.x.x:8080';
+
+  @override
+  String get accountServerHelp =>
+      'Enter the address shown in the server window on your computer; the phone and computer must be on the same Wi-Fi';
+
+  @override
+  String get accountTestServer => 'Test connection';
+
+  @override
+  String get accountServerOk => 'Connection OK';
+
+  @override
+  String get accountServerOkDev =>
+      'Connection OK (dev mode, see the server window for the code)';
+
+  @override
+  String get accountSync => 'Sync';
+
+  @override
+  String get accountSyncDesc =>
+      'Booklists, reading progress, notes, cleanup rules';
+
+  @override
+  String get accountSyncNow => 'Sync now';
+
+  @override
+  String get accountSyncing => 'Syncing…';
+
+  @override
+  String get accountNeverSynced => 'Never synced';
+
+  @override
+  String accountLastSync(String when) => 'Last synced: $when';
+
+  @override
+  String get accountSyncOff =>
+      'Sync is off; changes on this phone are not uploaded';
+
+  @override
+  String get accountSyncDone => 'Sync complete';
+
+  @override
+  String get accountPrivacy =>
+      'Only titles, authors, reading progress, note text and cleanup rules are synced; book files and text are never uploaded; voice note recordings stay on the phone that recorded them.';
+
+  @override
+  String get accountLogout => 'Sign out';
+
+  @override
+  String get accountLogoutConfirm =>
+      'After signing out, nothing syncs. Books, progress and notes on this phone are kept.';
+
+  @override
+  String get accountDelete => 'Delete account';
+
+  @override
+  String get accountDeleteTitle => 'Delete account?';
+
+  @override
+  String get accountDeleteConfirm =>
+      'Your account and all synced data in the cloud (booklists, reading progress, notes, cleanup rules) will be permanently deleted and can’t be recovered.\n\nBooks, progress and notes on this phone are kept.';
+
+  @override
+  String get accountDeleteAction => 'Delete';
+
+  @override
+  String get accountDeleted => 'Account deleted; all cloud data removed';
+
+  @override
+  String get accountLoggedOut => 'Signed out';
+
+  @override
+  String get justNow => 'Just now';
+
+  @override
+  String minutesAgo(int m) => m == 1 ? '1 minute ago' : '$m minutes ago';
+
+  @override
+  String todayAt(String hm) => 'Today $hm';
+
+  @override
+  String dateAt(int month, int day, String hm) =>
+      '${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][month - 1]} $day $hm';
+
+  @override
+  String get syncErrorNetwork =>
+      'Can’t reach the server: check the network, and that the server is running at the right address';
+
+  @override
+  String get syncNoServer => 'No server address yet';
+
+  @override
+  String get syncBadServer => 'The server address isn’t valid';
+
+  @override
+  String get syncNotOurServer => 'This address isn’t a Dabei Reader server';
+
+  @override
+  String get syncLoginExpired => 'Your sign-in expired, please sign in again';
+
+  @override
+  String syncErrorServer(int status) =>
+      'Server error ($status), please try again later';
+
+  @override
+  String syncErrorUnknown(String e) => 'Sync failed: $e';
+
+  @override
+  String remoteProgress(String where) =>
+      'Another device has read to$where. Jump there?';
+
+  @override
+  String remoteProgressWhere(String? chapter, int percent) =>
+      chapter == null ? ' $percent%' : ' “$chapter” ($percent%)';
+
+  @override
+  String get remoteProgressJump => 'Jump';
+
+  @override
+  String get noteAudioElsewhere =>
+      'The recording is on the phone that recorded it';
+
+  @override
+  String get tabShelf => 'Library';
+
+  @override
+  String get tabNotes => 'Notes';
+
+  @override
+  String get tabMe => 'Me';
+
+  @override
+  String get setFont => 'Font';
+
+  @override
+  String get setBackground => 'Background';
+
+  @override
+  String get setSpacing => 'Spacing';
+
+  @override
+  List<String> get spacingNames => const ['Compact', 'Standard', 'Relaxed'];
+
+  @override
+  String get setTurnShort => 'Turning';
+
+  @override
+  String get turnScrollShort => 'Scroll';
+
+  @override
+  String get moreSettings => 'More settings';
+
+  @override
+  String get readingSettings => 'Reading settings';
+
+  @override
+  String get settingsReading => 'READING';
+
+  @override
+  String get settingsFonts => 'FONTS';
+
+  @override
+  String get settingsPurify => 'CLEANUP';
+
+  @override
+  String get settingsListen => 'LISTENING';
+
+  @override
+  String get settingsAbout => 'ABOUT';
+
+  @override
+  String get epubUnifiedShort => 'Unified';
+
+  @override
+  String get epubBookShort => 'Book’s own';
+
+  @override
+  String get purifyMarkerShowShort => 'Show “Ad”';
+
+  @override
+  String get aboutVersion => 'Version';
+  @override
+  String get aboutLicenses => 'Open-source licenses';
+
+  // ---------------- Version and updates ----------------
+  @override
+  String aboutVersionValue(String v) => 'Beta v$v';
+  @override
+  String updateTitle(String v) => 'New version v$v';
+  @override
+  String updateSize(String size) => 'Download size: about $size';
+  @override
+  String get updateKeepData =>
+      'Install it over the current version: your books, notes and reading progress are kept. Please don’t uninstall first.';
+  @override
+  String get updateSkip => 'Skip this version';
+  @override
+  String get updateLater => 'Later';
+  @override
+  String get updateDownload => 'Download';
+  @override
+  String get updateCheck => 'Check for updates';
+  @override
+  String get updateChecking => 'Checking…';
+  @override
+  String get updateLatest => 'You’re up to date';
+  @override
+  String get updateFailed =>
+      'Couldn’t check for updates. Please try again later';
+  @override
+  String get updateAuto => 'Check for updates automatically';
+  @override
+  String get updateAutoHint =>
+      'Reads the latest version number from the official site when the app opens; nothing about you is sent';
+  @override
+  String get updateNew => 'Update available';
+  @override
+  String get updateOpenFailed =>
+      'Couldn’t open the browser. The download link has been copied';
+
+  // ---------------- Data & storage ----------------
+  @override
+  String get meDataStorage => 'Data & storage';
+  @override
+  String get dataWhere =>
+      'All of this stays in the app’s own folder on this phone and is never uploaded';
+  @override
+  String get dataBooks => 'Book files';
+  @override
+  String dataBooksCount(int n) => n == 1 ? '1 book' : '$n books';
+  @override
+  String get dataDatabase => 'Notes, progress & settings';
+  @override
+  String get dataVoice => 'Voice note recordings';
+  @override
+  String dataVoiceCount(int n) => '$n';
+  @override
+  String get dataImages => 'Covers & images';
+  @override
+  String get dataFonts => 'Downloaded fonts';
+  @override
+  String get dataTotal => 'Total';
+  @override
+  String get dataExportNotes => 'Export all notes';
+  @override
+  String get dataExportNotesSub =>
+      'A folder Obsidian can open, saved to “Download/Dabei Reader”';
+  @override
+  String get dataNoNotes => 'No notes yet';
+  @override
+  String get dataBackup => 'Back up all data';
+  @override
+  String get dataBackupSub =>
+      'Notes, highlights, progress, booklists, settings and recordings, saved to “Download/Dabei Reader”; book files not included';
+  @override
+  String get dataRestore => 'Restore from backup';
+  @override
+  String get dataRestoreSub => 'Pick a backup file to bring that data back';
+  @override
+  String get dataNoSpace =>
+      'Not enough storage on this phone. Free up some space and try again';
+  @override
+  String get backupWorking => 'Backing up…';
+  @override
+  String get backupFailed => 'Backup failed. Please try again';
+  @override
+  String get backupDoneTitle => 'Backed up';
+  @override
+  String backupDoneBody(String name) =>
+      'Saved to “Download/Dabei Reader/$name”.\n\nKeep another copy on your computer or cloud drive, so you can get it back if you change or lose your phone.';
+  @override
+  String get backupSend => 'Send to…';
+  @override
+  String get backupFilePrefix => 'Dabei Reader backup';
+  @override
+  String backupReadme(
+    String date,
+    int books,
+    int notes,
+    int voices,
+    String folder,
+  ) =>
+      '''Dabei Reader backup
+Created: $date
+Contents: reading progress, booklists and settings for $books books; $notes notes ($voices with recordings). The book files themselves are not included.
+
+1. To restore: in Dabei Reader open Me → Data & storage → Restore from backup and pick this file.
+
+2. Reading your notes without the app: every note in the “$folder” folder is a .md file (plain-text Markdown)
+   that any text editor can open. Open the folder in Obsidian to keep the links between notes.
+
+3. data/dabeidushu.sqlite is an SQLite database (an open, widely used format). Free tools such as DB Browser for SQLite can open it;
+   notes are in the notes table, books in the books table. Voice recordings are in data/notes/, named by note ID.
+''';
+  @override
+  String get restoreReading => 'Reading backup…';
+  @override
+  String get restoreWorking => 'Restoring…';
+  @override
+  String restoreConfirmTitle(String date) => 'Restore the backup from $date?';
+  @override
+  String restoreConfirmBody(int books, int notes) =>
+      'Your shelf, notes, reading progress, booklists and settings will be replaced by the backup ($books books, $notes notes). Notes and highlights added after the backup will be gone.\n\nBook files are not in the backup: for books not on this phone, import the same file again and its progress and notes will reconnect.';
+  @override
+  String get restoreAction => 'Restore';
+  @override
+  String get restoreDone => 'Backup restored';
+  @override
+  String get restoreFailed => 'Restore failed. Please try again';
+  @override
+  String get restoreNotBackup => 'This is not a Dabei Reader backup file';
+  @override
+  String get restoreTooNew =>
+      'This backup comes from a newer version of Dabei Reader. Please update the app first';
+  @override
+  String get restoreCorrupt =>
+      'The backup file is damaged (maybe not fully downloaded). Try another one';
+  @override
+  String get restoreUnsupported =>
+      'Restoring from a backup isn’t available on this phone yet';
+
+  @override
+  String get accountLoginOrRegister => 'Sign in / Sign up';
+
+  @override
+  String get accountPitch =>
+      'Sync booklists, reading progress and notes across phones';
+
+  @override
+  String get accountPitchOffline =>
+      'Offline edition: data stays on this phone (accounts later)';
+
+  @override
+  String get fontSystem => 'System';
+
+  @override
+  String get fontSystemFull => 'System font';
+
+  @override
+  String get fontSystemMeta => 'The phone’s built-in font, no download needed';
+
+  @override
+  String get fontsTitle => 'Body font';
+
+  @override
+  String get fontsIntro =>
+      'Once downloaded, all books can use them. All are open-source fonts (SIL OFL), free to use; the font files stay on this phone.';
+
+  @override
+  String fontDownloadTitle(String name) => 'Download “$name”?';
+
+  @override
+  String fontDownloadBody(String size, String style) =>
+      '$style. About $size; once downloaded, all books can use it.';
+
+  @override
+  String get fontDownload => 'Download';
+
+  @override
+  String fontDownloadSize(String size) => 'Download $size';
+
+  @override
+  String get fontUse => 'Use';
+
+  @override
+  String get fontInUse => 'In use';
+
+  @override
+  String get fontDelete => 'Delete font';
+
+  @override
+  String get fontLicense => 'OFL open source';
+
+  @override
+  String shelfCount(int n) => n == 1 ? '1 book' : '$n books';
+
+  @override
+  List<String> get shelfViewNames => const ['Grid', 'List'];
+
+  @override
+  String shelfSwitchView(String name) => 'Switch view (now $name)';
+
+  @override
+  String get shelfFilter => 'Filter';
+
+  @override
+  String get filterGroupBy => 'Group by';
+
+  @override
+  String get filterOnly => 'Show only';
+
+  @override
+  String get filterAll => 'All';
+
+  @override
+  List<String> get groupByNames => const [
+    'None',
+    'Tag',
+    'Author',
+    'Status',
+    'Length',
+    'Booklist',
+  ];
+
+  @override
+  String selectedCount(int n) => '$n selected';
+
+  @override
+  String get selectAll => 'Select all';
+
+  @override
+  String get addToBooklist => 'Add to booklist';
+
+  @override
+  String get editTags => 'Tags';
+
+  @override
+  String get deleteSelected => 'Delete';
+
+  @override
+  String get exitSelection => 'Exit selection';
+
+  @override
+  String deleteManyTitle(int n) => n == 1
+      ? 'Remove this book from the library?'
+      : 'Remove these $n books from the library?';
+
+  @override
+  String get deleteManyFile => 'Also delete the imported files';
+
+  @override
+  String deletedMany(int n) => n == 1 ? 'Deleted 1 book' : 'Deleted $n books';
+
+  @override
+  String get tagsTitle => 'Tags';
+
+  @override
+  String get tagsHintSingle =>
+      'Tap to choose tags; the first one is the main tag (used for grouping)';
+
+  @override
+  String tagsHintMany(int n) =>
+      'Add tags to these $n books (existing tags are kept)';
+
+  @override
+  String get tagsCustomHint => 'Custom tag';
+
+  @override
+  String get tagsAdd => 'Add';
+
+  @override
+  String get tagsPrimary => 'Main';
+
+  @override
+  String get tagsSaved => 'Tags updated';
+
+  @override
+  String get booklistNew => 'New booklist';
+
+  @override
+  String get booklistName => 'Booklist name';
+
+  @override
+  String booklistAdded(String name, int n) =>
+      n == 1 ? 'Added 1 book to “$name”' : 'Added $n books to “$name”';
+
+  @override
+  String get booklistNone => 'No booklists yet; create one first';
+
+  @override
+  String get suggestTagsTitle => 'Use the book’s own categories as tags?';
+
+  @override
+  String get suggestTagsUse => 'Use';
+
+  @override
+  String get suggestTagsSkip => 'Skip';
+
+  @override
+  String get confirm => 'OK';
+
+  @override
+  String get done => 'Done';
+
+  @override
+  String notesCount(int n) => n == 1 ? '1 note' : '$n notes';
+
+  @override
+  String get notesViewGrid => 'Grid';
+
+  @override
+  String get notesViewList => 'List';
+
+  @override
+  String notesSwitchView(String name) => 'Switch view (now $name)';
+
+  @override
+  String notesSelected(int n) => '$n selected';
+
+  @override
+  String get notesSelectGroup => 'Select group';
+
+  @override
+  String get notesUnselectGroup => 'Deselect group';
+
+  @override
+  String notesDeleteMany(int n) =>
+      n == 1 ? 'Delete this note?' : 'Delete these $n notes?';
+
+  @override
+  String notesDeleted(int n) => n == 1 ? 'Deleted 1 note' : 'Deleted $n notes';
+
+  @override
+  List<String> get noteGroupNames => const [
+    'By book',
+    'By category',
+    'By color',
+    'No grouping',
+  ];
+
+  @override
+  String get notesNoTag => 'Uncategorized';
+
+  @override
+  String get notesNoColor => 'No color';
+
+  @override
+  String get noteDetail => 'Note';
+
+  @override
+  String get noteTags => 'CATEGORY';
+
+  @override
+  String get noteTagNew => 'Custom';
+
+  @override
+  String get noteColor => 'COLOR';
+
+  @override
+  String get noteColorNone => 'None';
+
+  @override
+  String get noteEdit => 'Edit';
+
+  @override
+  String get cardTitle => 'Make a card';
+
+  @override
+  String cardMore(int n) =>
+      'A card holds up to $n notes; only the first $n are included';
+
+  @override
+  String get cardSaveToGallery => 'Save to gallery';
+
+  @override
+  String get cardShare => 'Share';
+
+  @override
+  String get cardSaved => 'Saved to gallery (Pictures/Dabei Reader)';
+
+  @override
+  String get shareUnsupported =>
+      'This phone’s system is too old to save files (Android 10 or later needed)';
+
+  @override
+  String get mdExport => 'Export';
+
+  @override
+  String get exportTitle => 'Export notes';
+
+  @override
+  String get exportHint =>
+      'Export as a folder Obsidian can open (a zip file); links between notes are kept. You can pick several books.';
+
+  @override
+  String exportPicked(int books, int notes) =>
+      '${books == 1 ? '1 book' : '$books books'} · ${notes == 1 ? '1 note' : '$notes notes'} selected';
+
+  @override
+  String exportGo(int books, int notes) =>
+      books == 0 ? 'Export' : 'Export ($notes)';
+
+  @override
+  String get exportAllBooks => 'Select all books';
+
+  @override
+  String exportManyBooks(int n) => '$n books';
+
+  @override
+  String exportSaved(String name, int n) => n == 1
+      ? 'Exported 1 note to “Download/Dabei Reader/$name”'
+      : 'Exported $n notes to “Download/Dabei Reader/$name”';
+
+  @override
+  String exportBrokenTitle(int n) => n == 1
+      ? '1 linked note isn’t in this export'
+      : '$n linked notes aren’t in this export';
+
+  @override
+  String get exportBrokenHint =>
+      'In the exported files these links will show as unresolved. Export those notes later into the same folder and they will connect automatically.';
+
+  @override
+  String get exportAnyway => 'Export anyway';
+
+  @override
+  String get mdExportBook => 'Export this book’s notes';
+
+  @override
+  String get mdExportGroup => 'Export this group';
+
+  @override
+  String get mdNote => 'Notes';
+
+  @override
+  String get mdManyBooks => 'Several books';
+
+  @override
+  String mdSaved(String name) => 'Saved to “Download/Dabei Reader/$name”';
+
+  @override
+  String get mdShare => 'Share notes';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get catVisual => 'Appearance';
+
+  @override
+  String get catVisualSummary =>
+      'Language, interface font, night mode, immersive, time and battery';
+
+  @override
+  String get setLanguage => 'Language';
+
+  @override
+  String get setLanguageHint =>
+      'Interface text only; book content is not translated';
+
+  @override
+  String get catLayout => 'Layout';
+
+  @override
+  String get catLayoutSummary =>
+      'Font size, body font, spacing, margins, indent, alignment, weight (all books)';
+
+  @override
+  String get catControl => 'Controls';
+
+  @override
+  String get catControlSummary =>
+      'Page turning, text selection, volume keys, screen on, note icon';
+
+  @override
+  String get catPurify => 'Cleanup';
+
+  @override
+  String get catPurifySummary => 'Ad cleanup, hidden spots, cleanup rules';
+
+  @override
+  String get catListen => 'Listening';
+
+  @override
+  String get catListenSummary => 'Speed, voice';
+
+  @override
+  String get appFont => 'Interface font';
+
+  @override
+  String get meBooklists => 'Booklists';
+
+  @override
+  String meBooklistCount(int n) => '$n';
+
+  @override
+  String get meStats => 'Reading stats';
+
+  @override
+  String meStatsToday(String t) => 'Today $t';
+
+  @override
+  String get booklistsEmpty =>
+      'No booklists yet.\nLong press books in the library and choose “Add to booklist”, or create one here.';
+
+  @override
+  String get booklistRename => 'Rename';
+
+  @override
+  String get booklistDelete => 'Delete booklist';
+
+  @override
+  String booklistDeleteTitle(String name) => 'Delete the booklist “$name”?';
+
+  @override
+  String get booklistDeleteBody =>
+      'Only the booklist is deleted; the books stay in the library.';
+
+  @override
+  String get booklistAddBooks => 'Add books';
+
+  @override
+  String get booklistRemove => 'Remove from booklist';
+
+  @override
+  String get booklistEmpty =>
+      'No books in this booklist yet. Tap the top right to add some.';
+
+  @override
+  String get booklistAllIn =>
+      'All books in the library are already in this booklist';
+
+  @override
+  String get statsTodayLabel => 'Today';
+
+  @override
+  String get statsWeek => 'Last 7 days';
+
+  @override
+  String statsListen(String t) => 'Including $t listening';
+
+  @override
+  String statsListenShort(String t) => 'Listened $t';
+
+  @override
+  String get statsCharsEstimated => 'chars (est.)';
+
+  @override
+  String get statsBookGone => 'Deleted book';
+
+  @override
+  String shelfTotal(int n) => n == 1 ? '1 book' : '$n books';
+
+  @override
+  String get shelfFilterEmpty => 'No books in this group yet';
+
+  @override
+  List<String> get readingScopeNames => const ['Session', 'Today', 'Week'];
+
+  @override
+  List<String> get readingScopeTitles => const [
+    'Reading now',
+    'Read today',
+    'Read this week',
+  ];
+
+  @override
+  List<String> get readingScopeEmpty => const [
+    'Books you read since\nopening the app go here',
+    'Books you read today\ngo here',
+    'Books you read this week\ngo here',
+  ];
+
+  @override
+  String get mottoDefault => 'My shelf, my choice — not an algorithm’s.';
+
+  @override
+  String get mottoTitle => 'Shelf motto';
+
+  @override
+  String get mottoEdit => 'Edit shelf motto';
+
+  @override
+  String get mottoReset => 'Reset';
+
+  @override
+  String get selectNone => 'Select none';
+
+  @override
+  String get bookRename => 'Rename';
+
+  @override
+  String get bookRenameTitle => 'Title';
+
+  @override
+  String get bookRenameAuthor => 'Author';
+
+  @override
+  String get bookInfo => 'Details';
+
+  @override
+  String get bookInfoFormat => 'Format';
+
+  @override
+  String get bookInfoChars => 'Length';
+
+  @override
+  String bookInfoCharsValue(int n) => 'About ${formatWan(n)} characters';
+
+  @override
+  String get bookInfoAdded => 'Imported';
+
+  @override
+  String get bookInfoOpened => 'Last opened';
+
+  @override
+  String get bookInfoNever => 'Not opened yet';
+
+  @override
+  String get bookInfoProgress => 'Progress';
+
+  @override
+  String get bookInfoDone => 'Finished';
+
+  @override
+  String get profileTitle => 'My profile';
+
+  @override
+  String get profileNoName => 'Choose a nickname';
+
+  @override
+  String get profileNoSignature => 'Write a short bio';
+
+  @override
+  String get profileAvatar => 'AVATAR';
+
+  @override
+  String get profileAvatarPreset => 'Preset avatar';
+
+  @override
+  String get profilePickPhoto => 'Choose from photos';
+
+  @override
+  String get profilePhotoHint =>
+      'The last one picks a picture from your photos';
+
+  @override
+  String get profilePhotoUnsupported => 'This device can’t pick pictures yet';
+
+  @override
+  String get profilePhotoFailed =>
+      'Couldn’t read that picture, try another one';
+
+  @override
+  String get profileNickname => 'NICKNAME';
+
+  @override
+  String get profileSignature => 'BIO';
+
+  @override
+  String get mottoShowAvatar => 'Show my avatar';
+
+  @override
+  String get statsOverview => 'Overview';
+
+  @override
+  String get statsPace => 'Pace';
+
+  @override
+  String get statsEachBook => 'Each book';
+
+  @override
+  String get statsFinishedTitle => 'Finished books';
+
+  @override
+  String get statsActivity => 'Activity';
+
+  @override
+  String get statsPrevYear => 'Previous year';
+
+  @override
+  String get statsNextYear => 'Next year';
+
+  @override
+  String statsYearTotal(int year, String t) => '$t in $year';
+
+  @override
+  String statsDayTotal(int m, int d, String t) =>
+      '${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]} $d · $t';
+
+  @override
+  String statsMonth(int m) => const [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ][m - 1];
+
+  @override
+  String get statsLess => 'Less';
+
+  @override
+  String get statsMore => 'More';
+
+  @override
+  String get statsTime => 'Time';
+
+  @override
+  String get statsChars => 'Characters';
+
+  @override
+  String statsAbout(String n) => 'About $n characters';
+
+  @override
+  String get statsBooks => 'Books';
+
+  @override
+  String statsBookCount(int n) => '$n';
+
+  @override
+  String statsFinishedCount(int n) => '$n finished';
+
+  @override
+  String get statsDays => 'Days';
+
+  @override
+  String statsDayCount(int n) => n == 1 ? '1 day' : '$n days';
+
+  @override
+  String statsSince(String d) => 'Since $d';
+
+  @override
+  String get statsPerWeek => 'Finished per week';
+
+  @override
+  String get statsPerMonth => 'Finished per month';
+
+  @override
+  String statsBooksRate(double v) => v == 0
+      ? '0 books'
+      : v < 0.05
+      ? 'Under 0.1'
+      : '${v < 10 ? v.toStringAsFixed(1) : v.toStringAsFixed(0)} books';
+
+  @override
+  String get statsSpeed => 'Reading speed';
+
+  @override
+  String get statsSpeedUnknown => 'Read a little more to see';
+
+  @override
+  String statsSpeedValue(String n) => 'About $n characters an hour';
+
+  @override
+  String statsBookChars(String n) => 'About $n characters in all';
+
+  @override
+  String statsReadChars(String n) => 'Read about $n characters';
+
+  @override
+  String get statsFinishedLead => 'Finished in Dabei Reader:';
+
+  @override
+  String get statsFinishedUnit => 'books';
+
+  @override
+  String get statsFinishedEmpty =>
+      'No finished books yet.\nFinish one and it will stand here.';
+
+  @override
+  String get catShelf => 'Library';
+
+  @override
+  String get catShelfSummary =>
+      'Which books show in the reading area, cover row height';
+
+  @override
+  String get setReadingScope => 'Reading area shows';
+
+  @override
+  String get setReadingScopeHint =>
+      'On the right of the first shelf row; finished books are not shown';
+
+  @override
+  String get setGridRow => 'Cover row height';
+
+  @override
+  String get setGridRowHint =>
+      'Two or one list rows high, so row lines stay put when switching views';
+
+  @override
+  List<String> get gridRowNames => const ['Two list rows', 'One list row'];
+
+  @override
+  String get timeUnderMinute => 'Under 1 min';
+
+  @override
+  String timeMinutes(int m) => '$m min';
+
+  @override
+  String timeHours(String h) => '$h h';
+
+  @override
+  String timeHoursMinutes(int h, int m) => '$h h $m min';
+
+  @override
+  String get booklistViewSpine => 'Show spines';
+
+  @override
+  String get booklistViewCover => 'Show covers';
+
+  @override
+  String get booklistManage => 'Manage';
+
+  @override
+  String get booklistEmptyShort => 'No books yet; tap “Manage” to add some';
+
+  @override
+  String get mottoBackground => 'Background';
+
+  @override
+  List<String> get mottoBackgroundNames => const [
+    'Plain',
+    'Rice paper',
+    'Linen',
+    'Manuscript',
+    'Waves',
+    'Mountains',
+    'My picture',
+  ];
+
+  @override
+  String get mottoPickPhoto => 'Pick a picture as the background';
+
+  @override
+  String get mottoPhotoHint =>
+      'Your picture is laid underneath faintly, so the text stays easy to read';
+
+  @override
+  String get profilePet => 'SHELF PET';
+
+  @override
+  String get profilePetHint =>
+      'Sits at the bottom right of the shelf motto and moves now and then; tap it too';
+
+  @override
+  String get paperAdd => 'Add a paper book';
+
+  @override
+  String get paperEdit => 'Paper book';
+
+  @override
+  String get paperTitle => 'Title';
+
+  @override
+  String get paperAuthor => 'Author';
+
+  @override
+  String get paperAuthorHint => 'You can add it later';
+
+  @override
+  String get paperHint =>
+      'Paper books you add count as finished and get their own Paper books row under Finished books (not counted in the in-app total or the overview)';
+
+  @override
+  String get paperSave => 'Save';
+
+  @override
+  String get paperDelete => 'Delete';
+
+  @override
+  String get paperAdded => 'Added';
+
+  @override
+  String paperRow(int n) => n == 0 ? 'Paper books' : 'Paper books: $n';
+
+  @override
+  String get paperEmpty =>
+      'You can also keep the paper books you have finished here. Tap "Add a paper book" and enter the title.';
+
+  @override
+  String get readStateTitle => 'Status';
+
+  @override
+  String get readStateReading => 'Reading';
+
+  @override
+  String get readStateUnread => 'Unread';
+
+  @override
+  String get readStateDone => 'Finished';
+
+  @override
+  String get readStateHint =>
+      'If none is chosen, the status follows your progress (never opened = unread, reached the end = finished). Tap the chosen one again to clear it.';
+
+  @override
+  List<String> get petNames => const [
+    'Puppy',
+    'Kitten',
+    'Bird',
+    'Bunny',
+    'None',
+  ];
+}

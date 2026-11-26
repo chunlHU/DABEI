@@ -1,0 +1,64 @@
+import 'package:dabeidushu/app/strings.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../helpers/test_app.dart';
+
+void main() {
+  late TestApp app;
+
+  setUp(() => app = TestApp());
+  tearDown(() => app.close());
+
+  testWidgets('首次启动显示空书架，有导入入口；我的页有开源许可', (tester) async {
+    await app.pump(tester);
+
+    // 标题和底部导航里各有一个"书架"
+    expect(find.text(S.bookshelfTitle), findsNWidgets(2));
+    expect(find.text(S.bookshelfEmptyTitle), findsOneWidget);
+    expect(find.text(S.importBooks), findsOneWidget);
+    expect(find.byTooltip(S.importBooks), findsOneWidget);
+    // 底部导航：书架 · 笔记 · 我的；"我的"里有我的形象、书单、阅读统计、设置、版本
+    final nav = find.byType(NavigationBar);
+    expect(
+      find.descendant(of: nav, matching: find.text(S.tabNotes)),
+      findsOneWidget,
+    );
+    await tester.tap(find.descendant(of: nav, matching: find.text(S.tabMe)));
+    await tester.pumpAndSettle();
+    expect(find.text(S.profileNoName), findsOneWidget, reason: '我的形象（还没起昵称）');
+    expect(find.text(S.meBooklists), findsOneWidget);
+    expect(find.text(S.meStats), findsOneWidget);
+    expect(find.text(S.aboutVersion), findsOneWidget);
+    // 开源许可页
+    await tester.tap(find.text(S.aboutLicenses));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(LicensePage), findsOneWidget);
+    // 许可页一直在转圈读许可文本，不能 pumpAndSettle；直接关掉
+    Navigator.of(tester.element(find.byType(LicensePage))).pop();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(LicensePage), findsNothing);
+    // 设置：分类默认折叠；没有"开发"分类（技术验证页已去掉）
+    await tester.tap(find.text(S.settingsTitle));
+    await tester.pumpAndSettle();
+    for (final c in [S.catVisual, S.catLayout, S.catControl, S.catPurify]) {
+      expect(find.text(c), findsOneWidget);
+    }
+    expect(find.text(S.setLineHeight), findsNothing, reason: '默认折叠');
+    await tester.tap(find.text(S.catLayout));
+    await tester.pumpAndSettle();
+    expect(find.text(S.setLineHeight), findsOneWidget);
+    // 字重紧跟在字号下面
+    final size = tester.getTopLeft(find.text(S.setFontSize)).dy;
+    final weight = tester.getTopLeft(find.text(S.setFontWeight)).dy;
+    final line = tester.getTopLeft(find.text(S.setLineHeight)).dy;
+    expect(size < weight && weight < line, isTrue);
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    expect(find.text('开发'), findsNothing);
+
+    await app.unmount(tester);
+  });
+}

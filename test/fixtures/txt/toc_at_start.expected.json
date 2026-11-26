@@ -1,0 +1,314 @@
+{
+  "file": "toc_at_start.txt",
+  "description": "开头有一份目录页（列出全部章节标题），目录页的标题不能当成章节",
+  "encoding": "gbk",
+  "detect": "gb18030",
+  "newline": "CRLF",
+  "size": 31952,
+  "fallback": false,
+  "chapters": [
+    {
+      "title": "第一章 余温",
+      "level": 2,
+      "line": 38,
+      "offset": 586
+    },
+    {
+      "title": "第二章 北境惊变",
+      "level": 2,
+      "line": 47,
+      "offset": 1623
+    },
+    {
+      "title": "第三章 灯火（下）",
+      "level": 2,
+      "line": 59,
+      "offset": 2910
+    },
+    {
+      "title": "第四章 灯火",
+      "level": 2,
+      "line": 68,
+      "offset": 4031
+    },
+    {
+      "title": "第五章 风起",
+      "level": 2,
+      "line": 82,
+      "offset": 5448
+    },
+    {
+      "title": "第六章 破晓（中）",
+      "level": 2,
+      "line": 91,
+      "offset": 6431
+    },
+    {
+      "title": "第七章 回声",
+      "level": 2,
+      "line": 103,
+      "offset": 7538
+    },
+    {
+      "title": "第八章 故人",
+      "level": 2,
+      "line": 116,
+      "offset": 8813
+    },
+    {
+      "title": "第九章 归途",
+      "level": 2,
+      "line": 126,
+      "offset": 9828
+    },
+    {
+      "title": "第十章 残局",
+      "level": 2,
+      "line": 138,
+      "offset": 11119
+    },
+    {
+      "title": "第十一章 回声（下）",
+      "level": 2,
+      "line": 150,
+      "offset": 12430
+    },
+    {
+      "title": "第十二章 旧信（下）",
+      "level": 2,
+      "line": 159,
+      "offset": 13321
+    },
+    {
+      "title": "第十三章 心事",
+      "level": 2,
+      "line": 166,
+      "offset": 14040
+    },
+    {
+      "title": "第十四章 初雪",
+      "level": 2,
+      "line": 174,
+      "offset": 14893
+    },
+    {
+      "title": "第十五章 码头长夜",
+      "level": 2,
+      "line": 183,
+      "offset": 15928
+    },
+    {
+      "title": "第十六章 离别",
+      "level": 2,
+      "line": 197,
+      "offset": 17333
+    },
+    {
+      "title": "第十七章 书院夜雨",
+      "level": 2,
+      "line": 205,
+      "offset": 18004
+    },
+    {
+      "title": "第十八章 残局",
+      "level": 2,
+      "line": 213,
+      "offset": 18823
+    },
+    {
+      "title": "第十九章 雾散",
+      "level": 2,
+      "line": 221,
+      "offset": 19446
+    },
+    {
+      "title": "第二十章 灯火",
+      "level": 2,
+      "line": 233,
+      "offset": 20657
+    },
+    {
+      "title": "第二十一章 入局",
+      "level": 2,
+      "line": 244,
+      "offset": 21900
+    },
+    {
+      "title": "第二十二章 初雪（上）",
+      "level": 2,
+      "line": 255,
+      "offset": 22965
+    },
+    {
+      "title": "第二十三章 药铺入局",
+      "level": 2,
+      "line": 265,
+      "offset": 24118
+    },
+    {
+      "title": "第二十四章 旧信",
+      "level": 2,
+      "line": 272,
+      "offset": 24841
+    },
+    {
+      "title": "第二十五章 客栈长夜",
+      "level": 2,
+      "line": 282,
+      "offset": 25724
+    },
+    {
+      "title": "第二十六章 城隍庙离别",
+      "level": 2,
+      "line": 289,
+      "offset": 26441
+    },
+    {
+      "title": "第二十七章 夜雨（中）",
+      "level": 2,
+      "line": 301,
+      "offset": 27494
+    },
+    {
+      "title": "第二十八章 离别（下）",
+      "level": 2,
+      "line": 309,
+      "offset": 28093
+    },
+    {
+      "title": "第二十九章 书院雾散",
+      "level": 2,
+      "line": 320,
+      "offset": 29322
+    },
+    {
+      "title": "第三十章 远行（上）",
+      "level": 2,
+      "line": 331,
+      "offset": 30685
+    }
+  ],
+  "preamble_lines": 34,
+  "distractors": [
+    {
+      "line": 6,
+      "text": "第一章 余温"
+    },
+    {
+      "line": 7,
+      "text": "第二章 北境惊变"
+    },
+    {
+      "line": 8,
+      "text": "第三章 灯火（下）"
+    },
+    {
+      "line": 9,
+      "text": "第四章 灯火"
+    },
+    {
+      "line": 10,
+      "text": "第五章 风起"
+    },
+    {
+      "line": 11,
+      "text": "第六章 破晓（中）"
+    },
+    {
+      "line": 12,
+      "text": "第七章 回声"
+    },
+    {
+      "line": 13,
+      "text": "第八章 故人"
+    },
+    {
+      "line": 14,
+      "text": "第九章 归途"
+    },
+    {
+      "line": 15,
+      "text": "第十章 残局"
+    },
+    {
+      "line": 16,
+      "text": "第十一章 回声（下）"
+    },
+    {
+      "line": 17,
+      "text": "第十二章 旧信（下）"
+    },
+    {
+      "line": 18,
+      "text": "第十三章 心事"
+    },
+    {
+      "line": 19,
+      "text": "第十四章 初雪"
+    },
+    {
+      "line": 20,
+      "text": "第十五章 码头长夜"
+    },
+    {
+      "line": 21,
+      "text": "第十六章 离别"
+    },
+    {
+      "line": 22,
+      "text": "第十七章 书院夜雨"
+    },
+    {
+      "line": 23,
+      "text": "第十八章 残局"
+    },
+    {
+      "line": 24,
+      "text": "第十九章 雾散"
+    },
+    {
+      "line": 25,
+      "text": "第二十章 灯火"
+    },
+    {
+      "line": 26,
+      "text": "第二十一章 入局"
+    },
+    {
+      "line": 27,
+      "text": "第二十二章 初雪（上）"
+    },
+    {
+      "line": 28,
+      "text": "第二十三章 药铺入局"
+    },
+    {
+      "line": 29,
+      "text": "第二十四章 旧信"
+    },
+    {
+      "line": 30,
+      "text": "第二十五章 客栈长夜"
+    },
+    {
+      "line": 31,
+      "text": "第二十六章 城隍庙离别"
+    },
+    {
+      "line": 32,
+      "text": "第二十七章 夜雨（中）"
+    },
+    {
+      "line": 33,
+      "text": "第二十八章 离别（下）"
+    },
+    {
+      "line": 34,
+      "text": "第二十九章 书院雾散"
+    },
+    {
+      "line": 35,
+      "text": "第三十章 远行（上）"
+    }
+  ]
+}

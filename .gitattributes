@@ -1,0 +1,6 @@
+# 测试样本按字节比对（期望结果里记录了字节偏移量），禁止 git 转换换行符
+test/fixtures/**/*.txt -text -diff
+*.epub binary
+
+# 生成的代码
+lib/**/*.g.dart linguist-generated=true

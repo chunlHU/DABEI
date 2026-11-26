@@ -1,0 +1,253 @@
+{
+  "file": "gbk_boundary_64k.txt",
+  "description": "GBK 文件第 65536 字节落在一个双字节汉字中间",
+  "encoding": "gbk",
+  "detect": "gb18030",
+  "newline": "CRLF",
+  "size": 104241,
+  "fallback": false,
+  "chapters": [
+    {
+      "title": "第一章 余温",
+      "level": 2,
+      "line": 3,
+      "offset": 19
+    },
+    {
+      "title": "第二章 残局",
+      "level": 2,
+      "line": 23,
+      "offset": 2440
+    },
+    {
+      "title": "第三章 灯火",
+      "level": 2,
+      "line": 41,
+      "offset": 4879
+    },
+    {
+      "title": "第四章 余温",
+      "level": 2,
+      "line": 59,
+      "offset": 7084
+    },
+    {
+      "title": "第五章 重逢（上）",
+      "level": 2,
+      "line": 82,
+      "offset": 9993
+    },
+    {
+      "title": "第六章 北境灯火",
+      "level": 2,
+      "line": 106,
+      "offset": 12350
+    },
+    {
+      "title": "第七章 暗流",
+      "level": 2,
+      "line": 130,
+      "offset": 15251
+    },
+    {
+      "title": "第八章 故人（下）",
+      "level": 2,
+      "line": 151,
+      "offset": 18050
+    },
+    {
+      "title": "第九章 入局",
+      "level": 2,
+      "line": 172,
+      "offset": 20809
+    },
+    {
+      "title": "第十章 雾散（上）",
+      "level": 2,
+      "line": 195,
+      "offset": 23660
+    },
+    {
+      "title": "第十一章 长夜（中）",
+      "level": 2,
+      "line": 217,
+      "offset": 26263
+    },
+    {
+      "title": "第十二章 远行",
+      "level": 2,
+      "line": 234,
+      "offset": 28440
+    },
+    {
+      "title": "第十三章 归途",
+      "level": 2,
+      "line": 253,
+      "offset": 30949
+    },
+    {
+      "title": "第十四章 离别（上）",
+      "level": 2,
+      "line": 272,
+      "offset": 33238
+    },
+    {
+      "title": "第十五章 归途",
+      "level": 2,
+      "line": 293,
+      "offset": 36143
+    },
+    {
+      "title": "第十六章 归途",
+      "level": 2,
+      "line": 314,
+      "offset": 38754
+    },
+    {
+      "title": "第十七章 东海之滨破晓",
+      "level": 2,
+      "line": 338,
+      "offset": 41683
+    },
+    {
+      "title": "第十八章 旧信",
+      "level": 2,
+      "line": 363,
+      "offset": 44642
+    },
+    {
+      "title": "第十九章 初雪",
+      "level": 2,
+      "line": 387,
+      "offset": 47697
+    },
+    {
+      "title": "第二十章 残局",
+      "level": 2,
+      "line": 405,
+      "offset": 49980
+    },
+    {
+      "title": "第二十一章 远行（上）",
+      "level": 2,
+      "line": 428,
+      "offset": 52479
+    },
+    {
+      "title": "第二十二章 入局",
+      "level": 2,
+      "line": 447,
+      "offset": 54668
+    },
+    {
+      "title": "第二十三章 初雪",
+      "level": 2,
+      "line": 471,
+      "offset": 57517
+    },
+    {
+      "title": "第二十四章 回声（上）",
+      "level": 2,
+      "line": 492,
+      "offset": 60202
+    },
+    {
+      "title": "第二十五章 回声",
+      "level": 2,
+      "line": 511,
+      "offset": 62513
+    },
+    {
+      "title": "第二十六章 落霞城旧信",
+      "level": 2,
+      "line": 531,
+      "offset": 65218
+    },
+    {
+      "title": "第二十七章 回声",
+      "level": 2,
+      "line": 554,
+      "offset": 68051
+    },
+    {
+      "title": "第二十八章 长夜",
+      "level": 2,
+      "line": 578,
+      "offset": 71026
+    },
+    {
+      "title": "第二十九章 归途（下）",
+      "level": 2,
+      "line": 596,
+      "offset": 73445
+    },
+    {
+      "title": "第三十章 破晓",
+      "level": 2,
+      "line": 614,
+      "offset": 75986
+    },
+    {
+      "title": "第三十一章 初雪",
+      "level": 2,
+      "line": 630,
+      "offset": 78131
+    },
+    {
+      "title": "第三十二章 灯火",
+      "level": 2,
+      "line": 654,
+      "offset": 80940
+    },
+    {
+      "title": "第三十三章 书院惊变",
+      "level": 2,
+      "line": 675,
+      "offset": 83255
+    },
+    {
+      "title": "第三十四章 雾散（上）",
+      "level": 2,
+      "line": 694,
+      "offset": 85666
+    },
+    {
+      "title": "第三十五章 城隍庙残局",
+      "level": 2,
+      "line": 719,
+      "offset": 88257
+    },
+    {
+      "title": "第三十六章 旧信",
+      "level": 2,
+      "line": 738,
+      "offset": 90556
+    },
+    {
+      "title": "第三十七章 山门离别",
+      "level": 2,
+      "line": 757,
+      "offset": 93049
+    },
+    {
+      "title": "第三十八章 重逢",
+      "level": 2,
+      "line": 779,
+      "offset": 96198
+    },
+    {
+      "title": "第三十九章 破晓",
+      "level": 2,
+      "line": 798,
+      "offset": 98831
+    },
+    {
+      "title": "第四十章 药铺雾散",
+      "level": 2,
+      "line": 821,
+      "offset": 101654
+    }
+  ],
+  "preamble_lines": 1,
+  "split_at": 65536
+}

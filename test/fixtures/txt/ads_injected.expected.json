@@ -1,0 +1,968 @@
+{
+  "file": "ads_injected.txt",
+  "description": "注入广告行（网址、中文写法的网址、QQ 群、公众号等）和段尾广告，以及必须保留的诱饵句",
+  "encoding": "utf-8",
+  "detect": "utf-8",
+  "newline": "CRLF",
+  "size": 83889,
+  "fallback": false,
+  "chapters": [
+    {
+      "title": "第一章 落霞城残局",
+      "level": 2,
+      "line": 1,
+      "offset": 0
+    },
+    {
+      "title": "第二章 雾散",
+      "level": 2,
+      "line": 15,
+      "offset": 2085
+    },
+    {
+      "title": "第三章 雾散",
+      "level": 2,
+      "line": 30,
+      "offset": 4466
+    },
+    {
+      "title": "第四章 灯火",
+      "level": 2,
+      "line": 46,
+      "offset": 6593
+    },
+    {
+      "title": "第五章 心事",
+      "level": 2,
+      "line": 58,
+      "offset": 8269
+    },
+    {
+      "title": "第六章 离别",
+      "level": 2,
+      "line": 75,
+      "offset": 11006
+    },
+    {
+      "title": "第七章 暗流（上）",
+      "level": 2,
+      "line": 86,
+      "offset": 12785
+    },
+    {
+      "title": "第八章 夜雨",
+      "level": 2,
+      "line": 98,
+      "offset": 14459
+    },
+    {
+      "title": "第九章 渡口灯火",
+      "level": 2,
+      "line": 109,
+      "offset": 16135
+    },
+    {
+      "title": "第十章 东海之滨归途",
+      "level": 2,
+      "line": 126,
+      "offset": 18069
+    },
+    {
+      "title": "第十一章 重逢",
+      "level": 2,
+      "line": 139,
+      "offset": 19789
+    },
+    {
+      "title": "第十二章 旧信",
+      "level": 2,
+      "line": 153,
+      "offset": 21658
+    },
+    {
+      "title": "第十三章 灯火",
+      "level": 2,
+      "line": 170,
+      "offset": 24440
+    },
+    {
+      "title": "第十四章 入局",
+      "level": 2,
+      "line": 186,
+      "offset": 27037
+    },
+    {
+      "title": "第十五章 灯火",
+      "level": 2,
+      "line": 197,
+      "offset": 28567
+    },
+    {
+      "title": "第十六章 青石镇破晓",
+      "level": 2,
+      "line": 210,
+      "offset": 30294
+    },
+    {
+      "title": "第十七章 书院入局",
+      "level": 2,
+      "line": 221,
+      "offset": 31853
+    },
+    {
+      "title": "第十八章 故人",
+      "level": 2,
+      "line": 235,
+      "offset": 33909
+    },
+    {
+      "title": "第十九章 长夜（下）",
+      "level": 2,
+      "line": 251,
+      "offset": 36341
+    },
+    {
+      "title": "第二十章 心事",
+      "level": 2,
+      "line": 266,
+      "offset": 38535
+    },
+    {
+      "title": "第二十一章 回声",
+      "level": 2,
+      "line": 282,
+      "offset": 41179
+    },
+    {
+      "title": "第二十二章 落霞城回声",
+      "level": 2,
+      "line": 300,
+      "offset": 43714
+    },
+    {
+      "title": "第二十三章 夜雨",
+      "level": 2,
+      "line": 315,
+      "offset": 45743
+    },
+    {
+      "title": "第二十四章 码头残局",
+      "level": 2,
+      "line": 332,
+      "offset": 48423
+    },
+    {
+      "title": "第二十五章 旧信",
+      "level": 2,
+      "line": 343,
+      "offset": 50071
+    },
+    {
+      "title": "第二十六章 归途",
+      "level": 2,
+      "line": 354,
+      "offset": 51709
+    },
+    {
+      "title": "第二十七章 入局（下）",
+      "level": 2,
+      "line": 366,
+      "offset": 53539
+    },
+    {
+      "title": "第二十八章 青石镇风起",
+      "level": 2,
+      "line": 383,
+      "offset": 56276
+    },
+    {
+      "title": "第二十九章 远行",
+      "level": 2,
+      "line": 398,
+      "offset": 58356
+    },
+    {
+      "title": "第三十章 回声",
+      "level": 2,
+      "line": 410,
+      "offset": 60080
+    },
+    {
+      "title": "第三十一章 暗流（下）",
+      "level": 2,
+      "line": 428,
+      "offset": 62715
+    },
+    {
+      "title": "第三十二章 暗流",
+      "level": 2,
+      "line": 443,
+      "offset": 64666
+    },
+    {
+      "title": "第三十三章 破晓（下）",
+      "level": 2,
+      "line": 459,
+      "offset": 67135
+    },
+    {
+      "title": "第三十四章 灯火（中）",
+      "level": 2,
+      "line": 470,
+      "offset": 69093
+    },
+    {
+      "title": "第三十五章 归途",
+      "level": 2,
+      "line": 483,
+      "offset": 71120
+    },
+    {
+      "title": "第三十六章 渡口暗流",
+      "level": 2,
+      "line": 497,
+      "offset": 73344
+    },
+    {
+      "title": "第三十七章 余温",
+      "level": 2,
+      "line": 511,
+      "offset": 75116
+    },
+    {
+      "title": "第三十八章 灯火",
+      "level": 2,
+      "line": 527,
+      "offset": 77559
+    },
+    {
+      "title": "第三十九章 风起",
+      "level": 2,
+      "line": 540,
+      "offset": 79445
+    },
+    {
+      "title": "第四十章 归途",
+      "level": 2,
+      "line": 552,
+      "offset": 81167
+    }
+  ],
+  "preamble_lines": 0,
+  "ads": [
+    {
+      "line": 7,
+      "offset": 994,
+      "length": 42,
+      "text": "天才一秒记住本站地址：gawtu.net",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 13,
+      "offset": 2038,
+      "length": 43,
+      "text": "天才一秒记住本站地址：dkpcx47.cc",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 19,
+      "offset": 2547,
+      "length": 47,
+      "text": "天才一秒记住本站地址：veadqeq94.info",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 23,
+      "offset": 3445,
+      "length": 50,
+      "text": "www点gtnwemw点com 最快更新，无弹窗广告",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 33,
+      "offset": 4755,
+      "length": 49,
+      "text": "最新章节请百度搜索本书书名+小说网",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 35,
+      "offset": 5144,
+      "length": 44,
+      "text": "天才一秒记住本站地址：ajdpudh.com",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 52,
+      "offset": 7458,
+      "length": 50,
+      "text": "加入书友QQ群：561261637，获取最新更新",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 54,
+      "offset": 7869,
+      "length": 50,
+      "text": "加入书友QQ群：588686832，获取最新更新",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 61,
+      "offset": 8420,
+      "length": 72,
+      "text": "关注微信公众号【好书推送】，回复书名免费阅读全本",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 68,
+      "offset": 9874,
+      "length": 50,
+      "text": "加入书友QQ群：798590439，获取最新更新",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 80,
+      "offset": 11758,
+      "length": 61,
+      "text": "本书由拾页书屋整理，更多好书请访问 jzacx.org",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 82,
+      "offset": 12129,
+      "length": 39,
+      "text": "最新章节请访问：www.afajw70.com",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 92,
+      "offset": 13734,
+      "length": 48,
+      "text": "www点gvvtx点com 最快更新，无弹窗广告",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 94,
+      "offset": 13885,
+      "length": 50,
+      "text": "加入书友QQ群：577783384，获取最新更新",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 101,
+      "offset": 14709,
+      "text": "一秒记住【nsqwa.net】，精彩小说无弹窗免费阅读！",
+      "kind": "inline",
+      "rule": "url",
+      "clean": "“你还记得那年的事吗！”江屿笑了笑说。码头的铜钱被风吹得摇晃，周明绕过了细雨。陌生的灯火渐渐暗了下来。"
+    },
+    {
+      "line": 103,
+      "offset": 15166,
+      "length": 53,
+      "text": "www点cmfzsytw29点com 最快更新，无弹窗广告",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 107,
+      "offset": 16082,
+      "length": 49,
+      "text": "最新章节请百度搜索本书书名+小说网",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 113,
+      "offset": 16372,
+      "length": 45,
+      "text": "天才一秒记住本站地址：tatbjc34.org",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 123,
+      "offset": 17775,
+      "length": 48,
+      "text": "www点rjetx点com 最快更新，无弹窗广告",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 131,
+      "offset": 18587,
+      "length": 50,
+      "text": "www点xsbpj89点com 最快更新，无弹窗广告",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 135,
+      "offset": 19290,
+      "length": 50,
+      "text": "加入书友QQ群：885669061，获取最新更新",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 142,
+      "offset": 20006,
+      "length": 45,
+      "text": "天才一秒记住本站地址：chamamgb.net",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 144,
+      "offset": 20205,
+      "length": 40,
+      "text": "最新章节请访问：www.tkybdek16.cc",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 158,
+      "offset": 22191,
+      "length": 70,
+      "text": "手机用户请浏览 m.sutwk.net 阅读，更优质的阅读体验。",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 163,
+      "offset": 23135,
+      "length": 37,
+      "text": "最新章节请访问：www.jherbj.cc",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 174,
+      "offset": 24920,
+      "length": 48,
+      "text": "www点spjte点com 最快更新，无弹窗广告",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 179,
+      "offset": 25941,
+      "length": 50,
+      "text": "加入书友QQ群：853152518，获取最新更新",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 189,
+      "offset": 27377,
+      "length": 50,
+      "text": "www点dpagrka点com 最快更新，无弹窗广告",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 191,
+      "offset": 27689,
+      "length": 50,
+      "text": "加入书友QQ群：384676751，获取最新更新",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 200,
+      "offset": 28694,
+      "length": 49,
+      "text": "加入书友QQ群：48150622，获取最新更新",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 207,
+      "offset": 29998,
+      "length": 50,
+      "text": "加入书友QQ群：746901174，获取最新更新",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 213,
+      "offset": 30598,
+      "length": 72,
+      "text": "关注微信公众号【好书推送】，回复书名免费阅读全本",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 214,
+      "offset": 30672,
+      "text": "一秒记住【spcaszfv40.net】，精彩小说无弹窗免费阅读！",
+      "kind": "inline",
+      "rule": "url",
+      "clean": "“你听，好像下雨了！”周明叹了口气。温热的旧书映着微弱的光。“我在这里等你。”苏晚皱眉道。古老的石阶映着微弱的光。程野收起了远处的茶盏。沈青禾抬头望向微凉的灯火。"
+    },
+    {
+      "line": 216,
+      "offset": 31074,
+      "length": 64,
+      "text": "本书由墨香书屋整理，更多好书请访问 emrvf53.info",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 224,
+      "offset": 32190,
+      "length": 50,
+      "text": "加入书友QQ群：780776956，获取最新更新",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 227,
+      "offset": 32612,
+      "length": 42,
+      "text": "天才一秒记住本站地址：nvenf.org",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 240,
+      "offset": 34370,
+      "length": 47,
+      "text": "天才一秒记住本站地址：gqvxybg44.info",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 245,
+      "offset": 35039,
+      "length": 72,
+      "text": "关注微信公众号【好书推送】，回复书名免费阅读全本",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 258,
+      "offset": 37424,
+      "length": 49,
+      "text": "最新章节请百度搜索本书书名+小说网",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 260,
+      "offset": 37630,
+      "length": 44,
+      "text": "天才一秒记住本站地址：hxptsqp.com",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 272,
+      "offset": 39313,
+      "length": 63,
+      "text": "本书由墨香书屋整理，更多好书请访问 uvbtxk73.me",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 276,
+      "offset": 40077,
+      "length": 70,
+      "text": "手机用户请浏览 m.srsrur.la 阅读，更优质的阅读体验。",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 289,
+      "offset": 41944,
+      "length": 49,
+      "text": "最新章节请百度搜索本书书名+小说网",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 295,
+      "offset": 43112,
+      "length": 70,
+      "text": "手机用户请浏览 m.vvqgxc.cc 阅读，更优质的阅读体验。",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 306,
+      "offset": 44294,
+      "length": 72,
+      "text": "关注微信公众号【好书推送】，回复书名免费阅读全本",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 313,
+      "offset": 45667,
+      "length": 72,
+      "text": "关注微信公众号【书荒救星】，回复书名免费阅读全本",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 318,
+      "offset": 45849,
+      "length": 49,
+      "text": "最新章节请百度搜索本书书名+小说网",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 325,
+      "offset": 47136,
+      "length": 49,
+      "text": "最新章节请百度搜索本书书名+小说网",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 335,
+      "offset": 48631,
+      "text": "一秒记住【uwpsry.net】，精彩小说无弹窗免费阅读！",
+      "kind": "inline",
+      "rule": "url",
+      "clean": "江屿想起了熟悉的河水。书院的灯火没有一点声响，沈青禾收起了铜铃。陌生的山风没有一点声响。云岚山的铜钱被风吹得摇晃，叶知秋默默看着茶盏。远处的药炉没有一点声响。"
+    },
+    {
+      "line": 336,
+      "offset": 48943,
+      "length": 45,
+      "text": "天才一秒记住本站地址：brgctmbh.org",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 340,
+      "offset": 49707,
+      "length": 49,
+      "text": "最新章节请百度搜索本书书名+小说网",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 348,
+      "offset": 50703,
+      "length": 69,
+      "text": "手机用户请浏览 m.btcjy.la 阅读，更优质的阅读体验。",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 352,
+      "offset": 51668,
+      "length": 37,
+      "text": "最新章节请访问：www.axvxwe.me",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 357,
+      "offset": 51863,
+      "length": 53,
+      "text": "www点qdvedudd18点com 最快更新，无弹窗广告",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 359,
+      "offset": 52247,
+      "length": 39,
+      "text": "最新章节请访问：www.wgamyw95.la",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 373,
+      "offset": 54580,
+      "length": 51,
+      "text": "www点puzptqdr点com 最快更新，无弹窗广告",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 380,
+      "offset": 55926,
+      "length": 44,
+      "text": "天才一秒记住本站地址：rzgrmqbb.me",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 390,
+      "offset": 57164,
+      "length": 52,
+      "text": "www点ygrxdks75点com 最快更新，无弹窗广告",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 395,
+      "offset": 58066,
+      "length": 44,
+      "text": "天才一秒记住本站地址：dkzffja.org",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 401,
+      "offset": 58570,
+      "length": 51,
+      "text": "www点byndxu81点com 最快更新，无弹窗广告",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 408,
+      "offset": 60027,
+      "length": 49,
+      "text": "最新章节请百度搜索本书书名+小说网",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 417,
+      "offset": 61121,
+      "length": 72,
+      "text": "关注微信公众号【夜读小站】，回复书名免费阅读全本",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 419,
+      "offset": 61296,
+      "length": 72,
+      "text": "关注微信公众号【好书推送】，回复书名免费阅读全本",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 439,
+      "offset": 64328,
+      "length": 39,
+      "text": "最新章节请访问：www.ynfgqrm.org",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 441,
+      "offset": 64620,
+      "length": 42,
+      "text": "最新章节请访问：www.yzdjwwds73.net",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 446,
+      "offset": 64970,
+      "text": "（最新章节请访问 www.ttbrpsb48.com）",
+      "kind": "inline",
+      "rule": "url",
+      "clean": "“你还记得那年的事吗！”顾长风笑了笑说。叶知秋拾起了斑驳的旧书。白露站在旧宅，轻轻放下安静的旧书，映着微弱的光。苏晚拾起了熟悉的灯火。"
+    },
+    {
+      "line": 450,
+      "offset": 66079,
+      "length": 67,
+      "text": "本书由墨香书屋整理，更多好书请访问 pxswpvry99.info",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 452,
+      "offset": 66258,
+      "length": 50,
+      "text": "加入书友QQ群：281999365，获取最新更新",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 462,
+      "offset": 67526,
+      "length": 49,
+      "text": "加入书友QQ群：58740774，获取最新更新",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 467,
+      "offset": 68752,
+      "length": 71,
+      "text": "手机用户请浏览 m.bjjug33.me 阅读，更优质的阅读体验。",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 475,
+      "offset": 69860,
+      "length": 50,
+      "text": "加入书友QQ群：231430952，获取最新更新",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 479,
+      "offset": 70656,
+      "length": 72,
+      "text": "关注微信公众号【书荒救星】，回复书名免费阅读全本",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 492,
+      "offset": 72609,
+      "length": 64,
+      "text": "本书由拾页书屋整理，更多好书请访问 hqtrkuwg.com",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 494,
+      "offset": 73055,
+      "length": 70,
+      "text": "手机用户请浏览 m.qjubry.me 阅读，更优质的阅读体验。",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 505,
+      "offset": 74543,
+      "length": 49,
+      "text": "最新章节请百度搜索本书书名+小说网",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 507,
+      "offset": 74719,
+      "length": 50,
+      "text": "加入书友QQ群：883259455，获取最新更新",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 521,
+      "offset": 76871,
+      "length": 65,
+      "text": "本书由墨香书屋整理，更多好书请访问 wjpvqdu50.com",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 524,
+      "offset": 77320,
+      "length": 41,
+      "text": "最新章节请访问：www.hnkyngd59.com",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 532,
+      "offset": 78194,
+      "length": 49,
+      "text": "最新章节请百度搜索本书书名+小说网",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 538,
+      "offset": 79392,
+      "length": 49,
+      "text": "最新章节请百度搜索本书书名+小说网",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 547,
+      "offset": 80465,
+      "length": 72,
+      "text": "关注微信公众号【书荒救星】，回复书名免费阅读全本",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 549,
+      "offset": 80820,
+      "length": 71,
+      "text": "手机用户请浏览 m.xrhptj.org 阅读，更优质的阅读体验。",
+      "kind": "line",
+      "rule": "url"
+    },
+    {
+      "line": 555,
+      "offset": 81348,
+      "length": 72,
+      "text": "关注微信公众号【书荒救星】，回复书名免费阅读全本",
+      "kind": "line",
+      "rule": "keyword"
+    },
+    {
+      "line": 557,
+      "offset": 81472,
+      "text": "（最新章节请访问 www.cuwtgyjw.com）",
+      "kind": "inline",
+      "rule": "url",
+      "clean": "周明站在北境，抬头望向陌生的铜钱，慢慢冷了下去。熟悉的长剑像是在等什么人。沈青禾站在云岚山，轻轻放下沉重的旧书，渐渐暗了下来。熟悉的铜铃渐渐暗了下来。陈默缓缓走过古老的铜铃。城隍庙的山风映着微弱的光，秦歌缓缓走过信笺。"
+    },
+    {
+      "line": 564,
+      "offset": 83168,
+      "length": 49,
+      "text": "www点bepqrq点com 最快更新，无弹窗广告",
+      "kind": "line",
+      "rule": "url"
+    }
+  ],
+  "keep": [
+    {
+      "line": 62,
+      "text": "他打开手机，看到了“最新章节”四个字，却没有点进去。"
+    },
+    {
+      "line": 129,
+      "text": "书院新开了一个公众号，每天推送一篇旧文章，林远偶尔会翻一翻。"
+    },
+    {
+      "line": 201,
+      "text": "那一年，QQ还是最流行的聊天工具，他在群里认识了很多朋友。"
+    },
+    {
+      "line": 269,
+      "text": "她把那张月票夹在书页之间，说是留个纪念。"
+    },
+    {
+      "line": 346,
+      "text": "“求推荐？”程野笑着摇头，“我可不求人。”"
+    },
+    {
+      "line": 413,
+      "text": "书架上整理好的旧书，按年份一字排开。"
+    },
+    {
+      "line": 486,
+      "text": "他在信里写道：请访问城东的药铺，那里有人等你。"
+    },
+    {
+      "line": 556,
+      "text": "“你把网址发给我。”苏晚说。"
+    }
+  ]
+}

@@ -1,0 +1,252 @@
+{
+  "file": "std_chinese_utf8_bom.txt",
+  "description": "中文数字章节、标题前带全角缩进，UTF-8 带 BOM",
+  "encoding": "utf-8-bom",
+  "detect": "utf-8",
+  "newline": "CRLF",
+  "size": 67699,
+  "fallback": false,
+  "chapters": [
+    {
+      "title": "第一章 故人（下）",
+      "level": 2,
+      "line": 1,
+      "offset": 3
+    },
+    {
+      "title": "第二章 北境雾散",
+      "level": 2,
+      "line": 7,
+      "offset": 1033
+    },
+    {
+      "title": "第三章 破晓（下）",
+      "level": 2,
+      "line": 18,
+      "offset": 2934
+    },
+    {
+      "title": "第四章 破晓",
+      "level": 2,
+      "line": 31,
+      "offset": 5181
+    },
+    {
+      "title": "第五章 长夜",
+      "level": 2,
+      "line": 46,
+      "offset": 7303
+    },
+    {
+      "title": "第六章 心事（中）",
+      "level": 2,
+      "line": 57,
+      "offset": 8778
+    },
+    {
+      "title": "第七章 旧信",
+      "level": 2,
+      "line": 67,
+      "offset": 10380
+    },
+    {
+      "title": "第八章 风起",
+      "level": 2,
+      "line": 79,
+      "offset": 12022
+    },
+    {
+      "title": "第九章 暗流（中）",
+      "level": 2,
+      "line": 88,
+      "offset": 13418
+    },
+    {
+      "title": "第十章 归途",
+      "level": 2,
+      "line": 100,
+      "offset": 15546
+    },
+    {
+      "title": "第十一章 远行",
+      "level": 2,
+      "line": 109,
+      "offset": 17038
+    },
+    {
+      "title": "第十二章 破晓",
+      "level": 2,
+      "line": 119,
+      "offset": 18358
+    },
+    {
+      "title": "第十三章 残局",
+      "level": 2,
+      "line": 131,
+      "offset": 20141
+    },
+    {
+      "title": "第十四章 远行（下）",
+      "level": 2,
+      "line": 144,
+      "offset": 22325
+    },
+    {
+      "title": "第十五章 山门夜雨",
+      "level": 2,
+      "line": 156,
+      "offset": 23970
+    },
+    {
+      "title": "第十六章 灯火",
+      "level": 2,
+      "line": 166,
+      "offset": 25614
+    },
+    {
+      "title": "第十七章 入局",
+      "level": 2,
+      "line": 177,
+      "offset": 27176
+    },
+    {
+      "title": "第十八章 长夜",
+      "level": 2,
+      "line": 188,
+      "offset": 28906
+    },
+    {
+      "title": "第十九章 夜雨",
+      "level": 2,
+      "line": 199,
+      "offset": 30777
+    },
+    {
+      "title": "第二十章 长夜",
+      "level": 2,
+      "line": 212,
+      "offset": 32739
+    },
+    {
+      "title": "第二十一章 远行",
+      "level": 2,
+      "line": 221,
+      "offset": 34255
+    },
+    {
+      "title": "第二十二章 药铺心事",
+      "level": 2,
+      "line": 235,
+      "offset": 36510
+    },
+    {
+      "title": "第二十三章 青石镇灯火",
+      "level": 2,
+      "line": 242,
+      "offset": 37434
+    },
+    {
+      "title": "第二十四章 雾散",
+      "level": 2,
+      "line": 253,
+      "offset": 38975
+    },
+    {
+      "title": "第二十五章 书院风起",
+      "level": 2,
+      "line": 263,
+      "offset": 40649
+    },
+    {
+      "title": "第二十六章 离别",
+      "level": 2,
+      "line": 276,
+      "offset": 42644
+    },
+    {
+      "title": "第二十七章 入局",
+      "level": 2,
+      "line": 288,
+      "offset": 44826
+    },
+    {
+      "title": "第二十八章 初雪",
+      "level": 2,
+      "line": 301,
+      "offset": 47094
+    },
+    {
+      "title": "第二十九章 长街余温",
+      "level": 2,
+      "line": 314,
+      "offset": 49239
+    },
+    {
+      "title": "第三十章 城隍庙重逢",
+      "level": 2,
+      "line": 324,
+      "offset": 50505
+    },
+    {
+      "title": "第三十一章 北境回声",
+      "level": 2,
+      "line": 336,
+      "offset": 52651
+    },
+    {
+      "title": "第三十二章 山门心事",
+      "level": 2,
+      "line": 343,
+      "offset": 53542
+    },
+    {
+      "title": "第三十三章 旧信（中）",
+      "level": 2,
+      "line": 355,
+      "offset": 55400
+    },
+    {
+      "title": "第三十四章 破晓",
+      "level": 2,
+      "line": 367,
+      "offset": 57165
+    },
+    {
+      "title": "第三十五章 长夜（上）",
+      "level": 2,
+      "line": 375,
+      "offset": 58409
+    },
+    {
+      "title": "第三十六章 破晓",
+      "level": 2,
+      "line": 384,
+      "offset": 60258
+    },
+    {
+      "title": "第三十七章 重逢",
+      "level": 2,
+      "line": 398,
+      "offset": 62480
+    },
+    {
+      "title": "第三十八章 离别",
+      "level": 2,
+      "line": 409,
+      "offset": 63973
+    },
+    {
+      "title": "第三十九章 长夜",
+      "level": 2,
+      "line": 419,
+      "offset": 65536
+    },
+    {
+      "title": "第四十章 书院雾散",
+      "level": 2,
+      "line": 426,
+      "offset": 66466
+    }
+  ],
+  "preamble_lines": 0
+}

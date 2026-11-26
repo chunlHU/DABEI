@@ -1,0 +1,214 @@
+import 'package:dabeidushu/features/epub/css.dart';
+import 'package:dabeidushu/features/epub/xhtml_converter.dart';
+import 'package:dabeidushu/features/reader/render/content.dart';
+import 'package:flutter/painting.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+ConvertedChapter _conv(
+  String body, {
+  String css = '',
+  EpubStyleMode mode = EpubStyleMode.unified,
+}) => convertXhtml(
+  '<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml">'
+  '<head><title>不显示</title></head><body>$body</body></html>',
+  path: 'OEBPS/text/ch1.xhtml',
+  sheet: StyleSheet.parse(css),
+  mode: mode,
+);
+
+List<TextBlock> _texts(ConvertedChapter c) =>
+    c.blocks.whereType<TextBlock>().toList();
+
+void main() {
+  test('段落：一个 <p> 一段，去掉首尾空白和原文的全角缩进；位置是本章纯文本中的字符偏移量', () {
+    final c = _conv('<p>　　第一段文字。</p>\n  <p>\n  第二段\n</p><div>第三段</div>');
+    final t = _texts(c);
+    expect(t.map((b) => b.text), ['第一段文字。', '第二段', '第三段']);
+    // 块与块之间算一个换行
+    expect(t.map((b) => b.offset), [0, 7, 11]);
+    expect(c.length, 15);
+    expect(t.first.style.role, BlockRole.body);
+  });
+
+  test('源码里中文之间的换行不变成空格，英文单词之间的保留一个空格', () {
+    final t = _texts(
+      _conv('<p>他说\n  今天下雨</p><p>hello\n   world</p><p>第一章  风起</p>'),
+    );
+    // 原文里的空格保留（多个合成一个）
+    expect(t.map((b) => b.text), ['他说今天下雨', 'hello world', '第一章 风起']);
+  });
+
+  test('h1–h3 是章节标题，h4–h6 是小标题；粗体、斜体、上标是带样式的片段', () {
+    final c = _conv(
+      '<h1>第一章 风起</h1><h4>一</h4>'
+      '<p>普通<b>粗体</b>和<em>斜体</em>，注释<sup>[1]</sup>。</p>',
+    );
+    final t = _texts(c);
+    expect(t[0].style.role, BlockRole.title);
+    expect(t[1].style.role, BlockRole.heading);
+    final p = t[2];
+    expect(p.text, '普通粗体和斜体，注释[1]。');
+    final runs = {
+      for (final r in p.runs) p.text.substring(r.start, r.end): r.style,
+    };
+    expect(runs['粗体']!.bold, isTrue);
+    expect(runs['斜体']!.italic, isTrue);
+    expect(runs['[1]']!.script, 1);
+  });
+
+  test('<br> 分段；<hr> 是分隔线；列表项前加圆点或序号', () {
+    final c = _conv(
+      '<p>第一行<br/>第二行</p><hr/><ul><li>甲</li></ul><ol><li>乙</li><li>丙</li></ol>',
+    );
+    expect(c.blocks.whereType<RuleBlock>(), hasLength(1));
+    expect(_texts(c).map((b) => b.text), ['第一行', '第二行', '• 甲', '1. 乙', '2. 丙']);
+    expect(_texts(c)[2].style.left, greaterThan(0), reason: '列表有左缩进');
+  });
+
+  test('XHTML 的 <a id="x"/> 自闭合标签不会把后面的内容包进去；锚点指向所在段落', () {
+    final c = _conv('<p>开头</p><p><a id="n1"/>第二段</p><p>第三段</p><div id="end"/>');
+    final t = _texts(c);
+    expect(t.map((b) => b.text), ['开头', '第二段', '第三段']);
+    expect(t.every((b) => b.runs.isEmpty), isTrue, reason: '没有被当成链接样式');
+    expect(c.anchors['n1'], t[1].offset);
+    expect(c.anchors['end'], c.length, reason: '最后的锚点指向章末');
+  });
+
+  test('display:none 和 hidden 的内容不显示（两种显示方式都去掉，保证文字一致）', () {
+    final c = _conv(
+      '<p>看得见</p><p class="hide">看不见</p><p hidden="">也看不见</p>',
+      css: '.hide { display: none }',
+    );
+    expect(_texts(c).map((b) => b.text), ['看得见']);
+  });
+
+  test('只有图片的段落：图片独占一块，路径按章节文件的位置解析；文字里的图片是行内图片', () {
+    final c = _conv(
+      '<p><img src="../images/a%20b.png"/></p><p>生僻字<img src="../images/zi.png"/>在这里</p>',
+    );
+    final img = c.blocks.whereType<ImageBlock>().single;
+    expect(img.image.key, 'OEBPS/images/a b.png');
+    final t = _texts(c).single;
+    expect(t.text, '生僻字$objectChar在这里');
+    expect(t.runs.single.image!.key, 'OEBPS/images/zi.png');
+  });
+
+  test('SVG 包着的封面图也能读出来', () {
+    final c = _conv(
+      '<div><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">'
+      '<image xlink:href="../images/cover.jpg"/></svg></div>',
+    );
+    expect(
+      c.blocks.whereType<ImageBlock>().single.image.key,
+      'OEBPS/images/cover.jpg',
+    );
+  });
+
+  test('表格逐行显示，单元格之间空一格；ruby 注音不显示', () {
+    final c = _conv(
+      '<table><tr><th>姓名</th><td>林远</td></tr></table><p><ruby>漢<rt>han</rt></ruby>字</p>',
+    );
+    expect(_texts(c).map((b) => b.text), ['姓名　林远', '漢字']);
+  });
+
+  test('网文转制的书用 <p> 写章节名：开头像章节标题的段落按标题显示', () {
+    final c = _conv('<p>第十二章 风起青石镇</p><p>正文。</p>');
+    expect(_texts(c).first.style.role, BlockRole.title);
+    expect(_texts(c)[1].style.role, BlockRole.body);
+  });
+
+  test('统一排版：保留居中，缩进和字号用阅读设置；书籍样式：读 CSS 的缩进、字号、对齐', () {
+    const body =
+        '<p class="c">＊　＊　＊</p><p class="t">正文段落</p><p class="big">大字</p><p>　　原文缩进</p>';
+    const css =
+        '.c { text-align: center } p.t { text-indent: 2em; text-align: left } .big { font-size: 1.5em }';
+    final unified = _texts(_conv(body, css: css));
+    expect(unified[0].style.align, TextAlign.center);
+    expect(unified[0].style.indent, 0, reason: '居中的段落不缩进');
+    expect(unified[1].style.indent, isNull, reason: '统一排版按阅读设置缩进');
+    expect(unified[2].style.fontScale, isNull);
+
+    final book = _texts(_conv(body, css: css, mode: EpubStyleMode.book));
+    expect(book[1].style.indent, 2);
+    expect(book[1].style.align, TextAlign.left);
+    expect(book[2].style.fontScale, 1.5);
+    expect(book[3].style.indent, 2, reason: '没写 text-indent 时按原文的全角空格缩进');
+
+    // 两种方式的文字和位置完全一样（切换后阅读位置不变）
+    expect(
+      book.map((b) => (b.offset, b.text)),
+      unified.map((b) => (b.offset, b.text)),
+    );
+  });
+
+  test('原书样式：段前段后（margin）、带层级的 CSS 规则、标题字号上限；统一排版不受影响', () {
+    const css = '''
+      p { margin: 0 0 0.8em; text-indent: 2em }
+      .chapter h1 { font-size: 3em; margin-top: 2em }
+      div.quote p { margin-left: 2em; text-indent: 0 }
+      .gap { margin: 10% 0 }
+    ''';
+    const body =
+        '<div class="chapter"><h1>第一章</h1><p>正文一。</p>'
+        '<div class="quote"><p>引文。</p></div><p class="gap">百分比不认。</p></div>';
+    final book = _texts(_conv(body, css: css, mode: EpubStyleMode.book));
+    expect(book[0].style.role, BlockRole.title);
+    expect(book[0].style.fontScale, 1.6, reason: '3em 的标题限制到 1.6 倍');
+    expect(book[0].style.before, 2);
+    expect(book[1].style.before, 0);
+    expect(book[1].style.after, 0.8);
+    expect(book[1].style.indent, 2);
+    expect(book[2].style.left, 2, reason: 'div.quote p 套用了');
+    expect(book[2].style.indent, 0);
+    expect(book[3].style.before, isNull, reason: '百分比外边距不认');
+    final unified = _texts(_conv(body, css: css));
+    for (final b in unified) {
+      expect(b.style.before, isNull);
+      expect(b.style.after, isNull);
+    }
+  });
+
+  test('CSS 选择器：标签、类、id，以及用空格 / > 连起来的层级；伪类、属性等不认的整条跳过', () {
+    final sheet = StyleSheet.parse('''
+      /* 注释 */
+      p { text-indent: 2em }
+      div.content p { text-align: center }
+      .chapter > p.first { font-weight: bold }
+      p:first-child, a[href], p + p, * { color: red }
+      @media screen { p { text-align: center } }
+      p.a.b, .x, #note { font-weight: bold !important }
+    ''');
+    expect(sheet.rules.map((r) => (r.tag, r.classes.join('.'))), [
+      ('p', ''),
+      ('p', ''),
+      ('p', 'first'),
+      ('p', 'a.b'),
+      (null, 'x'),
+      (null, ''),
+    ]);
+    expect(sheet.match('p', {'a', 'b'}), {
+      'text-indent': '2em',
+      'font-weight': 'bold',
+    });
+    expect(sheet.match('p', {'a'}), {'text-indent': '2em'});
+    // 后代：中间隔几层都行
+    const div = CssElement('div', {'content'});
+    const sec = CssElement('section', {});
+    expect(sheet.matchChain([div, sec, const CssElement('p', {})]), {
+      'text-indent': '2em',
+      'text-align': 'center',
+    });
+    // 子元素：必须是直接的上一层
+    const ch = CssElement('div', {'chapter'});
+    const first = CssElement('p', {'first'});
+    expect(sheet.matchChain([ch, first])['font-weight'], 'bold');
+    expect(sheet.matchChain([ch, sec, first])['font-weight'], isNull);
+    // id
+    expect(sheet.matchChain([const CssElement('span', {}, 'note')]), {
+      'font-weight': 'bold',
+    });
+    expect(cssLengthEm('24px'), 1.5);
+    expect(cssLengthEm('200%'), 2);
+    expect(cssFontScale('large'), 1.2);
+  });
+}
