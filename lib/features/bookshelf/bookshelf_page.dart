@@ -16,6 +16,7 @@ import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../reader/reader_system.dart';
 import 'book_open.dart';
+import 'cover_sheet.dart';
 import 'import/import_controller.dart';
 import 'library.dart';
 import 'shelf_grouping.dart';
@@ -318,6 +319,14 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
           when(one != null, () async {
             final done = await renameBook(context, ref, one!.book);
             if (done && mounted) _select(null);
+          }),
+        ),
+        PanelAction(
+          Icons.image_outlined,
+          S.coverChange,
+          when(one != null, () async {
+            await showCoverSheet(context, one!);
+            if (mounted) _select(null);
           }),
         ),
         PanelAction(

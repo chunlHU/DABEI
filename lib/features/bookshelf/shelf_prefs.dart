@@ -16,6 +16,7 @@ import '../../data/providers.dart';
 import '../../platform/import_channel.dart';
 import 'motto_background.dart';
 import 'shelf_grouping.dart';
+import 'widgets/cover_designs.dart';
 
 // 书架的几项本地设置（不同步）：在读区显示哪些书、封面视图每排多高、书架语录。
 
@@ -33,26 +34,34 @@ class ShelfPrefs {
     this.scope = ReadingScope.session,
     this.gridRow = GridRow.two,
     this.style = ReadingStyle.spines,
+    this.coverStyle,
   });
 
   final ReadingScope scope;
   final GridRow gridRow;
   final ReadingStyle style;
 
+  /// 书没有封面时用哪种内置封面；null = 每本书随机一种
+  final CoverStyle? coverStyle;
+
   ShelfPrefs copyWith({
     ReadingScope? scope,
     GridRow? gridRow,
     ReadingStyle? style,
+    CoverStyle? coverStyle,
+    bool randomCover = false,
   }) => ShelfPrefs(
     scope: scope ?? this.scope,
     gridRow: gridRow ?? this.gridRow,
     style: style ?? this.style,
+    coverStyle: randomCover ? null : (coverStyle ?? this.coverStyle),
   );
 
   Map<String, dynamic> toJson() => {
     'scope': scope.name,
     'gridRow': gridRow.name,
     'style': style.name,
+    'coverStyle': coverStyle?.name,
   };
 
   /// 缺的项、认不出的值用默认的（旧版本存的没有 style）
@@ -64,6 +73,9 @@ class ShelfPrefs {
       scope: pick(ReadingScope.values, 'scope', d.scope),
       gridRow: pick(GridRow.values, 'gridRow', d.gridRow),
       style: pick(ReadingStyle.values, 'style', d.style),
+      coverStyle: CoverStyle.values
+          .where((v) => v.name == m['coverStyle'])
+          .firstOrNull,
     );
   }
 }

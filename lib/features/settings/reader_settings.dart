@@ -150,6 +150,28 @@ enum ReaderTheme {
       texture == null ? null : 'assets/paper/$texture.jpg';
 }
 
+/// 阅读设置面板里背景的分组，组和组之间用细竖线隔开：
+/// 默认（黑白灰）、类纸、墨水、护眼、色系。每个主题正好在一组里（测试会核对）。
+const readerThemeGroups = <List<ReaderTheme>>[
+  [
+    ReaderTheme.white,
+    ReaderTheme.night,
+    ReaderTheme.black,
+    ReaderTheme.graphite,
+  ],
+  [
+    ReaderTheme.rice,
+    ReaderTheme.ivory,
+    ReaderTheme.aged,
+    ReaderTheme.watercolor,
+    ReaderTheme.moon,
+    ReaderTheme.linen,
+  ],
+  [ReaderTheme.inkwash, ReaderTheme.teal, ReaderTheme.midnight],
+  [ReaderTheme.yellow, ReaderTheme.green, ReaderTheme.pea],
+  [ReaderTheme.mist, ReaderTheme.walnut, ReaderTheme.dusk, ReaderTheme.ebony],
+];
+
 /// 翻页方式。
 enum PageTurnMode { slide, cover, scroll }
 

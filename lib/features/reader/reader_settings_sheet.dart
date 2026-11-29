@@ -169,15 +169,25 @@ class _QuickSettingsState extends ConsumerState<_QuickSettings> {
                 scroll: true,
                 child: Row(
                   children: [
-                    for (final t in ReaderTheme.values)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 12),
-                        child: _Swatch(
-                          theme: t,
-                          selected: t == s.effectiveTheme(app),
-                          onTap: () => _change((s) => s.withTheme(t, app)),
+                    for (final (g, group) in readerThemeGroups.indexed) ...[
+                      // 组和组之间一条细竖线
+                      if (g > 0)
+                        Container(
+                          width: hairlineWidth * 2,
+                          height: 18,
+                          margin: const EdgeInsets.only(right: 12),
+                          color: p.hairline,
                         ),
-                      ),
+                      for (final t in group)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 12),
+                          child: _Swatch(
+                            theme: t,
+                            selected: t == s.effectiveTheme(app),
+                            onTap: () => _change((s) => s.withTheme(t, app)),
+                          ),
+                        ),
+                    ],
                   ],
                 ),
               ),

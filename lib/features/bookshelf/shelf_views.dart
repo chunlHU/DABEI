@@ -13,6 +13,7 @@ import '../../data/app_paths.dart';
 import '../../data/book_repository.dart';
 import '../../platform/import_channel.dart';
 import '../settings/my_profile.dart';
+import 'book_covers.dart';
 import 'book_open.dart';
 import 'motto_background.dart';
 import 'reading_cards.dart';
@@ -78,26 +79,11 @@ class ShelfViewArgs {
 }
 
 /// 翻书动画用的封面（不带影子）
-Widget coverOf(ShelfItem item) => BookCover(
-  title: item.book.title,
-  author: item.book.author,
-  coverFile: item.coverFile,
-  format: item.book.format,
-  missing: item.missingFile,
-  shadow: false,
-);
+Widget coverOf(ShelfItem item) => ShelfCover(item: item, shadow: false);
 
 /// 一本书的书脊（在读区、阅读统计）
 Widget spineOf(ShelfItem item, {double scale = 1, bool selected = false}) =>
-    BookSpine(
-      title: item.book.title,
-      author: item.book.author,
-      fileSize: item.book.fileSize,
-      coverFile: item.coverFile,
-      missing: item.missingFile,
-      scale: scale,
-      selected: selected,
-    );
+    ShelfSpine(item: item, scale: scale, selected: selected);
 
 const _side = 20.0;
 
@@ -660,13 +646,7 @@ class _GridItemState extends State<_GridItem> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                BookCover(
-                  title: b.title,
-                  author: b.author,
-                  coverFile: item.coverFile,
-                  format: b.format,
-                  missing: item.missingFile,
-                ),
+                ShelfCover(item: item),
                 if (args.selected != null)
                   Positioned(
                     right: 5,
@@ -781,12 +761,7 @@ class _ListItemState extends State<_ListItem> {
                       key: _coverKey,
                       width: 48,
                       height: 68,
-                      child: BookCover(
-                        title: b.title,
-                        author: b.author,
-                        coverFile: item.coverFile,
-                        missing: item.missingFile,
-                      ),
+                      child: ShelfCover(item: item),
                     ),
                     const SizedBox(width: 14),
                     Expanded(

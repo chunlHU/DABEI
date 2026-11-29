@@ -16,6 +16,8 @@ import 'package:dabeidushu/features/bookshelf/shelf_pet.dart';
 import 'package:dabeidushu/features/bookshelf/shelf_prefs.dart';
 import 'package:dabeidushu/features/bookshelf/shelf_view.dart';
 import 'package:dabeidushu/features/bookshelf/shelf_views.dart';
+import 'package:dabeidushu/features/bookshelf/widgets/book_cover.dart';
+import 'package:dabeidushu/features/bookshelf/widgets/cover_designs.dart';
 import 'package:dabeidushu/features/notes/marks.dart';
 import 'package:dabeidushu/features/notes/note_links.dart';
 import 'package:dabeidushu/features/notes/note_repository.dart';
@@ -153,6 +155,19 @@ void main() {
         await tester.tap(find.text('青瓦巷').last);
         await tester.pumpAndSettle();
         await capture(tester, key, 'shelf_select');
+        // 换封面：只选一本时可以点
+        await tester.tap(find.text('青瓦巷').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('封面').last);
+        await tester.pumpAndSettle();
+        await capture(tester, key, 'shelf_cover_sheet');
+        // 收起面板后多选也结束了：重新选上两本，接着截后面的
+        await tester.tapAt(const Offset(200, 60));
+        await tester.pumpAndSettle();
+        await tester.longPress(find.text('麦田旧事').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('青瓦巷').last);
+        await tester.pumpAndSettle();
         // 标签面板（最上面是阅读状态）
         await tester.tap(find.text('标签').last);
         await tester.pumpAndSettle();
@@ -844,6 +859,63 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+  });
+
+  testWidgets('内置封面一览', (tester) async {
+    await fonts(tester);
+    const titles = [
+      ('海风下', '蕾切尔·卡森'),
+      ('雨季往事（精校版）', '马伊'),
+      ('Quiet Years', 'Noah Bell'),
+      ('星海拾遗', '林远舟'),
+    ];
+    Widget row(CoverStyle s) => Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 46,
+            child: Text(
+              S.coverStyleNames[s.index],
+              style: const TextStyle(fontSize: 11),
+            ),
+          ),
+          for (final (i, (t, a)) in titles.indexed)
+            Padding(
+              padding: const EdgeInsets.only(right: 10),
+              child: SizedBox(
+                width: i == 3 ? 46 : 88,
+                height: i == 3 ? 66 : 126,
+                child: BookCover(
+                  title: t,
+                  author: a,
+                  format: 'txt',
+                  style: s,
+                  seed: '$t$i',
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+    await shot(
+      tester,
+      'covers_all',
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light(),
+        home: Material(
+          color: const Color(0xFFF2F1EC),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              children: [for (final s in CoverStyle.values) row(s)],
+            ),
+          ),
+        ),
+      ),
+      size: const Size(440, 1300),
     );
   });
 

@@ -726,4 +726,15 @@ abstract final class S {
   static String get setReadingStyle => _t.setReadingStyle;
   static List<String> get readingStyleNames => _t.readingStyleNames;
   static String get setReadingStyleHint => _t.setReadingStyleHint;
+  static List<String> get coverStyleNames => _t.coverStyleNames;
+  static String get coverChange => _t.coverChange;
+  static String get coverChangeHint => _t.coverChangeHint;
+  static String get coverDefault => _t.coverDefault;
+  static String get coverOriginal => _t.coverOriginal;
+  static String get coverFromPhoto => _t.coverFromPhoto;
+  static String get coverRandom => _t.coverRandom;
+  static String get setCoverStyle => _t.setCoverStyle;
+  static String get setCoverStyleHint => _t.setCoverStyleHint;
+  static String get coverSampleTitle => _t.coverSampleTitle;
+  static String get coverSampleAuthor => _t.coverSampleAuthor;
 }

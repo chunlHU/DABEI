@@ -14,6 +14,7 @@ import '../../app/router.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../../platform/reader_platform.dart';
+import '../bookshelf/cover_sheet.dart' show CoverStyleRow;
 import '../bookshelf/library.dart' show booklistsProvider;
 import '../bookshelf/shelf_prefs.dart';
 import '../purify/purify_rules_page.dart';
@@ -595,6 +596,8 @@ class _ShelfPrefsRows extends ConsumerWidget {
           onChanged: (v) => unawaited(ctl.set(prefs.copyWith(style: v))),
         ),
         hint(S.setReadingStyleHint),
+        const CoverStyleRow(),
+        hint(S.setCoverStyleHint),
         _ChoiceRow<GridRow>(
           label: S.setGridRow,
           value: prefs.gridRow,

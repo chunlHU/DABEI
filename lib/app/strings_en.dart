@@ -1985,7 +1985,7 @@ Contents: reading progress, booklists and settings for $books books; $notes note
 
   @override
   String get catShelfSummary =>
-      'Reading area books and style, cover row height';
+      'Reading area books and style, cover row height, default covers';
 
   @override
   String get setReadingScope => 'Reading area shows';
@@ -2212,4 +2212,49 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get setReadingStyleHint =>
       'Card stack: swipe left or right through recent books; each card shows the cover, author, progress and notes';
+
+  @override
+  List<String> get coverStyleNames => const [
+    'Classic',
+    'Weave',
+    'Kraft',
+    'Cloth',
+    'Geometric',
+    'Ink',
+    'Initial',
+    'Landscape',
+    'Cubes',
+  ];
+
+  @override
+  String get coverChange => 'Cover';
+
+  @override
+  String get coverChangeHint =>
+      'Pick a built-in cover or a photo; you can switch back any time';
+
+  @override
+  String get coverDefault => 'Default';
+
+  @override
+  String get coverOriginal => 'Original';
+
+  @override
+  String get coverFromPhoto => 'Photo';
+
+  @override
+  String get coverRandom => 'Random';
+
+  @override
+  String get setCoverStyle => 'Books without a cover';
+
+  @override
+  String get setCoverStyleHint =>
+      'Random gives each book its own style (it stays the same). To change one book, long-press it on the shelf → Cover';
+
+  @override
+  String get coverSampleTitle => 'Quiet Years';
+
+  @override
+  String get coverSampleAuthor => 'Author';
 }

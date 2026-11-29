@@ -33,8 +33,8 @@ void main() {
     await app.addBook('b', '云岚山记', addedAt: 2);
     await app.pump(tester);
 
-    // 文字封面上也印着书名，所以每本书的书名出现两次
-    expect(find.text('青石镇旧事'), findsNWidgets(2));
+    // 封面下面有书名；没有封面的书用随机的内置封面，封面上也印着书名（竖排的是一个个字，所以至少一处）
+    expect(find.text('青石镇旧事'), findsWidgets);
     expect(find.text(S.shelfProgress(42)), findsOneWidget);
     expect(find.text(S.shelfUnread), findsOneWidget);
     await app.unmount(tester);

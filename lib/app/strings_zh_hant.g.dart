@@ -1766,7 +1766,7 @@ class StringsZhHant extends StringsZhHans {
   String get catShelf => '書架';
 
   @override
-  String get catShelfSummary => '在讀區顯示哪些書、樣式，封面每排的高度';
+  String get catShelfSummary => '在讀區顯示哪些書、樣式，封面每排的高度，沒有封面時的樣式';
 
   @override
   String get setReadingScope => '在讀區顯示';
@@ -1845,4 +1845,39 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get setReadingStyleHint => '卡片堆疊：左右滑動切換最近在讀的書，卡片上有封面、作者、進度和筆記數';
+
+  @override
+  List<String> get coverStyleNames => const [
+    '經典',
+    '編織',
+    '牛皮紙',
+    '布面',
+    '幾何',
+    '墨夜',
+    '大字',
+    '山水',
+    '立方',
+  ];
+
+  @override
+  String get coverChangeHint => '選一種內建封面，或者用相簿裡的圖片；隨時可以換回來';
+
+  @override
+  String get coverDefault => '預設';
+
+  @override
+  String get coverFromPhoto => '相簿圖片';
+
+  @override
+  String get coverRandom => '隨機';
+
+  @override
+  String get setCoverStyle => '書沒有封面時';
+
+  @override
+  String get setCoverStyleHint =>
+      '隨機：每本書隨機一種（同一本書一直是同一種）。單獨給某本書換封面：書架上長按這本書 → 封面';
+
+  @override
+  String get coverSampleTitle => '山中歲月';
 }

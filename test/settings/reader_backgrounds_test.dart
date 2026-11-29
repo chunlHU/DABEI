@@ -33,6 +33,13 @@ void main() {
     }
   });
 
+  test('设置面板的背景分组：每个主题正好在一组里', () {
+    final all = [for (final g in readerThemeGroups) ...g];
+    expect(all.toSet().length, all.length, reason: '没有重复');
+    expect(all.toSet(), ReaderTheme.values.toSet(), reason: '没有漏掉');
+    expect(readerThemeGroups.length, 5);
+  });
+
   test('字和背景对比够：深色背景用浅色字，浅色背景用深色字（对比度至少 4.5）', () {
     double contrast(ui.Color a, ui.Color b) {
       final la = a.computeLuminance(), lb = b.computeLuminance();

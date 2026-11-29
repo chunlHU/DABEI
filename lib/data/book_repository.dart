@@ -302,4 +302,19 @@ class BookRepository {
   Future<void> setSetting(String key, String value) => db
       .into(db.settings)
       .insertOnConflictUpdate(SettingsCompanion.insert(key: key, value: value));
+
+  Future<void> deleteSetting(String key) =>
+      (db.delete(db.settings)..where((s) => s.key.equals(key))).go();
+
+  /// 键以 [prefix] 开头的全部设置（键 → 值），例如每本书单独选的封面。
+  /// LIKE 里的 `_` 是通配符，所以先粗筛、再按前缀精确地挑一遍
+  Future<Map<String, String>> settingsWithPrefix(String prefix) async {
+    final rows = await (db.select(
+      db.settings,
+    )..where((s) => s.key.like('$prefix%'))).get();
+    return {
+      for (final s in rows)
+        if (s.key.startsWith(prefix)) s.key: s.value,
+    };
+  }
 }

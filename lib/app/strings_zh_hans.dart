@@ -751,7 +751,7 @@ class StringsZhHans {
   String get statsFinishedUnit => '本书';
   String get statsFinishedEmpty => '还没有读完的书。\n读完一本，它就会立在这里。';
   String get catShelf => '书架';
-  String get catShelfSummary => '在读区显示哪些书、样式，封面每排的高度';
+  String get catShelfSummary => '在读区显示哪些书、样式，封面每排的高度，没有封面时的样式';
   String get setReadingScope => '在读区显示';
   String get setReadingScopeHint => '书架第一排右边，读完的书不显示';
   String get setGridRow => '封面视图每排高度';
@@ -791,6 +791,30 @@ class StringsZhHans {
   String get setReadingStyle => '在读区样式';
   List<String> get readingStyleNames => const ['书脊', '卡片堆叠'];
   String get setReadingStyleHint => '卡片堆叠：左右滑动切换最近在读的书，卡片上有封面、作者、进度和笔记数';
+
+  // 内置封面
+  List<String> get coverStyleNames => const [
+    '经典',
+    '编织',
+    '牛皮纸',
+    '布面',
+    '几何',
+    '墨夜',
+    '大字',
+    '山水',
+    '立方',
+  ];
+  String get coverChange => '封面';
+  String get coverChangeHint => '选一种内置封面，或者用相册里的图片；随时可以换回来';
+  String get coverDefault => '默认';
+  String get coverOriginal => '原封面';
+  String get coverFromPhoto => '相册图片';
+  String get coverRandom => '随机';
+  String get setCoverStyle => '书没有封面时';
+  String get setCoverStyleHint =>
+      '随机：每本书随机一种（同一本书一直是同一种）。单独给某本书换封面：书架上长按这本书 → 封面';
+  String get coverSampleTitle => '山中岁月';
+  String get coverSampleAuthor => '作者';
 }
 
 /// 字数写成"32 万""8,600"（一万以上按万）；英文写成"320K""1.2M"

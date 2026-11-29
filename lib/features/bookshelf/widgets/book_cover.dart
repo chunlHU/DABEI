@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/strings.dart';
 import '../../../app/theme.dart';
 import '../title_keywords.dart';
+import 'cover_designs.dart';
 
 /// 书皮的颜色：几种沉静的大地色，和鼠尾草绿协调；按书名选，同一本书每次都是同一个颜色。
 abstract final class BookTones {
@@ -76,6 +77,8 @@ class BookCover extends StatelessWidget {
     this.format,
     this.missing = false,
     this.shadow = true,
+    this.style = CoverStyle.classic,
+    this.seed,
   });
 
   final String title;
@@ -87,10 +90,23 @@ class BookCover extends StatelessWidget {
   /// 底下一点点影子（翻书动画里不要）
   final bool shadow;
 
+  /// 没有图片时用哪种内置封面
+  final CoverStyle style;
+
+  /// 内置封面的配色、随机细节按它选（书的 id）；没给时按书名
+  final String? seed;
+
   @override
   Widget build(BuildContext context) {
+    Widget art() => CoverArt(
+      style: style,
+      title: title,
+      author: author,
+      format: format,
+      seed: seed ?? title,
+    );
     Widget cover = coverFile == null
-        ? TextCover(title: title, author: author, format: format)
+        ? art()
         // 图片还没读出来时先是这本书的底色，读出来后淡入（不会先空一下再"跳"出来）
         : ColoredBox(
             color: BookTones.of(title),
@@ -99,8 +115,7 @@ class BookCover extends StatelessWidget {
               fit: BoxFit.cover,
               cacheWidth: 360,
               frameBuilder: fadeInFrame,
-              errorBuilder: (_, _, _) =>
-                  TextCover(title: title, author: author, format: format),
+              errorBuilder: (_, _, _) => art(),
             ),
           );
     if (missing) cover = _faded(cover);
@@ -266,11 +281,15 @@ class BookSpine extends StatelessWidget {
     this.missing = false,
     this.selected = false,
     this.scale = 1,
+    this.tone,
   });
 
   final String title;
   final String? author;
   final int fileSize;
+
+  /// 书脊的底色（内置封面风格的颜色）；null 时按书名取，和文字封面一样
+  final Color? tone;
 
   /// 封面图片（绝对路径；没有时用文字封面的底色）
   final String? coverFile;
@@ -315,7 +334,7 @@ class BookSpine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final w = widthFor(fileSize) * scale, h = heightFor(title) * scale;
-    final base = BookTones.of(title);
+    final base = this.tone ?? BookTones.of(title);
     final (size, shown) = fitTitle(title, w / scale, h / scale);
     final who = author?.characters.take(3).join();
     final image = coverFile != null;
