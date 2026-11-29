@@ -126,6 +126,12 @@ This list is generated with `python3 tools/check_licenses.py --markdown` plus th
 | [霞鹜文楷 LXGW WenKai](https://github.com/lxgw/LxgwWenKai) | SIL Open Font License 1.1 | 不打包；用户选用"楷体"时下载 |
 | [朱雀仿宋 Zhuque Fangsong](https://github.com/TrionesType/zhuque) | SIL Open Font License 1.1 | 不打包；用户选用"仿宋"时下载 |
 
+## 图片
+
+| 内容 | 来源 |
+|---|---|
+| 阅读背景图（`assets/paper/*.jpg`，15 张纸纹） | 本项目维护者用豆包 AI 生成后裁切、缩小；每张图片的 JPEG 注释里标明了 AI 生成 |
+
 ## 数据和工具
 
 | 内容 | 来源 |

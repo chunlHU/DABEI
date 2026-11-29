@@ -19,6 +19,7 @@ import '../txt/codec/txt_encoding.dart';
 import '../txt/txt_index_store.dart';
 import '../txt/txt_session.dart';
 import 'page_turn_view.dart';
+import 'reader_auto_read.dart';
 import 'reader_chrome.dart';
 import 'reader_host.dart';
 import 'reader_listen.dart';
@@ -40,7 +41,7 @@ class TxtReaderView extends ConsumerStatefulWidget {
 }
 
 class _TxtReaderViewState extends ConsumerState<TxtReaderView>
-    with WidgetsBindingObserver, ReaderHost, ReaderListen {
+    with WidgetsBindingObserver, ReaderHost, ReaderListen, ReaderAutoRead {
   /// 在 initState 里取好（离开阅读页时 dispose 里要保存进度，那时不能再用 ref）
   late final BookRepository _repo;
 
@@ -114,6 +115,7 @@ class _TxtReaderViewState extends ConsumerState<TxtReaderView>
     WidgetsBinding.instance.removeObserver(this);
     _saveTimer?.cancel();
     unawaited(_save());
+    disposeAutoRead();
     disposeListen();
     disposeHost();
     _pager
@@ -129,6 +131,7 @@ class _TxtReaderViewState extends ConsumerState<TxtReaderView>
     // 切到后台时立刻保存进度（之后进程可能被系统杀掉）
     if (state != AppLifecycleState.resumed) unawaited(_save());
     listenLifecycle(state);
+    autoLifecycle(state);
     hostLifecycle(state);
   }
 
@@ -292,6 +295,17 @@ class _TxtReaderViewState extends ConsumerState<TxtReaderView>
     _toast(dir > 0 ? S.readerLastPage : S.readerFirstPage);
   }
 
+  /// 自动阅读到了最后一页：临时首屏（目录还没生成好）后面还有内容，去生成目录、换成正式章节后接着读
+  @override
+  bool autoReadAtEnd() {
+    final s = _session;
+    final content = _pager?.current?.layout.content;
+    if (s == null || content == null || !s.temporary) return true;
+    if (content.end >= s.src.length) return true;
+    if (s.status.value.ready) unawaited(_ensureIndexed());
+    return false;
+  }
+
   // ---------------- 跳转 ----------------
 
   /// 拖动进度条松手。
@@ -420,6 +434,8 @@ class _TxtReaderViewState extends ConsumerState<TxtReaderView>
               key: turnKey,
               pager: pager,
               mode: st.turnMode,
+              autoRead: autoReadMode,
+              spotlight: autoSpotlight,
               header: (r) => r.layout.content.title ?? widget.book.title,
               footer: _footer,
               footerLeft: st.clockBattery ? clock.text : '',
@@ -438,6 +454,7 @@ class _TxtReaderViewState extends ConsumerState<TxtReaderView>
         ),
       ...noteLayers(theme),
       ...listenLayers(theme),
+      ...autoReadLayers(theme),
       if (_covering)
         Positioned.fill(
           child: ColoredBox(
@@ -520,6 +537,8 @@ class _TxtReaderViewState extends ConsumerState<TxtReaderView>
       },
       onListen: listenMenuAction(),
       listening: listening,
+      onAutoRead: autoReadMenuAction(theme),
+      autoReading: autoReading,
       extra: _encodingButton(),
       onPrevChapter: building ? null : () => _jumpChapter(-1),
       onNextChapter: building ? null : () => _jumpChapter(1),

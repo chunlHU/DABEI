@@ -25,17 +25,47 @@ enum ReadingScope { session, today, week }
 /// 封面视图每排的高度：等于列表视图两排（大封面）或一排（小封面）。两种视图切换时每排的细线位置不变。
 enum GridRow { two, one }
 
+/// 在读区的样子：一排书脊（最近的露出封面），或者一叠卡片（左右滑换书）
+enum ReadingStyle { spines, cards }
+
 class ShelfPrefs {
   const ShelfPrefs({
     this.scope = ReadingScope.session,
     this.gridRow = GridRow.two,
+    this.style = ReadingStyle.spines,
   });
 
   final ReadingScope scope;
   final GridRow gridRow;
+  final ReadingStyle style;
 
-  ShelfPrefs copyWith({ReadingScope? scope, GridRow? gridRow}) =>
-      ShelfPrefs(scope: scope ?? this.scope, gridRow: gridRow ?? this.gridRow);
+  ShelfPrefs copyWith({
+    ReadingScope? scope,
+    GridRow? gridRow,
+    ReadingStyle? style,
+  }) => ShelfPrefs(
+    scope: scope ?? this.scope,
+    gridRow: gridRow ?? this.gridRow,
+    style: style ?? this.style,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'scope': scope.name,
+    'gridRow': gridRow.name,
+    'style': style.name,
+  };
+
+  /// 缺的项、认不出的值用默认的（旧版本存的没有 style）
+  factory ShelfPrefs.fromJson(Map<String, dynamic> m) {
+    T pick<T extends Enum>(List<T> values, String k, T def) =>
+        values.where((v) => v.name == m[k]).firstOrNull ?? def;
+    const d = ShelfPrefs();
+    return ShelfPrefs(
+      scope: pick(ReadingScope.values, 'scope', d.scope),
+      gridRow: pick(GridRow.values, 'gridRow', d.gridRow),
+      style: pick(ReadingStyle.values, 'style', d.style),
+    );
+  }
 }
 
 class ShelfPrefsController extends Notifier<ShelfPrefs> {
@@ -51,17 +81,7 @@ class ShelfPrefsController extends Notifier<ShelfPrefs> {
     final raw = await ref.read(bookRepositoryProvider).getSetting(key);
     if (raw == null) return;
     try {
-      final m = jsonDecode(raw) as Map<String, dynamic>;
-      state = ShelfPrefs(
-        scope: ReadingScope.values.firstWhere(
-          (v) => v.name == m['scope'],
-          orElse: () => ReadingScope.session,
-        ),
-        gridRow: GridRow.values.firstWhere(
-          (v) => v.name == m['gridRow'],
-          orElse: () => GridRow.two,
-        ),
-      );
+      state = ShelfPrefs.fromJson(jsonDecode(raw) as Map<String, dynamic>);
     } on Object {
       // 读不懂就用默认的
     }
@@ -71,10 +91,7 @@ class ShelfPrefsController extends Notifier<ShelfPrefs> {
     state = p;
     await ref
         .read(bookRepositoryProvider)
-        .setSetting(
-          key,
-          jsonEncode({'scope': p.scope.name, 'gridRow': p.gridRow.name}),
-        );
+        .setSetting(key, jsonEncode(p.toJson()));
   }
 }
 

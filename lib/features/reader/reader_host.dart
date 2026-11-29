@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -41,6 +42,7 @@ import 'render/layout.dart';
 import 'render/page_painter.dart'
     show DecorationKind, PageDecoration, noteIconTapRect;
 import 'render/pager.dart';
+import 'render/paper_texture.dart';
 
 /// TXT 和 EPUB 阅读页共用的部分：读阅读设置，算出排版参数和页面尺寸，设置变了就重新排版（位置不变），
 /// 同步屏幕常亮、音量键、沉浸式全屏，按主题画外框。
@@ -965,6 +967,28 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     return null;
   }
 
+  // ---------------- 背景图 ----------------
+
+  bool _waitingPaper = false;
+
+  /// 主题的背景图：解码好了直接返回；没解码时开始解码（好了重画），先返回 null（用纯色）。
+  ui.Image? _paper(ReaderTheme theme) {
+    final asset = theme.textureAsset;
+    if (asset == null) return null;
+    final done = PaperTextures.get(asset);
+    if (done != null) return done;
+    if (!_waitingPaper) {
+      _waitingPaper = true;
+      unawaited(
+        PaperTextures.load(asset).whenComplete(() {
+          _waitingPaper = false;
+          if (mounted) setState(() {});
+        }),
+      );
+    }
+    return null;
+  }
+
   void disposeHost() {
     readingTimer?.stop();
     _timedPager?.removeListener(_touchTimer);
@@ -1018,8 +1042,12 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     final brightness = Theme.of(context).brightness;
     final theme = s.effectiveTheme(brightness);
     final family = _fontFamily(s);
-    if (family == null && geometry == null && _waitingFont) {
-      // 选了下载好的字体但还没加载进来（几十毫秒）：先画空白，加载好再开书，免得用系统字体排一遍再重排
+    final paper = _paper(theme);
+    if (geometry == null &&
+        ((family == null && _waitingFont) ||
+            (paper == null && _waitingPaper))) {
+      // 选了下载好的字体但还没加载进来、背景图还没解码好（几十毫秒）：先画空白，好了再开书，
+      // 免得先排一遍再重排
       return ColoredBox(color: theme.background);
     }
     final uiFont = ref.watch(uiFontFamilyProvider);
@@ -1029,6 +1057,7 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       fontFamily: family ?? (latinBook ? latinFontFamily : null),
       uiFontFamily: uiFont,
       systemWeight: ref.watch(systemWeightProvider).effective,
+      texture: paper,
     );
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: overlayStyleFor(theme),
@@ -1051,7 +1080,10 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
                 // 一行最多约 42 个字（手机上碰不到；平板横屏时两边留白）
                 maxBodyWidth: s.fontSize * 42,
               );
-              _sync(s, t, g, purifyChanged: purifyChanged);
+              // 换成背景图主题、图还在解码（几十毫秒）：先保持原来的样子，解码好了一次换上，不用重排两遍
+              if (paper != null || !_waitingPaper) {
+                _sync(s, t, g, purifyChanged: purifyChanged);
+              }
               return Stack(children: children(theme));
             },
           ),

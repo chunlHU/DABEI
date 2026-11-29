@@ -147,6 +147,7 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
                         scope: prefs.scope,
                         motto: motto,
                         gridRow: prefs.gridRow,
+                        readingStyle: prefs.style,
                         selected: _selected,
                         onTap: _tap,
                         onLongPress: _longPress,

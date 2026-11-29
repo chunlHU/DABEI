@@ -15,6 +15,7 @@ import '../../platform/import_channel.dart';
 import '../settings/my_profile.dart';
 import 'book_open.dart';
 import 'motto_background.dart';
+import 'reading_cards.dart';
 import 'shelf_grouping.dart';
 import 'shelf_pet.dart';
 import 'shelf_prefs.dart';
@@ -35,6 +36,7 @@ class ShelfViewArgs {
     required this.scope,
     required this.motto,
     required this.gridRow,
+    this.readingStyle = ReadingStyle.spines,
     required this.onTap,
     required this.onLongPress,
     required this.onEditMotto,
@@ -51,6 +53,9 @@ class ShelfViewArgs {
   final ReadingScope scope;
   final ShelfMotto motto;
   final GridRow gridRow;
+
+  /// 在读区的样子：书脊 / 卡片堆叠
+  final ReadingStyle readingStyle;
 
   /// 多选中（null = 没在多选）
   final Set<String>? selected;
@@ -225,11 +230,24 @@ class _FirstRow extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: ReadingNow(
-                    items: args.reading,
-                    scope: args.scope,
-                    onTap: args.onTap,
-                  ),
+                  child: switch (args.readingStyle) {
+                    ReadingStyle.spines => ReadingNow(
+                      items: args.reading,
+                      scope: args.scope,
+                      onTap: args.onTap,
+                    ),
+                    // 没有书时和书脊样式一样显示说明
+                    ReadingStyle.cards => ReadingCards(
+                      items: args.reading,
+                      scope: args.scope,
+                      onTap: args.onTap,
+                      empty: ReadingNow(
+                        items: const [],
+                        scope: args.scope,
+                        onTap: args.onTap,
+                      ),
+                    ),
+                  },
                 ),
               ],
             ),

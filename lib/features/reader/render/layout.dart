@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/painting.dart';
@@ -19,6 +20,7 @@ class ReaderTypography {
     this.textColor = const Color(0xFF2B2B2B),
     this.secondaryColor = const Color(0xFF8A8580),
     this.background = const Color(0xFFFBFAF7),
+    this.texture,
     this.fontFamily,
     this.uiFontFamily,
     this.indent = 2,
@@ -55,6 +57,10 @@ class ReaderTypography {
   /// 页眉页脚等次要文字
   final Color secondaryColor;
   final Color background;
+
+  /// 背景图（纸纹）：铺满整页，盖住 [background]；纯色主题为 null。
+  /// 只影响画页面，不影响排版——但和颜色一样算在排版参数里，换了背景整章重画
+  final ui.Image? texture;
   final String? fontFamily;
 
   /// 只给截图自查工具用（tools/screens）：测试环境的默认字体没有中文，指定一个；App 里始终为 null
@@ -82,6 +88,7 @@ class ReaderTypography {
       other.textColor == textColor &&
       other.secondaryColor == secondaryColor &&
       other.background == background &&
+      identical(other.texture, texture) &&
       other.fontFamily == fontFamily &&
       other.uiFontFamily == uiFontFamily &&
       other.indent == indent &&
@@ -99,6 +106,7 @@ class ReaderTypography {
     textColor,
     secondaryColor,
     background,
+    texture,
     fontFamily,
     uiFontFamily,
     indent,

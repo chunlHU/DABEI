@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dabeidushu/app/app.dart';
@@ -10,6 +11,7 @@ import 'package:dabeidushu/data/database.dart';
 import 'package:dabeidushu/features/bookshelf/bookshelf_page.dart';
 import 'package:dabeidushu/features/bookshelf/library.dart';
 import 'package:dabeidushu/features/bookshelf/motto_background.dart';
+import 'package:dabeidushu/features/bookshelf/reading_cards.dart';
 import 'package:dabeidushu/features/bookshelf/shelf_pet.dart';
 import 'package:dabeidushu/features/bookshelf/shelf_prefs.dart';
 import 'package:dabeidushu/features/bookshelf/shelf_view.dart';
@@ -20,6 +22,7 @@ import 'package:dabeidushu/features/notes/note_repository.dart';
 import 'package:dabeidushu/features/notes/note_sheet.dart';
 import 'package:dabeidushu/features/notes/note_tiles.dart';
 import 'package:dabeidushu/features/notes/notes_view.dart';
+import 'package:dabeidushu/features/reader/reader_auto_read.dart';
 import 'package:dabeidushu/features/reader/render/content.dart';
 import 'package:dabeidushu/features/reader/render/layout.dart';
 import 'package:dabeidushu/features/reader/txt_reader_view.dart';
@@ -842,6 +845,145 @@ void main() {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 50)),
     );
+  });
+
+  testWidgets('阅读背景图、自动阅读（聚焦、折页、面板）', (tester) async {
+    await fonts(tester);
+    await app.addBook('b1', '测试书');
+    File(app.paths.abs(p.join(AppPaths.booksDir, 'b1.txt')))
+        .writeAsBytesSync(TxtFixtures.bytes('std_chinese_gbk'));
+    await tester.runAsync(
+      () => app.db
+          .into(app.db.settings)
+          .insertOnConflictUpdate(
+            SettingsCompanion.insert(
+              key: ReaderSettings.key,
+              value: jsonEncode(
+                const ReaderSettings(theme: ReaderTheme.rice).toJson(),
+              ),
+            ),
+          ),
+    );
+    final book = (await tester.runAsync(
+      () => app.db.select(app.db.books).getSingle(),
+    ))!;
+    tester.view.physicalSize = const Size(393, 852) * 3;
+    tester.view.devicePixelRatio = 3;
+    final key = GlobalKey();
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: ProviderScope(
+          overrides: app.overrides,
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            home: TxtReaderView(book: book),
+          ),
+        ),
+      ),
+    );
+    await waitFor(
+      tester,
+      () async => currentPainter(tester)?.layout.typography.texture != null,
+    );
+    await capture(tester, key, 'reader_paper');
+    final size = tester.getSize(find.byType(TxtReaderView));
+    final middle = Offset(size.width / 2, size.height / 2);
+    await tester.tapAt(middle);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await capture(tester, key, 'reader_menu_auto');
+    await tester.tap(find.text('设置'));
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'reader_settings_paper');
+    await tester.tapAt(const Offset(20, 100));
+    await tester.pumpAndSettle();
+
+    // 上下自动滚动：滚一会儿，正在读的那段亮着
+    await tester.tapAt(middle);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byTooltip('自动阅读'));
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await capture(tester, key, 'auto_scroll');
+    await tester.tap(find.byType(AutoReadButton));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await capture(tester, key, 'auto_sheet');
+
+    // 换成左右翻页：到时间从右上角折过去（截折到一半的样子）
+    await tester.tap(find.text('左右翻页'));
+    await tester.pump();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+    await tester.tapAt(const Offset(20, 100));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 500));
+    await capture(tester, key, 'auto_curl');
+    await tester.pump(const Duration(seconds: 2));
+    await app.unmount(tester);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+  });
+
+  testWidgets('书架：在读区卡片堆叠', (tester) async {
+    await fonts(tester);
+    await tester.runAsync(() => books(tester));
+    await tester.runAsync(
+      () => app.db
+          .into(app.db.settings)
+          .insertOnConflictUpdate(
+            SettingsCompanion.insert(
+              key: ShelfPrefsController.key,
+              value: jsonEncode(
+                const ShelfPrefs(style: ReadingStyle.cards).toJson(),
+              ),
+            ),
+          ),
+    );
+    final key = GlobalKey();
+    await shot(
+      tester,
+      'shelf_cards',
+      RepaintBoundary(key: key, child: appWidget()),
+      settle: () async {
+        await tester.pumpAndSettle();
+        final c = ProviderScope.containerOf(
+          tester.element(find.byType(BookshelfPage)),
+        );
+        c.read(sessionReadsProvider.notifier)
+          ..opened('d')
+          ..opened('k')
+          ..opened('a');
+        await tester.pumpAndSettle();
+        for (var i = 0; i < 3; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 100)),
+          );
+          await tester.pumpAndSettle();
+        }
+      },
+    );
+    // 往左滑到一半：看得到下面那张
+    final g = await tester.startGesture(
+      tester.getCenter(find.byType(ReadingCards)),
+    );
+    await g.moveBy(const Offset(-30, 0));
+    await g.moveBy(const Offset(-60, 0));
+    await tester.pump();
+    await capture(tester, key, 'shelf_cards_swipe');
+    await g.up();
+    await tester.pumpAndSettle();
+    await app.unmount(tester);
   });
 
   testWidgets('阅读页选文字：选中两段、操作栏；划线和高亮', (tester) async {

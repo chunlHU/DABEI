@@ -1766,7 +1766,7 @@ class StringsZhHant extends StringsZhHans {
   String get catShelf => '書架';
 
   @override
-  String get catShelfSummary => '在讀區顯示哪些書、封面每排的高度';
+  String get catShelfSummary => '在讀區顯示哪些書、樣式，封面每排的高度';
 
   @override
   String get setReadingScope => '在讀區顯示';
@@ -1782,4 +1782,67 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   List<String> get gridRowNames => const ['列表兩排', '列表一排'];
+
+  @override
+  String get themeRice => '宣紙';
+
+  @override
+  String get themeAged => '舊紙';
+
+  @override
+  String get themeWatercolor => '水彩紙';
+
+  @override
+  String get themeLinen => '亞麻';
+
+  @override
+  String get themeMist => '霧藍';
+
+  @override
+  String get themeEbony => '烏木';
+
+  @override
+  String get autoRead => '自動閱讀';
+
+  @override
+  String get autoReadOpenPanel => '自動閱讀：調速度、暫停、退出';
+
+  @override
+  String get autoReadScroll => '上下滾動';
+
+  @override
+  String get autoReadPage => '左右翻頁';
+
+  @override
+  String autoReadLinesPerMin(int n) => '每分鐘 $n 行';
+
+  @override
+  String autoReadSecondsPerPage(int n) => '每頁 $n 秒';
+
+  @override
+  String get autoReadRunning => '自動閱讀中';
+
+  @override
+  String get autoReadPaused => '自動閱讀已暫停';
+
+  @override
+  String get autoReadPause => '暫停';
+
+  @override
+  String get autoReadResume => '繼續';
+
+  @override
+  String get autoReadExit => '退出自動閱讀';
+
+  @override
+  String get autoReadEnd => '已經讀到最後，自動閱讀停了';
+
+  @override
+  String get setReadingStyle => '在讀區樣式';
+
+  @override
+  List<String> get readingStyleNames => const ['書脊', '卡片堆疊'];
+
+  @override
+  String get setReadingStyleHint => '卡片堆疊：左右滑動切換最近在讀的書，卡片上有封面、作者、進度和筆記數';
 }

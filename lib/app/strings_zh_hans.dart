@@ -751,12 +751,46 @@ class StringsZhHans {
   String get statsFinishedUnit => '本书';
   String get statsFinishedEmpty => '还没有读完的书。\n读完一本，它就会立在这里。';
   String get catShelf => '书架';
-  String get catShelfSummary => '在读区显示哪些书、封面每排的高度';
+  String get catShelfSummary => '在读区显示哪些书、样式，封面每排的高度';
   String get setReadingScope => '在读区显示';
   String get setReadingScopeHint => '书架第一排右边，读完的书不显示';
   String get setGridRow => '封面视图每排高度';
   String get setGridRowHint => '等于列表视图的两排或一排，切换视图时每排的细线不动';
   List<String> get gridRowNames => const ['列表两排', '列表一排'];
+
+  // 阅读背景图、自动阅读、在读区卡片
+  String get themeRice => '宣纸';
+  String get themeIvory => '象牙';
+  String get themeAged => '旧纸';
+  String get themeWatercolor => '水彩纸';
+  String get themeMoon => '月白';
+  String get themeInkwash => '水墨';
+  String get themeLinen => '亚麻';
+  String get themePea => '豆青';
+  String get themeMist => '雾蓝';
+  String get themeGraphite => '石墨';
+  String get themeEbony => '乌木';
+  String get themeWalnut => '胡桃';
+  String get themeDusk => '暮紫';
+  String get themeTeal => '青黛';
+  String get themeMidnight => '夜空';
+  String get autoRead => '自动阅读';
+  String get autoReadOpenPanel => '自动阅读：调速度、暂停、退出';
+  String get autoReadMode => '方式';
+  String get autoReadScroll => '上下滚动';
+  String get autoReadPage => '左右翻页';
+  String get autoReadSpeed => '速度';
+  String autoReadLinesPerMin(int n) => '每分钟 $n 行';
+  String autoReadSecondsPerPage(int n) => '每页 $n 秒';
+  String get autoReadRunning => '自动阅读中';
+  String get autoReadPaused => '自动阅读已暂停';
+  String get autoReadPause => '暂停';
+  String get autoReadResume => '继续';
+  String get autoReadExit => '退出自动阅读';
+  String get autoReadEnd => '已经读到最后，自动阅读停了';
+  String get setReadingStyle => '在读区样式';
+  List<String> get readingStyleNames => const ['书脊', '卡片堆叠'];
+  String get setReadingStyleHint => '卡片堆叠：左右滑动切换最近在读的书，卡片上有封面、作者、进度和笔记数';
 }
 
 /// 字数写成"32 万""8,600"（一万以上按万）；英文写成"320K""1.2M"

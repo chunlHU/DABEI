@@ -16,6 +16,7 @@ import '../purify/purified_source.dart';
 import '../settings/reader_settings.dart';
 import '../tts/listen_controller.dart';
 import 'page_turn_view.dart';
+import 'reader_auto_read.dart';
 import 'reader_chrome.dart';
 import 'reader_host.dart';
 import 'reader_listen.dart';
@@ -37,7 +38,7 @@ class EpubReaderView extends ConsumerStatefulWidget {
 }
 
 class _EpubReaderViewState extends ConsumerState<EpubReaderView>
-    with WidgetsBindingObserver, ReaderHost, ReaderListen {
+    with WidgetsBindingObserver, ReaderHost, ReaderListen, ReaderAutoRead {
   /// 在 initState 里取好（离开阅读页时 dispose 里要保存进度，那时不能再用 ref）
   late final BookRepository _repo;
 
@@ -103,6 +104,7 @@ class _EpubReaderViewState extends ConsumerState<EpubReaderView>
     WidgetsBinding.instance.removeObserver(this);
     _saveTimer?.cancel();
     unawaited(_save());
+    disposeAutoRead();
     disposeListen();
     disposeHost();
     _pager
@@ -117,6 +119,7 @@ class _EpubReaderViewState extends ConsumerState<EpubReaderView>
     // 切到后台时立刻保存进度（之后进程可能被系统杀掉）
     if (state != AppLifecycleState.resumed) unawaited(_save());
     listenLifecycle(state);
+    autoLifecycle(state);
     hostLifecycle(state);
   }
 
@@ -325,6 +328,8 @@ class _EpubReaderViewState extends ConsumerState<EpubReaderView>
               key: turnKey,
               pager: pager,
               mode: st.turnMode,
+              autoRead: autoReadMode,
+              spotlight: autoSpotlight,
               images: s.images,
               header: (r) => s.titleOf(r.section) ?? widget.book.title,
               footer: (r) {
@@ -349,6 +354,7 @@ class _EpubReaderViewState extends ConsumerState<EpubReaderView>
         ),
       ...noteLayers(theme),
       ...listenLayers(theme),
+      ...autoReadLayers(theme),
       if (_error != null) Center(child: Text(_error!)),
       if (menu && s != null) ...[
         Positioned(
@@ -381,6 +387,8 @@ class _EpubReaderViewState extends ConsumerState<EpubReaderView>
       },
       onListen: listenMenuAction(),
       listening: listening,
+      onAutoRead: autoReadMenuAction(theme),
+      autoReading: autoReading,
       onPrevChapter: () => _jumpChapter(-1),
       onNextChapter: () => _jumpChapter(1),
     );

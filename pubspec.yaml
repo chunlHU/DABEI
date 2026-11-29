@@ -46,3 +46,5 @@ flutter:
         - asset: assets/fonts/Inter-Latin.ttf
   assets:
     - assets/fonts/Inter-OFL.txt
+    # 阅读背景图（纸纹）：去掉了生成工具的水印、缩到约 800×1300，共约 1.6 MB
+    - assets/paper/

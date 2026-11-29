@@ -1985,7 +1985,7 @@ Contents: reading progress, booklists and settings for $books books; $notes note
 
   @override
   String get catShelfSummary =>
-      'Which books show in the reading area, cover row height';
+      'Reading area books and style, cover row height';
 
   @override
   String get setReadingScope => 'Reading area shows';
@@ -2115,4 +2115,101 @@ Contents: reading progress, booklists and settings for $books books; $notes note
     'Bunny',
     'None',
   ];
+
+  @override
+  String get themeRice => 'Rice paper';
+
+  @override
+  String get themeIvory => 'Ivory';
+
+  @override
+  String get themeAged => 'Aged paper';
+
+  @override
+  String get themeWatercolor => 'Watercolor';
+
+  @override
+  String get themeMoon => 'Moon white';
+
+  @override
+  String get themeInkwash => 'Ink wash';
+
+  @override
+  String get themeLinen => 'Linen';
+
+  @override
+  String get themePea => 'Pea green';
+
+  @override
+  String get themeMist => 'Mist blue';
+
+  @override
+  String get themeGraphite => 'Graphite';
+
+  @override
+  String get themeEbony => 'Ebony';
+
+  @override
+  String get themeWalnut => 'Walnut';
+
+  @override
+  String get themeDusk => 'Dusk';
+
+  @override
+  String get themeTeal => 'Teal ink';
+
+  @override
+  String get themeMidnight => 'Midnight';
+
+  @override
+  String get autoRead => 'Auto read';
+
+  @override
+  String get autoReadOpenPanel => 'Auto read: speed, pause, stop';
+
+  @override
+  String get autoReadMode => 'Mode';
+
+  @override
+  String get autoReadScroll => 'Scroll';
+
+  @override
+  String get autoReadPage => 'Page flip';
+
+  @override
+  String get autoReadSpeed => 'Speed';
+
+  @override
+  String autoReadLinesPerMin(int n) => '$n lines/min';
+
+  @override
+  String autoReadSecondsPerPage(int n) => '${n}s per page';
+
+  @override
+  String get autoReadRunning => 'Auto reading';
+
+  @override
+  String get autoReadPaused => 'Auto read paused';
+
+  @override
+  String get autoReadPause => 'Pause';
+
+  @override
+  String get autoReadResume => 'Resume';
+
+  @override
+  String get autoReadExit => 'Stop auto read';
+
+  @override
+  String get autoReadEnd => 'Reached the end, auto read stopped';
+
+  @override
+  String get setReadingStyle => 'Reading area style';
+
+  @override
+  List<String> get readingStyleNames => const ['Spines', 'Card stack'];
+
+  @override
+  String get setReadingStyleHint =>
+      'Card stack: swipe left or right through recent books; each card shows the cover, author, progress and notes';
 }
