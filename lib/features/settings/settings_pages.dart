@@ -14,9 +14,11 @@ import '../../app/router.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../../platform/reader_platform.dart';
+import '../bookshelf/cover_sheet.dart' show CoverStyleRow;
 import '../bookshelf/library.dart' show booklistsProvider;
 import '../bookshelf/shelf_prefs.dart';
 import '../purify/purify_rules_page.dart';
+import '../reader/reader_settings_sheet.dart' show themeName;
 import '../stats/reading_stats.dart';
 import '../update/update_checker.dart';
 import '../update/update_ui.dart';
@@ -255,12 +257,14 @@ List<SettingsCategory> settingsCategories(
         if (ref.watch(appColorModeProvider) != AppColorMode.light)
           _ChoiceRow<ReaderTheme>(
             label: S.setDarkTheme,
-            value: s.darkTheme == ReaderTheme.black
-                ? ReaderTheme.black
-                : ReaderTheme.night,
+            value: s.darkTheme,
             options: [
               (ReaderTheme.night, S.themeNight),
               (ReaderTheme.black, S.themeBlack),
+              // 在阅读页里夜晚时选过别的背景：也列出来，看得到现在用的是哪个
+              if (s.darkTheme != ReaderTheme.night &&
+                  s.darkTheme != ReaderTheme.black)
+                (s.darkTheme, themeName(s.darkTheme)),
             ],
             onChanged: (v) => change((s) => s.copyWith(darkTheme: v)),
           ),
@@ -582,6 +586,18 @@ class _ShelfPrefsRows extends ConsumerWidget {
           onChanged: (v) => unawaited(ctl.set(prefs.copyWith(scope: v))),
         ),
         hint(S.setReadingScopeHint),
+        _ChoiceRow<ReadingStyle>(
+          label: S.setReadingStyle,
+          value: prefs.style,
+          options: [
+            for (final v in ReadingStyle.values)
+              (v, S.readingStyleNames[v.index]),
+          ],
+          onChanged: (v) => unawaited(ctl.set(prefs.copyWith(style: v))),
+        ),
+        hint(S.setReadingStyleHint),
+        const CoverStyleRow(),
+        hint(S.setCoverStyleHint),
         _ChoiceRow<GridRow>(
           label: S.setGridRow,
           value: prefs.gridRow,

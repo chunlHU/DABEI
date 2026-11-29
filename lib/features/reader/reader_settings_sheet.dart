@@ -7,6 +7,7 @@ import '../../app/builtin_labels.dart';
 import '../../app/sheet_parts.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
+import '../settings/app_color_mode.dart';
 import '../settings/app_font.dart';
 import '../settings/reader_fonts.dart';
 import '../settings/reader_settings.dart';
@@ -68,6 +69,8 @@ class _QuickSettingsState extends ConsumerState<_QuickSettings> {
         .isNotEmpty;
     final p = context.palette;
     final size = _dragSize ?? s.fontSize;
+    // 夜晚时选的是夜间阅读主题，白天时选的是平时的主题
+    final app = appBrightnessOf(ref, context);
     return Container(
       decoration: BoxDecoration(
         color: p.surface,
@@ -166,15 +169,25 @@ class _QuickSettingsState extends ConsumerState<_QuickSettings> {
                 scroll: true,
                 child: Row(
                   children: [
-                    for (final t in ReaderTheme.values)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 14),
-                        child: _Swatch(
-                          theme: t,
-                          selected: t == s.theme,
-                          onTap: () => _change((s) => s.copyWith(theme: t)),
+                    for (final (g, group) in readerThemeGroups.indexed) ...[
+                      // 组和组之间一条细竖线
+                      if (g > 0)
+                        Container(
+                          width: hairlineWidth * 2,
+                          height: 18,
+                          margin: const EdgeInsets.only(right: 12),
+                          color: p.hairline,
                         ),
-                      ),
+                      for (final t in group)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 12),
+                          child: _Swatch(
+                            theme: t,
+                            selected: t == s.effectiveTheme(app),
+                            onTap: () => _change((s) => s.withTheme(t, app)),
+                          ),
+                        ),
+                    ],
                   ],
                 ),
               ),
@@ -340,6 +353,14 @@ class _Swatch extends StatelessWidget {
                 color: theme.background,
                 shape: BoxShape.circle,
                 border: Border.all(color: p.hairline, width: hairlineWidth),
+                // 背景图：小圆里放一小块（按显示大小解码，不占内存）
+                image: switch (theme.textureAsset) {
+                  final asset? => DecorationImage(
+                    image: ResizeImage(AssetImage(asset), width: 96),
+                    fit: BoxFit.cover,
+                  ),
+                  null => null,
+                },
               ),
             ),
           ),
@@ -355,6 +376,21 @@ String themeName(ReaderTheme t) => switch (t) {
   ReaderTheme.green => S.themeGreen,
   ReaderTheme.night => S.themeNight,
   ReaderTheme.black => S.themeBlack,
+  ReaderTheme.rice => S.themeRice,
+  ReaderTheme.ivory => S.themeIvory,
+  ReaderTheme.aged => S.themeAged,
+  ReaderTheme.watercolor => S.themeWatercolor,
+  ReaderTheme.moon => S.themeMoon,
+  ReaderTheme.inkwash => S.themeInkwash,
+  ReaderTheme.linen => S.themeLinen,
+  ReaderTheme.pea => S.themePea,
+  ReaderTheme.mist => S.themeMist,
+  ReaderTheme.graphite => S.themeGraphite,
+  ReaderTheme.ebony => S.themeEbony,
+  ReaderTheme.walnut => S.themeWalnut,
+  ReaderTheme.dusk => S.themeDusk,
+  ReaderTheme.teal => S.themeTeal,
+  ReaderTheme.midnight => S.themeMidnight,
 };
 
 /// 字体：系统 + 可下载的；没下载的点了先问要不要下载，下载时显示进度，下好自动用上。

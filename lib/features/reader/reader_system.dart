@@ -13,6 +13,9 @@ import '../settings/reader_settings.dart';
 class ReaderSystemUi {
   ReaderSettings? _settings;
   bool _menu = false;
+
+  /// 自动阅读时不管"屏幕常亮"开没开都常亮（不然读着读着屏幕黑了）
+  bool _autoReading = false;
   void Function(int dir)? _onVolume;
 
   /// 请求刷新率的方式（0 = 系统默认，实测效果最稳）
@@ -23,7 +26,7 @@ class ReaderSystemUi {
     _settings = s;
     _onVolume = onVolumeKey;
     if (old == null || old.keepScreenOn != s.keepScreenOn) {
-      unawaited(ReaderPlatform.setKeepScreenOn(s.keepScreenOn));
+      unawaited(ReaderPlatform.setKeepScreenOn(s.keepScreenOn || _autoReading));
     }
     if (old == null || old.volumeKeys != s.volumeKeys) {
       unawaited(
@@ -36,6 +39,14 @@ class ReaderSystemUi {
       unawaited(ReaderPlatform.setFrameRateMode(frameRateMode));
     }
     if (old == null || old.immersive != s.immersive) _bars();
+  }
+
+  void setAutoReading(bool on) {
+    if (on == _autoReading) return;
+    _autoReading = on;
+    final s = _settings;
+    if (s == null) return;
+    unawaited(ReaderPlatform.setKeepScreenOn(s.keepScreenOn || on));
   }
 
   void setMenuOpen(bool open) {

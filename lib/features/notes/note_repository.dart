@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show Rect;
 
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,9 +29,32 @@ class NoteAnchor {
     this.suffix,
     this.chapter,
     this.percent,
+    this.pdf,
   });
 
+  /// PDF 卡片上的笔记：第几页、卡片在页面上的位置（0–1 的比例坐标）。
+  /// 按位置而不是按"第几张卡"记：以后切卡片的算法改了，笔记还是对得上原页面的那一块
+  factory NoteAnchor.pdfCard(
+    int page,
+    Rect rect, {
+    String? chapter,
+    double? percent,
+  }) {
+    // 排序用：页、卡片顶部（万分之一）
+    final key = page * 100000 + (rect.top * 10000).round();
+    return NoteAnchor(
+      start: ParaPosition(key),
+      end: ParaPosition(key + 1),
+      chapter: chapter,
+      percent: percent,
+      pdf: (page: page, rect: rect),
+    );
+  }
+
   final int? spine;
+
+  /// 不为 null 时是 PDF 卡片上的笔记
+  final ({int page, Rect rect})? pdf;
   final ParaPosition start;
   final ParaPosition end;
 
@@ -47,6 +71,8 @@ class NoteAnchor {
 
   bool get isEpub => spine != null;
 
+  bool get isPdf => pdf != null;
+
   /// 带上上下文、章节快照
   NoteAnchor withContext({
     String? prefix,
@@ -61,10 +87,18 @@ class NoteAnchor {
     suffix: suffix ?? this.suffix,
     chapter: chapter ?? this.chapter,
     percent: percent ?? this.percent,
+    pdf: pdf,
   );
 
   Map<String, dynamic> toJson() => {
-    't': isEpub ? 'epub' : 'txt',
+    't': isPdf ? 'pdf' : (isEpub ? 'epub' : 'txt'),
+    if (pdf case final p?) ...{
+      'pg': p.page,
+      'rc': [
+        for (final v in [p.rect.left, p.rect.top, p.rect.right, p.rect.bottom])
+          (v * 10000).round(),
+      ],
+    },
     's': ?spine,
     'o': start.offset,
     'c': start.char,
@@ -83,7 +117,13 @@ class NoteAnchor {
     String? str(String k) => m[k] is String ? m[k] as String : null;
     final o = i('o'), eo = i('eo');
     if (o == null || eo == null) return null;
+    ({int page, Rect rect})? pdf;
+    if (m['t'] == 'pdf' && m['rc'] is List && (m['rc'] as List).length == 4) {
+      final r = [for (final v in m['rc'] as List) (v as num) / 10000];
+      pdf = (page: i('pg') ?? 0, rect: Rect.fromLTRB(r[0], r[1], r[2], r[3]));
+    }
     return NoteAnchor(
+      pdf: pdf,
       spine: m['t'] == 'epub' ? i('s') : null,
       start: ParaPosition(o, i('c') ?? 0, i('l') ?? 0),
       end: ParaPosition(eo, i('ec') ?? 0, i('el') ?? 0),

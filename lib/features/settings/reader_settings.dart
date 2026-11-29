@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart' show Brightness;
@@ -7,20 +8,129 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/providers.dart';
 import '../reader/render/layout.dart';
 
-/// 阅读主题。
+/// 阅读主题：纯色的几种，加上带纸纹的背景图（[texture]）。
+///
+/// 背景图主题的 [background] 是图片的平均色：图片还没解码好、PDF 页、翻页时纸的背面都用它，
+/// 和图片放在一起看不出差别。顺序就是设置面板里的顺序（浅色在前、深色在后），存的是名字，可以随便调。
 enum ReaderTheme {
   // 纸白、米黄、鼠尾草绿、夜间、纯黑（和 App 的鼠尾草绿色系协调，都带一点暖意）
   white(Color(0xFFF8F7F2), Color(0xFF2A2C28), Color(0xFF94958D), dark: false),
   yellow(Color(0xFFF1E8D2), Color(0xFF3A3226), Color(0xFF8E846F), dark: false),
   green(Color(0xFFDCE5D6), Color(0xFF25302A), Color(0xFF6E7F6F), dark: false),
+  rice(
+    Color(0xFFF3E6CB),
+    Color(0xFF3A3226),
+    Color(0xFF8E846F),
+    dark: false,
+    texture: 'rice',
+  ),
+  ivory(
+    Color(0xFFEEE9E0),
+    Color(0xFF2A2C28),
+    Color(0xFF8F8F87),
+    dark: false,
+    texture: 'ivory',
+  ),
+  aged(
+    Color(0xFFEEDCB9),
+    Color(0xFF3A3226),
+    Color(0xFF887C64),
+    dark: false,
+    texture: 'aged',
+  ),
+  watercolor(
+    Color(0xFFEFECE9),
+    Color(0xFF2A2C28),
+    Color(0xFF8F8F8A),
+    dark: false,
+    texture: 'watercolor',
+  ),
+  moon(
+    Color(0xFFE4E6EB),
+    Color(0xFF262A30),
+    Color(0xFF80858E),
+    dark: false,
+    texture: 'moon',
+  ),
+  inkwash(
+    Color(0xFFEAE9E7),
+    Color(0xFF232323),
+    Color(0xFF7E7E7C),
+    dark: false,
+    texture: 'inkwash',
+  ),
+  linen(
+    Color(0xFFB7B1AA),
+    Color(0xFF1F1D1A),
+    Color(0xFF55514C),
+    dark: false,
+    texture: 'linen',
+  ),
+  pea(
+    Color(0xFFB2BD9B),
+    Color(0xFF1C2518),
+    Color(0xFF4F5A48),
+    dark: false,
+    texture: 'pea',
+  ),
+  mist(
+    Color(0xFF8297B1),
+    Color(0xFF111A26),
+    Color(0xFF34445A),
+    dark: false,
+    texture: 'mist',
+  ),
   night(Color(0xFF1B1E1C), Color(0xFFA2A8A0), Color(0xFF5F665F), dark: true),
-  black(Color(0xFF000000), Color(0xFF8A8C88), Color(0xFF4F524E), dark: true);
+  black(Color(0xFF000000), Color(0xFF8A8C88), Color(0xFF4F524E), dark: true),
+  graphite(
+    Color(0xFF515153),
+    Color(0xFFDCDCD8),
+    Color(0xFF9C9C98),
+    dark: true,
+    texture: 'graphite',
+  ),
+  ebony(
+    Color(0xFF292322),
+    Color(0xFFB2A9A1),
+    Color(0xFF6E6560),
+    dark: true,
+    texture: 'ebony',
+  ),
+  walnut(
+    Color(0xFF4C3224),
+    Color(0xFFE2D2C0),
+    Color(0xFFA58C77),
+    dark: true,
+    texture: 'walnut',
+  ),
+  dusk(
+    Color(0xFF594C60),
+    Color(0xFFE6DDEB),
+    Color(0xFFAA9DB1),
+    dark: true,
+    texture: 'dusk',
+  ),
+  teal(
+    Color(0xFF2F5656),
+    Color(0xFFD1DEDA),
+    Color(0xFF8DA6A2),
+    dark: true,
+    texture: 'teal',
+  ),
+  midnight(
+    Color(0xFF0F1423),
+    Color(0xFFA7B1C6),
+    Color(0xFF5A6377),
+    dark: true,
+    texture: 'midnight',
+  );
 
   const ReaderTheme(
     this.background,
     this.text,
     this.secondary, {
     required this.dark,
+    this.texture,
   });
 
   final Color background;
@@ -31,10 +141,42 @@ enum ReaderTheme {
 
   /// 深色主题：菜单用深色、状态栏图标用浅色、图片稍微调暗
   final bool dark;
+
+  /// 背景图的名字（assets/paper/名字.jpg）；纯色主题为 null
+  final String? texture;
+
+  /// 背景图在 App 里的路径
+  String? get textureAsset =>
+      texture == null ? null : 'assets/paper/$texture.jpg';
 }
+
+/// 阅读设置面板里背景的分组，组和组之间用细竖线隔开：
+/// 默认（黑白灰）、类纸、墨水、护眼、色系。每个主题正好在一组里（测试会核对）。
+const readerThemeGroups = <List<ReaderTheme>>[
+  [
+    ReaderTheme.white,
+    ReaderTheme.night,
+    ReaderTheme.black,
+    ReaderTheme.graphite,
+  ],
+  [
+    ReaderTheme.rice,
+    ReaderTheme.ivory,
+    ReaderTheme.aged,
+    ReaderTheme.watercolor,
+    ReaderTheme.moon,
+    ReaderTheme.linen,
+  ],
+  [ReaderTheme.inkwash, ReaderTheme.teal, ReaderTheme.midnight],
+  [ReaderTheme.yellow, ReaderTheme.green, ReaderTheme.pea],
+  [ReaderTheme.mist, ReaderTheme.walnut, ReaderTheme.dusk, ReaderTheme.ebony],
+];
 
 /// 翻页方式。
 enum PageTurnMode { slide, cover, scroll }
+
+/// 自动阅读的方式：上下慢慢滚动（正在读的那段亮、其余暗一些），或者到时间自动翻页（从右上角折过去）。
+enum AutoReadMode { scroll, page }
 
 /// 全局阅读设置（所有书共用）。存在设置表里，改了立即生效。
 class ReaderSettings {
@@ -65,6 +207,9 @@ class ReaderSettings {
     this.fontId,
     this.fontWeight = 0,
     this.letterSpacing = 0.02,
+    this.autoReadMode = AutoReadMode.scroll,
+    this.autoScrollLines = 24,
+    this.autoPageSeconds = 30,
   });
 
   /// 设置表里的键
@@ -76,6 +221,10 @@ class ReaderSettings {
   static const paragraphSpacings = (min: 0.0, max: 1.5, step: 0.25);
   static const margins = (min: 8.0, max: 48.0, step: 4.0);
   static const ttsRates = (min: 0.5, max: 3.0, step: 0.25);
+
+  /// 自动阅读：上下滚动每分钟滚过几行；左右翻页每页停几秒
+  static const autoScrollLineRange = (min: 6.0, max: 120.0, step: 2.0);
+  static const autoPageSecondRange = (min: 5.0, max: 180.0, step: 5.0);
 
   /// 字重三档：0 细（默认，= 手机系统的字重）、1 标准（+70）、2 粗（+170）。
   /// 系统字重是测出来的（见 system_weight.dart），改了手机的字体粗细会跟着变
@@ -172,10 +321,24 @@ class ReaderSettings {
   /// 字间距（[letterSpacings] 里的一档，字号的倍数）
   final double letterSpacing;
 
+  /// 自动阅读的方式（上次用的，下次接着用）
+  final AutoReadMode autoReadMode;
+
+  /// 自动阅读上下滚动的速度：每分钟几行。按行算而不是按像素算，换了字号、行距，读的快慢不变
+  final double autoScrollLines;
+
+  /// 自动阅读左右翻页的速度：每页几秒
+  final double autoPageSeconds;
+
   /// 实际使用的主题：App 是夜晚（颜色模式选了夜晚，或跟随系统时系统是深色）就用夜间阅读主题。
   /// [followSystem] 不再用（以前的"跟随系统深色模式"开关，换成了颜色模式）。
   ReaderTheme effectiveTheme(Brightness app) =>
       app == Brightness.dark ? darkTheme : theme;
+
+  /// 在阅读页选背景：改的是现在正在用的那一个——App 是夜晚时改夜间阅读主题，白天时改平时的主题。
+  /// （以前一律改平时的主题，夜晚时选了看不出变化，像是调不了。）
+  ReaderSettings withTheme(ReaderTheme t, Brightness app) =>
+      app == Brightness.dark ? copyWith(darkTheme: t) : copyWith(theme: t);
 
   /// 排版参数。[fontFamily]：已经加载好的正文字体（没加载好时为 null，用系统字体）。
   ReaderTypography typography(
@@ -183,6 +346,7 @@ class ReaderSettings {
     String? fontFamily,
     String? uiFontFamily,
     int systemWeight = 330,
+    ui.Image? texture,
   }) {
     final th = effectiveTheme(platform);
     return ReaderTypography(
@@ -196,6 +360,7 @@ class ReaderSettings {
       textColor: th.text,
       secondaryColor: th.secondary,
       background: th.background,
+      texture: th.texture == null ? null : texture,
       dimImages: th.dark,
       fontWeight: systemWeight + weightOffsets[fontWeight.clamp(0, 2)],
       letterSpacing: letterSpacing,
@@ -231,6 +396,9 @@ class ReaderSettings {
     bool clearFont = false,
     int? fontWeight,
     double? letterSpacing,
+    AutoReadMode? autoReadMode,
+    double? autoScrollLines,
+    double? autoPageSeconds,
   }) => ReaderSettings(
     fontSize: _clamp(fontSize ?? this.fontSize, fontSizes),
     lineHeight: _clamp(lineHeight ?? this.lineHeight, lineHeights),
@@ -263,6 +431,15 @@ class ReaderSettings {
     letterSpacing: _nearest(
       letterSpacing ?? this.letterSpacing,
       letterSpacings,
+    ),
+    autoReadMode: autoReadMode ?? this.autoReadMode,
+    autoScrollLines: _clamp(
+      autoScrollLines ?? this.autoScrollLines,
+      autoScrollLineRange,
+    ),
+    autoPageSeconds: _clamp(
+      autoPageSeconds ?? this.autoPageSeconds,
+      autoPageSecondRange,
     ),
   );
 
@@ -321,6 +498,9 @@ class ReaderSettings {
     // 后来换了键名：默认字重从 400 改成 350，旧数据里的 400 要能认出来
     'weightLevel': fontWeight,
     'letterSpacing': letterSpacing,
+    'autoReadMode': autoReadMode.name,
+    'autoScrollLines': autoScrollLines,
+    'autoPageSeconds': autoPageSeconds,
   };
 
   /// 读出设置；缺的项、认不出的值都用默认值（以后加新设置项不影响旧数据）。
@@ -366,6 +546,9 @@ class ReaderSettings {
           legacyWeight(m) ??
           d.fontWeight,
       letterSpacing: number('letterSpacing', d.letterSpacing),
+      autoReadMode: pick(AutoReadMode.values, 'autoReadMode', d.autoReadMode),
+      autoScrollLines: number('autoScrollLines', d.autoScrollLines),
+      autoPageSeconds: number('autoPageSeconds', d.autoPageSeconds),
     );
   }
 

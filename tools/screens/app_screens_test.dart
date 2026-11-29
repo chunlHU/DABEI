@@ -1,5 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:dabeidushu/app/app.dart';
 import 'package:dabeidushu/app/strings.dart';
@@ -10,16 +13,21 @@ import 'package:dabeidushu/data/database.dart';
 import 'package:dabeidushu/features/bookshelf/bookshelf_page.dart';
 import 'package:dabeidushu/features/bookshelf/library.dart';
 import 'package:dabeidushu/features/bookshelf/motto_background.dart';
+import 'package:dabeidushu/features/bookshelf/reading_cards.dart';
 import 'package:dabeidushu/features/bookshelf/shelf_pet.dart';
 import 'package:dabeidushu/features/bookshelf/shelf_prefs.dart';
 import 'package:dabeidushu/features/bookshelf/shelf_view.dart';
 import 'package:dabeidushu/features/bookshelf/shelf_views.dart';
+import 'package:dabeidushu/features/bookshelf/widgets/book_cover.dart';
+import 'package:dabeidushu/features/bookshelf/widgets/cover_designs.dart';
 import 'package:dabeidushu/features/notes/marks.dart';
 import 'package:dabeidushu/features/notes/note_links.dart';
 import 'package:dabeidushu/features/notes/note_repository.dart';
 import 'package:dabeidushu/features/notes/note_sheet.dart';
 import 'package:dabeidushu/features/notes/note_tiles.dart';
 import 'package:dabeidushu/features/notes/notes_view.dart';
+import 'package:dabeidushu/features/pdf/pdf_reader_view.dart';
+import 'package:dabeidushu/features/reader/reader_auto_read.dart';
 import 'package:dabeidushu/features/reader/render/content.dart';
 import 'package:dabeidushu/features/reader/render/layout.dart';
 import 'package:dabeidushu/features/reader/txt_reader_view.dart';
@@ -32,6 +40,7 @@ import 'package:dabeidushu/features/tts/listen_audio.dart';
 import 'package:dabeidushu/features/tts/tts_engine.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -150,6 +159,19 @@ void main() {
         await tester.tap(find.text('青瓦巷').last);
         await tester.pumpAndSettle();
         await capture(tester, key, 'shelf_select');
+        // 换封面：只选一本时可以点
+        await tester.tap(find.text('青瓦巷').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('封面').last);
+        await tester.pumpAndSettle();
+        await capture(tester, key, 'shelf_cover_sheet');
+        // 收起面板后多选也结束了：重新选上两本，接着截后面的
+        await tester.tapAt(const Offset(200, 60));
+        await tester.pumpAndSettle();
+        await tester.longPress(find.text('麦田旧事').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('青瓦巷').last);
+        await tester.pumpAndSettle();
         // 标签面板（最上面是阅读状态）
         await tester.tap(find.text('标签').last);
         await tester.pumpAndSettle();
@@ -842,6 +864,322 @@ void main() {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 50)),
     );
+  });
+
+  testWidgets('PDF 卡片阅读：卡片流、接上、小地图、长按看原页', (tester) async {
+    await fonts(tester);
+    // 假的原生渲染：用 test/fixtures/pdf 里真正渲染出来的两页
+    final pages = <(int, int, Uint8List)>[];
+    await tester.runAsync(() async {
+      for (final name in ['paper_p1.png', 'paper_p2.png']) {
+        final codec = await ui.instantiateImageCodec(
+          File('test/fixtures/pdf/$name').readAsBytesSync(),
+        );
+        final img = (await codec.getNextFrame()).image;
+        final data = await img.toByteData();
+        pages.add((img.width, img.height, data!.buffer.asUint8List()));
+      }
+    });
+    Map<String, Object> crop(
+      int page,
+      double l,
+      double t,
+      double r,
+      double b,
+      int w,
+    ) {
+      final (sw, sh, src) = pages[page];
+      final h = max(1, (w * (b - t) * sh / ((r - l) * sw)).round());
+      final out = Uint8List(w * h * 4);
+      for (var y = 0; y < h; y++) {
+        final sy = ((t + (b - t) * y / h) * sh).floor().clamp(0, sh - 1);
+        for (var x = 0; x < w; x++) {
+          final sx = ((l + (r - l) * x / w) * sw).floor().clamp(0, sw - 1);
+          final i = (sy * sw + sx) * 4, o = (y * w + x) * 4;
+          out[o] = src[i];
+          out[o + 1] = src[i + 1];
+          out[o + 2] = src[i + 2];
+          out[o + 3] = 255;
+        }
+      }
+      return {'width': w, 'height': h, 'pixels': out};
+    }
+
+    const channel = MethodChannel('dabeidushu/pdf');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          final a = (call.arguments as Map?) ?? const {};
+          switch (call.method) {
+            case 'open':
+              return {
+                'id': 1,
+                'widths': [595, 595],
+                'heights': [842, 842],
+              };
+            case 'render':
+              return crop(a['page'] as int, 0, 0, 1, 1, a['width'] as int);
+            case 'renderRegion':
+              return crop(
+                a['page'] as int,
+                a['l'] as double,
+                a['t'] as double,
+                a['r'] as double,
+                a['b'] as double,
+                a['width'] as int,
+              );
+          }
+          return null;
+        });
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null),
+    );
+    await app.addBook('p', '版面切分的合成研究', format: 'pdf');
+    await tester.runAsync(
+      () => app.db
+          .into(app.db.settings)
+          .insertOnConflictUpdate(
+            SettingsCompanion.insert(key: 'pdf.mode.p', value: 'cards'),
+          ),
+    );
+    final book = (await tester.runAsync(
+      () => app.db.select(app.db.books).getSingle(),
+    ))!;
+    tester.view.physicalSize = const Size(393, 852) * 3;
+    tester.view.devicePixelRatio = 3;
+    final key = GlobalKey();
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: ProviderScope(
+          overrides: app.overrides,
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            home: PdfReaderView(book: book),
+          ),
+        ),
+      ),
+    );
+    Future<void> settle([int n = 30]) async {
+      for (var i = 0; i < n; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 30)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    await settle(60);
+    await capture(tester, key, 'pdf_cards');
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -900));
+    await settle();
+    await capture(tester, key, 'pdf_cards_scrolled');
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -1400));
+    await settle();
+    await capture(tester, key, 'pdf_cards_join');
+    await tester.longPress(find.byType(RawImage).at(1));
+    await settle(10);
+    await capture(tester, key, 'pdf_card_original');
+    await tester.tapAt(const Offset(20, 300));
+    await settle(5);
+    await app.unmount(tester);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('内置封面一览', (tester) async {
+    await fonts(tester);
+    const titles = [
+      ('海风下', '蕾切尔·卡森'),
+      ('雨季往事（精校版）', '马伊'),
+      ('Quiet Years', 'Noah Bell'),
+      ('星海拾遗', '林远舟'),
+    ];
+    Widget row(CoverStyle s) => Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 46,
+            child: Text(
+              S.coverStyleNames[s.index],
+              style: const TextStyle(fontSize: 11),
+            ),
+          ),
+          for (final (i, (t, a)) in titles.indexed)
+            Padding(
+              padding: const EdgeInsets.only(right: 10),
+              child: SizedBox(
+                width: i == 3 ? 46 : 88,
+                height: i == 3 ? 66 : 126,
+                child: BookCover(
+                  title: t,
+                  author: a,
+                  format: 'txt',
+                  style: s,
+                  seed: '$t$i',
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+    await shot(
+      tester,
+      'covers_all',
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light(),
+        home: Material(
+          color: const Color(0xFFF2F1EC),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              children: [for (final s in CoverStyle.values) row(s)],
+            ),
+          ),
+        ),
+      ),
+      size: const Size(440, 1300),
+    );
+  });
+
+  testWidgets('阅读背景图、自动阅读（聚焦、折页、面板）', (tester) async {
+    await fonts(tester);
+    await app.addBook('b1', '测试书');
+    File(app.paths.abs(p.join(AppPaths.booksDir, 'b1.txt')))
+        .writeAsBytesSync(TxtFixtures.bytes('std_chinese_gbk'));
+    await tester.runAsync(
+      () => app.db
+          .into(app.db.settings)
+          .insertOnConflictUpdate(
+            SettingsCompanion.insert(
+              key: ReaderSettings.key,
+              value: jsonEncode(
+                const ReaderSettings(theme: ReaderTheme.rice).toJson(),
+              ),
+            ),
+          ),
+    );
+    final book = (await tester.runAsync(
+      () => app.db.select(app.db.books).getSingle(),
+    ))!;
+    tester.view.physicalSize = const Size(393, 852) * 3;
+    tester.view.devicePixelRatio = 3;
+    final key = GlobalKey();
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: ProviderScope(
+          overrides: app.overrides,
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            home: TxtReaderView(book: book),
+          ),
+        ),
+      ),
+    );
+    await waitFor(
+      tester,
+      () async => currentPainter(tester)?.layout.typography.texture != null,
+    );
+    await capture(tester, key, 'reader_paper');
+    final size = tester.getSize(find.byType(TxtReaderView));
+    final middle = Offset(size.width / 2, size.height / 2);
+    await tester.tapAt(middle);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await capture(tester, key, 'reader_menu_auto');
+    await tester.tap(find.text('设置'));
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'reader_settings_paper');
+    await tester.tapAt(const Offset(20, 100));
+    await tester.pumpAndSettle();
+
+    // 上下自动滚动：滚一会儿，正在读的那段亮着
+    await tester.tapAt(middle);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byTooltip('自动阅读'));
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await capture(tester, key, 'auto_scroll');
+    await tester.tap(find.byType(AutoReadButton));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await capture(tester, key, 'auto_sheet');
+
+    // 换成左右翻页：到时间从右上角折过去（截折到一半的样子）
+    await tester.tap(find.text('左右翻页'));
+    await tester.pump();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+    await tester.tapAt(const Offset(20, 100));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 500));
+    await capture(tester, key, 'auto_curl');
+    await tester.pump(const Duration(seconds: 2));
+    await app.unmount(tester);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+  });
+
+  testWidgets('书架：在读区卡片堆叠', (tester) async {
+    await fonts(tester);
+    await tester.runAsync(() => books(tester));
+    await tester.runAsync(
+      () => app.db
+          .into(app.db.settings)
+          .insertOnConflictUpdate(
+            SettingsCompanion.insert(
+              key: ShelfPrefsController.key,
+              value: jsonEncode(
+                const ShelfPrefs(style: ReadingStyle.cards).toJson(),
+              ),
+            ),
+          ),
+    );
+    final key = GlobalKey();
+    await shot(
+      tester,
+      'shelf_cards',
+      RepaintBoundary(key: key, child: appWidget()),
+      settle: () async {
+        await tester.pumpAndSettle();
+        final c = ProviderScope.containerOf(
+          tester.element(find.byType(BookshelfPage)),
+        );
+        c.read(sessionReadsProvider.notifier)
+          ..opened('d')
+          ..opened('k')
+          ..opened('a');
+        await tester.pumpAndSettle();
+        for (var i = 0; i < 3; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 100)),
+          );
+          await tester.pumpAndSettle();
+        }
+      },
+    );
+    // 往左滑到一半：看得到下面那张
+    final g = await tester.startGesture(
+      tester.getCenter(find.byType(ReadingCards)),
+    );
+    await g.moveBy(const Offset(-30, 0));
+    await g.moveBy(const Offset(-60, 0));
+    await tester.pump();
+    await capture(tester, key, 'shelf_cards_swipe');
+    await g.up();
+    await tester.pumpAndSettle();
+    await app.unmount(tester);
   });
 
   testWidgets('阅读页选文字：选中两段、操作栏；划线和高亮', (tester) async {

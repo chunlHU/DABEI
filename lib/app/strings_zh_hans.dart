@@ -751,12 +751,89 @@ class StringsZhHans {
   String get statsFinishedUnit => '本书';
   String get statsFinishedEmpty => '还没有读完的书。\n读完一本，它就会立在这里。';
   String get catShelf => '书架';
-  String get catShelfSummary => '在读区显示哪些书、封面每排的高度';
+  String get catShelfSummary => '在读区显示哪些书、样式，封面每排的高度，没有封面时的样式';
   String get setReadingScope => '在读区显示';
   String get setReadingScopeHint => '书架第一排右边，读完的书不显示';
   String get setGridRow => '封面视图每排高度';
   String get setGridRowHint => '等于列表视图的两排或一排，切换视图时每排的细线不动';
   List<String> get gridRowNames => const ['列表两排', '列表一排'];
+
+  // 阅读背景图、自动阅读、在读区卡片
+  String get themeRice => '宣纸';
+  String get themeIvory => '象牙';
+  String get themeAged => '旧纸';
+  String get themeWatercolor => '水彩纸';
+  String get themeMoon => '月白';
+  String get themeInkwash => '水墨';
+  String get themeLinen => '亚麻';
+  String get themePea => '豆青';
+  String get themeMist => '雾蓝';
+  String get themeGraphite => '石墨';
+  String get themeEbony => '乌木';
+  String get themeWalnut => '胡桃';
+  String get themeDusk => '暮紫';
+  String get themeTeal => '青黛';
+  String get themeMidnight => '夜空';
+  String get autoRead => '自动阅读';
+  String get autoReadOpenPanel => '自动阅读：调速度、暂停、退出';
+  String get autoReadMode => '方式';
+  String get autoReadScroll => '上下滚动';
+  String get autoReadPage => '左右翻页';
+  String get autoReadSpeed => '速度';
+  String autoReadLinesPerMin(int n) => '每分钟 $n 行';
+  String autoReadSecondsPerPage(int n) => '每页 $n 秒';
+  String get autoReadRunning => '自动阅读中';
+  String get autoReadPaused => '自动阅读已暂停';
+  String get autoReadPause => '暂停';
+  String get autoReadResume => '继续';
+  String get autoReadExit => '退出自动阅读';
+  String get autoReadEnd => '已经读到最后，自动阅读停了';
+  String get setReadingStyle => '在读区样式';
+  List<String> get readingStyleNames => const ['书脊', '卡片堆叠'];
+  String get setReadingStyleHint => '卡片堆叠：左右滑动切换最近在读的书，卡片上有封面、作者、进度和笔记数';
+
+  // 内置封面
+  List<String> get coverStyleNames => const [
+    '经典',
+    '编织',
+    '牛皮纸',
+    '布面',
+    '几何',
+    '墨夜',
+    '大字',
+    '山水',
+    '立方',
+  ];
+  String get coverChange => '封面';
+  String get coverChangeHint => '选一种内置封面，或者用相册里的图片；随时可以换回来';
+  String get coverDefault => '默认';
+  String get coverOriginal => '原封面';
+  String get coverFromPhoto => '相册图片';
+  String get coverRandom => '随机';
+  String get setCoverStyle => '书没有封面时';
+  String get setCoverStyleHint =>
+      '随机：每本书随机一种（同一本书一直是同一种）。单独给某本书换封面：书架上长按这本书 → 封面';
+  String get coverSampleTitle => '山中岁月';
+  String get coverSampleAuthor => '作者';
+
+  // PDF 卡片阅读
+  String get pdfModeLabel => '方式';
+  String get pdfModePages => '原页';
+  String get pdfModeCards => '卡片';
+  String pdfPageN(int n) => '第 $n 页';
+  String get pdfRawHint => '这一页建议原版看';
+  String get pdfLowResPage => '这份扫描件分辨率偏低，按原页看更清楚';
+  String pdfLowRes(int dpi) => '这份扫描件分辨率偏低（约 $dpi dpi），放大后会糊，按原页看、双指放大更清楚';
+  String get pdfJoin => '接上';
+  String get pdfJoinSuggest => '像是同一段，接上？';
+  String get pdfUnjoin => '拆开';
+  String get pdfNoteHint => '在这张卡片上记一笔…';
+  String get pdfNoteSaved => '记下了';
+  String pdfCardQuote(int page) => '第 $page 页的一张卡片';
+  String get pdfOriginalHint => '原页面上框出的就是这张卡片，内容没有改动';
+  String get pdfMinimap => '这一页的全貌：框出的是现在读到的卡片';
+  String get pdfAnalyzing => '正在切分这一页…';
+  String get pdfCardsHint => '卡片阅读：按阅读顺序把页面切成一张张卡片，卡片就是原页面的截图。长按卡片看它在原页的位置';
 }
 
 /// 字数写成"32 万""8,600"（一万以上按万）；英文写成"320K""1.2M"

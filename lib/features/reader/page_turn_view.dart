@@ -5,9 +5,24 @@ import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../settings/reader_settings.dart';
+import 'render/page_curl.dart';
 import 'render/page_images.dart';
 import 'render/page_painter.dart';
 import 'render/pager.dart';
+import 'render/paper_texture.dart';
+import 'render/spotlight.dart';
+
+/// 自动阅读往前走一步的结果
+enum AutoStep {
+  /// 走了（滚了一点 / 开始折页）
+  moved,
+
+  /// 这次没走：正在拖动、动画没完、下一章还在排版……过一会儿再来
+  waiting,
+
+  /// 到书的最后了
+  end,
+}
 
 /// 翻页区域（TXT 和 EPUB 共用）。三种翻页方式：
 ///
@@ -17,6 +32,10 @@ import 'render/pager.dart';
 ///
 /// 前一页、当前页、后一页提前排好，各自放在 RepaintBoundary 里；拖动和动画只移动图层，不重画文字，
 /// 所以跟手、能跟上屏幕刷新率。点击左侧 3 成上一页、右侧 3 成下一页、中间呼出菜单。
+///
+/// 自动阅读（[autoRead]）时由阅读页每帧 / 每隔一会儿调 [PageTurnViewState.autoScroll]、
+/// [PageTurnViewState.autoTurn]：上下滚动方式不管平时选的翻页方式，一律按上下滚动显示；
+/// 左右翻页方式到时间从右上角折页翻过去，手动翻页还是平时的方式（平时是上下滚动的用平移）。
 class PageTurnView extends StatefulWidget {
   const PageTurnView({
     super.key,
@@ -36,10 +55,18 @@ class PageTurnView extends StatefulWidget {
     this.marks,
     this.highlights,
     this.decorations,
+    this.autoRead,
+    this.spotlight = false,
   });
 
   final BookPager pager;
   final PageTurnMode mode;
+
+  /// 正在自动阅读（null = 没有）
+  final AutoReadMode? autoRead;
+
+  /// 上下自动滚动时聚焦正在读的那段（其余的字暗一些）；暂停时关掉
+  final bool spotlight;
 
   /// 页眉、页脚文字
   final String Function(PageRef ref) header;
@@ -82,7 +109,7 @@ class PageTurnView extends StatefulWidget {
 }
 
 class PageTurnViewState extends State<PageTurnView>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   /// 平移 / 覆盖：当前页的水平位移（像素）。上下滚动：动画的虚拟位置（每帧取差值来滚动）。
   late final AnimationController _anim = AnimationController.unbounded(
     vsync: this,
@@ -96,6 +123,16 @@ class PageTurnViewState extends State<PageTurnView>
   final _scroll = ValueNotifier<double>(0);
   double _lastAnim = 0;
 
+  /// 自动阅读的折页进度（0–1）；不在折页时为 0
+  late final AnimationController _curl = AnimationController(vsync: this);
+  int _curlToken = 0;
+
+  /// 上下自动阅读：聚焦的那段在正文区域里的上下边（平滑地跟着走）；不聚焦时为 null
+  final _band = ValueNotifier<(double, double)?>(null);
+
+  /// 自动阅读自己滚到头时不弹"已经是最后一页"（由阅读页统一提示、停下）
+  bool _autoStepping = false;
+
   /// 点了翻页但相邻章节还在排版：排好后接着翻（不丢点击）
   int _pendingTurn = 0;
   DateTime? _pendingAt;
@@ -107,7 +144,19 @@ class PageTurnViewState extends State<PageTurnView>
   );
 
   BookPager get _pager => widget.pager;
-  bool get _scrollMode => widget.mode == PageTurnMode.scroll;
+
+  /// 按上下滚动显示：平时选了上下滚动（自动左右翻页时除外），或者正在上下自动滚动
+  bool get _scrollMode => _scrollModeOf(widget);
+
+  static bool _scrollModeOf(PageTurnView w) => switch (w.autoRead) {
+    AutoReadMode.scroll => true,
+    AutoReadMode.page => false,
+    null => w.mode == PageTurnMode.scroll,
+  };
+
+  /// 左右翻页时用哪种（自动左右翻页而平时是上下滚动时用平移）
+  PageTurnMode get _flatMode =>
+      widget.mode == PageTurnMode.scroll ? PageTurnMode.slide : widget.mode;
   double get _width => _size.width;
 
   /// 上下滚动时每页的高度（正文区域高度）
@@ -123,14 +172,20 @@ class PageTurnViewState extends State<PageTurnView>
   @override
   void didUpdateWidget(PageTurnView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.pager != widget.pager || oldWidget.mode != widget.mode) {
+    if (oldWidget.pager != widget.pager ||
+        _scrollModeOf(oldWidget) != _scrollModeOf(widget) ||
+        (!_scrollMode && oldWidget.mode != widget.mode)) {
       oldWidget.pager.removeListener(_onPager);
       widget.pager.addListener(_onPager);
       _reset();
     }
+    if (!widget.spotlight) _band.value = null;
+    if (widget.autoRead != AutoReadMode.page) _cancelCurl();
   }
 
   void _reset() {
+    _cancelCurl();
+    _band.value = null;
     _animToken++;
     _anim
       ..stop()
@@ -144,7 +199,9 @@ class PageTurnViewState extends State<PageTurnView>
   void dispose() {
     _pager.removeListener(_onPager);
     _anim.dispose();
+    _curl.dispose();
     _scroll.dispose();
+    _band.dispose();
     super.dispose();
   }
 
@@ -162,12 +219,132 @@ class PageTurnViewState extends State<PageTurnView>
       _scrollPage(dir);
       return;
     }
+    _finishCurl();
     _finishAnimation();
     if ((dir > 0 ? _pager.next : _pager.previous) == null) {
       _atEdge(dir);
       return;
     }
     _animateTo(dir > 0 ? -_width : _width, 0);
+  }
+
+  // ---------------- 自动阅读 ----------------
+
+  /// 正在拖动或者翻页动画没完（自动翻页这时不计时）
+  bool get busy => _dragging || _anim.isAnimating || _curl.isAnimating;
+
+  /// 上下自动滚动 [px] 像素，并让聚焦的段落跟上（[dt] 是距上一帧的秒数，暂停时也每帧调，px 为 0）。
+  AutoStep autoScroll(double px, double dt) {
+    if (!_scrollMode) return AutoStep.waiting;
+    var step = AutoStep.waiting;
+    if (px > 0 && !_dragging) {
+      final cur = _pager.current;
+      if (cur == null) {
+        step = AutoStep.waiting;
+      } else if (_pager.next == null) {
+        // 最后一页的页顶已经到了正文区域顶上（整页都看得见了），或者下一章还在排版
+        if (_pager.atEnd) {
+          step = AutoStep.end;
+        } else {
+          _pager.goNext();
+        }
+      } else {
+        _autoStepping = true;
+        _scrollBy(px);
+        _autoStepping = false;
+        step = AutoStep.moved;
+      }
+    }
+    _updateBand(dt);
+    return step;
+  }
+
+  /// 从上下滚动换回左右翻页之前调：下一页已经露出一大半时就算翻到了下一页，免得换过去后又看到滚过去的字
+  void settleScroll() {
+    if (!_scrollMode) return;
+    _animToken++;
+    _anim.stop();
+    if (_scroll.value > _pageHeight / 2 && _pager.next != null) {
+      _pager.goNext();
+    }
+    _scroll.value = 0;
+  }
+
+  /// 左右自动翻页：从右上角折页翻到下一页，用 [duration]。
+  AutoStep autoTurn(Duration duration) {
+    if (_scrollMode || busy) return AutoStep.waiting;
+    if (_anim.value != 0) return AutoStep.waiting;
+    if (_pager.next == null) {
+      if (_pager.atEnd) return AutoStep.end;
+      _pager.goNext(); // 下一章还没排好：去排，下次再翻
+      return AutoStep.waiting;
+    }
+    final token = ++_curlToken;
+    _curl.value = 0;
+    unawaited(
+      _curl.animateTo(1, duration: duration, curve: Curves.easeInOutSine).then((
+        _,
+      ) {
+        if (token == _curlToken) _commitCurl();
+      }),
+    );
+    return AutoStep.moved;
+  }
+
+  void _commitCurl() {
+    _curlToken++;
+    if (_curl.value > 0) {
+      _curl.value = 0;
+      _pager.goNext();
+    }
+  }
+
+  /// 折页到一半退出了自动阅读（在重建里）：这一页不翻了、展平。
+  /// 不能在这里翻页：翻页会通知阅读页 setState，而阅读页正在重建
+  void _cancelCurl() {
+    if (_curl.value == 0 && !_curl.isAnimating) return;
+    _curlToken++;
+    _curl
+      ..stop()
+      ..value = 0;
+  }
+
+  /// 折页还没完又手动翻页：直接翻过去
+  void _finishCurl() {
+    if (_curl.value == 0 && !_curl.isAnimating) return;
+    _curl.stop();
+    _commitCurl();
+  }
+
+  /// 聚焦的段落：每帧往目标挪一点（换段时平滑地挪过去，同一段里跟着滚动走）
+  void _updateBand(double dt) {
+    if (!widget.spotlight || !_scrollMode) {
+      _band.value = null;
+      return;
+    }
+    final target = _targetBand();
+    final now = _band.value;
+    if (target == null || now == null || dt <= 0) {
+      _band.value = target;
+      return;
+    }
+    // 约 0.15 秒走完大部分路
+    final k = 1 - exp(-dt * 14);
+    _band.value = (
+      now.$1 + (target.$1 - now.$1) * k,
+      now.$2 + (target.$2 - now.$2) * k,
+    );
+  }
+
+  (double, double)? _targetBand() {
+    final cur = _pager.current;
+    if (cur == null) return null;
+    final h = _pageHeight, off = _scroll.value;
+    return paragraphBand([
+      if (_pager.previous case final prev?) (prev, -h - off),
+      (cur, -off),
+      if (_pager.next case final next?) (next, h - off),
+    ], h * spotlightFocus);
   }
 
   /// 记下这次翻页，等相邻页排好后（1 秒内）接着翻。
@@ -252,6 +429,7 @@ class PageTurnViewState extends State<PageTurnView>
     if (widget.menuOpen) return;
     _dragging = true;
     _pendingTurn = 0;
+    _finishCurl();
     _finishAnimation();
   }
 
@@ -359,7 +537,7 @@ class PageTurnViewState extends State<PageTurnView>
       _anim.stop();
     }
     if (dir > 0 ? _pager.atEnd : _pager.atStart) {
-      if (!_dragging) widget.onEdge(dir);
+      if (!_dragging && !_autoStepping) widget.onEdge(dir);
       return;
     }
     dir > 0 ? _pager.goNext() : _pager.goPrev();
@@ -464,7 +642,8 @@ class PageTurnViewState extends State<PageTurnView>
     final cur = p.current;
     if (cur == null) return const SizedBox.expand();
     final prev = p.previous, next = p.next;
-    final cover = widget.mode == PageTurnMode.cover;
+    final cover = _flatMode == PageTurnMode.cover;
+    final t = p.typography;
     final slots = <(PageRef, int)>[
       if (prev != null) (prev, -1),
       (cur, 0),
@@ -474,12 +653,20 @@ class PageTurnViewState extends State<PageTurnView>
     final w = _width;
     return RepaintBoundary(
       child: AnimatedBuilder(
-        animation: _anim,
+        animation: Listenable.merge([_anim, _curl]),
         builder: (context, _) {
           final dx = _anim.value;
+          // 自动翻页的折页：下一页垫在下面，当前页只露出没折起来的那块，上面画折过去的纸背
+          final curl = _curl.value > 0 && next != null
+              ? CurlFrame.at(_size, _curl.value)
+              : null;
           // 每个槽位的位置和叠放顺序（列表里越靠后越在上面）
           final placed = <(int, double)>[];
-          if (!cover) {
+          if (curl != null) {
+            if (children.containsKey(-1)) placed.add((-1, -w - 1));
+            placed.add((1, 0));
+            placed.add((0, 0));
+          } else if (!cover) {
             for (final k in children.keys) {
               placed.add((k, dx + k * w));
             }
@@ -502,8 +689,30 @@ class PageTurnViewState extends State<PageTurnView>
                 Transform.translate(
                   key: ValueKey(children[k]!.$1),
                   offset: Offset(x, 0),
-                  // 每页都包着阴影组件、只切换显示：结构不变，页面图层不会重建
-                  child: _EdgeShadow(show: k == moving, child: children[k]!.$2),
+                  // 每页都包着裁剪和阴影组件、只切换开关：结构不变，页面图层不会重建
+                  child: ClipPath(
+                    clipper: curl != null && k == 0 ? CurlClipper(curl) : null,
+                    clipBehavior: curl != null && k == 0
+                        ? Clip.antiAlias
+                        : Clip.none,
+                    child: _EdgeShadow(
+                      show: k == moving,
+                      child: children[k]!.$2,
+                    ),
+                  ),
+                ),
+              if (curl != null)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: CustomPaint(
+                      painter: CurlPainter(
+                        frame: curl,
+                        paper: t.background,
+                        texture: t.texture,
+                        dark: t.dimImages,
+                      ),
+                    ),
+                  ),
                 ),
             ],
           );
@@ -529,7 +738,17 @@ class PageTurnViewState extends State<PageTurnView>
     ];
     return Stack(
       children: [
-        Positioned.fill(child: ColoredBox(color: p.typography.background)),
+        // 纸（纯色或纸纹）固定不动，页面透明、在上面滚
+        Positioned.fill(
+          child: RepaintBoundary(
+            child: CustomPaint(
+              painter: PaperPainter(
+                color: p.typography.background,
+                texture: p.typography.texture,
+              ),
+            ),
+          ),
+        ),
         Positioned(
           left: 0,
           right: 0,
@@ -537,19 +756,37 @@ class PageTurnViewState extends State<PageTurnView>
           height: body.height,
           child: ClipRect(
             child: RepaintBoundary(
-              child: ValueListenableBuilder<double>(
-                valueListenable: _scroll,
-                builder: (context, off, _) => Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    for (final (key, k, child) in children)
-                      Transform.translate(
-                        key: ValueKey('${key}s'),
-                        offset: Offset(0, k * h - off),
-                        child: child,
-                      ),
-                  ],
-                ),
+              child: AnimatedBuilder(
+                animation: Listenable.merge([_scroll, _band]),
+                builder: (context, _) {
+                  final off = _scroll.value;
+                  final pages = Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      for (final (key, k, child) in children)
+                        Transform.translate(
+                          key: ValueKey('${key}s'),
+                          offset: Offset(0, k * h - off),
+                          child: child,
+                        ),
+                    ],
+                  );
+                  // 平时不加遮罩（多一层离屏绘制）；上下自动阅读时一直包着，暂停时遮罩全亮
+                  // （结构不变，暂停、继续时页面图层不重建）
+                  if (widget.autoRead != AutoReadMode.scroll) return pages;
+                  final band = _band.value;
+                  final fade =
+                      p.typography.fontSize * p.typography.lineHeight * 0.8;
+                  return ShaderMask(
+                    blendMode: band == null ? BlendMode.dst : BlendMode.dstIn,
+                    shaderCallback: (rect) => band == null
+                        ? const LinearGradient(
+                            colors: [Color(0xFF000000), Color(0xFF000000)],
+                          ).createShader(rect)
+                        : spotlightShader(rect, band, fade),
+                    child: pages,
+                  );
+                },
               ),
             ),
           ),

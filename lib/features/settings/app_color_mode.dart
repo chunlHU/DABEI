@@ -45,3 +45,12 @@ ThemeMode themeModeOf(AppColorMode m) => switch (m) {
   AppColorMode.dark => ThemeMode.dark,
   AppColorMode.system => ThemeMode.system,
 };
+
+/// App 现在是白天还是夜晚（颜色模式 + 跟随系统时系统的深浅色）。
+/// 阅读页里的面板套着阅读主题的配色（夜晚选了浅色背景时面板也是浅色），不能拿面板的 Theme 判断。
+Brightness appBrightnessOf(WidgetRef ref, BuildContext context) =>
+    switch (ref.watch(appColorModeProvider)) {
+      AppColorMode.light => Brightness.light,
+      AppColorMode.dark => Brightness.dark,
+      AppColorMode.system => MediaQuery.platformBrightnessOf(context),
+    };

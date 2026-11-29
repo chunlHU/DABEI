@@ -27,3 +27,14 @@
 
 `epub2_basic`（EPUB 2，带封面）、`epub3_basic`（EPUB 3，两级目录，带封面）、`epub3_vertical`（繁体直排，无封面），
 `.expected.json` 记录书名、作者、目录树、章节数等。
+
+## pdf/
+
+PDF 卡片阅读的切分测试用的页面图像，由 `python3 tools/gen_pdf_fixtures.py` 生成（需要 reportlab 和 poppler 的 `pdftoppm`，只在开发时用）。
+内容是随机拼出来的拉丁文假字。
+
+| 文件 | 内容 |
+|---|---|
+| `paper_p1.png` | 合成论文的首页：通栏标题、作者、摘要；两栏正文，左栏一张图（带图注），右栏一张三线表（带表题）；页眉、页码 |
+| `paper_p2.png` | 第二页：两栏正文，页眉、页码 |
+| `scan_p2.png` | 第二页模拟扫描件：发灰、轻微模糊、零星污点 |

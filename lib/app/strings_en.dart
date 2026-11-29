@@ -1985,7 +1985,7 @@ Contents: reading progress, booklists and settings for $books books; $notes note
 
   @override
   String get catShelfSummary =>
-      'Which books show in the reading area, cover row height';
+      'Reading area books and style, cover row height, default covers';
 
   @override
   String get setReadingScope => 'Reading area shows';
@@ -2115,4 +2115,201 @@ Contents: reading progress, booklists and settings for $books books; $notes note
     'Bunny',
     'None',
   ];
+
+  @override
+  String get themeRice => 'Rice paper';
+
+  @override
+  String get themeIvory => 'Ivory';
+
+  @override
+  String get themeAged => 'Aged paper';
+
+  @override
+  String get themeWatercolor => 'Watercolor';
+
+  @override
+  String get themeMoon => 'Moon white';
+
+  @override
+  String get themeInkwash => 'Ink wash';
+
+  @override
+  String get themeLinen => 'Linen';
+
+  @override
+  String get themePea => 'Pea green';
+
+  @override
+  String get themeMist => 'Mist blue';
+
+  @override
+  String get themeGraphite => 'Graphite';
+
+  @override
+  String get themeEbony => 'Ebony';
+
+  @override
+  String get themeWalnut => 'Walnut';
+
+  @override
+  String get themeDusk => 'Dusk';
+
+  @override
+  String get themeTeal => 'Teal ink';
+
+  @override
+  String get themeMidnight => 'Midnight';
+
+  @override
+  String get autoRead => 'Auto read';
+
+  @override
+  String get autoReadOpenPanel => 'Auto read: speed, pause, stop';
+
+  @override
+  String get autoReadMode => 'Mode';
+
+  @override
+  String get autoReadScroll => 'Scroll';
+
+  @override
+  String get autoReadPage => 'Page flip';
+
+  @override
+  String get autoReadSpeed => 'Speed';
+
+  @override
+  String autoReadLinesPerMin(int n) => '$n lines/min';
+
+  @override
+  String autoReadSecondsPerPage(int n) => '${n}s per page';
+
+  @override
+  String get autoReadRunning => 'Auto reading';
+
+  @override
+  String get autoReadPaused => 'Auto read paused';
+
+  @override
+  String get autoReadPause => 'Pause';
+
+  @override
+  String get autoReadResume => 'Resume';
+
+  @override
+  String get autoReadExit => 'Stop auto read';
+
+  @override
+  String get autoReadEnd => 'Reached the end, auto read stopped';
+
+  @override
+  String get setReadingStyle => 'Reading area style';
+
+  @override
+  List<String> get readingStyleNames => const ['Spines', 'Card stack'];
+
+  @override
+  String get setReadingStyleHint =>
+      'Card stack: swipe left or right through recent books; each card shows the cover, author, progress and notes';
+
+  @override
+  List<String> get coverStyleNames => const [
+    'Classic',
+    'Weave',
+    'Kraft',
+    'Cloth',
+    'Geometric',
+    'Ink',
+    'Initial',
+    'Landscape',
+    'Cubes',
+  ];
+
+  @override
+  String get coverChange => 'Cover';
+
+  @override
+  String get coverChangeHint =>
+      'Pick a built-in cover or a photo; you can switch back any time';
+
+  @override
+  String get coverDefault => 'Default';
+
+  @override
+  String get coverOriginal => 'Original';
+
+  @override
+  String get coverFromPhoto => 'Photo';
+
+  @override
+  String get coverRandom => 'Random';
+
+  @override
+  String get setCoverStyle => 'Books without a cover';
+
+  @override
+  String get setCoverStyleHint =>
+      'Random gives each book its own style (it stays the same). To change one book, long-press it on the shelf → Cover';
+
+  @override
+  String get coverSampleTitle => 'Quiet Years';
+
+  @override
+  String get coverSampleAuthor => 'Author';
+
+  @override
+  String get pdfModeLabel => 'Mode';
+
+  @override
+  String get pdfModePages => 'Pages';
+
+  @override
+  String get pdfModeCards => 'Cards';
+
+  @override
+  String pdfPageN(int n) => 'Page $n';
+
+  @override
+  String get pdfRawHint => 'This page reads better as the original';
+
+  @override
+  String get pdfLowResPage =>
+      'This scan is low resolution; the original page is clearer';
+
+  @override
+  String pdfLowRes(int dpi) =>
+      'This scan is low resolution (about $dpi dpi). Enlarged cards would be blurry, so read the original pages and pinch to zoom.';
+
+  @override
+  String get pdfJoin => 'Join';
+
+  @override
+  String get pdfJoinSuggest => 'Looks like one paragraph — join?';
+
+  @override
+  String get pdfUnjoin => 'Split';
+
+  @override
+  String get pdfNoteHint => 'Note on this card…';
+
+  @override
+  String get pdfNoteSaved => 'Noted';
+
+  @override
+  String pdfCardQuote(int page) => 'A card on page $page';
+
+  @override
+  String get pdfOriginalHint =>
+      'The box marks this card on the original page; nothing was changed';
+
+  @override
+  String get pdfMinimap => 'This page: the box is the card you are reading';
+
+  @override
+  String get pdfAnalyzing => 'Splitting this page…';
+
+  @override
+  String get pdfCardsHint =>
+      'Card reading splits pages into cards in reading order; each card is a crop of the original page. Long-press a card to see where it is.';
 }

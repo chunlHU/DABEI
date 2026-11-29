@@ -1766,7 +1766,7 @@ class StringsZhHant extends StringsZhHans {
   String get catShelf => '書架';
 
   @override
-  String get catShelfSummary => '在讀區顯示哪些書、封面每排的高度';
+  String get catShelfSummary => '在讀區顯示哪些書、樣式，封面每排的高度，沒有封面時的樣式';
 
   @override
   String get setReadingScope => '在讀區顯示';
@@ -1782,4 +1782,141 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   List<String> get gridRowNames => const ['列表兩排', '列表一排'];
+
+  @override
+  String get themeRice => '宣紙';
+
+  @override
+  String get themeAged => '舊紙';
+
+  @override
+  String get themeWatercolor => '水彩紙';
+
+  @override
+  String get themeLinen => '亞麻';
+
+  @override
+  String get themeMist => '霧藍';
+
+  @override
+  String get themeEbony => '烏木';
+
+  @override
+  String get autoRead => '自動閱讀';
+
+  @override
+  String get autoReadOpenPanel => '自動閱讀：調速度、暫停、退出';
+
+  @override
+  String get autoReadScroll => '上下滾動';
+
+  @override
+  String get autoReadPage => '左右翻頁';
+
+  @override
+  String autoReadLinesPerMin(int n) => '每分鐘 $n 行';
+
+  @override
+  String autoReadSecondsPerPage(int n) => '每頁 $n 秒';
+
+  @override
+  String get autoReadRunning => '自動閱讀中';
+
+  @override
+  String get autoReadPaused => '自動閱讀已暫停';
+
+  @override
+  String get autoReadPause => '暫停';
+
+  @override
+  String get autoReadResume => '繼續';
+
+  @override
+  String get autoReadExit => '退出自動閱讀';
+
+  @override
+  String get autoReadEnd => '已經讀到最後，自動閱讀停了';
+
+  @override
+  String get setReadingStyle => '在讀區樣式';
+
+  @override
+  List<String> get readingStyleNames => const ['書脊', '卡片堆疊'];
+
+  @override
+  String get setReadingStyleHint => '卡片堆疊：左右滑動切換最近在讀的書，卡片上有封面、作者、進度和筆記數';
+
+  @override
+  List<String> get coverStyleNames => const [
+    '經典',
+    '編織',
+    '牛皮紙',
+    '布面',
+    '幾何',
+    '墨夜',
+    '大字',
+    '山水',
+    '立方',
+  ];
+
+  @override
+  String get coverChangeHint => '選一種內建封面，或者用相簿裡的圖片；隨時可以換回來';
+
+  @override
+  String get coverDefault => '預設';
+
+  @override
+  String get coverFromPhoto => '相簿圖片';
+
+  @override
+  String get coverRandom => '隨機';
+
+  @override
+  String get setCoverStyle => '書沒有封面時';
+
+  @override
+  String get setCoverStyleHint =>
+      '隨機：每本書隨機一種（同一本書一直是同一種）。單獨給某本書換封面：書架上長按這本書 → 封面';
+
+  @override
+  String get coverSampleTitle => '山中歲月';
+
+  @override
+  String get pdfModePages => '原頁';
+
+  @override
+  String pdfPageN(int n) => '第 $n 頁';
+
+  @override
+  String get pdfRawHint => '這一頁建議原版看';
+
+  @override
+  String get pdfLowResPage => '這份掃描件解析度偏低，按原頁看更清楚';
+
+  @override
+  String pdfLowRes(int dpi) => '這份掃描件解析度偏低（約 $dpi dpi），放大後會糊，按原頁看、雙指放大更清楚';
+
+  @override
+  String get pdfUnjoin => '拆開';
+
+  @override
+  String get pdfNoteHint => '在這張卡片上記一筆…';
+
+  @override
+  String get pdfNoteSaved => '記下了';
+
+  @override
+  String pdfCardQuote(int page) => '第 $page 頁的一張卡片';
+
+  @override
+  String get pdfOriginalHint => '原頁面上框出的就是這張卡片，內容沒有改動';
+
+  @override
+  String get pdfMinimap => '這一頁的全貌：框出的是現在讀到的卡片';
+
+  @override
+  String get pdfAnalyzing => '正在切分這一頁…';
+
+  @override
+  String get pdfCardsHint => '卡片閱讀：按閱讀順序把頁面切成一張張卡片，卡片就是原頁面的截圖。長按卡片看它在原頁的位置';
 }

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart' show Icons;
 
 import 'content.dart';
 import 'layout.dart';
+import 'paper_texture.dart';
 
 /// 查找已经解码好的图片；还没解码好时返回 null（先画占位框，解码好后这一页重画）。
 typedef ImageLookup = ui.Image? Function(ImageRef ref);
@@ -69,7 +70,15 @@ class PagePainter extends CustomPainter {
     final g = layout.geometry.body;
     // 只画正文时，正文区域从画布顶部开始
     final body = bodyOnly ? Rect.fromLTWH(g.left, 0, g.width, g.height) : g;
-    canvas.drawRect(Offset.zero & size, Paint()..color = t.background);
+    // 上下滚动时页面是透明的：背景（纸纹）垫在下面固定不动，字在上面滚，页与页之间没有接缝
+    if (!bodyOnly) {
+      final paper = t.texture;
+      if (paper != null) {
+        paintPaper(canvas, Offset.zero & size, paper);
+      } else {
+        canvas.drawRect(Offset.zero & size, Paint()..color = t.background);
+      }
+    }
     if (highlights.isNotEmpty) {
       final paint = Paint()
         ..color = highlightColor.withValues(alpha: t.dimImages ? 0.22 : 0.18);
@@ -401,10 +410,7 @@ class PageChromePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final bg = Paint()..color = typography.background;
-    canvas
-      ..drawRect(Rect.fromLTRB(0, 0, size.width, body.top), bg)
-      ..drawRect(Rect.fromLTRB(0, body.bottom, size.width, size.height), bg);
+    // 正文区域外面不用再盖一层底色：滚动的页面已经裁在正文区域里，纸纹从下面透上来
     paintPageChrome(
       canvas,
       typography,

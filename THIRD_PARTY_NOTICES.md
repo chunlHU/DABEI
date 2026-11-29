@@ -126,11 +126,18 @@ This list is generated with `python3 tools/check_licenses.py --markdown` plus th
 | [霞鹜文楷 LXGW WenKai](https://github.com/lxgw/LxgwWenKai) | SIL Open Font License 1.1 | 不打包；用户选用"楷体"时下载 |
 | [朱雀仿宋 Zhuque Fangsong](https://github.com/TrionesType/zhuque) | SIL Open Font License 1.1 | 不打包；用户选用"仿宋"时下载 |
 
+## 图片
+
+| 内容 | 来源 |
+|---|---|
+| 阅读背景图（`assets/paper/*.jpg`，15 张纸纹） | 本项目维护者用豆包 AI 生成后裁切、缩小；每张图片的 JPEG 注释里标明了 AI 生成 |
+
 ## 数据和工具
 
 | 内容 | 来源 |
 |---|---|
 | GB18030 / Big5 解码表（`lib/features/txt/codec/tables.g.dart`） | 用 `tools/gen_codec_tables.py` 从 Python 标准库的编解码器生成 |
+| PDF 卡片阅读的测试页面（`test/fixtures/pdf/`） | 用 `tools/gen_pdf_fixtures.py` 生成：reportlab（BSD）排一篇随机假字的两栏"论文"，poppler 的 `pdftoppm`（单独的命令行工具）渲染成图片；都只在开发时使用，不进 App |
 | 繁体中文界面文案（`lib/app/strings_zh_hant.g.dart`） | 用 `tools/gen_strings.py` 调用 OpenCC（opencc-python-reimplemented，Apache-2.0）从简体转换；OpenCC 只在开发时使用，不进 App |
 
 ## 自己实现、没有使用第三方库的部分

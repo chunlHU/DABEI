@@ -295,6 +295,7 @@ final class PdfChannel {
         case "close":
           self.docs.removeValue(forKey: args["id"] as? Int ?? 0)
           reply = nil
+        // TODO(iOS): renderRegion（卡片阅读只画页面上的一块）；没实现时 Dart 侧整页渲染后裁出来
         default:
           reply = FlutterMethodNotImplemented
         }

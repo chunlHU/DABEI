@@ -15,6 +15,9 @@ class AppPaths {
   /// 语音笔记的录音、文字笔记合成的语音（只存本机）
   static const notesDir = 'notes';
 
+  /// 随时可以删掉重新生成的缓存（PDF 卡片的切分结果、渲染好的卡片图片）；不进备份
+  static const cacheDir = 'cache';
+
   String abs(String relative) => p.join(base, relative);
 }
 

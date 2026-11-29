@@ -58,6 +58,8 @@ class ReaderBottomBar extends StatefulWidget {
     this.onSettings,
     this.onListen,
     this.listening = false,
+    this.onAutoRead,
+    this.autoReading = false,
     this.extra,
     this.dragLabel,
     this.onPrevChapter,
@@ -84,6 +86,10 @@ class ReaderBottomBar extends StatefulWidget {
   /// 听书（在听时按钮是实心的耳机）
   final VoidCallback? onListen;
   final bool listening;
+
+  /// 自动阅读（面板右上角的小按钮；听书时不能点）
+  final VoidCallback? onAutoRead;
+  final bool autoReading;
 
   /// 再加的按钮（TXT 的"编码"）
   final Widget? extra;
@@ -140,15 +146,31 @@ class _ReaderBottomBarState extends State<ReaderBottomBar> {
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    letterSpacing: 0.5,
-                    color: p.inkSoft,
-                  ),
+                // 右上角留出自动阅读小按钮的位置，章节名左右对称地让开
+                Row(
+                  children: [
+                    const SizedBox(width: 40),
+                    Expanded(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12,
+                          letterSpacing: 0.5,
+                          color: p.inkSoft,
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 40,
+                      child: _AutoReadChip(
+                        onTap: widget.onAutoRead,
+                        active: widget.autoReading,
+                      ),
+                    ),
+                  ],
                 ),
                 Row(
                   children: [
@@ -217,6 +239,41 @@ class _ReaderBottomBarState extends State<ReaderBottomBar> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 底部面板右上角的自动阅读小按钮（在自动阅读时是实心的绿色）
+class _AutoReadChip extends StatelessWidget {
+  const _AutoReadChip({required this.onTap, required this.active});
+
+  final VoidCallback? onTap;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Align(
+      alignment: Alignment.centerRight,
+      child: IconButton(
+        tooltip: S.autoRead,
+        onPressed: onTap,
+        visualDensity: VisualDensity.compact,
+        iconSize: 20,
+        style: IconButton.styleFrom(
+          backgroundColor: active ? p.accentWash : null,
+          side: BorderSide(
+            color: active ? p.accentSoft : p.hairline,
+            width: hairlineWidth * 2,
+          ),
+        ),
+        icon: Icon(
+          Icons.motion_photos_auto_outlined,
+          color: onTap == null
+              ? p.inkFaint.withValues(alpha: 0.5)
+              : (active ? p.accent : p.inkSoft),
         ),
       ),
     );
