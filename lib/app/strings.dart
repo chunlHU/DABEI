@@ -737,4 +737,21 @@ abstract final class S {
   static String get setCoverStyleHint => _t.setCoverStyleHint;
   static String get coverSampleTitle => _t.coverSampleTitle;
   static String get coverSampleAuthor => _t.coverSampleAuthor;
+  static String get pdfModeLabel => _t.pdfModeLabel;
+  static String get pdfModePages => _t.pdfModePages;
+  static String get pdfModeCards => _t.pdfModeCards;
+  static String pdfPageN(int n) => _t.pdfPageN(n);
+  static String get pdfRawHint => _t.pdfRawHint;
+  static String get pdfLowResPage => _t.pdfLowResPage;
+  static String pdfLowRes(int dpi) => _t.pdfLowRes(dpi);
+  static String get pdfJoin => _t.pdfJoin;
+  static String get pdfJoinSuggest => _t.pdfJoinSuggest;
+  static String get pdfUnjoin => _t.pdfUnjoin;
+  static String get pdfNoteHint => _t.pdfNoteHint;
+  static String get pdfNoteSaved => _t.pdfNoteSaved;
+  static String pdfCardQuote(int page) => _t.pdfCardQuote(page);
+  static String get pdfOriginalHint => _t.pdfOriginalHint;
+  static String get pdfMinimap => _t.pdfMinimap;
+  static String get pdfAnalyzing => _t.pdfAnalyzing;
+  static String get pdfCardsHint => _t.pdfCardsHint;
 }

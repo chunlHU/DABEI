@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:dabeidushu/app/app.dart';
 import 'package:dabeidushu/app/strings.dart';
@@ -24,6 +26,7 @@ import 'package:dabeidushu/features/notes/note_repository.dart';
 import 'package:dabeidushu/features/notes/note_sheet.dart';
 import 'package:dabeidushu/features/notes/note_tiles.dart';
 import 'package:dabeidushu/features/notes/notes_view.dart';
+import 'package:dabeidushu/features/pdf/pdf_reader_view.dart';
 import 'package:dabeidushu/features/reader/reader_auto_read.dart';
 import 'package:dabeidushu/features/reader/render/content.dart';
 import 'package:dabeidushu/features/reader/render/layout.dart';
@@ -37,6 +40,7 @@ import 'package:dabeidushu/features/tts/listen_audio.dart';
 import 'package:dabeidushu/features/tts/tts_engine.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -860,6 +864,126 @@ void main() {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 50)),
     );
+  });
+
+  testWidgets('PDF 卡片阅读：卡片流、接上、小地图、长按看原页', (tester) async {
+    await fonts(tester);
+    // 假的原生渲染：用 test/fixtures/pdf 里真正渲染出来的两页
+    final pages = <(int, int, Uint8List)>[];
+    await tester.runAsync(() async {
+      for (final name in ['paper_p1.png', 'paper_p2.png']) {
+        final codec = await ui.instantiateImageCodec(
+          File('test/fixtures/pdf/$name').readAsBytesSync(),
+        );
+        final img = (await codec.getNextFrame()).image;
+        final data = await img.toByteData();
+        pages.add((img.width, img.height, data!.buffer.asUint8List()));
+      }
+    });
+    Map<String, Object> crop(
+      int page,
+      double l,
+      double t,
+      double r,
+      double b,
+      int w,
+    ) {
+      final (sw, sh, src) = pages[page];
+      final h = max(1, (w * (b - t) * sh / ((r - l) * sw)).round());
+      final out = Uint8List(w * h * 4);
+      for (var y = 0; y < h; y++) {
+        final sy = ((t + (b - t) * y / h) * sh).floor().clamp(0, sh - 1);
+        for (var x = 0; x < w; x++) {
+          final sx = ((l + (r - l) * x / w) * sw).floor().clamp(0, sw - 1);
+          final i = (sy * sw + sx) * 4, o = (y * w + x) * 4;
+          out[o] = src[i];
+          out[o + 1] = src[i + 1];
+          out[o + 2] = src[i + 2];
+          out[o + 3] = 255;
+        }
+      }
+      return {'width': w, 'height': h, 'pixels': out};
+    }
+
+    const channel = MethodChannel('dabeidushu/pdf');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          final a = (call.arguments as Map?) ?? const {};
+          switch (call.method) {
+            case 'open':
+              return {
+                'id': 1,
+                'widths': [595, 595],
+                'heights': [842, 842],
+              };
+            case 'render':
+              return crop(a['page'] as int, 0, 0, 1, 1, a['width'] as int);
+            case 'renderRegion':
+              return crop(
+                a['page'] as int,
+                a['l'] as double,
+                a['t'] as double,
+                a['r'] as double,
+                a['b'] as double,
+                a['width'] as int,
+              );
+          }
+          return null;
+        });
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null),
+    );
+    await app.addBook('p', '版面切分的合成研究', format: 'pdf');
+    await tester.runAsync(
+      () => app.db
+          .into(app.db.settings)
+          .insertOnConflictUpdate(
+            SettingsCompanion.insert(key: 'pdf.mode.p', value: 'cards'),
+          ),
+    );
+    final book = (await tester.runAsync(
+      () => app.db.select(app.db.books).getSingle(),
+    ))!;
+    tester.view.physicalSize = const Size(393, 852) * 3;
+    tester.view.devicePixelRatio = 3;
+    final key = GlobalKey();
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: ProviderScope(
+          overrides: app.overrides,
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            home: PdfReaderView(book: book),
+          ),
+        ),
+      ),
+    );
+    Future<void> settle([int n = 30]) async {
+      for (var i = 0; i < n; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 30)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    await settle(60);
+    await capture(tester, key, 'pdf_cards');
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -900));
+    await settle();
+    await capture(tester, key, 'pdf_cards_scrolled');
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -1400));
+    await settle();
+    await capture(tester, key, 'pdf_cards_join');
+    await tester.longPress(find.byType(RawImage).at(1));
+    await settle(10);
+    await capture(tester, key, 'pdf_card_original');
+    await tester.tapAt(const Offset(20, 300));
+    await settle(5);
+    await app.unmount(tester);
+    await tester.pump(const Duration(seconds: 5));
   });
 
   testWidgets('内置封面一览', (tester) async {

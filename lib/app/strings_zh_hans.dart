@@ -815,6 +815,25 @@ class StringsZhHans {
       '随机：每本书随机一种（同一本书一直是同一种）。单独给某本书换封面：书架上长按这本书 → 封面';
   String get coverSampleTitle => '山中岁月';
   String get coverSampleAuthor => '作者';
+
+  // PDF 卡片阅读
+  String get pdfModeLabel => '方式';
+  String get pdfModePages => '原页';
+  String get pdfModeCards => '卡片';
+  String pdfPageN(int n) => '第 $n 页';
+  String get pdfRawHint => '这一页建议原版看';
+  String get pdfLowResPage => '这份扫描件分辨率偏低，按原页看更清楚';
+  String pdfLowRes(int dpi) => '这份扫描件分辨率偏低（约 $dpi dpi），放大后会糊，按原页看、双指放大更清楚';
+  String get pdfJoin => '接上';
+  String get pdfJoinSuggest => '像是同一段，接上？';
+  String get pdfUnjoin => '拆开';
+  String get pdfNoteHint => '在这张卡片上记一笔…';
+  String get pdfNoteSaved => '记下了';
+  String pdfCardQuote(int page) => '第 $page 页的一张卡片';
+  String get pdfOriginalHint => '原页面上框出的就是这张卡片，内容没有改动';
+  String get pdfMinimap => '这一页的全貌：框出的是现在读到的卡片';
+  String get pdfAnalyzing => '正在切分这一页…';
+  String get pdfCardsHint => '卡片阅读：按阅读顺序把页面切成一张张卡片，卡片就是原页面的截图。长按卡片看它在原页的位置';
 }
 
 /// 字数写成"32 万""8,600"（一万以上按万）；英文写成"320K""1.2M"

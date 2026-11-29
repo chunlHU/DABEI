@@ -137,6 +137,7 @@ This list is generated with `python3 tools/check_licenses.py --markdown` plus th
 | 内容 | 来源 |
 |---|---|
 | GB18030 / Big5 解码表（`lib/features/txt/codec/tables.g.dart`） | 用 `tools/gen_codec_tables.py` 从 Python 标准库的编解码器生成 |
+| PDF 卡片阅读的测试页面（`test/fixtures/pdf/`） | 用 `tools/gen_pdf_fixtures.py` 生成：reportlab（BSD）排一篇随机假字的两栏"论文"，poppler 的 `pdftoppm`（单独的命令行工具）渲染成图片；都只在开发时使用，不进 App |
 | 繁体中文界面文案（`lib/app/strings_zh_hant.g.dart`） | 用 `tools/gen_strings.py` 调用 OpenCC（opencc-python-reimplemented，Apache-2.0）从简体转换；OpenCC 只在开发时使用，不进 App |
 
 ## 自己实现、没有使用第三方库的部分

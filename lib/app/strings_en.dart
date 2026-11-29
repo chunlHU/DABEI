@@ -2257,4 +2257,59 @@ Contents: reading progress, booklists and settings for $books books; $notes note
 
   @override
   String get coverSampleAuthor => 'Author';
+
+  @override
+  String get pdfModeLabel => 'Mode';
+
+  @override
+  String get pdfModePages => 'Pages';
+
+  @override
+  String get pdfModeCards => 'Cards';
+
+  @override
+  String pdfPageN(int n) => 'Page $n';
+
+  @override
+  String get pdfRawHint => 'This page reads better as the original';
+
+  @override
+  String get pdfLowResPage =>
+      'This scan is low resolution; the original page is clearer';
+
+  @override
+  String pdfLowRes(int dpi) =>
+      'This scan is low resolution (about $dpi dpi). Enlarged cards would be blurry, so read the original pages and pinch to zoom.';
+
+  @override
+  String get pdfJoin => 'Join';
+
+  @override
+  String get pdfJoinSuggest => 'Looks like one paragraph — join?';
+
+  @override
+  String get pdfUnjoin => 'Split';
+
+  @override
+  String get pdfNoteHint => 'Note on this card…';
+
+  @override
+  String get pdfNoteSaved => 'Noted';
+
+  @override
+  String pdfCardQuote(int page) => 'A card on page $page';
+
+  @override
+  String get pdfOriginalHint =>
+      'The box marks this card on the original page; nothing was changed';
+
+  @override
+  String get pdfMinimap => 'This page: the box is the card you are reading';
+
+  @override
+  String get pdfAnalyzing => 'Splitting this page…';
+
+  @override
+  String get pdfCardsHint =>
+      'Card reading splits pages into cards in reading order; each card is a crop of the original page. Long-press a card to see where it is.';
 }

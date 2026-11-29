@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/sheet_parts.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../../app/toast.dart';
@@ -18,10 +19,15 @@ import '../reader/reader_chrome.dart';
 import '../reader/reader_system.dart';
 import '../settings/reader_settings.dart';
 import '../stats/reading_stats.dart';
+import 'cards/card_feed.dart';
+import 'cards/card_store.dart';
+import 'cards/pdf_card_view.dart';
+import 'engine/pdf_engine.dart';
 
-/// PDF 阅读（简化版）：一页一页显示 PDF 原样的页面，左右滑或点两边翻页，
-/// 双指 / 双击放大；点中间呼出菜单（返回、页码进度条）。记住读到第几页、计入阅读时长。
-/// 不能选字、划线、记笔记、听书，没有目录（上线后再做）。
+/// PDF 阅读：两种方式，菜单里切换，每本书记住自己的选择。
+/// - 原页：一页一页显示 PDF 原样的页面，左右滑或点两边翻页，双指 / 双击放大
+/// - 卡片：按阅读顺序把页面切成一张张卡片往下读，卡片下面记笔记（见 cards/pdf_card_view.dart）
+/// 点中间呼出菜单（返回、方式、页码进度条）。记住读到第几页、计入阅读时长。
 class PdfReaderView extends ConsumerStatefulWidget {
   const PdfReaderView({super.key, required this.book});
 
@@ -56,6 +62,17 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
   /// 关页面时还要保存页码：先拿好（dispose 里不能再用 ref）
   late final BookRepository _repo;
 
+  /// 卡片阅读（打开着时）
+  bool _cards = false;
+  SystemPdfEngine? _engine;
+  PdfCardsController? _cardsCtl;
+  final _cardView = GlobalKey<PdfCardViewState>();
+
+  /// 卡片流从第几页开始排（打开、拖进度条跳页时换）
+  int _cardStart = 0;
+
+  String get _modeKey => 'pdf.mode.${widget.book.id}';
+
   @override
   void initState() {
     super.initState();
@@ -84,10 +101,15 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
       }
       _page = (saved ?? 0).clamp(0, max(0, doc.pageCount - 1));
       _images.doc = doc;
+      _engine = SystemPdfEngine(doc, path);
       setState(() {
         _doc = doc;
         _pages = PageController(initialPage: _page);
       });
+      // 上次用的是卡片阅读：接着用
+      if (await _repo.getSetting(_modeKey) == 'cards' && mounted) {
+        await _setCards(true, remember: false);
+      }
       final stats = ref.read(readingStatsRepositoryProvider);
       final id = widget.book.id;
       _timer = ReadingTimer(
@@ -136,6 +158,7 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
     _timer?.stop();
     _system.exit();
     _pages?.dispose();
+    _cardsCtl?.dispose();
     _images.dispose();
     unawaited(_doc?.close());
     super.dispose();
@@ -160,7 +183,67 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
     });
   }
 
+  /// 换阅读方式。卡片阅读先看是不是低分辨率的扫描件：是的话放大后会糊，提示后留在原页
+  Future<void> _setCards(bool on, {bool remember = true}) async {
+    final engine = _engine, repo = _repo;
+    if (engine == null || on == _cards) return;
+    if (on) {
+      final scan = await engine.scanInfo();
+      if (!mounted) return;
+      if (scan.lowRes) {
+        unawaited(
+          showToast(
+            context,
+            S.pdfLowRes(scan.dpi!.round()),
+            duration: const Duration(seconds: 4),
+          ),
+        );
+        return;
+      }
+      final ctl = _cardsCtl ??= PdfCardsController(
+        engine: engine,
+        store: PdfCardStore(
+          paths: ref.read(appPathsProvider),
+          repo: repo,
+          bookId: widget.book.id,
+          fileSize: widget.book.fileSize,
+          pageCount: engine.pageCount,
+        ),
+      );
+      unawaited(ctl.init(around: _page));
+      setState(() {
+        _cards = true;
+        _cardStart = _page;
+      });
+    } else {
+      final old = _pages;
+      setState(() {
+        _cards = false;
+        _zoomed = false;
+        _pages = PageController(initialPage: _page);
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) => old?.dispose());
+    }
+    if (remember) unawaited(repo.setSetting(_modeKey, on ? 'cards' : 'pages'));
+  }
+
+  /// 卡片阅读读到了第几页
+  void _onCardPage(int i) {
+    if (i == _page) return;
+    setState(() => _page = i);
+    _timer?.touch();
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(milliseconds: 600), () {
+      unawaited(_save());
+    });
+  }
+
   void _turn(int dir) {
+    if (_cards) {
+      _timer?.touch();
+      _cardView.currentState?.scrollBy(dir);
+      return;
+    }
     final doc = _doc, pages = _pages;
     if (doc == null || pages == null) return;
     final next = _page + dir;
@@ -242,6 +325,19 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
       );
     } else if (doc == null || pages == null) {
       body = const SizedBox.expand();
+    } else if (_cards && _cardsCtl != null) {
+      body = PdfCardView(
+        key: _cardView,
+        book: widget.book,
+        controller: _cardsCtl!,
+        startPage: _cardStart,
+        theme: theme,
+        onPage: _onCardPage,
+        onTap: () {
+          _timer?.touch();
+          _toggleMenu();
+        },
+      );
     } else {
       body = LayoutBuilder(
         builder: (context, box) => GestureDetector(
@@ -311,6 +407,22 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        SheetRow(
+                          label: S.pdfModeLabel,
+                          child: Row(
+                            children: [
+                              for (final (on, name) in [
+                                (false, S.pdfModePages),
+                                (true, S.pdfModeCards),
+                              ])
+                                SheetPill(
+                                  selected: _cards == on,
+                                  onTap: () => unawaited(_setCards(on)),
+                                  child: Text(name),
+                                ),
+                            ],
+                          ),
+                        ),
                         Text(
                           S.pdfPageOf(
                             (_drag ?? _page.toDouble()).round() + 1,
@@ -328,7 +440,17 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
                             onChanged: (v) => setState(() => _drag = v),
                             onChangeEnd: (v) {
                               setState(() => _drag = null);
-                              pages?.jumpToPage(v.round());
+                              if (_cards) {
+                                // 卡片流从这一页重新排
+                                setState(() {
+                                  _cardStart = v.round();
+                                  _page = _cardStart;
+                                });
+                                unawaited(_cardsCtl?.ensure(_cardStart));
+                                unawaited(_save());
+                              } else {
+                                pages?.jumpToPage(v.round());
+                              }
                             },
                           ),
                       ],

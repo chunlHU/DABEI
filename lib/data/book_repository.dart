@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart';
+import 'package:path/path.dart' as p;
 
 import '../features/bookshelf/import/title_parser.dart';
 import '../features/reader/render/content.dart';
@@ -190,6 +191,15 @@ class BookRepository {
     // 数据库写好以后再删文件：写失败时书和文件都还在；
     // 删文件失败最多留下一个没用的文件，不会出现"书架上有、文件没了"
     if (deleteFile) {
+      // PDF 卡片阅读的缓存（切分结果、卡片图片）也不要了
+      try {
+        final cache = Directory(
+          paths.abs(p.join(AppPaths.cacheDir, 'pdf', id)),
+        );
+        if (cache.existsSync()) cache.deleteSync(recursive: true);
+      } on FileSystemException {
+        // 忽略
+      }
       for (final rel in [book.filePath, book.coverPath]) {
         if (rel == null) continue;
         try {

@@ -2,6 +2,7 @@ package com.dabeidushu.app
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.pdf.PdfRenderer
 import android.os.Handler
 import android.os.Looper
@@ -18,6 +19,8 @@ import java.util.concurrent.Executors
  *
  * - open(path) → {id, widths, heights}（每页大小，单位是 PDF 的点）；有密码 → 错误 "password"，坏文件 → "broken"
  * - render(id, page, width) → {width, height, pixels}（RGBA，白底）
+ * - renderRegion(id, page, width, l, t, r, b) → 同上，只画页面上的一块（l、t、r、b 是 0–1 的比例）：
+ *   卡片阅读放大看一块时比整页渲染再裁清楚、省内存
  * - close(id)
  *
  * PdfRenderer 同一时间只能打开一页，渲染都放在同一个后台线程里排队做，不卡界面。
@@ -53,6 +56,16 @@ class PdfChannel(messenger: BinaryMessenger) {
                     val page = call.argument<Int>("page") ?: 0
                     val width = call.argument<Int>("width") ?: 1080
                     done { render(id, page, width) }
+                }
+                "renderRegion" -> {
+                    val id = call.argument<Int>("id") ?: 0
+                    val page = call.argument<Int>("page") ?: 0
+                    val width = call.argument<Int>("width") ?: 1080
+                    val l = call.argument<Double>("l") ?: 0.0
+                    val t = call.argument<Double>("t") ?: 0.0
+                    val r = call.argument<Double>("r") ?: 1.0
+                    val b = call.argument<Double>("b") ?: 1.0
+                    done { renderRegion(id, page, width, l, t, r, b) }
                 }
                 "close" -> {
                     val id = call.argument<Int>("id") ?: 0
@@ -93,6 +106,33 @@ class PdfChannel(messenger: BinaryMessenger) {
             bitmap.eraseColor(Color.WHITE)
             page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
             // ARGB_8888 在内存里的字节顺序就是 R、G、B、A
+            val buffer = ByteBuffer.allocate(bitmap.byteCount)
+            bitmap.copyPixelsToBuffer(buffer)
+            bitmap.recycle()
+            return mapOf("width" to w, "height" to h, "pixels" to buffer.array())
+        }
+    }
+
+    private fun renderRegion(
+        id: Int, index: Int, width: Int,
+        l: Double, t: Double, r: Double, b: Double,
+    ): Map<String, Any> {
+        val renderer = docs[id]?.second ?: throw IllegalStateException("closed")
+        renderer.openPage(index).use { page ->
+            val pw = page.width.toDouble()
+            val ph = page.height.toDouble()
+            val rw = ((r - l) * pw).coerceAtLeast(1.0)
+            val rh = ((b - t) * ph).coerceAtLeast(1.0)
+            val w = width.coerceIn(16, 4096)
+            val scale = w / rw
+            val h = (rh * scale).toInt().coerceIn(16, 8192)
+            val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            bitmap.eraseColor(Color.WHITE)
+            // 页面坐标（点）→ 位图像素：先把这一块的左上角挪到原点，再放大
+            val matrix = Matrix()
+            matrix.postTranslate((-l * pw).toFloat(), (-t * ph).toFloat())
+            matrix.postScale(scale.toFloat(), scale.toFloat())
+            page.render(bitmap, null, matrix, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
             val buffer = ByteBuffer.allocate(bitmap.byteCount)
             bitmap.copyPixelsToBuffer(buffer)
             bitmap.recycle()

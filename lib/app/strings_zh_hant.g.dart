@@ -1880,4 +1880,43 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get coverSampleTitle => '山中歲月';
+
+  @override
+  String get pdfModePages => '原頁';
+
+  @override
+  String pdfPageN(int n) => '第 $n 頁';
+
+  @override
+  String get pdfRawHint => '這一頁建議原版看';
+
+  @override
+  String get pdfLowResPage => '這份掃描件解析度偏低，按原頁看更清楚';
+
+  @override
+  String pdfLowRes(int dpi) => '這份掃描件解析度偏低（約 $dpi dpi），放大後會糊，按原頁看、雙指放大更清楚';
+
+  @override
+  String get pdfUnjoin => '拆開';
+
+  @override
+  String get pdfNoteHint => '在這張卡片上記一筆…';
+
+  @override
+  String get pdfNoteSaved => '記下了';
+
+  @override
+  String pdfCardQuote(int page) => '第 $page 頁的一張卡片';
+
+  @override
+  String get pdfOriginalHint => '原頁面上框出的就是這張卡片，內容沒有改動';
+
+  @override
+  String get pdfMinimap => '這一頁的全貌：框出的是現在讀到的卡片';
+
+  @override
+  String get pdfAnalyzing => '正在切分這一頁…';
+
+  @override
+  String get pdfCardsHint => '卡片閱讀：按閱讀順序把頁面切成一張張卡片，卡片就是原頁面的截圖。長按卡片看它在原頁的位置';
 }

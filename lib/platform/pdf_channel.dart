@@ -84,13 +84,83 @@ class PdfDocument {
 
   /// 把第 [page] 页（从 0 起）渲染成宽 [width] 像素的图片（白底）。
   Future<ui.Image> render(int page, int width) async {
+    final (w, h, pixels) = await renderPixels(page, width);
+    return _decode(w, h, pixels);
+  }
+
+  /// 渲染成原始像素（RGBA，宽、高、字节）：卡片阅读切分页面时直接用像素，不用先变成图片
+  Future<(int, int, Uint8List)> renderPixels(int page, int width) async {
     if (_closed) throw StateError('closed');
     final m = await PdfChannel._channel.invokeMapMethod<String, Object?>(
       'render',
       {'id': _id, 'page': page, 'width': width},
     );
-    final w = m!['width'] as int, h = m['height'] as int;
-    final pixels = m['pixels'] as Uint8List;
+    return (m!['width'] as int, m['height'] as int, m['pixels'] as Uint8List);
+  }
+
+  bool _noRegion = false;
+
+  /// 页面上的一块（[region]：0–1 的比例坐标）渲染成宽 [width] 像素的图片。
+  /// 安卓直接只画这一块（清楚、省内存）；平台还不支持时整页放大渲染后裁出来（TODO(iOS)：原生只画一块）。
+  Future<ui.Image> renderRegion(int page, ui.Rect region, int width) async {
+    if (_closed) throw StateError('closed');
+    if (!_noRegion) {
+      try {
+        final m = await PdfChannel._channel.invokeMapMethod<String, Object?>(
+          'renderRegion',
+          {
+            'id': _id,
+            'page': page,
+            'width': width,
+            'l': region.left,
+            't': region.top,
+            'r': region.right,
+            'b': region.bottom,
+          },
+        );
+        return await _decode(
+          m!['width'] as int,
+          m['height'] as int,
+          m['pixels'] as Uint8List,
+        );
+      } on MissingPluginException {
+        _noRegion = true;
+      } on PlatformException catch (e) {
+        if (e.code != 'notImplemented') rethrow;
+        _noRegion = true;
+      }
+    }
+    final full = (width / region.width.clamp(0.05, 1.0)).round().clamp(
+      16,
+      4096,
+    );
+    final img = await render(page, full);
+    try {
+      final src = ui.Rect.fromLTRB(
+        region.left * img.width,
+        region.top * img.height,
+        region.right * img.width,
+        region.bottom * img.height,
+      );
+      final out = src.width.round().clamp(1, 4096);
+      final outH = (src.height * out / src.width).round().clamp(1, 8192);
+      final rec = ui.PictureRecorder();
+      ui.Canvas(rec).drawImageRect(
+        img,
+        src,
+        ui.Rect.fromLTWH(0, 0, out.toDouble(), outH.toDouble()),
+        ui.Paint()..filterQuality = ui.FilterQuality.medium,
+      );
+      final pic = rec.endRecording();
+      final cropped = await pic.toImage(out, outH);
+      pic.dispose();
+      return cropped;
+    } finally {
+      img.dispose();
+    }
+  }
+
+  Future<ui.Image> _decode(int w, int h, Uint8List pixels) {
     final done = Completer<ui.Image>();
     ui.decodeImageFromPixels(
       pixels,
