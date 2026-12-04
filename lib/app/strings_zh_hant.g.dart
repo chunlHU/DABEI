@@ -306,13 +306,37 @@ class StringsZhHant extends StringsZhHans {
   String get selectModeTap => '右下角點按';
 
   @override
-  String get selectModeLongPress => '長按';
+  String get selectModeLongPress => '長按點選';
+
+  @override
+  String get selectModeDrag => '長按拖選';
 
   @override
   String get setSelectModeTapHint => '點頁面右下角的小筆，再點選或拖動選文字';
 
   @override
   String get setSelectModeLongPressHint => '長按文字選中一句，接著可以點選、拖動';
+
+  @override
+  String get setSelectModeDragHint => '長按文字後拖動選擇，鬆手彈出選單；拖兩端的圓點可以調整';
+
+  @override
+  String get popMark => '劃線';
+
+  @override
+  String get popThought => '寫想法';
+
+  @override
+  String get popVoice => '語音';
+
+  @override
+  String get popListen => '聽';
+
+  @override
+  String get popHandleStart => '選區起點';
+
+  @override
+  String get popHandleEnd => '選區終點';
 
   @override
   String get notePreparing => '正在準備錄音…';

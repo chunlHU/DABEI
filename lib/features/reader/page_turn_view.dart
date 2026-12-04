@@ -51,6 +51,8 @@ class PageTurnView extends StatefulWidget {
     this.onDismissMenu,
     this.images,
     this.onLongPress,
+    this.onLongPressMove,
+    this.onLongPressEnd,
     this.onTapContent,
     this.marks,
     this.highlights,
@@ -91,6 +93,10 @@ class PageTurnView extends StatefulWidget {
   /// 长按页面（弹出"从这里朗读 / 净化 / 复制"）：长按的是哪一页、页面坐标、屏幕坐标（菜单弹在这里）
   final void Function(PageRef ref, Offset pagePoint, Offset global)?
   onLongPress;
+
+  /// 长按后手指不松开接着移动（这一层的坐标）；松手时 [onLongPressEnd]。"长按拖选"用
+  final void Function(Offset local)? onLongPressMove;
+  final VoidCallback? onLongPressEnd;
 
   /// 点击页面内容（"广"字标记等）：返回 true 表示已处理，不再翻页 / 呼出菜单
   final bool Function(PageRef ref, Offset pagePoint)? onTapContent;
@@ -383,6 +389,22 @@ class PageTurnViewState extends State<PageTurnView>
     }
   }
 
+  /// 页面坐标换回这一层的坐标（[pagePointAt] 反过来）；那一页不在屏幕上时返回 null。
+  Offset? layerPointOf(PageRef ref, Offset point) {
+    final cur = _pager.current;
+    if (cur == null) return null;
+    if (!_scrollMode) return ref.key == cur.key ? point : null;
+    final double top;
+    if (ref.key == cur.key) {
+      top = 0;
+    } else if (_pager.next?.key == ref.key) {
+      top = _pageHeight;
+    } else {
+      return null;
+    }
+    return Offset(point.dx, point.dy + top - _scroll.value);
+  }
+
   /// 这一层坐标里的点（例如随笔记框选的框）落在哪一页、那一页的页面坐标；翻页动画中返回 null。
   (PageRef, Offset)? pagePointAt(Offset local) =>
       _anim.isAnimating || _dragging ? null : _pagePoint(local);
@@ -610,6 +632,12 @@ class PageTurnViewState extends State<PageTurnView>
           behavior: HitTestBehavior.opaque,
           onTapUp: _onTap,
           onLongPressStart: widget.onLongPress == null ? null : _onLongPress,
+          onLongPressMoveUpdate: widget.onLongPressMove == null
+              ? null
+              : (d) => widget.onLongPressMove!(d.localPosition),
+          onLongPressEnd: widget.onLongPressEnd == null
+              ? null
+              : (_) => widget.onLongPressEnd!(),
           onHorizontalDragStart: _scrollMode ? null : _onHDragStart,
           onHorizontalDragUpdate: _scrollMode ? null : _onHDragUpdate,
           onHorizontalDragEnd: _scrollMode ? null : _onHDragEnd,

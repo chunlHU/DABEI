@@ -13,6 +13,7 @@ import 'package:dabeidushu/features/reader/render/page_painter.dart';
 import 'package:dabeidushu/features/reader/txt_reader_view.dart';
 import 'package:dabeidushu/features/settings/reader_settings.dart';
 import 'package:dabeidushu/features/txt/txt_index_store.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -460,7 +461,7 @@ void main() {
     await tester.runAsync(
       () => container
           .read(readerSettingsProvider.notifier)
-          .change((s) => s.copyWith(longPressSelect: true)),
+          .change((s) => s.copyWith(selectMode: SelectMode.longPress)),
     );
     await waitFor(tester, () async => find.byTooltip('随笔记').evaluate().isEmpty);
     expect(currentPainter(tester)!.noteIcon, isFalse);
@@ -485,6 +486,106 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('已选 ${e - s + e2} 字 · 点已选的句子可取消'), findsOneWidget);
     await tester.state<NavigatorState>(find.byType(Navigator)).maybePop();
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('复制'), findsNothing);
+    expect(decos(tester, DecorationKind.selection), isEmpty);
+
+    await app.unmount(tester);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('选文字方式"长按拖选"：长按选词、接着拖到下一段，松手弹出浮动菜单（不蒙整页）；拖柄调整；划线；点别处取消', (
+    tester,
+  ) async {
+    await openOnSecondPage(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(TxtReaderView)),
+    );
+    await tester.runAsync(
+      () => container
+          .read(readerSettingsProvider.notifier)
+          .change((s) => s.copyWith(selectMode: SelectMode.drag)),
+    );
+    await waitFor(tester, () async => find.byTooltip('随笔记').evaluate().isEmpty);
+
+    final layout = currentPainter(tester)!.layout;
+    final paras = wholeParas(tester);
+    final f1 = paras.first, f2 = paras[1];
+    final p1 = layout.paragraphs[f1.para], p2 = layout.paragraphs[f2.para];
+    final (ws, we) = layout.wordAt(f1.para, 2);
+    expect(ws <= 2 && we > 2, isTrue);
+
+    // 长按第一段第 2 个字，不松手拖到第二段第 5 个字前面
+    final g = await tester.startGesture(charAt(layout, f1, 2));
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.bySemanticsLabel('复制'), findsNothing, reason: '手指还按着时不弹菜单');
+    await g.moveTo(charAt(layout, f2, 5) - const Offset(4, 0));
+    await tester.pump();
+    await g.up();
+    await tester.pumpAndSettle();
+
+    expect(decos(tester, DecorationKind.veil), isEmpty, reason: '不蒙整页');
+    expect(decos(tester, DecorationKind.selection), isNotEmpty);
+    expect(find.bySemanticsLabel('复制'), findsOneWidget);
+    expect(find.bySemanticsLabel('写想法'), findsOneWidget);
+    expect(find.bySemanticsLabel('选区起点'), findsOneWidget);
+    expect(find.bySemanticsLabel('选区终点'), findsOneWidget);
+
+    // 复制：长按的词开头一直到第二段第 5 个字（不含）
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await tester.tap(find.bySemanticsLabel('复制'));
+    await tester.pumpAndSettle();
+    expect(
+      copied,
+      '${p1.text.substring(ws).trim()}\n${p2.text.substring(0, 5).trim()}',
+    );
+    expect(decos(tester, DecorationKind.selection), isEmpty);
+
+    // 再选一次（只长按一个词），把终点拖柄往后拖到这一段第 8 个字后面，再划线
+    final g2 = await tester.startGesture(charAt(layout, f2, 1));
+    await tester.pump(const Duration(milliseconds: 700));
+    await g2.up();
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('划线'), findsOneWidget);
+    final (s2, _) = layout.wordAt(f2.para, 1);
+    // 拖柄跟着手指走同样的距离：从原来的终点（这个词后面）拖到第 8 个字后面
+    final we2 = layout.wordAt(f2.para, 1).$2;
+    await tester.dragFrom(
+      tester.getCenter(find.bySemanticsLabel('选区终点')),
+      charAt(layout, f2, 8) - charAt(layout, f2, we2),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('划线'));
+    await tester.pumpAndSettle();
+    await waitFor(tester, () async => (await marksNow(tester)).length == 1);
+    final m = (await marksNow(tester)).single;
+    expect(m.markStyle, MarkStyle.line);
+    expect(m.anchor!.start.char, s2);
+    expect(m.anchor!.end.char, 8);
+
+    // 再选一次，点别处取消
+    final g3 = await tester.startGesture(charAt(layout, f1, 3));
+    await tester.pump(const Duration(milliseconds: 700));
+    await g3.up();
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('复制'), findsOneWidget);
+    final size = tester.getSize(find.byType(TxtReaderView));
+    await tester.tapAt(Offset(size.width / 2, size.height - 6));
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('复制'), findsNothing);
     expect(decos(tester, DecorationKind.selection), isEmpty);

@@ -55,4 +55,31 @@ void main() {
     expect(s.rangesOf(0, 100), [(0, para.length)]);
     expect(c.rangesOf(0, 100), [(4, para.length)]);
   });
+
+  test('长按拖选：一节里连续的字（跨段、跳过图片），跨两节时前一节到末尾、后一节从开头', () {
+    final paras = <({int offset, String text})?>[
+      (offset: 0, text: '甲乙丙丁戊'),
+      null, // 图片
+      (offset: 20, text: '一二三四五'),
+      (offset: 40, text: '   '),
+      (offset: 50, text: '子丑寅卯'),
+    ];
+    final s = ReaderSelection()..addSpan(0, paras, 0, 3, 4, 2);
+    expect(s.rangesOf(0, 0), [(3, 5)]);
+    expect(s.rangesOf(0, 20), [(0, 5)]);
+    expect(s.rangesOf(0, 40), isEmpty, reason: '只有空白的段不算');
+    expect(s.rangesOf(0, 50), [(0, 2)]);
+    expect(s.text, '丁戊\n一二三四五\n子丑');
+
+    // 同一段里
+    final one = ReaderSelection()..addSpan(0, paras, 2, 1, 2, 3);
+    expect(one.text, '二三');
+
+    // 跨两节
+    final next = <({int offset, String text})?>[(offset: 0, text: '下一章开头')];
+    final two = ReaderSelection()
+      ..addSpan(0, paras, 4, 2, 1 << 30, 0)
+      ..addSpan(1, next, -1, 0, 0, 3);
+    expect(two.text, '寅卯\n下一章');
+  });
 }

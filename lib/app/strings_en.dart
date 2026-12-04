@@ -358,7 +358,10 @@ class StringsEn extends StringsZhHans {
   String get selectModeTap => 'Tap the pen icon';
 
   @override
-  String get selectModeLongPress => 'Long press';
+  String get selectModeLongPress => 'Long press, tap';
+
+  @override
+  String get selectModeDrag => 'Long press, drag';
 
   @override
   String get setSelectModeTapHint =>
@@ -367,6 +370,37 @@ class StringsEn extends StringsZhHans {
   @override
   String get setSelectModeLongPressHint =>
       'Long press text to select a sentence, then tap or drag to adjust';
+
+  @override
+  String get setSelectModeDragHint =>
+      'Long press and drag to select; a menu pops up when you let go. Drag the dots at either end to adjust';
+
+  @override
+  String get popMark => 'Underline';
+
+  @override
+  String get popThought => 'Note';
+
+  @override
+  String get popVoice => 'Voice';
+
+  @override
+  String get popListen => 'Listen';
+
+  @override
+  String get popMore => 'More';
+
+  @override
+  String get popBack => 'Back';
+
+  @override
+  String get popClear => 'Clear';
+
+  @override
+  String get popHandleStart => 'Selection start';
+
+  @override
+  String get popHandleEnd => 'Selection end';
 
   @override
   String get noteStop => 'Stop';

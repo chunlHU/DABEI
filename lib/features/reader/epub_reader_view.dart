@@ -345,6 +345,8 @@ class _EpubReaderViewState extends ConsumerState<EpubReaderView>
               onEdge: (dir) =>
                   _toast(dir > 0 ? S.readerLastPage : S.readerFirstPage),
               onLongPress: longPressAt,
+              onLongPressMove: longPressMove,
+              onLongPressEnd: longPressEnd,
               onTapContent: tapContent,
               marks: noteMarks,
               highlights: listenHighlights,

@@ -79,6 +79,29 @@ class ReaderSelection {
     (_paras[(section, offset)] ??= _Para(text)).add(s, e);
   }
 
+  /// 长按拖选：一节里从第 [from] 段第 [fromChar] 个字到第 [to] 段第 [toChar] 个字（不含）之间连续的字都选上。
+  /// [paras] 是这一节排好的段落（按先后，下标就是段落下标）；null 的（图片、补出来的标题）跳过。
+  /// [from] 小于 0 表示从这一节开头，[to] 大于等于段数表示到这一节末尾（跨两节时用）。
+  void addSpan(
+    int section,
+    List<({int offset, String text})?> paras,
+    int from,
+    int fromChar,
+    int to,
+    int toChar,
+  ) {
+    if (paras.isEmpty) return;
+    final first = max(0, from), last = min(paras.length - 1, to);
+    for (var k = first; k <= last; k++) {
+      final p = paras[k];
+      if (p == null || p.text.isEmpty) continue;
+      final s = k == from ? fromChar.clamp(0, p.text.length) : 0;
+      final e = k == to ? toChar.clamp(0, p.text.length) : p.text.length;
+      if (e <= s || p.text.substring(s, e).trim().isEmpty) continue;
+      (_paras[(section, p.offset)] ??= _Para(p.text)).add(s, e);
+    }
+  }
+
   /// 这一段的全文（选过的段才有）
   String? paragraphText(int section, int offset) =>
       _paras[(section, offset)]?.text;

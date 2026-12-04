@@ -427,7 +427,30 @@ class SectionLayout {
   }
 
   /// 页面上 [point]（页面坐标）处是哪一段（下标）的第几个字；点在空白处、图片上时返回 null。
+  /// 给的是离手指最近的两个字之间的位置（光标位置），拖选的两端用它。
   (int, int)? hitTest(LayoutPage page, Offset point) {
+    final hit = _positionAt(page, point);
+    if (hit == null) return null;
+    final (k, pos) = hit;
+    final p = paragraphs[k];
+    return (k, (pos.offset - p.prefixLength).clamp(0, p.text.length));
+  }
+
+  /// 手指压着的那个字：哪一段（下标）的第几个字（[hitTest] 给的是字与字之间的位置；
+  /// 按在一个字的右半边时那里是下一个字的前面，这里还是这个字）。长按选词用。
+  (int, int)? charAt(LayoutPage page, Offset point) {
+    final hit = _positionAt(page, point);
+    if (hit == null) return null;
+    final (k, pos) = hit;
+    final p = paragraphs[k];
+    if (p.text.isEmpty) return null;
+    final at = pos.affinity == TextAffinity.upstream
+        ? pos.offset - 1
+        : pos.offset;
+    return (k, (at - p.prefixLength).clamp(0, p.text.length - 1));
+  }
+
+  (int, TextPosition)? _positionAt(LayoutPage page, Offset point) {
     final body = geometry.body;
     for (final f in page.fragments) {
       final p = paragraphs[f.para];
@@ -440,10 +463,28 @@ class SectionLayout {
         point.dx - body.left - p.left,
         point.dy - top + p.lineTops[f.firstLine],
       );
-      final i = painter.getPositionForOffset(local).offset - p.prefixLength;
-      return (f.para, i.clamp(0, p.text.length));
+      return (f.para, painter.getPositionForOffset(local));
     }
     return null;
+  }
+
+  /// 第 [k] 段第 [char] 个字所在的词（段内的字的范围，止点不含）：中文按系统的分词，
+  /// 太长的（超过 [maxWord] 个字）、标点和空白只选这一个字。长按拖选刚按下去时选中的就是它。
+  (int, int) wordAt(int k, int char, {int maxWord = 6}) {
+    final p = paragraphs[k];
+    final text = p.text;
+    if (text.isEmpty) return (0, 0);
+    final c = char.clamp(0, text.length - 1);
+    final single = (c, c + 1);
+    final painter = p.painter;
+    if (painter == null) return single;
+    final r = painter.getWordBoundary(TextPosition(offset: c + p.prefixLength));
+    final s = r.start - p.prefixLength, e = r.end - p.prefixLength;
+    if (s < 0 || e > text.length || s > c || e <= c || e - s > maxWord) {
+      return single;
+    }
+    if (text.substring(s, e).trim().isEmpty) return single;
+    return (s, e);
   }
 
   /// [page] 上纵向 [top]–[bottom]（页面坐标）碰到的文字段落（下标，从上到下；图片、标题占位等不算）。拖动选段落用。
