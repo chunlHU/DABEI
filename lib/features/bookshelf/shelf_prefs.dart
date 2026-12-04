@@ -165,7 +165,7 @@ class ShelfMotto {
   const ShelfMotto({
     this.avatar = ShelfAvatar.leaf,
     this._text,
-    this.background = MottoBackground.plain,
+    this.background = MottoBackground.mountain,
     this.photo,
   });
 

@@ -129,9 +129,20 @@ class StringsZhHans {
   String copiedTrimmed(int n) => '已复制前 $n 字（一次最多复制 $n 字）';
   String get setSelectMode => '选文字的方式';
   String get selectModeTap => '右下角点按';
-  String get selectModeLongPress => '长按';
+  String get selectModeLongPress => '长按点选';
+  String get selectModeDrag => '长按拖选';
   String get setSelectModeTapHint => '点页面右下角的小笔，再点选或拖动选文字';
   String get setSelectModeLongPressHint => '长按文字选中一句，接着可以点选、拖动';
+  String get setSelectModeDragHint => '长按文字后拖动选择，松手弹出菜单；拖两端的圆点可以调整';
+  String get popMark => '划线';
+  String get popThought => '写想法';
+  String get popVoice => '语音';
+  String get popListen => '听';
+  String get popMore => '更多';
+  String get popBack => '返回';
+  String get popClear => '清除';
+  String get popHandleStart => '选区起点';
+  String get popHandleEnd => '选区终点';
   String get noteStop => '停止';
   String get notePreparing => '正在准备录音…';
   String get noteSaving => '正在保存…';
@@ -562,6 +573,16 @@ class StringsZhHans {
   String notesSelected(int n) => '已选 $n 条';
   String get notesSelectGroup => '全选本组';
   String get notesUnselectGroup => '取消本组';
+  String get notesSelectBook => '全选本书';
+  String get notesUnselectBook => '取消本书';
+  String notesBookTotal(int n) => '共 $n 条笔记';
+  String notesKindThought(int n) => '想法 $n';
+  String notesKindMark(int n) => '划线 $n';
+  String notesKindExcerpt(int n) => '摘录 $n';
+  String notesBookReading(int percent) => '在读 $percent%';
+  String get notesBookFinished => '已读完';
+  String get notesBookUnread => '未读';
+  String notesBookTime(String t) => '读了 $t';
   String notesDeleteMany(int n) => '删除这 $n 条笔记？';
   String notesDeleted(int n) => '已删除 $n 条笔记';
   List<String> get noteGroupNames => const ['按书', '按类别', '按颜色', '不分组'];
@@ -576,6 +597,26 @@ class StringsZhHans {
   String get cardTitle => '生成卡片';
   String cardMore(int n) => '一张卡片最多放 $n 条，只放了前 $n 条';
   String get cardSaveToGallery => '存到相册';
+  String get cardStyleTemplate => '样式';
+  String get cardStylePalette => '配色';
+  String get cardStyleFont => '字体';
+  List<String> get cardTemplateNames => const ['经典', '双色', '纸页', '浮雕', '信笺'];
+  String get cardPaletteNote => '笔记颜色';
+  List<String> get cardPaletteNames => const [
+    '米杏枫绿',
+    '勃艮第红',
+    '稻草烟蓝',
+    '香槟森绿',
+    '奶油雾蓝',
+    '月白墨黑',
+    '燕麦可可',
+    '雾粉莓紫',
+  ];
+  String get cardFontDefault => '默认';
+  String get cardPhoto => '我的图片';
+  String get cardPhotoRemove => '不用图片';
+  String cardFontNotReady(String name) => '「$name」还没下载，下载后就能用在卡片上';
+  String get cardFontGo => '去下载';
   String get cardShare => '分享';
   String get cardSaved => '已存到相册（图片/大备读书）';
   String get shareUnsupported => '这台手机的系统版本太低，暂时不能保存（需要安卓 10 及以上）';
@@ -683,15 +724,9 @@ class StringsZhHans {
   String get profileSignature => '个性签名';
   String get mottoShowAvatar => '显示我的头像';
   String get mottoBackground => '背景';
-  List<String> get mottoBackgroundNames => const [
-    '素色',
-    '宣纸',
-    '亚麻',
-    '稿纸',
-    '青海波',
-    '远山',
-    '我的图片',
-  ];
+  String get mottoBgPlain => '素色';
+  String get mottoBgMountain => '远山';
+  String get mottoBgPhoto => '我的图片';
   String get mottoPickPhoto => '选一张图片做背景';
   String get mottoPhotoHint => '自己选的图片会淡淡地铺在底下，不影响看字';
   String get profilePet => '书架小宠物';

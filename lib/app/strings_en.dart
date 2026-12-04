@@ -358,7 +358,10 @@ class StringsEn extends StringsZhHans {
   String get selectModeTap => 'Tap the pen icon';
 
   @override
-  String get selectModeLongPress => 'Long press';
+  String get selectModeLongPress => 'Long press, tap';
+
+  @override
+  String get selectModeDrag => 'Long press, drag';
 
   @override
   String get setSelectModeTapHint =>
@@ -367,6 +370,37 @@ class StringsEn extends StringsZhHans {
   @override
   String get setSelectModeLongPressHint =>
       'Long press text to select a sentence, then tap or drag to adjust';
+
+  @override
+  String get setSelectModeDragHint =>
+      'Long press and drag to select; a menu pops up when you let go. Drag the dots at either end to adjust';
+
+  @override
+  String get popMark => 'Underline';
+
+  @override
+  String get popThought => 'Note';
+
+  @override
+  String get popVoice => 'Voice';
+
+  @override
+  String get popListen => 'Listen';
+
+  @override
+  String get popMore => 'More';
+
+  @override
+  String get popBack => 'Back';
+
+  @override
+  String get popClear => 'Clear';
+
+  @override
+  String get popHandleStart => 'Selection start';
+
+  @override
+  String get popHandleEnd => 'Selection end';
 
   @override
   String get noteStop => 'Stop';
@@ -1529,6 +1563,36 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get notesUnselectGroup => 'Deselect group';
 
   @override
+  String get notesSelectBook => 'Select book';
+
+  @override
+  String get notesUnselectBook => 'Deselect book';
+
+  @override
+  String notesBookTotal(int n) => n == 1 ? '1 note' : '$n notes';
+
+  @override
+  String notesKindThought(int n) => n == 1 ? '1 thought' : '$n thoughts';
+
+  @override
+  String notesKindMark(int n) => n == 1 ? '1 underline' : '$n underlines';
+
+  @override
+  String notesKindExcerpt(int n) => n == 1 ? '1 excerpt' : '$n excerpts';
+
+  @override
+  String notesBookReading(int percent) => 'Reading · $percent%';
+
+  @override
+  String get notesBookFinished => 'Finished';
+
+  @override
+  String get notesBookUnread => 'Not started';
+
+  @override
+  String notesBookTime(String t) => 'Read for $t';
+
+  @override
   String notesDeleteMany(int n) =>
       n == 1 ? 'Delete this note?' : 'Delete these $n notes?';
 
@@ -1576,6 +1640,55 @@ Contents: reading progress, booklists and settings for $books books; $notes note
 
   @override
   String get cardSaveToGallery => 'Save to gallery';
+
+  @override
+  String get cardStyleTemplate => 'Style';
+
+  @override
+  String get cardStylePalette => 'Colors';
+
+  @override
+  String get cardStyleFont => 'Font';
+
+  @override
+  List<String> get cardTemplateNames => const [
+    'Classic',
+    'Duo',
+    'Paper',
+    'Emboss',
+    'Letter',
+  ];
+
+  @override
+  String get cardPaletteNote => 'Note color';
+
+  @override
+  List<String> get cardPaletteNames => const [
+    'Maple',
+    'Burgundy',
+    'Straw',
+    'Forest',
+    'Mist',
+    'Ink',
+    'Cocoa',
+    'Berry',
+  ];
+
+  @override
+  String get cardFontDefault => 'Default';
+
+  @override
+  String get cardPhoto => 'My photo';
+
+  @override
+  String get cardPhotoRemove => 'No photo';
+
+  @override
+  String cardFontNotReady(String name) =>
+      '“$name” isn’t downloaded yet. Download it to use it on cards';
+
+  @override
+  String get cardFontGo => 'Download';
 
   @override
   String get cardShare => 'Share';
@@ -2032,15 +2145,13 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get mottoBackground => 'Background';
 
   @override
-  List<String> get mottoBackgroundNames => const [
-    'Plain',
-    'Rice paper',
-    'Linen',
-    'Manuscript',
-    'Waves',
-    'Mountains',
-    'My picture',
-  ];
+  String get mottoBgPlain => 'Plain';
+
+  @override
+  String get mottoBgMountain => 'Mountains';
+
+  @override
+  String get mottoBgPhoto => 'My photo';
 
   @override
   String get mottoPickPhoto => 'Pick a picture as the background';

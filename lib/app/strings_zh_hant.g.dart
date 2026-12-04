@@ -306,13 +306,37 @@ class StringsZhHant extends StringsZhHans {
   String get selectModeTap => '右下角點按';
 
   @override
-  String get selectModeLongPress => '長按';
+  String get selectModeLongPress => '長按點選';
+
+  @override
+  String get selectModeDrag => '長按拖選';
 
   @override
   String get setSelectModeTapHint => '點頁面右下角的小筆，再點選或拖動選文字';
 
   @override
   String get setSelectModeLongPressHint => '長按文字選中一句，接著可以點選、拖動';
+
+  @override
+  String get setSelectModeDragHint => '長按文字後拖動選擇，鬆手彈出選單；拖兩端的圓點可以調整';
+
+  @override
+  String get popMark => '劃線';
+
+  @override
+  String get popThought => '寫想法';
+
+  @override
+  String get popVoice => '語音';
+
+  @override
+  String get popListen => '聽';
+
+  @override
+  String get popHandleStart => '選區起點';
+
+  @override
+  String get popHandleEnd => '選區終點';
 
   @override
   String get notePreparing => '正在準備錄音…';
@@ -1336,6 +1360,33 @@ class StringsZhHant extends StringsZhHans {
   String get notesUnselectGroup => '取消本組';
 
   @override
+  String get notesSelectBook => '全選本書';
+
+  @override
+  String get notesUnselectBook => '取消本書';
+
+  @override
+  String notesBookTotal(int n) => '共 $n 條筆記';
+
+  @override
+  String notesKindMark(int n) => '劃線 $n';
+
+  @override
+  String notesKindExcerpt(int n) => '摘錄 $n';
+
+  @override
+  String notesBookReading(int percent) => '在讀 $percent%';
+
+  @override
+  String get notesBookFinished => '已讀完';
+
+  @override
+  String get notesBookUnread => '未讀';
+
+  @override
+  String notesBookTime(String t) => '讀了 $t';
+
+  @override
   String notesDeleteMany(int n) => '刪除這 $n 條筆記？';
 
   @override
@@ -1373,6 +1424,45 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get cardSaveToGallery => '存到相簿';
+
+  @override
+  String get cardStyleTemplate => '樣式';
+
+  @override
+  String get cardStyleFont => '字型';
+
+  @override
+  List<String> get cardTemplateNames => const ['經典', '雙色', '紙頁', '浮雕', '信箋'];
+
+  @override
+  String get cardPaletteNote => '筆記顏色';
+
+  @override
+  List<String> get cardPaletteNames => const [
+    '米杏楓綠',
+    '勃艮第紅',
+    '稻草煙藍',
+    '香檳森綠',
+    '奶油霧藍',
+    '月白墨黑',
+    '燕麥可可',
+    '霧粉莓紫',
+  ];
+
+  @override
+  String get cardFontDefault => '預設';
+
+  @override
+  String get cardPhoto => '我的圖片';
+
+  @override
+  String get cardPhotoRemove => '不用圖片';
+
+  @override
+  String cardFontNotReady(String name) => '「$name」還沒下載，下載後就能用在卡片上';
+
+  @override
+  String get cardFontGo => '去下載';
 
   @override
   String get cardSaved => '已存到相簿（圖片/大備讀書）';
@@ -1629,15 +1719,10 @@ class StringsZhHant extends StringsZhHans {
   String get mottoShowAvatar => '顯示我的頭像';
 
   @override
-  List<String> get mottoBackgroundNames => const [
-    '素色',
-    '宣紙',
-    '亞麻',
-    '稿紙',
-    '青海波',
-    '遠山',
-    '我的圖片',
-  ];
+  String get mottoBgMountain => '遠山';
+
+  @override
+  String get mottoBgPhoto => '我的圖片';
 
   @override
   String get mottoPickPhoto => '選一張圖片做背景';

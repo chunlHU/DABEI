@@ -121,4 +121,21 @@ void main() {
     expect(s.theme, ReaderTheme.night);
     expect(s.epubBookStyle, isTrue);
   });
+
+  test('选文字方式：三种存取一致；旧版只有"长按"开关的也认得出', () {
+    for (final m in SelectMode.values) {
+      final json = ReaderSettings(selectMode: m).toJson();
+      expect(ReaderSettings.fromJson(json).selectMode, m);
+      expect(json['longPressSelect'], m != SelectMode.tap);
+    }
+    expect(
+      ReaderSettings.fromJson({'longPressSelect': true}).selectMode,
+      SelectMode.longPress,
+    );
+    expect(
+      ReaderSettings.fromJson({'longPressSelect': false}).selectMode,
+      SelectMode.tap,
+    );
+    expect(ReaderSettings.fromJson({}).selectMode, SelectMode.tap);
+  });
 }

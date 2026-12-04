@@ -418,20 +418,24 @@ List<SettingsCategory> settingsCategories(
           s.keepScreenOn,
           (s, v) => s.copyWith(keepScreenOn: v),
         ),
-        // 阅读时选文字的方式：默认点右下角的小笔，也可以改成长按
-        _ChoiceRow<bool>(
+        // 阅读时选文字的方式：默认点右下角的小笔，也可以改成长按点选、长按拖选
+        _ChoiceRow<SelectMode>(
           label: S.setSelectMode,
-          value: s.longPressSelect,
-          options: [(false, S.selectModeTap), (true, S.selectModeLongPress)],
-          onChanged: (v) => change((s) => s.copyWith(longPressSelect: v)),
+          value: s.selectMode,
+          options: [
+            (SelectMode.tap, S.selectModeTap),
+            (SelectMode.longPress, S.selectModeLongPress),
+            (SelectMode.drag, S.selectModeDrag),
+          ],
+          onChanged: (v) => change((s) => s.copyWith(selectMode: v)),
         ),
         // 左对齐，和其他说明一样的字
-        _HintText(
-          s.longPressSelect
-              ? S.setSelectModeLongPressHint
-              : S.setSelectModeTapHint,
-        ),
-        if (!s.longPressSelect)
+        _HintText(switch (s.selectMode) {
+          SelectMode.tap => S.setSelectModeTapHint,
+          SelectMode.longPress => S.setSelectModeLongPressHint,
+          SelectMode.drag => S.setSelectModeDragHint,
+        }),
+        if (s.selectMode == SelectMode.tap)
           toggle(
             S.setNoteBall,
             s.noteBall,

@@ -445,6 +445,8 @@ class _TxtReaderViewState extends ConsumerState<TxtReaderView>
               onCenterTap: _toggleMenu,
               onEdge: _onEdge,
               onLongPress: longPressAt,
+              onLongPressMove: longPressMove,
+              onLongPressEnd: longPressEnd,
               onTapContent: tapContent,
               marks: noteMarks,
               highlights: listenHighlights,

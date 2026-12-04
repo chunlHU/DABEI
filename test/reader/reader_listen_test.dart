@@ -171,7 +171,9 @@ void main() {
       await repo.setSetting('tts.backgroundGuide', '1');
       await repo.setSetting(
         ReaderSettings.key,
-        jsonEncode(const ReaderSettings(longPressSelect: true).toJson()),
+        jsonEncode(
+          const ReaderSettings(selectMode: SelectMode.longPress).toJson(),
+        ),
       );
     });
     await open(tester);

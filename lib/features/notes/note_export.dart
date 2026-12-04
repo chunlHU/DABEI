@@ -13,10 +13,15 @@ import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../../app/toast.dart';
 import '../../app/zip_writer.dart';
+import '../../data/app_paths.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
+import '../../platform/import_channel.dart';
 import '../../platform/share_channel.dart';
+import '../settings/reader_fonts.dart';
+import '../settings/settings_pages.dart' show FontsPage;
 import '../txt/txt_index_store.dart';
+import 'card_styles.dart';
 import 'note_link_views.dart';
 import 'note_links.dart';
 import 'note_repository.dart';
@@ -395,7 +400,7 @@ Future<void> showNoteCardSheet(
 /// 一张图片最多放几条笔记
 const maxCardNotes = 5;
 
-class _CardSheet extends StatefulWidget {
+class _CardSheet extends ConsumerStatefulWidget {
   const _CardSheet({required this.notes, required this.more});
 
   final List<NoteWithBook> notes;
@@ -404,10 +409,11 @@ class _CardSheet extends StatefulWidget {
   final bool more;
 
   @override
-  State<_CardSheet> createState() => _CardSheetState();
+  ConsumerState<_CardSheet> createState() => _CardSheetState();
 }
 
-class _CardSheetState extends State<_CardSheet> {
+/// 生成卡片：上面是预览，下面选样式、配色（或者自己的图片）、字体；选的样式记下来，下次接着用。
+class _CardSheetState extends ConsumerState<_CardSheet> {
   final _key = GlobalKey();
   bool _busy = false;
 
@@ -431,6 +437,18 @@ class _CardSheetState extends State<_CardSheet> {
     setState(() => _busy = true);
     final toast = Toaster.of(context);
     try {
+      // 背景图片还没解码好时先等它，免得存下来的是没有图的
+      final photo = ref.read(noteCardStyleProvider).photo;
+      if (photo != null) {
+        final file = File(ref.read(appPathsProvider).abs(photo));
+        if (file.existsSync()) {
+          await precacheImage(
+            ResizeImage(FileImage(file), width: cardPhotoCacheWidth),
+            context,
+          );
+          await WidgetsBinding.instance.endOfFrame;
+        }
+      }
       final f = await _render();
       final uri = await SharePlatform.save(
         f.path,
@@ -452,10 +470,74 @@ class _CardSheetState extends State<_CardSheet> {
     }
   }
 
+  void _set(NoteCardStyle s) =>
+      unawaited(ref.read(noteCardStyleProvider.notifier).set(s));
+
+  Future<void> _pickPhoto() async {
+    final toast = Toaster.of(context);
+    if (!ImportChannel.supported) {
+      unawaited(toast.show(S.profilePhotoUnsupported));
+      return;
+    }
+    try {
+      final rel = await ref.read(noteCardStyleProvider.notifier).pickPhoto();
+      if (rel == null || !mounted) return;
+      _set(ref.read(noteCardStyleProvider).copyWith(photo: rel));
+    } on Object {
+      unawaited(toast.show(S.profilePhotoFailed));
+    }
+  }
+
+  /// 选了下载好的字体：加载进来（加载好了重画）；没下载的提示去"字体"页下载
+  void _pickFont(ReaderFont? f) {
+    final style = ref.read(noteCardStyleProvider);
+    if (f == null) {
+      _set(style.copyWith(clearFont: true));
+      return;
+    }
+    final store = ref.read(fontStoreProvider);
+    if (!store.isReady(f)) {
+      unawaited(
+        showToast(
+          context,
+          S.cardFontNotReady(f.name),
+          action: S.cardFontGo,
+          onAction: () => unawaited(
+            Navigator.of(
+              context,
+            ).push(MaterialPageRoute<void>(builder: (_) => const FontsPage())),
+          ),
+        ),
+      );
+      return;
+    }
+    _set(style.copyWith(fontId: f.id));
+  }
+
+  /// 卡片上用的字体族名：选的字体加载好了用它，没加载好先开始加载（好了重画），先用默认的
+  String? _family(NoteCardStyle style) {
+    final f = readerFontOf(style.fontId);
+    if (f == null) return null;
+    final store = ref.read(fontStoreProvider);
+    if (store.isLoaded(f)) return f.family;
+    if (store.isReady(f)) {
+      unawaited(
+        store.ensureLoaded(f).then((_) {
+          if (mounted) setState(() {});
+        }),
+      );
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final paper = context.palette.paper;
+    final style = ref.watch(noteCardStyleProvider);
+    final family = _family(style);
     final single = widget.notes.length == 1;
+    final noteColor = NoteShareCard.colorOf(widget.notes.first.note.color);
+    final store = ref.watch(fontStoreProvider);
     return SheetFrame(
       title: S.cardTitle,
       subtitle: widget.more ? S.cardMore(maxCardNotes) : null,
@@ -470,24 +552,243 @@ class _CardSheetState extends State<_CardSheet> {
           child: Text(S.cardShare),
         ),
       ],
-      child: SingleChildScrollView(
-        child: Center(
-          child: RepaintBoundary(
-            key: _key,
-            // 一条笔记一张卡（样式参考微信读书的书摘卡）；几条时上下排，中间留缝。
-            // 图片要有底色（透明的 PNG 在有的 App 里显示成黑底）
-            child: Container(
-              color: paper,
-              padding: single ? EdgeInsets.zero : const EdgeInsets.all(10),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final (i, n) in widget.notes.indexed) ...[
-                    if (i > 0) const SizedBox(height: 10),
-                    NoteShareCard(item: n),
-                  ],
-                ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
+              child: Center(
+                child: RepaintBoundary(
+                  key: _key,
+                  // 一条笔记一张卡；几条时上下排，中间留缝。
+                  // 图片要有底色（透明的 PNG 在有的 App 里显示成黑底）
+                  child: Container(
+                    color: paper,
+                    padding: single
+                        ? EdgeInsets.zero
+                        : const EdgeInsets.all(10),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final (i, n) in widget.notes.indexed) ...[
+                          if (i > 0) const SizedBox(height: 10),
+                          NoteShareCard(
+                            item: n,
+                            style: style,
+                            fontFamily: family,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
               ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          _StyleRow(
+            label: S.cardStyleTemplate,
+            children: [
+              for (final t in CardTemplate.values)
+                SelectPill(
+                  label: t.label,
+                  selected: style.template == t,
+                  dense: true,
+                  onTap: () => _set(style.copyWith(template: t)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          _StyleRow(
+            label: S.cardStylePalette,
+            children: [
+              for (final c in cardPalettes)
+                _PaletteDot(
+                  palette: c.id == CardPalette.noteId
+                      ? CardPalette.ofNote(noteColor)
+                      : c,
+                  selected: style.palette == c.id,
+                  onTap: () => _set(style.copyWith(palette: c.id)),
+                ),
+              _PhotoDot(
+                photo: style.photo == null
+                    ? null
+                    : File(ref.watch(appPathsProvider).abs(style.photo!)),
+                onTap: () => unawaited(_pickPhoto()),
+              ),
+              if (style.photo != null)
+                SelectPill(
+                  label: S.cardPhotoRemove,
+                  selected: false,
+                  dense: true,
+                  onTap: () => _set(style.copyWith(clearPhoto: true)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ListenableBuilder(
+            listenable: store,
+            builder: (context, _) => _StyleRow(
+              label: S.cardStyleFont,
+              children: [
+                SelectPill(
+                  label: S.cardFontDefault,
+                  selected: style.fontId == null,
+                  dense: true,
+                  onTap: () => _pickFont(null),
+                ),
+                for (final f in readerFonts)
+                  SelectPill(
+                    label: f.short,
+                    selected: style.fontId == f.id,
+                    dense: true,
+                    leading: store.isReady(f)
+                        ? null
+                        : Icon(
+                            Icons.download_rounded,
+                            size: 13,
+                            color: context.palette.inkFaint,
+                          ),
+                    onTap: () => _pickFont(f),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 一排选项：左边小字名称，右边横着可以滑
+class _StyleRow extends StatelessWidget {
+  const _StyleRow({required this.label, required this.children});
+
+  final String label;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      SizedBox(
+        width: 40,
+        child: Text(
+          label,
+          style: TextStyle(fontSize: 12, color: context.palette.inkFaint),
+        ),
+      ),
+      Expanded(
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final (i, c) in children.indexed) ...[
+                if (i > 0) const SizedBox(width: 8),
+                c,
+              ],
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+/// 配色：一个圆，左上浅色、右下深色
+class _PaletteDot extends StatelessWidget {
+  const _PaletteDot({
+    required this.palette,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final CardPalette palette;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    label: palette.label,
+    child: Tooltip(
+      message: palette.label,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 34,
+          height: 34,
+          padding: const EdgeInsets.all(2.5),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: selected ? context.palette.accent : Colors.transparent,
+              width: 1.8,
+            ),
+          ),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: const Color(0x22000000), width: 0.6),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  palette.light,
+                  palette.light,
+                  palette.deep,
+                  palette.deep,
+                ],
+                stops: const [0, 0.5, 0.5, 1],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// 背景用自己的图片：选过的显示那张图，没选过是一个加图片的图标
+class _PhotoDot extends StatelessWidget {
+  const _PhotoDot({required this.photo, required this.onTap});
+
+  final File? photo;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final f = photo;
+    final has = f != null && f.existsSync();
+    return Semantics(
+      button: true,
+      selected: has,
+      label: S.cardPhoto,
+      child: Tooltip(
+        message: S.cardPhoto,
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            width: 34,
+            height: 34,
+            padding: const EdgeInsets.all(2.5),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: has ? p.accent : p.hairline,
+                width: has ? 1.8 : 1,
+              ),
+            ),
+            child: ClipOval(
+              child: has
+                  ? Image.file(f, fit: BoxFit.cover, cacheWidth: 96)
+                  : Icon(
+                      Icons.add_photo_alternate_outlined,
+                      size: 17,
+                      color: p.inkSoft,
+                    ),
             ),
           ),
         ),

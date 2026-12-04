@@ -178,6 +178,18 @@ enum PageTurnMode { slide, cover, scroll }
 /// 自动阅读的方式：上下慢慢滚动（正在读的那段亮、其余暗一些），或者到时间自动翻页（从右上角折过去）。
 enum AutoReadMode { scroll, page }
 
+/// 阅读时选文字的方式。
+enum SelectMode {
+  /// 点右下角随笔记小笔，再点选、拖动（默认）
+  tap,
+
+  /// 长按文字选中一句，接着点选、拖动，操作区从底部拉出
+  longPress,
+
+  /// 长按后拖动逐字选，松手弹出浮动菜单，两端有拖柄（多数阅读 App 的习惯）
+  drag,
+}
+
 /// 全局阅读设置（所有书共用）。存在设置表里，改了立即生效。
 class ReaderSettings {
   const ReaderSettings({
@@ -199,7 +211,7 @@ class ReaderSettings {
     this.purify = true,
     this.purifyMarker = true,
     this.noteBall = true,
-    this.longPressSelect = false,
+    this.selectMode = SelectMode.tap,
     this.ttsRate = 1.0,
     this.ttsVoice,
     this.ttsVoiceLocale,
@@ -298,8 +310,8 @@ class ReaderSettings {
   /// 页面最底部显示"随笔记"入口（键名沿用第一版的悬浮球）
   final bool noteBall;
 
-  /// 选文字的方式：false = 点右下角随笔记图标后点选（默认）；true = 长按文字选一句（像多数阅读 App）
-  final bool longPressSelect;
+  /// 选文字的方式（见 [SelectMode]）
+  final SelectMode selectMode;
 
   /// 听书语速（1.0 = 正常，0.5–3.0）
   final double ttsRate;
@@ -386,7 +398,7 @@ class ReaderSettings {
     bool? purify,
     bool? purifyMarker,
     bool? noteBall,
-    bool? longPressSelect,
+    SelectMode? selectMode,
     double? ttsRate,
     (String, String)? ttsVoice,
     bool clearTtsVoice = false,
@@ -421,7 +433,7 @@ class ReaderSettings {
     purify: purify ?? this.purify,
     purifyMarker: purifyMarker ?? this.purifyMarker,
     noteBall: noteBall ?? this.noteBall,
-    longPressSelect: longPressSelect ?? this.longPressSelect,
+    selectMode: selectMode ?? this.selectMode,
     ttsRate: _clamp(ttsRate ?? this.ttsRate, ttsRates),
     ttsVoice: clearTtsVoice ? null : (ttsVoice?.$1 ?? this.ttsVoice),
     ttsVoiceLocale: clearTtsVoice ? null : (ttsVoice?.$2 ?? ttsVoiceLocale),
@@ -489,7 +501,9 @@ class ReaderSettings {
     'purify': purify,
     'purifyMarker': purifyMarker,
     'noteBall': noteBall,
-    'longPressSelect': longPressSelect,
+    'selectMode': selectMode.name,
+    // 旧版只认这个开关：退回旧版时"长按拖选"当成"长按"，不会变回右下角小笔
+    'longPressSelect': selectMode != SelectMode.tap,
     'ttsRate': ttsRate,
     'ttsVoice': ttsVoice,
     'ttsVoiceLocale': ttsVoiceLocale,
@@ -529,7 +543,14 @@ class ReaderSettings {
       purify: flag('purify', d.purify),
       purifyMarker: flag('purifyMarker', d.purifyMarker),
       noteBall: flag('noteBall', d.noteBall),
-      longPressSelect: flag('longPressSelect', d.longPressSelect),
+      // 旧版只有"长按"开关（longPressSelect），没有 selectMode
+      selectMode:
+          SelectMode.values
+              .where((v) => v.name == m['selectMode'])
+              .firstOrNull ??
+          (flag('longPressSelect', false)
+              ? SelectMode.longPress
+              : d.selectMode),
       ttsRate: number('ttsRate', d.ttsRate),
       ttsVoice: m['ttsVoice'] is String && m['ttsVoiceLocale'] is String
           ? (m['ttsVoice'] as String, m['ttsVoiceLocale'] as String)

@@ -19,6 +19,7 @@ import '../notes/note_entry.dart';
 import '../notes/note_labels.dart';
 import '../notes/note_repository.dart';
 import '../notes/note_select.dart';
+import '../notes/note_select_popup.dart';
 import '../notes/note_sheet.dart';
 import '../notes/notes_list.dart';
 import '../notes/voice_recorder.dart';
@@ -114,11 +115,17 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 
   // ---------------- 长按 ----------------
 
-  /// 长按页面。选文字方式是"长按"时：选中手指处那一句，拉出操作栏（可以接着点选、拖动）；
+  /// 长按页面。选文字方式是"长按点选"时：选中手指处那一句，拉出操作栏（可以接着点选、拖动）；
+  /// "长按拖选"时：选中手指处那个词，手指不松开接着拖（见 [longPressMove]）；
   /// 默认（右下角小笔）时长按什么也不做：朗读、标为广告、复制等都在选文字后的操作区里，
   /// 长按再弹一个菜单只会重复。
   Future<void> longPressAt(PageRef page, Offset point, Offset global) async {
-    if (!(settings?.longPressSelect ?? false)) return;
+    final mode = settings?.selectMode;
+    if (mode == SelectMode.drag) {
+      _spanBegin(page, point);
+      return;
+    }
+    if (mode != SelectMode.longPress) return;
     final hit = page.layout.hitTest(page.page, point);
     if (hit == null) return;
     final (k, char) = hit;
@@ -132,6 +139,168 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     _selection = sel;
     _preview = null;
     _startSelecting();
+  }
+
+  // ---------------- 长按拖选 ----------------
+
+  /// 选文字方式是"长按拖选"时正在选（和 [selectingNote] 一起为 true）
+  bool _span = false;
+
+  /// 长按时选中的那个词（拖动时它一直在选区里）、选区的两头（[_lo] 在前）
+  _SpanEnd? _wordLo, _wordHi, _lo, _hi;
+
+  /// 手指还按着（长按后拖动，或者拖着拖柄）：先不弹菜单
+  bool _spanDragging = false;
+
+  /// 正在拖哪个拖柄（0 起点、1 终点）
+  int? _handle;
+
+  static int _cmpEnd(_SpanEnd a, _SpanEnd b) {
+    if (a.page.section != b.page.section) {
+      return a.page.section.compareTo(b.page.section);
+    }
+    if (a.para != b.para) return a.para.compareTo(b.para);
+    return a.pos.compareTo(b.pos);
+  }
+
+  /// 长按：选中手指压着的那个词
+  void _spanBegin(PageRef page, Offset point) {
+    final hit = page.layout.charAt(page.page, point);
+    if (hit == null) return;
+    final (k, char) = hit;
+    final para = page.layout.paragraphs[k];
+    if (para.text.trim().isEmpty) return;
+    final (s, e) = page.layout.wordAt(k, char);
+    if (e <= s) return;
+    unawaited(HapticFeedback.selectionClick());
+    hideToast();
+    _wordLo = _lo = (page: page, para: k, pos: s);
+    _wordHi = _hi = (page: page, para: k, pos: e);
+    _spanDragging = true;
+    _handle = null;
+    _span = true;
+    selectingNote = true;
+    _applySpan();
+  }
+
+  /// 长按后手指接着移动：选区从长按的那个词一直到手指处
+  void longPressMove(Offset local) {
+    if (!_span || !_spanDragging || _handle != null) return;
+    final at = _spanEndAt(local);
+    final lo = _wordLo, hi = _wordHi;
+    if (at == null || lo == null || hi == null) return;
+    if (_cmpEnd(at, lo) < 0) {
+      _lo = at;
+      _hi = hi;
+    } else {
+      _lo = lo;
+      _hi = _cmpEnd(at, hi) > 0 ? at : hi;
+    }
+    _applySpan();
+  }
+
+  void longPressEnd() {
+    if (!_span || !_spanDragging || _handle != null) return;
+    _spanDragging = false;
+    _selectionChanged();
+  }
+
+  /// 这一层坐标里的点对着哪一段的哪两个字之间；空白处返回 null
+  _SpanEnd? _spanEndAt(Offset local) {
+    final hit = turnKey.currentState?.pagePointAt(local);
+    if (hit == null) return null;
+    final (page, point) = hit;
+    final at = page.layout.hitTest(page.page, point);
+    if (at == null) return null;
+    return (page: page, para: at.$1, pos: at.$2);
+  }
+
+  /// 在选区外再长按：从那里重新选
+  void _spanRestart(Offset local) {
+    final hit = turnKey.currentState?.pagePointAt(local);
+    if (hit == null) return;
+    _spanBegin(hit.$1, hit.$2);
+  }
+
+  void _handleStart(int which) {
+    _handle = which;
+    _spanDragging = true;
+    _selectionChanged();
+  }
+
+  /// 拖拖柄：拖过了另一头就换成拖另一头（选区不会变成空的）
+  void _handleMove(Offset local) {
+    final which = _handle, lo = _lo, hi = _hi;
+    final at = _spanEndAt(local);
+    if (which == null || at == null || lo == null || hi == null) return;
+    final other = which == 0 ? hi : lo;
+    final c = _cmpEnd(at, other);
+    if (c == 0) return;
+    if (c < 0) {
+      _lo = at;
+      _hi = other;
+      _handle = 0;
+    } else {
+      _lo = other;
+      _hi = at;
+      _handle = 1;
+    }
+    _applySpan();
+  }
+
+  void _handleEnd() {
+    _handle = null;
+    _spanDragging = false;
+    _selectionChanged();
+  }
+
+  /// 两头之间的字换成选中的文字（可以跨段；上下滚动时可以跨两节）
+  void _applySpan() {
+    final lo = _lo, hi = _hi;
+    if (lo == null || hi == null) return;
+    final sel = ReaderSelection();
+    void add(PageRef page, int from, int fromChar, int to, int toChar) {
+      final paras = page.layout.paragraphs;
+      final list = [
+        for (final p in paras)
+          p.painter == null || p.generated
+              ? null
+              : (offset: p.offset, text: p.text),
+      ];
+      sel.addSpan(page.section, list, from, fromChar, to, toChar);
+      for (var k = max(0, from); k <= min(paras.length - 1, to); k++) {
+        _remember(page.section, paras[k]);
+      }
+    }
+
+    if (lo.page.section == hi.page.section) {
+      add(lo.page, lo.para, lo.pos, hi.para, hi.pos);
+    } else {
+      add(lo.page, lo.para, lo.pos, 1 << 30, 0);
+      add(hi.page, -1, 0, hi.para, hi.pos);
+    }
+    _selection = sel;
+    _selectionChanged();
+  }
+
+  /// 选区一头那一行的竖条（这一层的坐标）：起点在第一个字的左边，终点在最后一个字的右边
+  Rect? _caretOf(_SpanEnd e, {required bool start}) {
+    final layout = e.page.layout;
+    final len = layout.paragraphs[e.para].text.length;
+    final (s, t) = start
+        ? (e.pos, min(len, e.pos + 1))
+        : (max(0, e.pos - 1), e.pos);
+    final boxes = layout.selectionBoxes(e.page.page, (
+      start: (e.para, s),
+      end: (e.para, t),
+    ));
+    if (boxes.isEmpty) return null;
+    final b = start ? boxes.first : boxes.last;
+    final view = turnKey.currentState;
+    final x = start ? b.left : b.right;
+    final top = view?.layerPointOf(e.page, Offset(x, b.top));
+    if (top == null) return null;
+    return Rect.fromLTWH(top.dx, top.dy, 0, b.height);
   }
 
   /// 从 [page] 的段落位置 [offset] 第 [char] 个字开始听书（由 [ReaderListen] 实现）。
@@ -323,6 +492,10 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     _dragBands = const {};
     _titleParas.clear();
     selectingNote = false;
+    _span = false;
+    _spanDragging = false;
+    _handle = null;
+    _wordLo = _wordHi = _lo = _hi = null;
     _selectionChanged();
   }
 
@@ -358,8 +531,8 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
           add(DecorationKind.selection, NoteColors.green, f.para, s, e);
         }
       }
-      // 选文字时整页蒙一层，选中的字和拖动的框里不蒙
-      if (sel != null) {
+      // 选文字时整页蒙一层，选中的字和拖动的框里不蒙（长按拖选不蒙，像多数阅读 App）
+      if (sel != null && !_span) {
         groups[(DecorationKind.veil, veilColor(dark: _veilDark))] = [
           ...?groups[(DecorationKind.selection, NoteColors.green)],
           ?_dragBands[page.key],
@@ -397,6 +570,27 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     }
     if (selectingNote) {
       final pieces = _markPieces();
+      final actions = _selectionActions(pieces);
+      if (_span) {
+        final lo = _lo, hi = _hi;
+        return [
+          Positioned.fill(
+            child: SpanSelectOverlay(
+              start: lo == null ? null : _caretOf(lo, start: true),
+              end: hi == null ? null : _caretOf(hi, start: false),
+              dragging: _spanDragging,
+              actions: actions,
+              onCancel: _endSelecting,
+              onLongPressStart: _spanRestart,
+              onLongPressMove: longPressMove,
+              onLongPressEnd: longPressEnd,
+              onHandleStart: _handleStart,
+              onHandleMove: _handleMove,
+              onHandleEnd: _handleEnd,
+            ),
+          ),
+        ];
+      }
       return [
         Positioned.fill(
           child: TextSelectOverlay(
@@ -408,36 +602,7 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
             onCancel: _endSelecting,
             cancelRect: NoteEntryTarget.cancelRectIn(g.size, g.body.bottom),
             dark: theme.dark,
-            actions: SelectionActions(
-              onMark: (style, color) => unawaited(_applyMark(style, color)),
-              onTextNote: () => unawaited(_noteFromSelection(NoteKind.text)),
-              onVoiceNote: () => unawaited(_noteFromSelection(NoteKind.voice)),
-              onExcerpt: () => unawaited(_excerpt()),
-              onCopy: () {
-                final text = _selection.text;
-                _endSelecting();
-                unawaited(_copy(text));
-              },
-              onTranslate: SharePlatform.supported
-                  ? () {
-                      final text = _selection.text;
-                      _endSelecting();
-                      unawaited(_translate(text));
-                    }
-                  : null,
-              onMarkAd: () {
-                final texts = [
-                  for (final p in _selection.pieces)
-                    if (!_titleParas.contains((p.section, p.offset))) p.text,
-                ];
-                _endSelecting();
-                unawaited(_markAds(texts));
-              },
-              onListen: _listenFromSelection,
-              onClear: marksOverlapping(_textMarks, pieces).isEmpty
-                  ? null
-                  : () => unawaited(_clearMarks()),
-            ),
+            actions: actions,
           ),
         ),
       ];
@@ -452,10 +617,44 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     ];
   }
 
+  /// 选中文字后能做的事（底部操作区和浮动菜单共用）
+  SelectionActions _selectionActions(
+    List<({int? spine, int offset, int start, int end, int len})> pieces,
+  ) => SelectionActions(
+    onMark: (style, color) => unawaited(_applyMark(style, color)),
+    onTextNote: () => unawaited(_noteFromSelection(NoteKind.text)),
+    onVoiceNote: () => unawaited(_noteFromSelection(NoteKind.voice)),
+    onExcerpt: () => unawaited(_excerpt()),
+    onCopy: () {
+      final text = _selection.text;
+      _endSelecting();
+      unawaited(_copy(text));
+    },
+    onTranslate: SharePlatform.supported
+        ? () {
+            final text = _selection.text;
+            _endSelecting();
+            unawaited(_translate(text));
+          }
+        : null,
+    onMarkAd: () {
+      final texts = [
+        for (final p in _selection.pieces)
+          if (!_titleParas.contains((p.section, p.offset))) p.text,
+      ];
+      _endSelecting();
+      unawaited(_markAds(texts));
+    },
+    onListen: _listenFromSelection,
+    onClear: marksOverlapping(_textMarks, pieces).isEmpty
+        ? null
+        : () => unawaited(_clearMarks()),
+  );
+
   /// 页面右下角显示随笔记小笔：开着"显示随笔记图标"、选文字方式是"右下角点按"时
   bool get showNoteIcon {
     final s = settings;
-    return s != null && s.noteBall && !s.longPressSelect;
+    return s != null && s.noteBall && s.selectMode == SelectMode.tap;
   }
 
   /// 点了一下：点在没选中的字上选整段，点在选中的字上取消那一句
@@ -1137,6 +1336,9 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   }
 }
 
+/// 长按拖选的一头：哪一页、这一页那一节排版里的第几段（下标）、段里第几个字前面
+typedef _SpanEnd = ({PageRef page, int para, int pos});
+
 /// 笔记原文最多多少字（可以选几段，原文太长时截断，免得导出的笔记变成整章摘抄）
 const maxQuoteChars = 1000;
 
@@ -1147,7 +1349,7 @@ Color veilColor({required bool dark}) => Color(dark ? 0x59000000 : 0x38000000);
 const maxCopyChars = 2000;
 
 /// 摘录笔记的类别和颜色
-const excerptTag = '摘录';
+const excerptTag = excerptNoteTag;
 const excerptColor = NoteColor.ochre;
 
 /// 书名里没有汉字、假名、韩文：当成英文（西文）书

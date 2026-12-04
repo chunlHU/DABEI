@@ -241,7 +241,9 @@ void main() {
     await tester.runAsync(
       () => BookRepository(app.db, app.paths).setSetting(
         ReaderSettings.key,
-        jsonEncode(const ReaderSettings(longPressSelect: true).toJson()),
+        jsonEncode(
+          const ReaderSettings(selectMode: SelectMode.longPress).toJson(),
+        ),
       ),
     );
     await app.addBook('b1', '广告书');

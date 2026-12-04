@@ -20,11 +20,14 @@ import 'package:dabeidushu/features/bookshelf/shelf_view.dart';
 import 'package:dabeidushu/features/bookshelf/shelf_views.dart';
 import 'package:dabeidushu/features/bookshelf/widgets/book_cover.dart';
 import 'package:dabeidushu/features/bookshelf/widgets/cover_designs.dart';
+import 'package:dabeidushu/features/notes/card_styles.dart';
 import 'package:dabeidushu/features/notes/marks.dart';
 import 'package:dabeidushu/features/notes/note_links.dart';
 import 'package:dabeidushu/features/notes/note_repository.dart';
+import 'package:dabeidushu/features/notes/note_share_card.dart';
 import 'package:dabeidushu/features/notes/note_sheet.dart';
 import 'package:dabeidushu/features/notes/note_tiles.dart';
+import 'package:dabeidushu/features/notes/notes_book_card.dart';
 import 'package:dabeidushu/features/notes/notes_view.dart';
 import 'package:dabeidushu/features/pdf/pdf_reader_view.dart';
 import 'package:dabeidushu/features/reader/reader_auto_read.dart';
@@ -354,7 +357,33 @@ void main() {
     );
   }
 
-  Future<void> openNotes(WidgetTester tester) async {
+  /// 笔记页往下翻，直到看得见 [head] 开头的那条笔记（列表是按需建的，没翻到时还没有）
+  Future<void> scrollToNote(WidgetTester tester, String head) async {
+    final closed = find.byWidgetPredicate(
+      (w) => w is NotesBookHeader && !w.open,
+    );
+    for (var i = 0; i < 30; i++) {
+      if (find.textContaining(head).evaluate().isNotEmpty) break;
+      // 翻到的书卡还收着：展开
+      if (closed.evaluate().isNotEmpty) {
+        await tester.ensureVisible(closed.first);
+        await tester.pumpAndSettle();
+        await tester.tap(closed.first);
+        await tester.pumpAndSettle();
+        continue;
+      }
+      await tester.drag(
+        find.byType(CustomScrollView).last,
+        const Offset(0, -200),
+      );
+      await tester.pumpAndSettle();
+    }
+    await tester.ensureVisible(find.textContaining(head).first);
+    await tester.pumpAndSettle();
+  }
+
+  /// 打开底部"笔记"；按书分组时书卡默认收起，展开前 [expand] 本
+  Future<void> openNotes(WidgetTester tester, {int expand = 99}) async {
     await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(
@@ -363,6 +392,22 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    final headers = find.byType(NotesBookHeader);
+    final n = headers.evaluate().length;
+    for (var k = n - 1; k >= 0; k--) {
+      if (k >= expand) continue;
+      await tester.ensureVisible(headers.at(k));
+      await tester.pumpAndSettle();
+      await tester.tap(headers.at(k));
+      await tester.pumpAndSettle();
+    }
+    if (n > 0) {
+      await tester.drag(
+        find.byType(CustomScrollView).last,
+        const Offset(0, 3000),
+      );
+      await tester.pumpAndSettle();
+    }
   }
 
   for (final grid in [false, true]) {
@@ -385,7 +430,7 @@ void main() {
         tester,
         grid ? 'notes_grid' : 'notes',
         appWidget(),
-        settle: () => openNotes(tester),
+        settle: () => openNotes(tester, expand: 1),
       );
       await app.unmount(tester);
     });
@@ -423,6 +468,7 @@ void main() {
       RepaintBoundary(key: key, child: appWidget()),
       settle: () async {
         await openNotes(tester);
+        await scrollToNote(tester, '城门开着的时候');
         await tester.tap(find.textContaining('城门开着的时候').first);
         await tester.pumpAndSettle();
       },
@@ -430,6 +476,55 @@ void main() {
     await tester.tap(find.byTooltip('生成卡片'));
     await tester.pumpAndSettle();
     await capture(tester, key, 'note_card');
+    await app.unmount(tester);
+  });
+
+  testWidgets('笔记卡片：各种样式和配色', (tester) async {
+    await fonts(tester);
+    // 测试里默认不画阴影的模糊，卡片的立体感全靠阴影：打开
+    debugDisableShadows = false;
+    addTearDown(() => debugDisableShadows = true);
+    final all = (await tester.runAsync(() async {
+      await notes(tester);
+      return NoteRepository(app.db, app.paths).watchSearch('').first;
+    }))!;
+    NoteWithBook pick(String head) =>
+        all.firstWhere((n) => n.note.quote.startsWith(head));
+    final cards = [
+      (pick('城门开着的时候'), CardTemplate.classic, CardPalette.noteId),
+      (pick('船靠岸的时候'), CardTemplate.duo, 'burgundy'),
+      (pick('星星离我们很远'), CardTemplate.paper, 'maple'),
+      (pick('麦子割完的那天'), CardTemplate.emboss, 'forest'),
+      (pick('走得慢不要紧'), CardTemplate.letter, 'straw'),
+      (pick('夜里的雪'), CardTemplate.duo, 'mist'),
+      (pick('城门开着的时候'), CardTemplate.emboss, 'ink'),
+      (pick('船靠岸的时候'), CardTemplate.letter, 'berry'),
+    ];
+    await shot(
+      tester,
+      'card_styles',
+      ProviderScope(
+        overrides: app.overrides,
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: Wrap(
+              spacing: 16,
+              runSpacing: 16,
+              children: [
+                for (final (item, t, c) in cards)
+                  NoteShareCard(
+                    item: item,
+                    style: NoteCardStyle(template: t, palette: c),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      size: const Size(1500, 1400),
+      pixelRatio: 1,
+    );
     await app.unmount(tester);
   });
 
@@ -526,6 +621,7 @@ void main() {
       RepaintBoundary(key: key2, child: appWidget()),
       settle: () async {
         await openNotes(tester);
+        await scrollToNote(tester, '城门开着的时候');
         await tester.tap(find.textContaining('城门开着的时候').first);
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 50)),
@@ -723,7 +819,9 @@ void main() {
               spacing: 12,
               runSpacing: 12,
               children: [
-                for (final b in MottoBackground.values.take(6))
+                for (final b in MottoBackgroundX.choices.where(
+                  (b) => b != MottoBackground.photo,
+                ))
                   SizedBox(
                     width: 170,
                     height: 128,
@@ -742,13 +840,13 @@ void main() {
       tester,
       'motto_backgrounds',
       backs(false),
-      size: const Size(393, 470),
+      size: const Size(393, 860),
     );
     await shot(
       tester,
       'motto_backgrounds_dark',
       backs(true),
-      size: const Size(393, 470),
+      size: const Size(393, 860),
     );
     await app.unmount(tester);
   });
