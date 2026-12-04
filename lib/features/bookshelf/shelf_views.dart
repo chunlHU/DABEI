@@ -256,7 +256,6 @@ class MottoBlock extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final p = context.palette;
     final pet = ref.watch(myProfileProvider.select((m) => m.pet));
     return Semantics(
       button: true,
@@ -289,7 +288,7 @@ class MottoBlock extends ConsumerWidget {
                         fontSize: 13,
                         height: 1.55,
                         letterSpacing: 0.4,
-                        color: p.ink,
+                        color: mottoInk(context, motto.background),
                       ),
                     ),
                   ),
@@ -986,7 +985,7 @@ class _MottoSheetState extends ConsumerState<_MottoSheet> {
             Wrap(
               spacing: 6,
               runSpacing: 8,
-              children: [for (final b in MottoBackground.values) _swatch(b)],
+              children: [for (final b in MottoBackgroundX.choices) _swatch(b)],
             ),
             if (_bg == MottoBackground.photo) ...[
               const SizedBox(height: 6),
@@ -1010,7 +1009,7 @@ class _MottoSheetState extends ConsumerState<_MottoSheet> {
                   onPressed: () => setState(() {
                     _avatar = ShelfAvatar.leaf;
                     _text.text = S.mottoDefault;
-                    _bg = MottoBackground.plain;
+                    _bg = MottoBackground.mountain;
                   }),
                   child: Text(S.mottoReset),
                 ),

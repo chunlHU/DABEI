@@ -1642,6 +1642,55 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get cardSaveToGallery => 'Save to gallery';
 
   @override
+  String get cardStyleTemplate => 'Style';
+
+  @override
+  String get cardStylePalette => 'Colors';
+
+  @override
+  String get cardStyleFont => 'Font';
+
+  @override
+  List<String> get cardTemplateNames => const [
+    'Classic',
+    'Duo',
+    'Paper',
+    'Emboss',
+    'Letter',
+  ];
+
+  @override
+  String get cardPaletteNote => 'Note color';
+
+  @override
+  List<String> get cardPaletteNames => const [
+    'Maple',
+    'Burgundy',
+    'Straw',
+    'Forest',
+    'Mist',
+    'Ink',
+    'Cocoa',
+    'Berry',
+  ];
+
+  @override
+  String get cardFontDefault => 'Default';
+
+  @override
+  String get cardPhoto => 'My photo';
+
+  @override
+  String get cardPhotoRemove => 'No photo';
+
+  @override
+  String cardFontNotReady(String name) =>
+      '“$name” isn’t downloaded yet. Download it to use it on cards';
+
+  @override
+  String get cardFontGo => 'Download';
+
+  @override
   String get cardShare => 'Share';
 
   @override
@@ -2096,15 +2145,13 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get mottoBackground => 'Background';
 
   @override
-  List<String> get mottoBackgroundNames => const [
-    'Plain',
-    'Rice paper',
-    'Linen',
-    'Manuscript',
-    'Waves',
-    'Mountains',
-    'My picture',
-  ];
+  String get mottoBgPlain => 'Plain';
+
+  @override
+  String get mottoBgMountain => 'Mountains';
+
+  @override
+  String get mottoBgPhoto => 'My photo';
 
   @override
   String get mottoPickPhoto => 'Pick a picture as the background';

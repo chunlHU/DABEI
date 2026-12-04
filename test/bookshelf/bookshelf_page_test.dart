@@ -45,6 +45,11 @@ void main() {
     await app.addBook('b', '云岚山记', addedAt: 2);
     await app.pump(tester);
     expect(find.text(S.mottoDefault), findsOneWidget);
+    expect(
+      tester.widget<MottoBackdrop>(find.byType(MottoBackdrop)).background,
+      MottoBackground.mountain,
+      reason: '默认是远山',
+    );
     expect(find.text(S.shelfTotal(2)), findsOneWidget);
     expect(find.byType(ReadingNow), findsOneWidget);
     expect(find.text(S.readingScopeTitles[0]), findsOneWidget);
@@ -53,8 +58,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '慢慢读，不着急');
     await tester.tap(find.byType(Switch), warnIfMissed: false);
-    // 背景换成青海波
-    await tester.tap(find.text('青海波'));
+    // 背景换成双色的"勃艮第红"（宣纸、青海波等已经去掉了）
+    expect(find.text('青海波'), findsNothing);
+    expect(find.text('素色'), findsOneWidget);
+    await tester.tap(find.text('勃艮第红'));
     await tester.pump();
     await tester.tap(find.text(S.confirm));
     await tester.runAsync(
@@ -65,7 +72,7 @@ void main() {
     expect(find.byType(AvatarDot), findsNothing);
     expect(
       tester.widget<MottoBackdrop>(find.byType(MottoBackdrop)).background,
-      MottoBackground.wave,
+      MottoBackground.burgundy,
     );
     expect(find.byType(ShelfPetView), findsOneWidget, reason: '右下角小宠物');
     await app.unmount(tester);
