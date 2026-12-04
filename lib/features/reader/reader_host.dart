@@ -1349,7 +1349,7 @@ Color veilColor({required bool dark}) => Color(dark ? 0x59000000 : 0x38000000);
 const maxCopyChars = 2000;
 
 /// 摘录笔记的类别和颜色
-const excerptTag = '摘录';
+const excerptTag = excerptNoteTag;
 const excerptColor = NoteColor.ochre;
 
 /// 书名里没有汉字、假名、韩文：当成英文（西文）书

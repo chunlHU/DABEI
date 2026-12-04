@@ -1563,6 +1563,36 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get notesUnselectGroup => 'Deselect group';
 
   @override
+  String get notesSelectBook => 'Select book';
+
+  @override
+  String get notesUnselectBook => 'Deselect book';
+
+  @override
+  String notesBookTotal(int n) => n == 1 ? '1 note' : '$n notes';
+
+  @override
+  String notesKindThought(int n) => n == 1 ? '1 thought' : '$n thoughts';
+
+  @override
+  String notesKindMark(int n) => n == 1 ? '1 underline' : '$n underlines';
+
+  @override
+  String notesKindExcerpt(int n) => n == 1 ? '1 excerpt' : '$n excerpts';
+
+  @override
+  String notesBookReading(int percent) => 'Reading · $percent%';
+
+  @override
+  String get notesBookFinished => 'Finished';
+
+  @override
+  String get notesBookUnread => 'Not started';
+
+  @override
+  String notesBookTime(String t) => 'Read for $t';
+
+  @override
   String notesDeleteMany(int n) =>
       n == 1 ? 'Delete this note?' : 'Delete these $n notes?';
 

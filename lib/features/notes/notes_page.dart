@@ -16,6 +16,7 @@ import 'note_link_views.dart';
 import 'note_links.dart';
 import 'note_repository.dart';
 import 'note_tiles.dart';
+import 'notes_book_card.dart';
 import 'notes_grouping.dart';
 import 'notes_view.dart';
 
@@ -40,6 +41,11 @@ class _AllNotesPageState extends ConsumerState<AllNotesPage> {
 
   /// 折叠起来的组（组的 key，前面加上分组方式）
   final _collapsed = <String>{};
+
+  /// 按书分组：平时默认收起（一屏是书的列表），这里是点开了的书；
+  /// 搜索、只看一本书时默认展开，[_bookClosed] 是点了收起的书（两种情况分开记，互不影响）
+  final _bookOpen = <String>{};
+  final _bookClosed = <String>{};
 
   Stream<List<NoteWithBook>> _watch() =>
       ref.read(noteRepositoryProvider).watchSearch(_query);
@@ -304,11 +310,142 @@ class _AllNotesPageState extends ConsumerState<AllNotesPage> {
     await ref.read(notesViewProvider.notifier).setFilter(f);
   }
 
-  Widget _content(NotesViewState state, List<NoteSection> sections) {
-    final by = state.filter.by;
+  /// 按书分组：每本书一张卡片（封面、书名、笔记数、进度），点一下在卡片里展开这本书的笔记。
+  /// 默认收起，一屏看到的是书的列表；搜索、只看一本书时默认展开。
+  Widget _bookContent(NotesViewState state, List<NoteSection> sections) {
+    final p = context.palette;
     final grid = state.view == NotesView.grid;
     final sel = _selected;
-    final showBook = by != NoteGroupBy.book;
+    final openByDefault =
+        _query.trim().isNotEmpty ||
+        state.filter.only != null ||
+        sections.length == 1;
+    return CustomScrollView(
+      key: ValueKey((state.view, NoteGroupBy.book)),
+      slivers: [
+        const SliverToBoxAdapter(child: SizedBox(height: 4)),
+        for (final s in sections)
+          () {
+            final toggled = openByDefault ? _bookClosed : _bookOpen;
+            final open = openByDefault != toggled.contains(s.key);
+            const radius = Radius.circular(14);
+            final header = Material(
+              type: MaterialType.transparency,
+              borderRadius: open
+                  ? const BorderRadius.vertical(top: radius)
+                  : const BorderRadius.all(radius),
+              clipBehavior: Clip.antiAlias,
+              child: NotesBookHeader(
+                key: ValueKey('book:${s.key}'),
+                section: s,
+                open: open,
+                onToggle: () => setState(() {
+                  if (!toggled.remove(s.key)) toggled.add(s.key);
+                }),
+                selecting: sel != null,
+                allSelected:
+                    sel != null &&
+                    s.items.every((i) => sel.contains(i.note.id)),
+                onSelectAll: () => setState(() {
+                  final ids = [for (final i in s.items) i.note.id];
+                  if (ids.every(sel!.contains)) {
+                    sel.removeAll(ids);
+                  } else {
+                    sel.addAll(ids);
+                  }
+                }),
+                onExport: () => unawaited(
+                  showExportBooksSheet(context, ref, bookId: s.key),
+                ),
+              ),
+            );
+            return SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 5, 16, 5),
+              // 和设置页的折叠卡片一样：白底、细边，展开时边框换成淡绿
+              sliver: DecoratedSliver(
+                decoration: BoxDecoration(
+                  color: p.surface,
+                  borderRadius: const BorderRadius.all(radius),
+                  border: Border.all(
+                    color: open ? p.accentSoft : p.hairline,
+                    width: open ? 1 : hairlineWidth * 1.5,
+                  ),
+                ),
+                sliver: SliverMainAxisGroup(
+                  slivers: [
+                    SliverToBoxAdapter(child: header),
+                    if (open) ...[
+                      SliverToBoxAdapter(
+                        child: Container(
+                          height: hairlineWidth,
+                          margin: const EdgeInsets.symmetric(horizontal: 14),
+                          color: p.hairline,
+                        ),
+                      ),
+                      if (grid)
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
+                          sliver: SliverGrid.builder(
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 3,
+                                  mainAxisSpacing: 8,
+                                  crossAxisSpacing: 8,
+                                  childAspectRatio: 0.95,
+                                ),
+                            itemCount: s.items.length,
+                            itemBuilder: (context, i) {
+                              final item = s.items[i];
+                              return NoteGridTile(
+                                key: ValueKey(item.note.id),
+                                item: item,
+                                showBook: false,
+                                selecting: sel != null,
+                                selected: sel?.contains(item.note.id) ?? false,
+                                onTap: () => _open(item),
+                                onLongPress: () => _longPress(item),
+                              );
+                            },
+                          ),
+                        )
+                      else
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(0, 6, 0, 8),
+                          sliver: SliverList.builder(
+                            itemCount: s.items.length,
+                            itemBuilder: (context, i) {
+                              final item = s.items[i];
+                              return NoteListTile(
+                                key: ValueKey(item.note.id),
+                                item: item,
+                                showBook: false,
+                                margin: const EdgeInsets.fromLTRB(10, 4, 10, 4),
+                                selecting: sel != null,
+                                selected: sel?.contains(item.note.id) ?? false,
+                                onTap: () => _open(item),
+                                onLongPress: () => _longPress(item),
+                              );
+                            },
+                          ),
+                        ),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          }(),
+        const SliverToBoxAdapter(child: SizedBox(height: 28)),
+      ],
+    );
+  }
+
+  Widget _content(NotesViewState state, List<NoteSection> sections) {
+    final by = state.filter.by;
+    if (by == NoteGroupBy.book) return _bookContent(state, sections);
+    final grid = state.view == NotesView.grid;
+    final sel = _selected;
+    // 按书分组走 [_bookContent]，这里的笔记都要显示书名
+    const showBook = true;
     return CustomScrollView(
       key: ValueKey((state.view, by)),
       slivers: [
@@ -335,12 +472,8 @@ class _AllNotesPageState extends ConsumerState<AllNotesPage> {
                     sel.addAll(ids);
                   }
                 }),
-                // 按书分组：弹出书的列表（可以多选、全选）；按类别、颜色分组：导出这一组
-                onExport: () => unawaited(
-                  by == NoteGroupBy.book
-                      ? showExportBooksSheet(context, ref, bookId: s.key)
-                      : exportNotes(context, ref, s.items),
-                ),
+                // 按类别、颜色分组：导出这一组
+                onExport: () => unawaited(exportNotes(context, ref, s.items)),
               ),
             ),
           if (by != NoteGroupBy.none &&
@@ -394,7 +527,7 @@ class _AllNotesPageState extends ConsumerState<AllNotesPage> {
   }
 }
 
-/// 组标题：点一下折叠 / 展开这一组（右边一个小箭头）；按书分组时右边可以导出这本书的笔记
+/// 组标题（按类别、颜色分组）：点一下折叠 / 展开这一组（右边一个小箭头），右边可以导出这一组
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader({
     required this.section,
@@ -419,7 +552,6 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final book = by == NoteGroupBy.book;
     return Semantics(
       button: true,
       expanded: !collapsed,
@@ -446,9 +578,7 @@ class _SectionHeader extends StatelessWidget {
                     TextSpan(
                       children: [
                         TextSpan(
-                          text: book
-                              ? '《${section.label}》'
-                              : builtinLabel(section.label),
+                          text: builtinLabel(section.label),
                           style: TextStyle(
                             fontFamily: context.titleFont,
                             fontSize: 14,
@@ -488,7 +618,7 @@ class _SectionHeader extends StatelessWidget {
                   )
                 else
                   IconButton(
-                    tooltip: book ? S.mdExportBook : S.mdExportGroup,
+                    tooltip: S.mdExportGroup,
                     visualDensity: VisualDensity.compact,
                     onPressed: onExport,
                     icon: Icon(

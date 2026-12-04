@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:dabeidushu/app/app.dart';
 import 'package:dabeidushu/data/app_paths.dart';
+import 'package:dabeidushu/features/bookshelf/widgets/book_cover.dart';
 import 'package:dabeidushu/features/notes/note_audio.dart';
 import 'package:dabeidushu/features/notes/note_links.dart';
 import 'package:dabeidushu/features/notes/note_repository.dart';
@@ -73,11 +74,24 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // 默认按书分组：组名是书名 · 作者 · 条数；每条原文一行（斜体）、我的随笔、类别、日期
+    // 默认按书分组：每本书一张卡片（封面、书名、作者、共几条、想法几条、读书进度），默认收起
     expect(find.text('2条笔记'), findsOneWidget);
-    expect(find.textContaining('《青石镇旧事》', findRichText: true), findsOneWidget);
-    expect(find.textContaining('林远', findRichText: true), findsOneWidget);
-    expect(find.textContaining('《另一本书》', findRichText: true), findsOneWidget);
+    expect(find.text('青石镇旧事'), findsOneWidget);
+    expect(find.text('林远'), findsOneWidget);
+    expect(find.text('另一本书'), findsOneWidget);
+    expect(
+      find.textContaining('共 1 条笔记  想法 1', findRichText: true),
+      findsNWidgets(2),
+    );
+    expect(find.text('未读'), findsNWidgets(2));
+    expect(find.byType(BookCover), findsNWidgets(2));
+    expect(find.text('伏笔：灯火'), findsNothing);
+    // 点书卡在当前页面展开
+    await tester.tap(find.text('青石镇旧事'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('另一本书'));
+    await tester.pumpAndSettle();
+    // 每条原文一行（斜体）、我的随笔、类别、日期
     expect(find.text('伏笔：灯火'), findsOneWidget);
     expect(find.text('远处的灯火'), findsOneWidget);
     final quote = tester.widget<Text>(find.text('远处的灯火'));
@@ -94,12 +108,12 @@ void main() {
       findsNWidgets(2),
     );
 
-    // 点书名折叠这本书的笔记，再点展开
-    await tester.tap(find.textContaining('《青石镇旧事》', findRichText: true));
+    // 点书卡收起这本书的笔记，再点展开
+    await tester.tap(find.text('青石镇旧事'));
     await tester.pumpAndSettle();
     expect(find.text('伏笔：灯火'), findsNothing);
     expect(find.text('另一句原文'), findsOneWidget);
-    await tester.tap(find.textContaining('《青石镇旧事》', findRichText: true));
+    await tester.tap(find.text('青石镇旧事'));
     await tester.pumpAndSettle();
     expect(find.text('伏笔：灯火'), findsOneWidget);
 
@@ -119,10 +133,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(NavigationBar), findsOneWidget);
 
-    // 网格视图：每排三张小方卡，内容一样
+    // 网格视图：书卡里每排三张小方卡，内容一样（展开的书还是展开的）
     await tester.tap(find.byTooltip('切换视图（现在是列表）'));
     await tester.pumpAndSettle();
-    expect(find.byType(NoteGridTile), findsNWidgets(2));
+    expect(find.byType(NoteGridTile), findsOneWidget);
+    expect(find.text('另一句原文'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('伏笔：灯火'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('伏笔：灯火'), findsOneWidget);
     await tester.tap(find.byTooltip('切换视图（现在是网格）'));
     await tester.pumpAndSettle();

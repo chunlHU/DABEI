@@ -91,9 +91,13 @@ class NoteListTile extends StatelessWidget {
     this.selected = false,
     this.onTap,
     this.onLongPress,
+    this.margin = const EdgeInsets.fromLTRB(16, 4, 16, 4),
   });
 
   final NoteWithBook item;
+
+  /// 外边距（放在笔记页的书卡里时窄一点）
+  final EdgeInsetsGeometry margin;
 
   /// 显示书名（不按书分组时）
   final bool showBook;
@@ -111,7 +115,7 @@ class NoteListTile extends StatelessWidget {
     final tags = n.tagList;
     final voice = parts.voice;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      padding: margin,
       child: Material(
         color: noteTint(context, n.color),
         shape: RoundedRectangleBorder(

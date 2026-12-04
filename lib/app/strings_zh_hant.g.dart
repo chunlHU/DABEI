@@ -1360,6 +1360,33 @@ class StringsZhHant extends StringsZhHans {
   String get notesUnselectGroup => '取消本組';
 
   @override
+  String get notesSelectBook => '全選本書';
+
+  @override
+  String get notesUnselectBook => '取消本書';
+
+  @override
+  String notesBookTotal(int n) => '共 $n 條筆記';
+
+  @override
+  String notesKindMark(int n) => '劃線 $n';
+
+  @override
+  String notesKindExcerpt(int n) => '摘錄 $n';
+
+  @override
+  String notesBookReading(int percent) => '在讀 $percent%';
+
+  @override
+  String get notesBookFinished => '已讀完';
+
+  @override
+  String get notesBookUnread => '未讀';
+
+  @override
+  String notesBookTime(String t) => '讀了 $t';
+
+  @override
   String notesDeleteMany(int n) => '刪除這 $n 條筆記？';
 
   @override

@@ -1,4 +1,5 @@
 import '../../app/strings.dart';
+import 'marks.dart' show excerptNoteTag, markNoteTag;
 import 'note_labels.dart';
 import 'note_repository.dart';
 
@@ -133,4 +134,23 @@ List<NoteWithBook> _inBookOrder(List<NoteWithBook> list) {
         return a.$3.compareTo(b.$3);
       });
   return [for (final (n, _, _) in keyed) n];
+}
+
+/// 一本书的笔记各有几条（笔记页按书分组时书卡上显示）：
+/// 写了想法的（文字或语音）、只是划线的、只是摘录的。写了想法的划线、摘录算想法。
+({int thoughts, int marks, int excerpts}) noteKindsOf(
+  List<NoteWithBook> items,
+) {
+  var thoughts = 0, marks = 0, excerpts = 0;
+  for (final i in items) {
+    final n = i.note;
+    if (n.hasText || n.hasAudio || n.audioElsewhere) {
+      thoughts++;
+    } else if (n.tagList.contains(markNoteTag)) {
+      marks++;
+    } else if (n.tagList.contains(excerptNoteTag)) {
+      excerpts++;
+    }
+  }
+  return (thoughts: thoughts, marks: marks, excerpts: excerpts);
 }

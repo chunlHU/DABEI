@@ -25,6 +25,7 @@ import 'package:dabeidushu/features/notes/note_links.dart';
 import 'package:dabeidushu/features/notes/note_repository.dart';
 import 'package:dabeidushu/features/notes/note_sheet.dart';
 import 'package:dabeidushu/features/notes/note_tiles.dart';
+import 'package:dabeidushu/features/notes/notes_book_card.dart';
 import 'package:dabeidushu/features/notes/notes_view.dart';
 import 'package:dabeidushu/features/pdf/pdf_reader_view.dart';
 import 'package:dabeidushu/features/reader/reader_auto_read.dart';
@@ -354,7 +355,8 @@ void main() {
     );
   }
 
-  Future<void> openNotes(WidgetTester tester) async {
+  /// 打开底部"笔记"；按书分组时书卡默认收起，展开前 [expand] 本
+  Future<void> openNotes(WidgetTester tester, {int expand = 99}) async {
     await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(
@@ -363,6 +365,22 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    final headers = find.byType(NotesBookHeader);
+    final n = headers.evaluate().length;
+    for (var k = n - 1; k >= 0; k--) {
+      if (k >= expand) continue;
+      await tester.ensureVisible(headers.at(k));
+      await tester.pumpAndSettle();
+      await tester.tap(headers.at(k));
+      await tester.pumpAndSettle();
+    }
+    if (n > 0) {
+      await tester.drag(
+        find.byType(CustomScrollView).last,
+        const Offset(0, 3000),
+      );
+      await tester.pumpAndSettle();
+    }
   }
 
   for (final grid in [false, true]) {
@@ -385,7 +403,7 @@ void main() {
         tester,
         grid ? 'notes_grid' : 'notes',
         appWidget(),
-        settle: () => openNotes(tester),
+        settle: () => openNotes(tester, expand: 1),
       );
       await app.unmount(tester);
     });
@@ -423,6 +441,11 @@ void main() {
       RepaintBoundary(key: key, child: appWidget()),
       settle: () async {
         await openNotes(tester);
+        await tester.scrollUntilVisible(
+          find.textContaining('城门开着的时候').first,
+          200,
+          scrollable: find.byType(Scrollable).last,
+        );
         await tester.tap(find.textContaining('城门开着的时候').first);
         await tester.pumpAndSettle();
       },
@@ -526,6 +549,11 @@ void main() {
       RepaintBoundary(key: key2, child: appWidget()),
       settle: () async {
         await openNotes(tester);
+        await tester.scrollUntilVisible(
+          find.textContaining('城门开着的时候').first,
+          200,
+          scrollable: find.byType(Scrollable).last,
+        );
         await tester.tap(find.textContaining('城门开着的时候').first);
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 50)),

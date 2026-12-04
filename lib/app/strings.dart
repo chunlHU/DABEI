@@ -530,6 +530,16 @@ abstract final class S {
   static String notesSelected(int n) => _t.notesSelected(n);
   static String get notesSelectGroup => _t.notesSelectGroup;
   static String get notesUnselectGroup => _t.notesUnselectGroup;
+  static String get notesSelectBook => _t.notesSelectBook;
+  static String get notesUnselectBook => _t.notesUnselectBook;
+  static String notesBookTotal(int n) => _t.notesBookTotal(n);
+  static String notesKindThought(int n) => _t.notesKindThought(n);
+  static String notesKindMark(int n) => _t.notesKindMark(n);
+  static String notesKindExcerpt(int n) => _t.notesKindExcerpt(n);
+  static String notesBookReading(int percent) => _t.notesBookReading(percent);
+  static String get notesBookFinished => _t.notesBookFinished;
+  static String get notesBookUnread => _t.notesBookUnread;
+  static String notesBookTime(String t) => _t.notesBookTime(t);
   static String notesDeleteMany(int n) => _t.notesDeleteMany(n);
   static String notesDeleted(int n) => _t.notesDeleted(n);
   static List<String> get noteGroupNames => _t.noteGroupNames;

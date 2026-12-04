@@ -39,6 +39,9 @@ enum MarkColor {
 
 /// 划线自动进笔记时的类别和颜色
 const markNoteTag = '划线';
+
+/// 阅读页"摘录"存成的笔记的类别
+const excerptNoteTag = '摘录';
 const markNoteColor = NoteColor.slate;
 
 extension TextMarkX on TextMark {

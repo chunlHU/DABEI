@@ -120,6 +120,21 @@ void main() {
       expect(groupNotes(items, NoteGroupBy.none).single.items, items);
       expect(groupNotes(const [], NoteGroupBy.none), isEmpty);
     });
+
+    test('书卡上的条数：写了想法（文字、语音）的算想法，其余按划线、摘录算', () {
+      final k = noteKindsOf([
+        note(xinghai, body: '想法'),
+        note(xinghai, tags: [markNoteTag], body: '划线上写了想法'),
+        note(xinghai, tags: [markNoteTag]),
+        note(xinghai, tags: [markNoteTag]),
+        note(xinghai, tags: [excerptNoteTag]),
+        note(xinghai, kind: 'voice', audioMs: 3000),
+        note(xinghai, tags: ['心得']),
+      ]);
+      expect(k.thoughts, 3);
+      expect(k.marks, 2);
+      expect(k.excerpts, 1);
+    });
   });
 
   group('导出到 Obsidian', () {

@@ -573,6 +573,16 @@ class StringsZhHans {
   String notesSelected(int n) => '已选 $n 条';
   String get notesSelectGroup => '全选本组';
   String get notesUnselectGroup => '取消本组';
+  String get notesSelectBook => '全选本书';
+  String get notesUnselectBook => '取消本书';
+  String notesBookTotal(int n) => '共 $n 条笔记';
+  String notesKindThought(int n) => '想法 $n';
+  String notesKindMark(int n) => '划线 $n';
+  String notesKindExcerpt(int n) => '摘录 $n';
+  String notesBookReading(int percent) => '在读 $percent%';
+  String get notesBookFinished => '已读完';
+  String get notesBookUnread => '未读';
+  String notesBookTime(String t) => '读了 $t';
   String notesDeleteMany(int n) => '删除这 $n 条笔记？';
   String notesDeleted(int n) => '已删除 $n 条笔记';
   List<String> get noteGroupNames => const ['按书', '按类别', '按颜色', '不分组'];
