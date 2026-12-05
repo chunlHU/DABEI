@@ -236,8 +236,37 @@ class PagePainter extends CustomPainter {
           _paintImage(canvas, ref, rect);
         case HiddenText():
           _paintMarker(canvas, rect);
+        case FootnoteRef():
+          paintNoteMark(canvas, rect, layout.typography);
       }
     }
+  }
+
+  /// 注释标记：橙色小圆圈里一个白色的"注"字（深色主题暗一些，不刺眼）
+  static void paintNoteMark(Canvas canvas, Rect rect, ReaderTypography t) {
+    final d = min(rect.height, rect.width / 1.2);
+    final c = rect.center;
+    final dark = t.background.computeLuminance() < 0.25;
+    canvas.drawCircle(
+      c,
+      d / 2,
+      Paint()..color = dark ? const Color(0xFFB7652E) : const Color(0xFFE0782F),
+    );
+    final tp = TextPainter(
+      text: TextSpan(
+        text: '注',
+        style: TextStyle(
+          fontSize: d * 0.62,
+          height: 1,
+          color: dark ? const Color(0xFFF3E4D6) : const Color(0xFFFFFFFF),
+          fontFamily: t.uiFontFamily ?? t.fontFamily,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, c - Offset(tp.width / 2, tp.height / 2));
+    tp.dispose();
   }
 
   /// 被净化隐藏的地方：灰色小圆圈里一个"广"字，点它可以看原文

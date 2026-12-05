@@ -814,6 +814,10 @@ class StringsEn extends StringsZhHans {
 
   @override
   String get hiddenRestored => 'Shown again';
+  @override
+  String get footnoteTitle => 'Note';
+  @override
+  String get footnoteMissing => 'This note has no text in the book';
 
   @override
   String get close => 'Close';

@@ -1,5 +1,6 @@
 import 'package:dabeidushu/data/book_repository.dart';
 import 'package:dabeidushu/features/reader/epub_reader_view.dart';
+import 'package:dabeidushu/features/reader/render/content.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -149,6 +150,71 @@ void main() {
     await tester.pumpAndSettle();
     await waitFor(tester, () async => currentPainter(tester)?.header == '第3章');
     expect(currentPainter(tester)!.page.index, 0);
+    await closeReader(tester);
+  });
+
+  testWidgets('注释：正文里的注释号显示成"注"字圆圈，点开浮出注释（书末注释也能读到），点空白处收起', (tester) async {
+    await app.addBook(
+      'e1',
+      '注释书',
+      format: 'epub',
+      content: buildEpub(
+        chapters: {
+          'c1.xhtml':
+              '<h1>第一章</h1>'
+              '<p>城门开着<a epub:type="noteref" href="#n1">[1]</a>，'
+              '远处是山<a class="duokan-footnote" href="notes.xhtml#m1">'
+              '<img src="../img/note.png"/></a>。</p>'
+              '<aside epub:type="footnote" id="n1"><p>城门：旧时的北门。</p></aside>',
+          'notes.xhtml': '<p id="m1"><a href="c1.xhtml">[1]</a>远山：书末的注释。</p>',
+        },
+        extra: {'img/note.png': tinyPng},
+      ),
+    );
+    await openReader(tester);
+
+    // 第一页上的两个注释标记（页面坐标 → 屏幕坐标）
+    Offset markAt(int i) {
+      final painter = currentPainter(tester)!;
+      final rects = <Rect>[];
+      final body = painter.layout.geometry.body;
+      for (final f in painter.page.fragments) {
+        final p = painter.layout.paragraphs[f.para];
+        final boxes = p.painter?.inlinePlaceholderBoxes ?? const [];
+        for (var k = 0; k < boxes.length && k < p.inlines.length; k++) {
+          if (p.inlines[k] is! FootnoteRef) continue;
+          rects.add(
+            boxes[k].toRect().shift(
+              Offset(
+                body.left + p.left,
+                body.top + f.y - p.lineTops[f.firstLine],
+              ),
+            ),
+          );
+        }
+      }
+      expect(rects, hasLength(2));
+      final box = tester.renderObject<RenderBox>(
+        find.byWidgetPredicate(
+          (w) => w is CustomPaint && identical(w.painter, painter),
+        ),
+      );
+      return box.localToGlobal(rects[i].center);
+    }
+
+    await tester.tapAt(markAt(0));
+    await tester.pumpAndSettle();
+    expect(find.text('城门：旧时的北门。'), findsOneWidget);
+    // 点空白处收起，菜单不出来
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+    expect(find.text('城门：旧时的北门。'), findsNothing);
+
+    await tester.tapAt(markAt(1));
+    await tester.pumpAndSettle();
+    expect(find.text('远山：书末的注释。'), findsOneWidget);
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
     await closeReader(tester);
   });
 }

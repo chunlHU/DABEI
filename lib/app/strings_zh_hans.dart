@@ -287,6 +287,8 @@ class StringsZhHans {
   String get hiddenHint => '下面是被隐藏的原文。如果不是广告，可以恢复显示，以后这本书里同样的文字不再隐藏。';
   String get hiddenRestore => '这不是广告，恢复显示';
   String get hiddenRestored => '已恢复显示';
+  String get footnoteTitle => '注释';
+  String get footnoteMissing => '这条注释在书里找不到内容';
   String get close => '关闭';
   String get purifyAllowed => '恢复显示的（不当作广告）';
   String get builtinAdFeature => '广告特征识别';

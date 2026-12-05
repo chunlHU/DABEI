@@ -279,6 +279,8 @@ abstract final class S {
   static String get hiddenHint => _t.hiddenHint;
   static String get hiddenRestore => _t.hiddenRestore;
   static String get hiddenRestored => _t.hiddenRestored;
+  static String get footnoteTitle => _t.footnoteTitle;
+  static String get footnoteMissing => _t.footnoteMissing;
   static String get close => _t.close;
   static String get purifyAllowed => _t.purifyAllowed;
   static String get builtinAdFeature => _t.builtinAdFeature;

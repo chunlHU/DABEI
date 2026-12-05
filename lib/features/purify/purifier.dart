@@ -413,6 +413,7 @@ class Purifier {
               r.style,
               image: r.image,
               hidden: r.hidden,
+              note: r.note,
             ),
           );
         }
@@ -426,6 +427,7 @@ class Purifier {
             r.style,
             image: r.image,
             hidden: r.hidden,
+            note: r.note,
           ),
         );
       }

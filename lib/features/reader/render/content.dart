@@ -236,7 +236,14 @@ class BlockStyle {
 
 /// 段落里带样式的一段文字，或者一张行内图片（生僻字图片、表情等），或者段内被净化隐藏的一截。
 class StyledRun {
-  const StyledRun(this.start, this.end, this.style, {this.image, this.hidden});
+  const StyledRun(
+    this.start,
+    this.end,
+    this.style, {
+    this.image,
+    this.hidden,
+    this.note,
+  });
 
   final int start;
   final int end;
@@ -247,6 +254,26 @@ class StyledRun {
 
   /// 段内被净化隐藏的文字，显示成一个"广"字标记（这时 [start]..[end] 是一个 U+FFFC）
   final HiddenText? hidden;
+
+  /// 注释标记：这一截（原文的"[1]""①"或注释小图标）显示成一个彩色的"注"字小圆圈，点开看注释。
+  /// 原文的字不删（位置、笔记都按原文算），只是画的时候第一个字换成圆圈、其余的字不占地方
+  final FootnoteRef? note;
+}
+
+/// 注释：[target] 是注释所在的位置（zip 里的路径#锚点），[text] 是注释内容——
+/// 注释和正文在同一个文件里时转换时就取出来了；在别的文件里（书末注释）时为 null，点开时再去读。
+class FootnoteRef {
+  const FootnoteRef(this.target, [this.text]);
+
+  final String target;
+  final String? text;
+
+  @override
+  bool operator ==(Object other) =>
+      other is FootnoteRef && other.target == target && other.text == text;
+
+  @override
+  int get hashCode => Object.hash(target, text);
 }
 
 /// 被净化隐藏的文字：显示成灰色"广"字小圆圈，点开可以看原文、恢复显示。

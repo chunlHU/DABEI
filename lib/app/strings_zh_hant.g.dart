@@ -706,6 +706,12 @@ class StringsZhHant extends StringsZhHans {
   String get hiddenRestored => '已恢復顯示';
 
   @override
+  String get footnoteTitle => '註釋';
+
+  @override
+  String get footnoteMissing => '這條註釋在書裡找不到內容';
+
+  @override
   String get close => '關閉';
 
   @override

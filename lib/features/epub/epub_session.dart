@@ -5,6 +5,8 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' show Size, TextAlign;
 
+import 'package:html/dom.dart' as dom;
+
 import '../../app/strings.dart';
 import '../reader/render/content.dart';
 import '../reader/render/page_images.dart';
@@ -261,6 +263,7 @@ class EpubSession implements SectionSource {
                   r.end - segStart,
                   r.style,
                   image: r.image,
+                  note: r.note,
                 ),
             ],
           ),
@@ -373,6 +376,28 @@ class EpubSession implements SectionSource {
       s++;
     }
     return _spineTitle[s];
+  }
+
+  /// 注释在别的文件里时读出来的文档（书末注释：同一个文件常常要读很多次）
+  final _noteDocs = <String, dom.Document>{};
+
+  /// 注释的内容：转换时已经取出来的直接用，在别的文件里的现在去读；找不到时返回 null。
+  String? footnoteText(FootnoteRef ref) {
+    if (ref.text != null) return ref.text;
+    final hash = ref.target.lastIndexOf('#');
+    if (hash < 0) return null;
+    final path = ref.target.substring(0, hash);
+    var doc = _noteDocs.remove(path);
+    if (doc == null) {
+      final bytes = zip.read(path);
+      if (bytes == null) return null;
+      doc = parseXhtml(decodeXhtml(bytes));
+    }
+    _noteDocs[path] = doc;
+    while (_noteDocs.length > 2) {
+      _noteDocs.remove(_noteDocs.keys.first);
+    }
+    return footnoteTextIn(doc, ref.target.substring(hash + 1));
   }
 
   /// 目录项对应的章节和位置（有锚点时跳到锚点所在的段落）。

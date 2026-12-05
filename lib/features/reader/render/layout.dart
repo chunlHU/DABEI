@@ -327,8 +327,8 @@ class LaidOutParagraph {
   /// 整段被净化隐藏（画一个"广"字标记）
   final HiddenText? hidden;
 
-  /// 行内图片（顺序与 [TextPainter.inlinePlaceholderBoxes] 一致）
-  /// 行内的占位：图片（[ImageRef]）或被隐藏的一截（[HiddenText]），顺序与 [TextPainter.inlinePlaceholderBoxes] 一致
+  /// 行内的占位：图片（[ImageRef]）、被隐藏的一截（[HiddenText]）或注释标记（[FootnoteRef]），
+  /// 顺序与 [TextPainter.inlinePlaceholderBoxes] 一致
   final List<Object> inlines;
 
   Iterable<ImageRef> get inlineImages => inlines.whereType<ImageRef>();
@@ -623,21 +623,38 @@ class SectionLayout {
     final body = geometry.body;
     for (final f in page.fragments) {
       final p = paragraphs[f.para];
-      final top = body.top + f.y;
       final h = p.hidden;
-      if (h != null) {
-        final d = typography.fontSize * markerEm;
-        final rect = Rect.fromLTWH(body.left + p.left, top, d, d);
-        if (rect.inflate(slop).contains(point)) return h;
-        continue;
-      }
+      if (h == null) continue;
+      final d = typography.fontSize * markerEm;
+      final rect = Rect.fromLTWH(body.left + p.left, body.top + f.y, d, d);
+      if (rect.inflate(slop).contains(point)) return h;
+    }
+    return _inlineAt<HiddenText>(page, point, slop)?.$1;
+  }
+
+  /// 页面上 [point] 附近的注释标记和它的位置（页面坐标）；没有时返回 null。
+  /// 几个挨着的取最近的那个。
+  (FootnoteRef, Rect)? footnoteAt(
+    LayoutPage page,
+    Offset point, {
+    double slop = 12,
+  }) => _inlineAt<FootnoteRef>(page, point, slop);
+
+  (T, Rect)? _inlineAt<T>(LayoutPage page, Offset point, double slop) {
+    final body = geometry.body;
+    (T, Rect)? best;
+    var bestDist = double.infinity;
+    for (final f in page.fragments) {
+      final p = paragraphs[f.para];
       final painter = p.painter;
-      if (painter == null || p.inlines.every((x) => x is! HiddenText)) continue;
+      if (painter == null || p.inlines.every((x) => x is! T)) continue;
+      final top = body.top + f.y;
       final origin = Offset(body.left + p.left, top - p.lineTops[f.firstLine]);
       final boxes = painter.inlinePlaceholderBoxes ?? const <TextBox>[];
       for (var i = 0; i < boxes.length && i < p.inlines.length; i++) {
         final item = p.inlines[i];
-        if (item is! HiddenText) continue;
+        if (item is! T) continue;
+        final hit = item as T;
         final rect = boxes[i].toRect().shift(origin);
         // 只看这一页上显示的行
         if (rect.top < top - 1 ||
@@ -645,10 +662,15 @@ class SectionLayout {
                 top + p.lineBottoms[f.lastLine] - p.lineTops[f.firstLine] + 1) {
           continue;
         }
-        if (rect.inflate(slop).contains(point)) return item;
+        if (!rect.inflate(slop).contains(point)) continue;
+        final dist = (rect.center - point).distanceSquared;
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = (hit, rect);
+        }
       }
     }
-    return null;
+    return best;
   }
 
   /// 这一章用到的全部图片（预先解码用）
@@ -701,6 +723,9 @@ const _inlineImageMaxEm = 1.2;
 
 /// "广"字标记的直径（字号的倍数）
 const markerEm = 0.95;
+
+/// 注释标记（彩色"注"字圆圈）的直径（字号的倍数）
+const footnoteMarkEm = 0.82;
 
 /// 笔记标记（页边距里的小圆点）的直径（字号的倍数）
 const noteMarkEm = 0.5;
@@ -1043,6 +1068,16 @@ LaidOutParagraph _layoutText(
           alignment: PlaceholderAlignment.middle,
         ),
       );
+    } else if (r.note != null) {
+      inlines.add(r.note!);
+      final d = em * footnoteMarkEm;
+      dims.add(
+        PlaceholderDimensions(
+          // 左右各留一点空，圆圈不贴着前后的字
+          size: Size(d * 1.2, d),
+          alignment: PlaceholderAlignment.middle,
+        ),
+      );
     } else if (r.style.scale != 1 || r.style.script != 0) {
       scaled = true;
     }
@@ -1089,6 +1124,14 @@ LaidOutParagraph _layoutText(
       if (r.start > pos) addText(pos, r.start, null);
       if (r.image != null || r.hidden != null) {
         children.add(_placeholder);
+      } else if (r.note != null) {
+        // 注释号的第一个字换成圆圈，其余的字照样排（下标对得上原文），但不占地方、不显示
+        children.add(_placeholder);
+        if (r.end - r.start > 1) {
+          children.add(
+            TextSpan(text: text.substring(r.start + 1, r.end), style: _unseen),
+          );
+        }
       } else {
         addText(r.start, r.end, _runStyle(r.style, em, t));
       }
@@ -1180,6 +1223,12 @@ LaidOutParagraph _layoutText(
 class _IndentSlot {
   const _IndentSlot();
 }
+
+const _unseen = TextStyle(
+  fontSize: 0.01,
+  letterSpacing: 0,
+  color: Color(0x00000000),
+);
 
 const _placeholder = WidgetSpan(
   child: SizedBox.shrink(),

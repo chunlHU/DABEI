@@ -513,6 +513,48 @@ void main() {
     );
   });
 
+  test('注释标记：第一个字换成圆圈，其余的字不占地方；下标和原文一致；点圆圈附近能找到', () {
+    const note = FootnoteRef('a.xhtml#n1', '注释内容');
+    const content = SectionContent(
+      index: 0,
+      start: 0,
+      end: 100,
+      blocks: [
+        TextBlock(
+          offset: 0,
+          text: '城门[12]开着',
+          runs: [StyledRun(2, 6, RunStyle(), note: note)],
+        ),
+      ],
+    );
+    final layout = layoutSection(content, _t, _geometry);
+    addTearDown(layout.dispose);
+    final page = layout.pages.single;
+    final body = _geometry.body;
+    final f = page.fragments.single;
+    final p = layout.paragraphs[f.para];
+    expect(p.inlines.whereType<FootnoteRef>().single, note);
+    final box = p.painter!.inlinePlaceholderBoxes!.last.toRect();
+    expect(box.height, closeTo(_t.fontSize * footnoteMarkEm, 0.01));
+    final origin = Offset(
+      body.left + p.left,
+      body.top + f.y - p.lineTops[f.firstLine],
+    );
+    // "开"紧跟在圆圈后面："12]"三个字不占地方
+    final open = p.painter!.getOffsetForCaret(
+      TextPosition(offset: p.prefixLength + 6),
+      Rect.zero,
+    );
+    expect(open.dx, closeTo(box.right, 1.5));
+    final hit = layout.footnoteAt(page, box.center + origin);
+    expect(hit?.$1, note);
+    expect(hit?.$2.center, box.center + origin);
+    expect(
+      layout.footnoteAt(page, Offset(body.right - 5, body.bottom - 5)),
+      isNull,
+    );
+  });
+
   test('圈住的文字：从第一行左边到最后一行右边；可以跨段；圈在空白处没有文字', () {
     final layout = layoutSection(_content(), _t, _geometry);
     addTearDown(layout.dispose);

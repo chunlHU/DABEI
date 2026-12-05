@@ -193,6 +193,10 @@ class _EpubReaderViewState extends ConsumerState<EpubReaderView>
   int? spineOfSection(int section) => _session?.spineOf(section);
 
   @override
+  String? footnoteText(FootnoteRef ref) =>
+      _session?.footnoteText(ref) ?? ref.text;
+
+  @override
   Future<String?> chapterTitleAt(ReadingLocation loc) async {
     final s = _session, spine = loc.spine;
     if (s == null || spine == null || spine >= s.book.spine.length) return null;
