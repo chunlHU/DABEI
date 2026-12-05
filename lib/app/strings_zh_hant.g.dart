@@ -1465,6 +1465,15 @@ class StringsZhHant extends StringsZhHans {
   String get notesUnselectBook => '取消本書';
 
   @override
+  String notesGoneBooks(int n) => '已刪除的書 · $n 本';
+
+  @override
+  String notesGoneBooksHint(int n) => '書已從書架刪除，$n 條筆記還在';
+
+  @override
+  String get notesBookRemoved => '已從書架刪除';
+
+  @override
   String notesBookTotal(int n) => '共 $n 條筆記';
 
   @override

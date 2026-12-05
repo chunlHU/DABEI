@@ -566,6 +566,9 @@ abstract final class S {
   static String get notesUnselectGroup => _t.notesUnselectGroup;
   static String get notesSelectBook => _t.notesSelectBook;
   static String get notesUnselectBook => _t.notesUnselectBook;
+  static String notesGoneBooks(int n) => _t.notesGoneBooks(n);
+  static String notesGoneBooksHint(int n) => _t.notesGoneBooksHint(n);
+  static String get notesBookRemoved => _t.notesBookRemoved;
   static String notesBookTotal(int n) => _t.notesBookTotal(n);
   static String notesKindThought(int n) => _t.notesKindThought(n);
   static String notesKindMark(int n) => _t.notesKindMark(n);

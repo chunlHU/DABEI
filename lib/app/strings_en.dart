@@ -1652,6 +1652,15 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get notesUnselectBook => 'Deselect book';
 
   @override
+  String notesGoneBooks(int n) =>
+      n == 1 ? 'Deleted book · 1' : 'Deleted books · $n';
+  @override
+  String notesGoneBooksHint(int n) => n == 1
+      ? 'Removed from the shelf; its note is kept'
+      : 'Removed from the shelf; all $n notes are kept';
+  @override
+  String get notesBookRemoved => 'Removed from the shelf';
+  @override
   String notesBookTotal(int n) => n == 1 ? '1 note' : '$n notes';
 
   @override

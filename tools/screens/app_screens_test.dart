@@ -487,6 +487,25 @@ void main() {
     });
   }
 
+  testWidgets('笔记：按书收起、已删除的书', (tester) async {
+    await fonts(tester);
+    await tester.runAsync(() async {
+      await notes(tester);
+      await BookRepository(app.db, app.paths).delete('f', deleteFile: true);
+    });
+    await shot(
+      tester,
+      'notes_gone',
+      appWidget(),
+      settle: () async {
+        await openNotes(tester, expand: 0);
+        await tester.tap(find.text(S.notesGoneBooks(1)));
+        await tester.pumpAndSettle();
+      },
+    );
+    await app.unmount(tester);
+  });
+
   testWidgets('笔记按类别', (tester) async {
     await fonts(tester);
     await tester.runAsync(() async {

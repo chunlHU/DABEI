@@ -60,8 +60,7 @@ class NotesBookHeader extends ConsumerWidget {
     final ms = ref.watch(
       readingMsByBookProvider.select((m) => m[section.key] ?? 0),
     );
-    final book = section.items.first.book;
-    final gone = book == null || book.deletedAt != null;
+    final gone = section.gone;
     final kinds = noteKindsOf(section.items);
     final counts = [
       if (kinds.thoughts > 0) S.notesKindThought(kinds.thoughts),
@@ -70,22 +69,26 @@ class NotesBookHeader extends ConsumerWidget {
     ];
     final percent = item?.percent;
     final status = [
-      if (!gone)
-        percent == null
-            ? S.notesBookUnread
-            : percent >= 0.995
+      if (gone)
+        S.notesBookRemoved
+      else if (percent == null)
+        S.notesBookUnread
+      else
+        percent >= 0.995
             ? S.notesBookFinished
             : S.notesBookReading((percent * 100).floor()),
       if (ms >= 60000) S.notesBookTime(formatReadingTime(ms)),
     ];
     final small = TextStyle(fontSize: 11.5, height: 1.4, color: p.inkFaint);
+    // 笔记数和进度两行字小一号，和书名、作者一起不超过封面的高度
+    final tiny = TextStyle(fontSize: 10.5, height: 1.35, color: p.inkFaint);
     return Semantics(
       button: true,
       expanded: open,
       child: InkWell(
         onTap: onToggle,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 14, 6, 14),
+          padding: const EdgeInsets.fromLTRB(12, 9, 4, 9),
           // 和封面一样高；字放大了（系统字号大）时跟着字长高，封面靠上
           child: IntrinsicHeight(
             child: Row(
@@ -106,7 +109,7 @@ class NotesBookHeader extends ConsumerWidget {
                           ),
                   ),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 12),
                 Expanded(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: coverHeight),
@@ -135,16 +138,12 @@ class NotesBookHeader extends ConsumerWidget {
                           ),
                         ],
                         const Spacer(),
-                        const SizedBox(height: 6),
                         Text.rich(
                           TextSpan(
                             children: [
                               TextSpan(
                                 text: S.notesBookTotal(section.items.length),
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  color: p.accent,
-                                ),
+                                style: TextStyle(fontSize: 11, color: p.accent),
                               ),
                               if (counts.isNotEmpty)
                                 TextSpan(text: '  ${counts.join(' · ')}'),
@@ -152,15 +151,15 @@ class NotesBookHeader extends ConsumerWidget {
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: small,
+                          style: tiny,
                         ),
                         if (status.isNotEmpty) ...[
-                          const SizedBox(height: 2),
+                          const SizedBox(height: 1),
                           Text(
                             status.join(' · '),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: small.copyWith(
+                            style: tiny.copyWith(
                               fontFeatures: const [
                                 FontFeature.tabularFigures(),
                               ],

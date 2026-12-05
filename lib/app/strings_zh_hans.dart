@@ -612,6 +612,9 @@ class StringsZhHans {
   String get notesUnselectGroup => '取消本组';
   String get notesSelectBook => '全选本书';
   String get notesUnselectBook => '取消本书';
+  String notesGoneBooks(int n) => '已删除的书 · $n 本';
+  String notesGoneBooksHint(int n) => '书已从书架删除，$n 条笔记还在';
+  String get notesBookRemoved => '已从书架删除';
   String notesBookTotal(int n) => '共 $n 条笔记';
   String notesKindThought(int n) => '想法 $n';
   String notesKindMark(int n) => '划线 $n';
