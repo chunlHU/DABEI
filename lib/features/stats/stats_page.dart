@@ -164,7 +164,9 @@ class _FinishedShelf extends ConsumerStatefulWidget {
   final List<PaperBook> paper;
 
   static const scale = 0.78;
-  static const gap = 3.0;
+
+  /// 书脊之间只留一道细缝，像真书架上挨着放
+  static const gap = 1.0;
 
   /// 纸质书的书脊宽度（没有文件大小，按一本普通厚度的书）
   static const paperBytes = 1 << 20;
@@ -362,7 +364,7 @@ class _FinishedShelfState extends ConsumerState<_FinishedShelf> {
           : SingleChildScrollView(
               controller: scroll,
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.only(left: 4),
+              padding: const EdgeInsets.only(left: 2),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
