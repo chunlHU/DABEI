@@ -1226,6 +1226,35 @@ class StringsEn extends StringsZhHans {
 
   @override
   String get tabMe => 'Me';
+  @override
+  String get tabLibrary => 'Classics';
+  @override
+  String get libraryTitle => 'Classics';
+  @override
+  String get librarySubtitle => 'Dabei public-domain library';
+  @override
+  String get libraryIntro =>
+      'Public-domain books typeset by Dabei Reader, with spacing, chapters and sometimes our own notes taken care of. Add one to your shelf and start reading, no network needed.';
+  @override
+  String get libraryFeatured => 'Featured';
+  @override
+  String get libraryAll => 'All books';
+  @override
+  String get libraryMore => 'More books are being typeset';
+  @override
+  String get libraryEdition => 'This edition';
+  @override
+  String get libraryAdd => 'Add to shelf';
+  @override
+  String get libraryRead => 'Read';
+  @override
+  String get libraryOnShelf => 'On shelf';
+  @override
+  String get librarySoon => 'Coming soon';
+  @override
+  String libraryAdded(String title) => '“$title” added to your shelf';
+  @override
+  String get libraryAddFailed => 'Couldn’t add it. Please try again.';
 
   @override
   String get setFont => 'Font';

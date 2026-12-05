@@ -1045,6 +1045,49 @@ class StringsZhHant extends StringsZhHans {
   String get tabNotes => '筆記';
 
   @override
+  String get tabLibrary => '書庫';
+
+  @override
+  String get libraryTitle => '書庫';
+
+  @override
+  String get librarySubtitle => '大備讀書 · 公版書庫';
+
+  @override
+  String get libraryIntro =>
+      '大備讀書親手精排的公版好書：字號、間距、章節都調好了，有的還帶大備的寄語和註釋。加入書架就能讀，不用聯網。';
+
+  @override
+  String get libraryFeatured => '精排推薦';
+
+  @override
+  String get libraryAll => '全部書目';
+
+  @override
+  String get libraryMore => '更多好書正在精排，陸續上架';
+
+  @override
+  String get libraryEdition => '這一版';
+
+  @override
+  String get libraryAdd => '加入書架';
+
+  @override
+  String get libraryRead => '去閱讀';
+
+  @override
+  String get libraryOnShelf => '在書架';
+
+  @override
+  String get librarySoon => '即將上架';
+
+  @override
+  String libraryAdded(String title) => '《$title》已加入書架';
+
+  @override
+  String get libraryAddFailed => '沒能加入書架，請再試一次';
+
+  @override
   String get setFont => '字型';
 
   @override

@@ -434,6 +434,21 @@ class StringsZhHans {
   String get tabShelf => '书架';
   String get tabNotes => '笔记';
   String get tabMe => '我的';
+  String get tabLibrary => '书库';
+  String get libraryTitle => '书库';
+  String get librarySubtitle => '大备读书 · 公版书库';
+  String get libraryIntro =>
+      '大备读书亲手精排的公版好书：字号、间距、章节都调好了，有的还带大备的寄语和注释。加入书架就能读，不用联网。';
+  String get libraryFeatured => '精排推荐';
+  String get libraryAll => '全部书目';
+  String get libraryMore => '更多好书正在精排，陆续上架';
+  String get libraryEdition => '这一版';
+  String get libraryAdd => '加入书架';
+  String get libraryRead => '去阅读';
+  String get libraryOnShelf => '在书架';
+  String get librarySoon => '即将上架';
+  String libraryAdded(String title) => '《$title》已加入书架';
+  String get libraryAddFailed => '没能加入书架，请再试一次';
   String get setFont => '字体';
   String get setBackground => '背景';
   String get setSpacing => '间距';

@@ -207,6 +207,44 @@ void main() {
     });
   }
 
+  testWidgets('书库：推荐、书目、详情', (tester) async {
+    await fonts(tester);
+    Future<void> settleImages() async {
+      for (var i = 0; i < 30; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 30)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    final key = GlobalKey();
+    await shot(
+      tester,
+      'library',
+      RepaintBoundary(key: key, child: appWidget()),
+      settle: () async {
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(
+            of: find.byType(NavigationBar),
+            matching: find.text(S.tabLibrary),
+          ),
+        );
+        await settleImages();
+      },
+    );
+    await tester.tap(find.text('呐喊'));
+    await settleImages();
+    await capture(tester, key, 'library_soon');
+    await tester.tapAt(const Offset(200, 100));
+    await settleImages();
+    await tester.tap(find.text(S.libraryAdd).first);
+    await settleImages();
+    await capture(tester, key, 'library_opened');
+    await app.unmount(tester);
+  });
+
   testWidgets('空书架', (tester) async {
     await fonts(tester);
     await shot(tester, 'shelf_empty', appWidget());
