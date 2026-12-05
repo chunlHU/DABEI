@@ -2569,4 +2569,141 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get folderEmpty => 'No subfolders';
   @override
   String get folderRoot => 'Phone storage';
+
+  // ---------------- AI assistant ----------------
+  @override
+  String get aiTitle => 'AI assistant';
+  @override
+  String get aiAskBook => 'Ask this book';
+  @override
+  String get aiShelfTitle => 'AI library assistant';
+  @override
+  String get aiShelfEntryHint =>
+      'Organise the shelf and tags, analyse notes and reading';
+  @override
+  String get aiSettingsHint => 'Connect your own model API';
+  @override
+  String get aiNotSet => 'AI is not set up';
+  @override
+  String get aiNotSetHint =>
+      'Add an API key from your own model provider. DeepSeek, Qwen, Kimi, GLM, Claude and others are supported';
+  @override
+  String get aiGoSettings => 'Set up';
+  @override
+  String get aiInputHint => 'Ask something…';
+  @override
+  String get aiSend => 'Send';
+  @override
+  String get aiStop => 'Stop';
+  @override
+  String get aiRetry => 'Retry';
+  @override
+  String get aiClear => 'Clear history';
+  @override
+  String get aiClearConfirm => 'Clear this chat history?';
+  @override
+  String get aiCopied => 'Copied';
+  @override
+  String get aiPreparing => 'Gathering what you have read…';
+  @override
+  String get aiThinking => 'Thinking…';
+  @override
+  String aiSendsTo(String host) => 'Questions send related content to $host';
+  @override
+  String get aiStopped => '(stopped)';
+  @override
+  String get aiBookEmpty =>
+      'Ask about the plot or characters, or get an outline. Answers use only what you have read, no spoilers';
+  @override
+  String get aiShelfEmpty =>
+      'Ask how to organise your shelf and tags, or get an analysis of your notes and reading habits';
+  @override
+  List<String> get aiBookQuick => const [
+    'Story so far',
+    'Outline so far',
+    'Main characters',
+    'This chapter',
+    'Foreshadowing',
+  ];
+  @override
+  List<String> get aiShelfQuick => const [
+    'Organise my shelf',
+    'My reading taste',
+    'Sum up my notes',
+    'What to read next',
+    'My reading habits',
+  ];
+  @override
+  List<String> get aiBookQuickPrompts => const [
+    'Summarise the main plot so far in a few paragraphs to refresh my memory.',
+    'Outline the story so far, chapter by chapter.',
+    'List the main characters so far, who they are and how they relate.',
+    'Summarise the current chapter.',
+    'What foreshadowing or open questions are there so far? (No spoilers.)',
+  ];
+  @override
+  List<String> get aiShelfQuickPrompts => const [
+    'Look at my shelf and design clearer categories and tags, saying which books get which tags.',
+    'Based on my shelf, finished books and reading time, analyse my reading taste.',
+    'Summarise my recent notes into a few themes and point out ideas worth revisiting.',
+    'From the unread or half-read books on my shelf, recommend what to read next and why.',
+    'Based on my reading records, describe my recent reading habits and give some suggestions.',
+  ];
+  @override
+  String get aiSetTitle => 'AI assistant';
+  @override
+  String get aiProvider => 'Provider';
+  @override
+  String get aiBaseUrl => 'API address';
+  @override
+  String get aiModel => 'Model';
+  @override
+  String get aiKey => 'API key';
+  @override
+  String get aiKeyHint => 'Paste your API key';
+  @override
+  String get aiKeySaved => 'Saved on this phone';
+  @override
+  String get aiTest => 'Test connection';
+  @override
+  String get aiTesting => 'Testing…';
+  @override
+  String aiTestOk(String reply) => 'Connected: $reply';
+  @override
+  String get aiSave => 'Save';
+  @override
+  String get aiSaved => 'Saved';
+  @override
+  String get aiIncludeNotes => 'Include full notes';
+  @override
+  String get aiIncludeNotesHint =>
+      'When off, the library assistant only sees how many notes each book has';
+  @override
+  String get aiFormat => 'API format';
+  @override
+  List<String> get aiFormatNames => const ['OpenAI-compatible', 'Anthropic'];
+  @override
+  String get aiGuideTitle => 'How to set up (DeepSeek example)';
+  @override
+  List<String> get aiGuideSteps => const [
+    'Open platform.deepseek.com in a browser, sign up and log in.',
+    'Top up a small amount, open "API keys", tap "Create API key" and copy the key starting with sk-.',
+    'Come back, choose "DeepSeek" as the provider (address and model are filled in) and paste the key.',
+    'Tap "Test connection"; once it says connected, tap "Save". Then ask from the reader menu or the bottom of the Me page.',
+  ];
+  @override
+  String get aiGuideOthers =>
+      'Other providers (Qwen, Kimi, GLM, SiliconFlow, OpenRouter, Claude) work the same way: get an API key on their developer platform, pick the provider and paste the key. You can change the model name; for a service not listed, choose "Other" and enter its OpenAI-compatible address and model.';
+  @override
+  String get aiPrivacyTitle => 'What turning on AI means';
+  @override
+  String aiPrivacy(String host) =>
+      '· The app goes online only when you ask (or test the connection), sending content to your provider (${host.isEmpty ? 'the address you entered' : host}). Nothing is uploaded in the background.\n'
+      '· In the reader: the book title, author, the contents and text of the part you have read (about 20,000 characters at most). Unread parts are never sent.\n'
+      '· Library assistant: titles, authors, tags, reading status and progress, booklists, reading time, and notes (full text can be turned off above).\n'
+      '· Your questions and chat history go to the provider; how it stores and uses them is governed by its privacy policy.\n'
+      '· The API key and chat history stay on this phone only: not in backups, not synced.\n'
+      '· The provider bills you for usage; Dabei Reading is not involved.';
+  @override
+  String get aiNeedUrl => 'Enter the address and model first';
 }

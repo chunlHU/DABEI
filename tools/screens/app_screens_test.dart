@@ -10,6 +10,11 @@ import 'package:dabeidushu/app/theme.dart';
 import 'package:dabeidushu/data/app_paths.dart';
 import 'package:dabeidushu/data/book_repository.dart';
 import 'package:dabeidushu/data/database.dart';
+import 'package:dabeidushu/features/ai/ai_chat_sheet.dart';
+import 'package:dabeidushu/features/ai/ai_client.dart';
+import 'package:dabeidushu/features/ai/ai_config.dart';
+import 'package:dabeidushu/features/ai/ai_data.dart';
+import 'package:dabeidushu/features/ai/ai_settings_page.dart';
 import 'package:dabeidushu/features/bookshelf/bookshelf_page.dart';
 import 'package:dabeidushu/features/bookshelf/import/book_scanner.dart';
 import 'package:dabeidushu/features/bookshelf/import/import_pages.dart';
@@ -55,6 +60,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../../test/helpers/epub_builder.dart';
+import '../../test/helpers/fake_ai.dart';
 import '../../test/helpers/fake_tts.dart';
 import '../../test/helpers/fixtures.dart';
 import '../../test/helpers/reader_tester.dart';
@@ -1111,6 +1117,81 @@ void main() {
     await capture(tester, key, 'reader_more_settings');
     await tester.pageBack();
     await tester.pumpAndSettle();
+    await app.unmount(tester);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+  });
+
+  testWidgets('AI 问答：阅读页入口、聊天窗口、设置页', (tester) async {
+    await fonts(tester);
+    await app.addBook('b1', '青石镇旧事', author: '林远');
+    File(app.paths.abs(p.join(AppPaths.booksDir, 'b1.txt')))
+        .writeAsBytesSync(TxtFixtures.bytes('std_chinese_gbk'));
+    File(p.join(aiDir(app.paths), 'config.json'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync(jsonEncode(fakeAiConfig.toJson()));
+    AiChatStore(app.paths).save(AiChatStore.bookScope('b1'), const [
+      AiMessage('user', '白露和孟川是什么关系？'),
+      AiMessage(
+        'assistant',
+        '到目前为止，书里还没有直接交代两人的关系，但有几处线索：\n\n'
+            '- **同在青石镇**：第一章里两人都在客栈附近出现。\n'
+            '- **都在等人**：白露推开旧书时，孟川正握紧马车的缰绳。\n\n'
+            '后面的情节可能会揭晓，我先不剧透。',
+      ),
+    ]);
+    final log = FakeAiLog();
+    AiChatPanel.debugClient = (c) =>
+        FakeAiClient(c, log, reply: const ['第一章里，白露在客栈推开旧书，', '许念、孟川陆续出场……']);
+    addTearDown(() => AiChatPanel.debugClient = null);
+    final book = (await tester.runAsync(
+      () => app.db.select(app.db.books).getSingle(),
+    ))!;
+    tester.view.physicalSize = const Size(393, 852) * 3;
+    tester.view.devicePixelRatio = 3;
+    final key = GlobalKey();
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: ProviderScope(
+          overrides: app.overrides,
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.light(),
+            home: TxtReaderView(book: book),
+          ),
+        ),
+      ),
+    );
+    await waitFor(tester, () async => currentPainter(tester) != null);
+    final size = tester.getSize(find.byType(TxtReaderView));
+    await tester.tapAt(Offset(size.width / 2, size.height / 2));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await capture(tester, key, 'ai_reader_menu');
+    await tester.tap(find.byTooltip(S.aiAskBook));
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'ai_chat');
+    await tester.tap(find.text(S.aiBookQuick.first));
+    await waitFor(tester, () async => log.systems.isNotEmpty);
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'ai_chat_reply');
+    await tester.tap(find.byTooltip(S.aiSetTitle));
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'ai_settings');
+    await tester.drag(
+      find
+          .descendant(
+            of: find.byType(AiSettingsPage),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+      const Offset(0, -1400),
+    );
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'ai_settings_bottom');
     await app.unmount(tester);
     await tester.pump(const Duration(seconds: 5));
     await tester.runAsync(

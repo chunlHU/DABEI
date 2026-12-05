@@ -2164,4 +2164,158 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get folderRoot => '手機儲存';
+
+  @override
+  String get aiAskBook => '問這本書';
+
+  @override
+  String get aiShelfTitle => 'AI 書房助手';
+
+  @override
+  String get aiShelfEntryHint => '整理書架、分類標籤，分析筆記和閱讀記錄';
+
+  @override
+  String get aiNotSet => '還沒有設定 AI';
+
+  @override
+  String get aiNotSetHint =>
+      '填上你自己申請的大模型 API Key 就能用。支援 DeepSeek、通義千問、Kimi、智譜、Claude 等';
+
+  @override
+  String get aiGoSettings => '去設定';
+
+  @override
+  String get aiInputHint => '問點什麼…';
+
+  @override
+  String get aiSend => '傳送';
+
+  @override
+  String get aiRetry => '重試';
+
+  @override
+  String get aiClear => '清空記錄';
+
+  @override
+  String get aiClearConfirm => '清空這裡的聊天記錄？';
+
+  @override
+  String get aiCopied => '已複製';
+
+  @override
+  String get aiPreparing => '正在整理已讀內容…';
+
+  @override
+  String aiSendsTo(String host) => '提問時會把相關內容發給 $host';
+
+  @override
+  String get aiBookEmpty => '問問情節、人物，或者讓它梳理一下大綱。只根據你讀過的部分回答，不劇透';
+
+  @override
+  String get aiShelfEmpty => '可以問問書架怎麼整理、標籤怎麼分，或者讓它分析你的筆記和閱讀習慣';
+
+  @override
+  List<String> get aiBookQuick => const [
+    '前情提要',
+    '梳理目前的大綱',
+    '主要人物和關係',
+    '這一章講了什麼',
+    '有哪些伏筆',
+  ];
+
+  @override
+  List<String> get aiShelfQuick => const [
+    '幫我整理書架分類和標籤',
+    '分析我的閱讀偏好',
+    '總結我最近的筆記',
+    '書架裡下一本讀什麼',
+    '看看我的閱讀習慣',
+  ];
+
+  @override
+  List<String> get aiBookQuickPrompts => const [
+    '用幾段話概括一下到目前為止的主要情節，幫我回憶前情。',
+    '按章節梳理一下到目前為止的故事大綱。',
+    '列出到目前為止出場的主要人物，說明他們的身份和彼此的關係。',
+    '概括一下當前這一章的內容。',
+    '到目前為止有哪些值得注意的伏筆或懸念？（不要劇透後面的答案）',
+  ];
+
+  @override
+  List<String> get aiShelfQuickPrompts => const [
+    '看看我的書架，幫我設計一套更清楚的分類和標籤，具體說明哪些書該打什麼標籤。',
+    '根據我書架上的書、讀完的書和閱讀時長，分析一下我的閱讀偏好。',
+    '總結一下我最近的筆記，歸納出幾個主題，有哪些值得回顧的想法。',
+    '從我書架上還沒讀、或者讀了一半的書裡，推薦下一本該讀什麼，說明理由。',
+    '根據閱讀記錄，看看我最近的閱讀習慣（時長、節奏、在讀的書），給點建議。',
+  ];
+
+  @override
+  String get aiProvider => '服務商';
+
+  @override
+  String get aiBaseUrl => '介面地址';
+
+  @override
+  String get aiKeyHint => '貼上你的 API Key';
+
+  @override
+  String get aiKeySaved => '已儲存在本機';
+
+  @override
+  String get aiTest => '測試連線';
+
+  @override
+  String get aiTesting => '正在測試…';
+
+  @override
+  String aiTestOk(String reply) => '連線成功：$reply';
+
+  @override
+  String get aiSave => '儲存';
+
+  @override
+  String get aiSaved => '已儲存';
+
+  @override
+  String get aiIncludeNotes => '問答時附帶筆記全文';
+
+  @override
+  String get aiIncludeNotesHint => '關掉後，書房助手只知道每本書有幾條筆記，看不到內容';
+
+  @override
+  String get aiFormat => '介面格式';
+
+  @override
+  List<String> get aiFormatNames => const ['相容 OpenAI', 'Anthropic'];
+
+  @override
+  String get aiGuideTitle => '怎麼設定（以 DeepSeek 為例）';
+
+  @override
+  List<String> get aiGuideSteps => const [
+    '用瀏覽器開啟 platform.deepseek.com，註冊並登入（手機號即可）。',
+    '在"充值"裡充一點錢（幾塊錢能問很久），然後開啟"API keys"，點"建立 API key"，複製生成的 sk- 開頭的一串字。',
+    '回到這裡，服務商選"DeepSeek"（介面地址和模型會自動填好），把 Key 貼上到"API Key"裡。',
+    '點"測試連線"，看到"連線成功"後點"儲存"。之後在閱讀頁底部選單、"我的"頁底部就能提問了。',
+  ];
+
+  @override
+  String get aiGuideOthers =>
+      '其他服務商（通義千問、Kimi、智譜、矽基流動、OpenRouter、Claude）流程類似：在它們的開放平臺申請 API Key，選對應的服務商、貼上 Key 即可。模型名可以換成服務商提供的其他模型；不在列表裡的服務選"其他"，填它的介面地址（相容 OpenAI 格式）和模型名。';
+
+  @override
+  String get aiPrivacyTitle => '開啟 AI 後會發生什麼';
+
+  @override
+  String aiPrivacy(String host) =>
+      '· 只在你提問（或點"測試連線"）時聯網，把內容發給你設定的服務商（${host.isEmpty ? '你填寫的介面地址' : host}），不會在後臺上傳。\n'
+      '· 閱讀中提問：傳送這本書的書名、作者、你已讀部分的目錄和正文片段（最多約兩萬字），不傳送還沒讀到的部分。\n'
+      '· 書房助手：傳送書架上的書名、作者、標籤、閱讀狀態和進度、書單、閱讀時長，以及筆記（可在上面關掉全文）。\n'
+      '· 你的問題和聊天記錄會發給服務商；服務商如何儲存和使用這些內容，以它的隱私政策為準。\n'
+      '· API Key 和聊天記錄只儲存在這臺手機上，不進備份、不跟著賬號同步。\n'
+      '· 費用由服務商按用量向你收取，與大備讀書無關。';
+
+  @override
+  String get aiNeedUrl => '先填介面地址和模型';
 }

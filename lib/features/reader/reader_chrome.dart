@@ -60,6 +60,7 @@ class ReaderBottomBar extends StatefulWidget {
     this.listening = false,
     this.onAutoRead,
     this.autoReading = false,
+    this.onAsk,
     this.extra,
     this.dragLabel,
     this.onPrevChapter,
@@ -90,6 +91,9 @@ class ReaderBottomBar extends StatefulWidget {
   /// 自动阅读（面板右上角的小按钮；听书时不能点）
   final VoidCallback? onAutoRead;
   final bool autoReading;
+
+  /// AI 问答（自动阅读小按钮左边）
+  final VoidCallback? onAsk;
 
   /// 再加的按钮（TXT 的"编码"）
   final Widget? extra;
@@ -149,7 +153,7 @@ class _ReaderBottomBarState extends State<ReaderBottomBar> {
                 // 右上角留出自动阅读小按钮的位置，章节名左右对称地让开
                 Row(
                   children: [
-                    const SizedBox(width: 40),
+                    SizedBox(width: widget.onAsk == null ? 40 : 80),
                     Expanded(
                       child: Text(
                         label,
@@ -163,6 +167,11 @@ class _ReaderBottomBarState extends State<ReaderBottomBar> {
                         ),
                       ),
                     ),
+                    if (widget.onAsk != null)
+                      SizedBox(
+                        width: 40,
+                        child: _AskChip(onTap: widget.onAsk!),
+                      ),
                     SizedBox(
                       width: 40,
                       child: _AutoReadChip(
@@ -240,6 +249,31 @@ class _ReaderBottomBarState extends State<ReaderBottomBar> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 底部面板右上角的 AI 问答小按钮（和自动阅读的小按钮一个样子）
+class _AskChip extends StatelessWidget {
+  const _AskChip({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Align(
+      alignment: Alignment.centerRight,
+      child: IconButton(
+        tooltip: S.aiAskBook,
+        onPressed: onTap,
+        visualDensity: VisualDensity.compact,
+        iconSize: 20,
+        style: IconButton.styleFrom(
+          side: BorderSide(color: p.hairline, width: hairlineWidth * 2),
+        ),
+        icon: Icon(Icons.auto_awesome_outlined, color: p.inkSoft),
       ),
     );
   }

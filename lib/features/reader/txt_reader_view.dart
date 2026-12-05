@@ -19,6 +19,7 @@ import '../txt/codec/txt_encoding.dart';
 import '../txt/txt_index_store.dart';
 import '../txt/txt_session.dart';
 import 'page_turn_view.dart';
+import 'reader_ai.dart';
 import 'reader_auto_read.dart';
 import 'reader_chrome.dart';
 import 'reader_host.dart';
@@ -41,7 +42,12 @@ class TxtReaderView extends ConsumerStatefulWidget {
 }
 
 class _TxtReaderViewState extends ConsumerState<TxtReaderView>
-    with WidgetsBindingObserver, ReaderHost, ReaderListen, ReaderAutoRead {
+    with
+        WidgetsBindingObserver,
+        ReaderHost,
+        ReaderListen,
+        ReaderAutoRead,
+        ReaderAi {
   /// 在 initState 里取好（离开阅读页时 dispose 里要保存进度，那时不能再用 ref）
   late final BookRepository _repo;
 
@@ -72,6 +78,12 @@ class _TxtReaderViewState extends ConsumerState<TxtReaderView>
 
   @override
   String? get bookAuthor => widget.book.author;
+
+  @override
+  double? get readPercent {
+    final s = _session, pos = _pager?.position;
+    return s == null || pos == null ? null : s.percentOf(pos.offset);
+  }
 
   @override
   ListenBook createListenBook() => _TxtListenBook(this);
@@ -539,6 +551,7 @@ class _TxtReaderViewState extends ConsumerState<TxtReaderView>
       },
       onListen: listenMenuAction(),
       listening: listening,
+      onAsk: askMenuAction(),
       onAutoRead: autoReadMenuAction(theme),
       autoReading: autoReading,
       extra: _encodingButton(),

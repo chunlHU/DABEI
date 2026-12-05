@@ -937,6 +937,92 @@ class StringsZhHans {
   String get folderScanHere => '扫描这个文件夹';
   String get folderEmpty => '没有子文件夹';
   String get folderRoot => '手机存储';
+
+  // ---------------- AI 助手 ----------------
+  String get aiTitle => 'AI 助手';
+  String get aiAskBook => '问这本书';
+  String get aiShelfTitle => 'AI 书房助手';
+  String get aiShelfEntryHint => '整理书架、分类标签，分析笔记和阅读记录';
+  String get aiSettingsHint => '接入自己的大模型 API';
+  String get aiNotSet => '还没有设置 AI';
+  String get aiNotSetHint =>
+      '填上你自己申请的大模型 API Key 就能用。支持 DeepSeek、通义千问、Kimi、智谱、Claude 等';
+  String get aiGoSettings => '去设置';
+  String get aiInputHint => '问点什么…';
+  String get aiSend => '发送';
+  String get aiStop => '停止';
+  String get aiRetry => '重试';
+  String get aiClear => '清空记录';
+  String get aiClearConfirm => '清空这里的聊天记录？';
+  String get aiCopied => '已复制';
+  String get aiPreparing => '正在整理已读内容…';
+  String get aiThinking => '思考中…';
+  String aiSendsTo(String host) => '提问时会把相关内容发给 $host';
+  String get aiStopped => '（已停止）';
+  String get aiBookEmpty => '问问情节、人物，或者让它梳理一下大纲。只根据你读过的部分回答，不剧透';
+  String get aiShelfEmpty => '可以问问书架怎么整理、标签怎么分，或者让它分析你的笔记和阅读习惯';
+  List<String> get aiBookQuick => const [
+    '前情提要',
+    '梳理目前的大纲',
+    '主要人物和关系',
+    '这一章讲了什么',
+    '有哪些伏笔',
+  ];
+  List<String> get aiShelfQuick => const [
+    '帮我整理书架分类和标签',
+    '分析我的阅读偏好',
+    '总结我最近的笔记',
+    '书架里下一本读什么',
+    '看看我的阅读习惯',
+  ];
+  List<String> get aiBookQuickPrompts => const [
+    '用几段话概括一下到目前为止的主要情节，帮我回忆前情。',
+    '按章节梳理一下到目前为止的故事大纲。',
+    '列出到目前为止出场的主要人物，说明他们的身份和彼此的关系。',
+    '概括一下当前这一章的内容。',
+    '到目前为止有哪些值得注意的伏笔或悬念？（不要剧透后面的答案）',
+  ];
+  List<String> get aiShelfQuickPrompts => const [
+    '看看我的书架，帮我设计一套更清楚的分类和标签，具体说明哪些书该打什么标签。',
+    '根据我书架上的书、读完的书和阅读时长，分析一下我的阅读偏好。',
+    '总结一下我最近的笔记，归纳出几个主题，有哪些值得回顾的想法。',
+    '从我书架上还没读、或者读了一半的书里，推荐下一本该读什么，说明理由。',
+    '根据阅读记录，看看我最近的阅读习惯（时长、节奏、在读的书），给点建议。',
+  ];
+  String get aiSetTitle => 'AI 助手';
+  String get aiProvider => '服务商';
+  String get aiBaseUrl => '接口地址';
+  String get aiModel => '模型';
+  String get aiKey => 'API Key';
+  String get aiKeyHint => '粘贴你的 API Key';
+  String get aiKeySaved => '已保存在本机';
+  String get aiTest => '测试连接';
+  String get aiTesting => '正在测试…';
+  String aiTestOk(String reply) => '连接成功：$reply';
+  String get aiSave => '保存';
+  String get aiSaved => '已保存';
+  String get aiIncludeNotes => '问答时附带笔记全文';
+  String get aiIncludeNotesHint => '关掉后，书房助手只知道每本书有几条笔记，看不到内容';
+  String get aiFormat => '接口格式';
+  List<String> get aiFormatNames => const ['兼容 OpenAI', 'Anthropic'];
+  String get aiGuideTitle => '怎么设置（以 DeepSeek 为例）';
+  List<String> get aiGuideSteps => const [
+    '用浏览器打开 platform.deepseek.com，注册并登录（手机号即可）。',
+    '在"充值"里充一点钱（几块钱能问很久），然后打开"API keys"，点"创建 API key"，复制生成的 sk- 开头的一串字。',
+    '回到这里，服务商选"DeepSeek"（接口地址和模型会自动填好），把 Key 粘贴到"API Key"里。',
+    '点"测试连接"，看到"连接成功"后点"保存"。之后在阅读页底部菜单、"我的"页底部就能提问了。',
+  ];
+  String get aiGuideOthers =>
+      '其他服务商（通义千问、Kimi、智谱、硅基流动、OpenRouter、Claude）流程类似：在它们的开放平台申请 API Key，选对应的服务商、粘贴 Key 即可。模型名可以换成服务商提供的其他模型；不在列表里的服务选"其他"，填它的接口地址（兼容 OpenAI 格式）和模型名。';
+  String get aiPrivacyTitle => '开启 AI 后会发生什么';
+  String aiPrivacy(String host) =>
+      '· 只在你提问（或点"测试连接"）时联网，把内容发给你设置的服务商（${host.isEmpty ? '你填写的接口地址' : host}），不会在后台上传。\n'
+      '· 阅读中提问：发送这本书的书名、作者、你已读部分的目录和正文片段（最多约两万字），不发送还没读到的部分。\n'
+      '· 书房助手：发送书架上的书名、作者、标签、阅读状态和进度、书单、阅读时长，以及笔记（可在上面关掉全文）。\n'
+      '· 你的问题和聊天记录会发给服务商；服务商如何保存和使用这些内容，以它的隐私政策为准。\n'
+      '· API Key 和聊天记录只保存在这台手机上，不进备份、不跟着账号同步。\n'
+      '· 费用由服务商按用量向你收取，与大备读书无关。';
+  String get aiNeedUrl => '先填接口地址和模型';
 }
 
 /// 字数写成"32 万""8,600"（一万以上按万）；英文写成"320K""1.2M"

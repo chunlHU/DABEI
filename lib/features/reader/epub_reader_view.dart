@@ -16,6 +16,7 @@ import '../purify/purified_source.dart';
 import '../settings/reader_settings.dart';
 import '../tts/listen_controller.dart';
 import 'page_turn_view.dart';
+import 'reader_ai.dart';
 import 'reader_auto_read.dart';
 import 'reader_chrome.dart';
 import 'reader_host.dart';
@@ -38,7 +39,12 @@ class EpubReaderView extends ConsumerStatefulWidget {
 }
 
 class _EpubReaderViewState extends ConsumerState<EpubReaderView>
-    with WidgetsBindingObserver, ReaderHost, ReaderListen, ReaderAutoRead {
+    with
+        WidgetsBindingObserver,
+        ReaderHost,
+        ReaderListen,
+        ReaderAutoRead,
+        ReaderAi {
   /// 在 initState 里取好（离开阅读页时 dispose 里要保存进度，那时不能再用 ref）
   late final BookRepository _repo;
 
@@ -68,6 +74,9 @@ class _EpubReaderViewState extends ConsumerState<EpubReaderView>
 
   @override
   String? get bookAuthor => widget.book.author;
+
+  @override
+  double? get readPercent => _percent();
 
   @override
   ListenBook createListenBook() => _EpubListenBook(this);
@@ -396,6 +405,7 @@ class _EpubReaderViewState extends ConsumerState<EpubReaderView>
       },
       onListen: listenMenuAction(),
       listening: listening,
+      onAsk: askMenuAction(),
       onAutoRead: autoReadMenuAction(theme),
       autoReading: autoReading,
       onPrevChapter: () => _jumpChapter(-1),
