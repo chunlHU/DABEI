@@ -115,6 +115,14 @@ class AiImageClient {
       } on TimeoutException {
         throw const AiError('等了太久没有画好，请稍后再试');
       }
+      if (res.statusCode == 404) {
+        // 火山方舟：模型名不对、没开通、已下线都是 404
+        throw AiError(
+          '模型"${config.model.trim()}"用不了：可能已经下线、还没开通，或者名字不对。'
+          '请在服务商控制台确认开通了哪个模型，再到 设置 → AI 助手 → 画图模型 里改成它的模型名'
+          '${aiPresetById(config.preset).id == 'ark-image' ? '（比如 ${aiImagePresets.first.model}）' : ''}。',
+        );
+      }
       if (res.statusCode != 200) {
         throw AiError(describeHttpError(res.statusCode, text));
       }

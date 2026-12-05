@@ -2520,9 +2520,9 @@ class StringsZhHant extends StringsZhHans {
   @override
   List<String> get aiImageGuideArkSteps => const [
     '用瀏覽器開啟 console.volcengine.com/ark，註冊並登入火山引擎（手機號即可），按提示完成實名認證。',
-    '在左邊的"開通管理"裡找到 Doubao-Seedream 圖片生成模型，點"開通服務"。新使用者一般有免費額度，用完後按張計費。',
+    '在左邊的"開通管理"裡找到 Doubao-Seedream 圖片生成模型（比如 Seedream 5.0 Pro），點"開通服務"。新使用者一般有免費額度，用完後按張計費。注意：控制檯標著"即將下線""已下線"的模型不要選。',
     '在左邊的"API Key 管理"裡點"建立 API Key"，複製生成的 Key。',
-    '回到這裡點"新增畫圖模型"，選"火山方舟 · 豆包 Seedream"，貼上 Key，模型選你開通的那一個，儲存。',
+    '回到這裡點"新增畫圖模型"，選"火山方舟 · 豆包 Seedream"，貼上 Key。模型選你開通的那一個；列表裡沒有的，照控制檯上的"Model ID"（形如 doubao-seedream-5-0-pro-260628）填進去，儲存。',
   ];
 
   @override
@@ -2557,13 +2557,16 @@ class StringsZhHant extends StringsZhHans {
   List<String> get cardAiPresetNames => const ['油畫', '水彩', '水墨', '手繪動畫'];
 
   @override
-  String get cardAiPrompt => '提示詞（可以改）';
+  String get cardAiPrompt => '提示詞';
+
+  @override
+  String get cardAiEditPrompt => '改提示詞';
 
   @override
   String get cardAiPromptReset => '恢復預設';
 
   @override
-  String get cardAiGenerating => '正在畫，大約要半分鐘到一分鐘…';
+  String get cardAiGenerating => '正在畫，約一分鐘…';
 
   @override
   String get cardAiEmpty => '選一張照片和風格，點"生成"';

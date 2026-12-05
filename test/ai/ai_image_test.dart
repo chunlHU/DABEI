@@ -159,6 +159,21 @@ void main() {
       expect((body['parameters']! as Map)['watermark'], isFalse);
     });
 
+    test('模型不存在（下线、没开通）时说清楚是哪个模型、怎么改', () async {
+      status = 404;
+      await expectLater(
+        AiImageClient(config('ark-image'))
+            .restyle(photo: _png, mime: 'image/png', prompt: 'x'),
+        throwsA(
+          isA<AiError>().having(
+            (e) => e.message,
+            'message',
+            allOf(contains('"m1"'), contains(aiImagePresets.first.model)),
+          ),
+        ),
+      );
+    });
+
     test('Key 不对时说清楚', () async {
       status = 401;
       await expectLater(
@@ -224,6 +239,32 @@ void main() {
       expect(back.activeImage!.id, img2.id);
       expect(back.active.id, chat.id);
       expect(back.activeImage!.isImage, isTrue);
+    });
+
+    test('火山方舟已下线的模型读出来换成现在的默认模型', () {
+      final s = AiSettings.fromJson({
+        'models': [
+          {
+            'id': 'm1',
+            'preset': 'ark-image',
+            'model': 'doubao-seedream-5-0-260128',
+            'apiKey': 'k',
+          },
+          {
+            'id': 'm2',
+            'preset': 'ark-image',
+            'model': 'ep-20261201-abc',
+            'apiKey': 'k',
+          },
+        ],
+      });
+      expect(s.byId('m1')!.model, aiImagePresets.first.model);
+      expect(
+        retiredArkImageModels,
+        isNot(contains(aiImagePresets.first.model)),
+      );
+      // 自己填的推理接入点不动
+      expect(s.byId('m2')!.model, 'ep-20261201-abc');
     });
 
     test('只有画图模型时，问答还是"没设置"', () {

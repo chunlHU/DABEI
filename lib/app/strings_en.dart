@@ -2865,9 +2865,9 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   List<String> get aiImageGuideArkSteps => const [
     'Open console.volcengine.com/ark in a browser, sign up and sign in, and complete identity verification.',
-    'Under “Activation”, find the Doubao-Seedream image model and enable it. New accounts usually get a free quota; after that it is billed per image.',
+    'Under “Activation”, find a Doubao-Seedream image model (for example Seedream 5.0 Pro) and enable it. New accounts usually get a free quota; after that it is billed per image. Skip models marked as retiring or retired.',
     'Under “API Key management”, create an API key and copy it.',
-    'Come back, tap “Add image model”, choose “火山方舟 · 豆包 Seedream”, paste the key, pick the model you enabled and save.',
+    'Come back, tap “Add image model”, choose “火山方舟 · 豆包 Seedream” and paste the key. Pick the model you enabled; if it isn’t listed, type its Model ID from the console (like doubao-seedream-5-0-pro-260628), then save.',
   ];
   @override
   String get aiImageGuideBailian => 'Alibaba Bailian (Qwen Image Edit)';
@@ -2900,7 +2900,9 @@ Contents: reading progress, booklists and settings for $books books; $notes note
     'Hand-drawn',
   ];
   @override
-  String get cardAiPrompt => 'Prompt (editable)';
+  String get cardAiPrompt => 'Prompt';
+  @override
+  String get cardAiEditPrompt => 'Edit prompt';
   @override
   String get cardAiPromptReset => 'Reset';
   @override

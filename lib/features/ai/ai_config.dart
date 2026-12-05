@@ -163,9 +163,9 @@ const aiImagePresets = [
     api: AiApi.openai,
     baseUrl: 'https://ark.cn-beijing.volces.com/api/v3',
     models: [
-      'doubao-seedream-5-0-260128',
-      'doubao-seedream-4-5-251128',
-      'doubao-seedream-4-0-250828',
+      'doubao-seedream-5-0-pro-260628',
+      'doubao-seedream-5-5-261028',
+      'doubao-seedream-4-0-20260415',
     ],
     keySite: 'console.volcengine.com/ark',
     image: true,
@@ -180,6 +180,14 @@ const aiImagePresets = [
     image: true,
   ),
 ];
+
+/// 火山方舟 2026-11-24 下线的 Seedream 模型：存着这些的换成现在的默认模型（不然只会报"模型不存在"）
+const retiredArkImageModels = {
+  'doubao-seedream-5-0-260128',
+  'doubao-seedream-5-0-lite-260128',
+  'doubao-seedream-4-5-251128',
+  'doubao-seedream-4-0-250828',
+};
 
 AiPreset aiPresetById(String id) =>
     aiPresets.where((x) => x.id == id).firstOrNull ??
@@ -402,7 +410,11 @@ class AiSettings {
     final models = <AiConfig>[];
     for (final (i, m) in list.indexed) {
       if (m is! Map) continue;
-      final c = AiConfig.fromJson(m.cast<String, Object?>());
+      var c = AiConfig.fromJson(m.cast<String, Object?>());
+      if (c.preset == 'ark-image' &&
+          retiredArkImageModels.contains(c.model.trim())) {
+        c = c.copyWith(model: aiImagePresets.first.model);
+      }
       models.add(c.id.isEmpty ? c.copyWith(id: 'm${i + 1}') : c);
     }
     return AiSettings(

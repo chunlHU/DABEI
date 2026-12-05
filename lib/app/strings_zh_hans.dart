@@ -1119,9 +1119,9 @@ class StringsZhHans {
   String get aiImageGuideArk => '火山方舟（豆包 Seedream）';
   List<String> get aiImageGuideArkSteps => const [
     '用浏览器打开 console.volcengine.com/ark，注册并登录火山引擎（手机号即可），按提示完成实名认证。',
-    '在左边的"开通管理"里找到 Doubao-Seedream 图片生成模型，点"开通服务"。新用户一般有免费额度，用完后按张计费。',
+    '在左边的"开通管理"里找到 Doubao-Seedream 图片生成模型（比如 Seedream 5.0 Pro），点"开通服务"。新用户一般有免费额度，用完后按张计费。注意：控制台标着"即将下线""已下线"的模型不要选。',
     '在左边的"API Key 管理"里点"创建 API Key"，复制生成的 Key。',
-    '回到这里点"添加画图模型"，选"火山方舟 · 豆包 Seedream"，粘贴 Key，模型选你开通的那一个，保存。',
+    '回到这里点"添加画图模型"，选"火山方舟 · 豆包 Seedream"，粘贴 Key。模型选你开通的那一个；列表里没有的，照控制台上的"Model ID"（形如 doubao-seedream-5-0-pro-260628）填进去，保存。',
   ];
   String get aiImageGuideBailian => '阿里百炼（千问图像编辑）';
   List<String> get aiImageGuideBailianSteps => const [
@@ -1141,11 +1141,12 @@ class StringsZhHans {
   String get cardAiPickPhoto => '选照片';
   String get cardAiStyle => '风格';
   List<String> get cardAiPresetNames => const ['油画', '水彩', '水墨', '手绘动画'];
-  String get cardAiPrompt => '提示词（可以改）';
+  String get cardAiPrompt => '提示词';
+  String get cardAiEditPrompt => '改提示词';
   String get cardAiPromptReset => '恢复默认';
   String get cardAiGenerate => '生成';
   String get cardAiRegenerate => '重新生成';
-  String get cardAiGenerating => '正在画，大约要半分钟到一分钟…';
+  String get cardAiGenerating => '正在画，约一分钟…';
   String get cardAiEmpty => '选一张照片和风格，点"生成"';
   String get cardAiNeedPhoto => '先选一张照片';
   String get cardAiNoModel => '还没有画图模型，先去设置一个';

@@ -970,6 +970,7 @@ abstract final class S {
   static String get cardAiStyle => _t.cardAiStyle;
   static List<String> get cardAiPresetNames => _t.cardAiPresetNames;
   static String get cardAiPrompt => _t.cardAiPrompt;
+  static String get cardAiEditPrompt => _t.cardAiEditPrompt;
   static String get cardAiPromptReset => _t.cardAiPromptReset;
   static String get cardAiGenerate => _t.cardAiGenerate;
   static String get cardAiRegenerate => _t.cardAiRegenerate;

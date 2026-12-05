@@ -9,6 +9,7 @@ import '../../app/router.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../../app/toast.dart';
+import '../ai/ai_entries.dart';
 import 'library_catalog.dart';
 
 /// 书库：大备读书精排的公版书。第一本是推荐（大卡片），下面是全部书目（封面网格）；
@@ -21,6 +22,8 @@ class LibraryPage extends ConsumerWidget {
     final books = ref.watch(libraryCatalogProvider).value ?? const [];
     final featured = books.where((b) => b.available).firstOrNull;
     return Scaffold(
+      // AI 书房助手：和书架、笔记页一样在右下角
+      floatingActionButton: const AiFab(),
       appBar: AppBar(
         title: Row(
           crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -33,7 +36,7 @@ class LibraryPage extends ConsumerWidget {
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 88),
         children: [
           Text(
             S.libraryIntro,

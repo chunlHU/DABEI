@@ -261,12 +261,8 @@ class NoteCardStyleController extends Notifier<NoteCardStyle> {
     return await ImportChannel.pickImageTo(paths.abs(rel)) ? rel : null;
   }
 
-  /// 画好了：换上新图（旧的删掉），记下改过的提示词（null = 用风格自带的）
-  Future<void> setAiImage(String rel, String? prompt) => set(
-    prompt == null
-        ? state.copyWith(aiImage: rel, clearAiPrompt: true)
-        : state.copyWith(aiImage: rel, aiPrompt: prompt),
-  );
+  /// 画好了：换上新图（旧的删掉）
+  Future<void> setAiImage(String rel) => set(state.copyWith(aiImage: rel));
 
   /// 存下画好的图，返回相对路径（换成新的时 [set] 会删掉旧的）
   Future<String> saveAiImage(List<int> bytes, String extension) async {

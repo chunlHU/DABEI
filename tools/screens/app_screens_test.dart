@@ -511,7 +511,22 @@ void main() {
 
   testWidgets('笔记详情和卡片', (tester) async {
     await fonts(tester);
-    await tester.runAsync(() => notes(tester));
+    await tester.runAsync(() async {
+      await notes(tester);
+      // 有 AI_ART 时先放一张"画好的图"，看 AI 定制卡片在预览里的样子
+      final art = Platform.environment['AI_ART'];
+      if (art != null) {
+        final f = File(app.paths.abs('profile/card_ai_1.png'))
+          ..createSync(recursive: true);
+        File(art).copySync(f.path);
+        await BookRepository(app.db, app.paths).setSetting(
+          NoteCardStyleController.key,
+          jsonEncode(
+            const NoteCardStyle(aiImage: 'profile/card_ai_1.png').toJson(),
+          ),
+        );
+      }
+    });
     final key = GlobalKey();
     await shot(
       tester,
@@ -530,8 +545,21 @@ void main() {
     await tester.ensureVisible(find.text('AI 定制'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('AI 定制'));
-    await tester.pumpAndSettle();
+    for (var i = 0; i < 20; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump();
+    }
     await capture(tester, key, 'note_card_ai');
+    await tester.tap(find.byType(NoteShareCard));
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await capture(tester, key, 'note_card_ai_full');
     await app.unmount(tester);
   });
 

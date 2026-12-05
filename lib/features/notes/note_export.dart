@@ -422,31 +422,8 @@ class _CardSheetState extends ConsumerState<_CardSheet> {
   final _key = GlobalKey();
   bool _busy = false;
 
-  /// AI 定制：风格提示词（可以改）、正在画、上次失败的原因
-  late final _prompt = TextEditingController(
-    text: ref.read(noteCardStyleProvider).aiStylePrompt,
-  );
+  /// AI 定制：正在画
   bool _drawing = false;
-  String? _aiError;
-
-  @override
-  void initState() {
-    super.initState();
-    // 样式是打开时才从设置里读出来的：读出来以后，没动过的提示词换成存下的
-    ref.listenManual(noteCardStyleProvider, (prev, next) {
-      if (prev != null &&
-          prev.aiStylePrompt != next.aiStylePrompt &&
-          _prompt.text == prev.aiStylePrompt) {
-        _prompt.text = next.aiStylePrompt;
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _prompt.dispose();
-    super.dispose();
-  }
 
   Future<File> _render() async {
     final boundary =
@@ -544,12 +521,48 @@ class _CardSheetState extends ConsumerState<_CardSheet> {
   }
 
   /// 换风格：提示词换成这个风格自带的
-  void _pickPreset(AiCardPreset x) {
-    _prompt.text = x.prompt;
+  void _pickPreset(AiCardPreset x) => _set(
+    ref
+        .read(noteCardStyleProvider)
+        .copyWith(aiPreset: x.id, clearAiPrompt: true),
+  );
+
+  /// 改提示词：弹窗里改；改成和风格自带的一样（或清空）就算没改
+  Future<void> _editPrompt() async {
+    final style = ref.read(noteCardStyleProvider);
+    final preset = aiCardPresetOf(style.aiPreset);
+    final ctl = TextEditingController(text: style.aiStylePrompt);
+    final text = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(S.cardAiPrompt),
+        content: TextField(
+          controller: ctl,
+          autofocus: true,
+          minLines: 3,
+          maxLines: 8,
+          style: const TextStyle(fontSize: 14, height: 1.6),
+          decoration: const InputDecoration(border: OutlineInputBorder()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, preset.prompt),
+            child: Text(S.cardAiPromptReset),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, ctl.text.trim()),
+            child: Text(MaterialLocalizations.of(ctx).okButtonLabel),
+          ),
+        ],
+      ),
+    );
+    ctl.dispose();
+    if (text == null || !mounted) return;
+    final now = ref.read(noteCardStyleProvider);
     _set(
-      ref
-          .read(noteCardStyleProvider)
-          .copyWith(aiPreset: x.id, clearAiPrompt: true),
+      text.isEmpty || text == preset.prompt
+          ? now.copyWith(clearAiPrompt: true)
+          : now.copyWith(aiPrompt: text),
     );
   }
 
@@ -609,38 +622,43 @@ class _CardSheetState extends ConsumerState<_CardSheet> {
       return;
     }
     if (!await _confirmUpload(config) || !mounted) return;
-    // 改过的提示词记下来（和风格自带的一样就不算改过）
-    final text = _prompt.text.trim();
-    final changed =
-        text.isNotEmpty && text != aiCardPresetOf(style.aiPreset).prompt;
     final styles = ref.read(noteCardStyleProvider.notifier);
     final settings = ref.read(aiSettingsProvider.notifier);
     final client = ref.read(aiImageClientProvider)(config);
     final toast = Toaster.of(context);
-    setState(() {
-      _drawing = true;
-      _aiError = null;
-    });
+    setState(() => _drawing = true);
     try {
       final photo = await prepareAiPhoto(await src.readAsBytes());
       final pic = await client.restyle(
         photo: photo,
         mime: 'image/png',
-        prompt:
-            '${changed ? text : aiCardPresetOf(style.aiPreset).prompt}'
-            '$aiCardPromptTail',
+        prompt: '${style.aiStylePrompt}$aiCardPromptTail',
       );
       settings.addUsage(config.id, const AiUsage(requests: 1));
       final rel = await styles.saveAiImage(pic.bytes, pic.extension);
-      await styles.setAiImage(rel, changed ? text : null);
+      await styles.setAiImage(rel);
       unawaited(toast.show(S.cardAiDone));
     } on Object catch (e) {
+      // 失败的原因可能很长（服务商的原话），弹窗给用户看全
       if (mounted) {
-        setState(
-          () => _aiError = S.cardAiFailed(
-            e is AiError
-                ? e.message
-                : (e is FormatException ? e.message : '$e'),
+        unawaited(
+          showDialog<void>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              content: Text(
+                S.cardAiFailed(
+                  e is AiError
+                      ? e.message
+                      : (e is FormatException ? e.message : '$e'),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: Text(MaterialLocalizations.of(ctx).okButtonLabel),
+                ),
+              ],
+            ),
           ),
         );
       }
@@ -649,9 +667,8 @@ class _CardSheetState extends ConsumerState<_CardSheet> {
     }
   }
 
-  /// AI 定制的选项：照片和"生成"、风格、提示词（换掉配色那一排）
+  /// AI 定制的选项：照片和"生成"、风格和"改提示词"（换掉配色那一排）
   Widget _aiControls(NoteCardStyle style) {
-    final pal = context.palette;
     final has =
         style.aiImage != null &&
         File(ref.watch(appPathsProvider).abs(style.aiImage!)).existsSync();
@@ -678,7 +695,13 @@ class _CardSheetState extends ConsumerState<_CardSheet> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.auto_awesome_outlined, size: 16),
-              label: Text(has ? S.cardAiRegenerate : S.cardAiGenerate),
+              label: Text(
+                _drawing
+                    ? S.cardAiGenerating
+                    : has
+                    ? S.cardAiRegenerate
+                    : S.cardAiGenerate,
+              ),
             ),
           ],
         ),
@@ -693,36 +716,19 @@ class _CardSheetState extends ConsumerState<_CardSheet> {
                 dense: true,
                 onTap: () => _pickPreset(x),
               ),
+            SelectPill(
+              label: S.cardAiEditPrompt,
+              selected: style.aiPrompt != null,
+              dense: true,
+              leading: Icon(
+                Icons.edit_outlined,
+                size: 13,
+                color: context.palette.inkSoft,
+              ),
+              onTap: () => unawaited(_editPrompt()),
+            ),
           ],
         ),
-        const SizedBox(height: 10),
-        TextField(
-          controller: _prompt,
-          minLines: 1,
-          maxLines: 3,
-          style: const TextStyle(fontSize: 13, height: 1.5),
-          decoration: InputDecoration(
-            isDense: true,
-            labelText: S.cardAiPrompt,
-            border: const OutlineInputBorder(),
-            suffixIcon: style.aiPrompt == null
-                ? null
-                : IconButton(
-                    tooltip: S.cardAiPromptReset,
-                    icon: const Icon(Icons.restart_alt_rounded, size: 18),
-                    onPressed: () =>
-                        _pickPreset(aiCardPresetOf(style.aiPreset)),
-                  ),
-          ),
-        ),
-        if (_drawing || _aiError != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              _drawing ? S.cardAiGenerating : _aiError!,
-              style: TextStyle(fontSize: 12, height: 1.5, color: pal.inkSoft),
-            ),
-          ),
       ],
     );
   }
@@ -769,12 +775,44 @@ class _CardSheetState extends ConsumerState<_CardSheet> {
     return null;
   }
 
+  /// 要导出的图：一条笔记一张卡；几条时上下排，中间留缝。
+  /// 图片要有底色（透明的 PNG 在有的 App 里显示成黑底）
+  Widget _cards(NoteCardStyle style, String? family, Color paper) => Container(
+    color: paper,
+    padding: widget.notes.length == 1
+        ? EdgeInsets.zero
+        : const EdgeInsets.all(10),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (i, n) in widget.notes.indexed) ...[
+          if (i > 0) const SizedBox(height: 10),
+          NoteShareCard(item: n, style: style, fontFamily: family),
+        ],
+      ],
+    ),
+  );
+
+  /// 看原大：铺满屏幕，几张卡时可以上下滑；点一下关掉
+  Future<void> _preview(NoteCardStyle style, String? family) =>
+      showDialog<void>(
+        context: context,
+        builder: (ctx) => GestureDetector(
+          onTap: () => Navigator.pop(ctx),
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: _cards(style, family, context.palette.paper),
+            ),
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final paper = context.palette.paper;
     final style = ref.watch(noteCardStyleProvider);
     final family = _family(style);
-    final single = widget.notes.length == 1;
     final noteColor = NoteShareCard.colorOf(widget.notes.first.note.color);
     final store = ref.watch(fontStoreProvider);
     return SheetFrame(
@@ -795,31 +833,16 @@ class _CardSheetState extends ConsumerState<_CardSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // 整张卡片缩小放进预览区，不用滑动；点一下看原大
           Flexible(
-            child: SingleChildScrollView(
+            child: GestureDetector(
+              onTap: () => unawaited(_preview(style, family)),
               child: Center(
-                child: RepaintBoundary(
-                  key: _key,
-                  // 一条笔记一张卡；几条时上下排，中间留缝。
-                  // 图片要有底色（透明的 PNG 在有的 App 里显示成黑底）
-                  child: Container(
-                    color: paper,
-                    padding: single
-                        ? EdgeInsets.zero
-                        : const EdgeInsets.all(10),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        for (final (i, n) in widget.notes.indexed) ...[
-                          if (i > 0) const SizedBox(height: 10),
-                          NoteShareCard(
-                            item: n,
-                            style: style,
-                            fontFamily: family,
-                          ),
-                        ],
-                      ],
-                    ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: RepaintBoundary(
+                    key: _key,
+                    child: _cards(style, family, paper),
                   ),
                 ),
               ),
