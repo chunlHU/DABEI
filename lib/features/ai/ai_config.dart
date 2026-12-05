@@ -163,9 +163,9 @@ const aiImagePresets = [
     api: AiApi.openai,
     baseUrl: 'https://ark.cn-beijing.volces.com/api/v3',
     models: [
-      'doubao-seedream-5-0-pro-260628',
       'doubao-seedream-5-5-261028',
-      'doubao-seedream-4-0-20260415',
+      'doubao-seedream-5-0-pro-260628',
+      'doubao-seedream-5-0-flash-260915',
     ],
     keySite: 'console.volcengine.com/ark',
     image: true,
@@ -188,6 +188,18 @@ const retiredArkImageModels = {
   'doubao-seedream-4-5-251128',
   'doubao-seedream-4-0-250828',
 };
+
+/// 控制台列表里显示的是模型名（Doubao-Seedream-5.5），接口要的是 Model ID（doubao-seedream-5-5-261028）。
+/// 用户照着列表填了模型名时，换成认得的 Model ID；认不出的、推理接入点（ep- 开头）原样用。
+String arkModelId(String input, [Iterable<String> known = const []]) {
+  final m = input.trim();
+  if (m.isEmpty || m.startsWith('ep-')) return m;
+  final key = m.toLowerCase().replaceAll(RegExp(r'[.\s_]+'), '-');
+  for (final id in [...known, ...aiImagePresets.first.models]) {
+    if (id == key || id.startsWith('$key-')) return id;
+  }
+  return key == m.toLowerCase() && !m.contains('.') ? m : key;
+}
 
 AiPreset aiPresetById(String id) =>
     aiPresets.where((x) => x.id == id).firstOrNull ??

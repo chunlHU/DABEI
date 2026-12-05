@@ -647,12 +647,23 @@ void main() {
                   item: item,
                   style: const NoteCardStyle(template: CardTemplate.ai),
                 ),
+                // 字最多的一条：看自动缩小字号
+                NoteShareCard(
+                  item: all.reduce(
+                    (a, b) =>
+                        (a.note.body ?? '').length + a.note.quote.length >=
+                            (b.note.body ?? '').length + b.note.quote.length
+                        ? a
+                        : b,
+                  ),
+                  style: withArt,
+                ),
               ],
             ),
           ),
         ),
       ),
-      size: const Size(760, 1000),
+      size: const Size(1140, 1000),
       pixelRatio: 1,
       settle: () async {
         // 纸色、图片都要真的读文件、解码：给它一点真实时间

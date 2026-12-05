@@ -1182,8 +1182,11 @@ class _Seal extends StatelessWidget {
 
 // ---------------- AI 定制 ----------------
 
+/// AI 定制卡片的高宽比：固定 4:3 竖版，字多时缩小字号，不把卡片撑高
+const aiCardAspect = 4 / 3;
+
 /// AI 定制：上面是画图模型按风格重画的照片，底边淡进纸里；下面的纸色取自画的四周，
-/// 字由 App 排：大字、原文、书名作者，最下面日期和"大备读书"、一方印章（一定带着）。
+/// 字由 App 排：大字（字多时自动缩小）、原文，最下面一行书名作者日期、"大备读书"和印章（一定带着）。
 class _AiArt extends ConsumerWidget {
   const _AiArt(this.d, this.art);
 
@@ -1200,130 +1203,231 @@ class _AiArt extends ConsumerWidget {
         : ref.watch(aiCardPaperProvider(f.path)).value ?? aiCardDefaultPaper;
     final ink = aiCardInk(paper);
     final soft = ink.withValues(alpha: 0.72);
-    final faint = ink.withValues(alpha: 0.42);
-    return ColoredBox(
-      color: paper,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AspectRatio(
-            aspectRatio: 1,
-            child: f == null
-                ? ColoredBox(
-                    color: Color.lerp(paper, ink, 0.06)!,
-                    child: Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.auto_awesome_outlined,
-                            size: 30,
-                            color: faint,
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            S.cardAiEmpty,
-                            style: TextStyle(fontSize: 13, color: soft),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                // 底边淡出，和下面的纸接上
-                : ShaderMask(
-                    blendMode: BlendMode.dstIn,
-                    shaderCallback: (r) => const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Colors.white, Colors.white, Colors.transparent],
-                      stops: [0, 0.74, 1],
-                    ).createShader(r),
-                    child: Image.file(
-                      f,
-                      fit: BoxFit.cover,
-                      cacheWidth: cardPhotoCacheWidth,
-                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                    ),
-                  ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(30, 6, 30, 22),
+    final faint = ink.withValues(alpha: 0.45);
+    return LayoutBuilder(
+      builder: (context, c) {
+        final w = c.maxWidth;
+        return SizedBox(
+          width: w,
+          height: w * aiCardAspect,
+          child: ColoredBox(
+            color: paper,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  d.main,
-                  style: TextStyle(
-                    fontSize: 18,
-                    height: 1.85,
-                    letterSpacing: 0.4,
-                    color: ink,
-                  ),
+                SizedBox(
+                  height: w * 0.62,
+                  child: f == null
+                      ? ColoredBox(
+                          color: Color.lerp(paper, ink, 0.06)!,
+                          child: Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.auto_awesome_outlined,
+                                  size: 28,
+                                  color: faint,
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  S.cardAiEmpty,
+                                  style: TextStyle(fontSize: 13, color: soft),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      // 底边淡出，和下面的纸接上
+                      : ShaderMask(
+                          blendMode: BlendMode.dstIn,
+                          shaderCallback: (r) => const LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.white,
+                              Colors.white,
+                              Colors.transparent,
+                            ],
+                            stops: [0, 0.7, 1],
+                          ).createShader(r),
+                          child: Image.file(
+                            f,
+                            fit: BoxFit.cover,
+                            cacheWidth: cardPhotoCacheWidth,
+                            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                          ),
+                        ),
                 ),
-                if (d.voice != null) ...[
-                  const SizedBox(height: 10),
-                  _voiceLine(d.voice!, soft),
-                ],
-                if (d.extraQuote != null) ...[
-                  const SizedBox(height: 14),
-                  _quoteBlock(d.extraQuote!, soft, faint, size: 13.5),
-                ],
-                const SizedBox(height: 18),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    '——《${d.title}》',
-                    textAlign: TextAlign.right,
-                    style: TextStyle(fontSize: 14, height: 1.6, color: ink),
-                  ),
-                ),
-                if (d.author.isNotEmpty || d.chapter.isNotEmpty)
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: Text(
-                      [
-                        d.author,
-                        d.chapter,
-                      ].where((x) => x.isNotEmpty).join(' · '),
-                      textAlign: TextAlign.right,
-                      style: TextStyle(fontSize: 12, height: 1.6, color: soft),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(26, 4, 26, 0),
+                    child: _FitText(
+                      main: d.main,
+                      quote: d.extraQuote,
+                      voice: d.voice,
+                      ink: ink,
+                      soft: soft,
+                      bar: faint,
                     ),
                   ),
-                const SizedBox(height: 22),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        d.stamp,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: faint,
-                          fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(26, 10, 22, 16),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              [
+                                '《${d.title}》',
+                                d.author,
+                              ].where((x) => x.isNotEmpty).join(' '),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 12, color: soft),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              d.stamp,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                color: faint,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                    Text(
-                      S.shareCardBrand,
-                      style: TextStyle(
-                        fontSize: 13,
-                        letterSpacing: 2,
-                        fontWeight: AppWeights.semibold,
-                        color: soft,
+                      const SizedBox(width: 10),
+                      Text(
+                        S.shareCardBrand,
+                        style: TextStyle(
+                          fontSize: 12,
+                          letterSpacing: 1.6,
+                          fontWeight: AppWeights.semibold,
+                          color: soft,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    _Seal(
-                      color: const Color(0xFFA2342A),
-                      paper: paper,
-                      size: 32,
-                    ),
-                  ],
+                      const SizedBox(width: 8),
+                      _Seal(
+                        color: const Color(0xFFA2342A),
+                        paper: paper,
+                        size: 28,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
-        ],
-      ),
+        );
+      },
     );
   }
+}
+
+/// 卡片上的大字和原文：放不下时一号一号缩小字号（最小 [minSize]），还放不下才截断
+class _FitText extends StatelessWidget {
+  const _FitText({
+    required this.main,
+    required this.quote,
+    required this.voice,
+    required this.ink,
+    required this.soft,
+    required this.bar,
+  });
+
+  final String main;
+  final String? quote;
+  final String? voice;
+  final Color ink;
+  final Color soft;
+  final Color bar;
+
+  static const maxSize = 18.0;
+  static const minSize = 11.0;
+
+  TextStyle _main(TextStyle base, double size) => base.copyWith(
+    fontSize: size,
+    height: 1.75,
+    letterSpacing: 0.3,
+    color: ink,
+  );
+
+  TextStyle _quote(TextStyle base, double size) =>
+      base.copyWith(fontSize: size * 0.78, height: 1.7, color: soft);
+
+  /// 这个字号下需要多高
+  double _height(TextStyle base, double size, double width) {
+    double measure(String text, TextStyle style, double w) {
+      final tp = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: TextDirection.ltr,
+      )..layout(maxWidth: w);
+      final h = tp.height;
+      tp.dispose();
+      return h;
+    }
+
+    var h = measure(main, _main(base, size), width);
+    if (voice != null) h += 8 + 18;
+    if (quote != null) {
+      h += size * 0.6 + measure(quote!, _quote(base, size), width - 12);
+    }
+    return h;
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final base = DefaultTextStyle.of(context).style;
+      var size = maxSize;
+      while (size > minSize && _height(base, size, c.maxWidth) > c.maxHeight) {
+        size -= 0.5;
+      }
+      return ClipRect(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Flexible(
+              child: Text(
+                main,
+                overflow: TextOverflow.ellipsis,
+                maxLines: quote == null ? null : 12,
+                style: _main(base, size),
+              ),
+            ),
+            if (voice != null) ...[
+              const SizedBox(height: 8),
+              _voiceLine(voice!, soft),
+            ],
+            if (quote != null) ...[
+              SizedBox(height: size * 0.6),
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.only(left: 10),
+                  decoration: BoxDecoration(
+                    border: Border(left: BorderSide(color: bar, width: 2)),
+                  ),
+                  child: Text(
+                    quote!,
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 8,
+                    style: _quote(base, size),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+    },
+  );
 }

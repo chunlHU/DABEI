@@ -69,10 +69,13 @@ void main() {
     late HttpServer server;
     late List<(String, Map<String, Object?>, String?)> seen;
     var status = 200;
+    // 设了时：只有这个模型能用，别的返回 404；还能 GET /models 拿清单
+    String? okModel;
 
     setUp(() async {
       seen = [];
       status = 200;
+      okModel = null;
       server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       server.listen((req) async {
         final body = await utf8.decoder.bind(req).join();
@@ -84,7 +87,23 @@ void main() {
           req.headers.value('authorization'),
         ));
         req.response.statusCode = status;
-        if (status != 200) {
+        final asked = body.isEmpty ? null : (jsonDecode(body) as Map)['model'];
+        if (okModel != null && req.uri.path.endsWith('/models')) {
+          req.response.write(
+            jsonEncode({
+              'data': [
+                {'id': 'doubao-seed-1-6-250615'},
+                {'id': okModel},
+              ],
+            }),
+          );
+        } else if (okModel != null && asked != null && asked != okModel) {
+          req.response.statusCode = 404;
+          req.response.write(
+            '{"error":{"code":"InvalidEndpointOrModel.NotFound","message":'
+            '"The model or endpoint $asked does not exist or you do not have access to it."}}',
+          );
+        } else if (status != 200) {
           req.response.write('{"error":{"message":"bad key"}}');
         } else if (req.uri.path == '/img.png') {
           req.response.add(_png);
@@ -174,6 +193,51 @@ void main() {
       );
     });
 
+    test('照着控制台填的模型名（Doubao-Seedream-5.5）换成 Model ID', () async {
+      final pic = await AiImageClient(
+        config('ark-image').copyWith(model: 'Doubao-Seedream-5.5'),
+      ).restyle(photo: _png, mime: 'image/png', prompt: 'x');
+      expect(pic.bytes, _png);
+      expect(seen.single.$2['model'], 'doubao-seedream-5-5-261028');
+    });
+
+    test('模型名对不上时，按服务商给的清单找到能用的再试一次', () async {
+      okModel = 'doubao-seedream-5-5-270101';
+      final client = AiImageClient(
+        config('ark-image').copyWith(model: 'doubao-seedream-5.5'),
+      );
+      final pic = await client.restyle(
+        photo: _png,
+        mime: 'image/png',
+        prompt: 'x',
+      );
+      expect(pic.bytes, _png);
+      expect(seen.map((x) => x.$1), [
+        'POST /api/v3/images/generations',
+        'GET /api/v3/models',
+        'POST /api/v3/images/generations',
+      ]);
+      expect(client.usedModel, 'doubao-seedream-5-5-270101');
+    });
+
+    test('清单里也没有：列出账号能用的画图模型', () async {
+      okModel = 'doubao-seedream-5-0-pro-260628';
+      await expectLater(
+        AiImageClient(config('ark-image').copyWith(model: 'doubao-seedream-9'))
+            .restyle(photo: _png, mime: 'image/png', prompt: 'x'),
+        throwsA(
+          isA<AiError>().having(
+            (e) => e.message,
+            'message',
+            allOf(
+              contains('doubao-seedream-5-0-pro-260628'),
+              isNot(contains('doubao-seed-1-6')),
+            ),
+          ),
+        ),
+      );
+    });
+
     test('Key 不对时说清楚', () async {
       status = 401;
       await expectLater(
@@ -188,6 +252,24 @@ void main() {
         ),
       );
     });
+  });
+
+  test('Model ID：模型名换成认得的 ID，推理接入点和认不出的原样用', () {
+    expect(arkModelId('Doubao-Seedream-5.5'), 'doubao-seedream-5-5-261028');
+    expect(
+      arkModelId(' doubao-seedream-5.0-pro '),
+      'doubao-seedream-5-0-pro-260628',
+    );
+    expect(
+      arkModelId('doubao-seedream-5-5-261028'),
+      'doubao-seedream-5-5-261028',
+    );
+    expect(arkModelId('ep-20261201-abc'), 'ep-20261201-abc');
+    expect(arkModelId('my-model'), 'my-model');
+    expect(
+      arkModelId('doubao-seedream-5.5', ['doubao-seedream-5-5-270101']),
+      'doubao-seedream-5-5-270101',
+    );
   });
 
   group('画图模型和问答模型分开', () {

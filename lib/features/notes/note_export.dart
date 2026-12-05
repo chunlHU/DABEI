@@ -635,6 +635,12 @@ class _CardSheetState extends ConsumerState<_CardSheet> {
         prompt: '${style.aiStylePrompt}$aiCardPromptTail',
       );
       settings.addUsage(config.id, const AiUsage(requests: 1));
+      // 模型名换成了真正的 Model ID：存回设置，下次直接用
+      final used = client.usedModel;
+      if (used != null && used != config.model.trim() && mounted) {
+        final now = ref.read(aiSettingsProvider).byId(config.id);
+        if (now != null) settings.put(now.copyWith(model: used));
+      }
       final rel = await styles.saveAiImage(pic.bytes, pic.extension);
       await styles.setAiImage(rel);
       unawaited(toast.show(S.cardAiDone));
@@ -667,7 +673,7 @@ class _CardSheetState extends ConsumerState<_CardSheet> {
     }
   }
 
-  /// AI 定制的选项：照片和"生成"、风格和"改提示词"（换掉配色那一排）
+  /// AI 定制的选项：照片、改提示词、生成，下面一排风格（换掉配色那一排）
   Widget _aiControls(NoteCardStyle style) {
     final has =
         style.aiImage != null &&
@@ -683,6 +689,18 @@ class _CardSheetState extends ConsumerState<_CardSheet> {
                   ? null
                   : File(ref.watch(appPathsProvider).abs(style.aiPhoto!)),
               onTap: () => unawaited(_pickAiPhoto()),
+            ),
+            // 先选照片，再写提示词，再生成
+            SelectPill(
+              label: S.cardAiEditPrompt,
+              selected: style.aiPrompt != null,
+              dense: true,
+              leading: Icon(
+                Icons.edit_outlined,
+                size: 13,
+                color: context.palette.inkSoft,
+              ),
+              onTap: () => unawaited(_editPrompt()),
             ),
             FilledButton.tonalIcon(
               onPressed: _drawing ? null : () => unawaited(_draw()),
@@ -716,17 +734,6 @@ class _CardSheetState extends ConsumerState<_CardSheet> {
                 dense: true,
                 onTap: () => _pickPreset(x),
               ),
-            SelectPill(
-              label: S.cardAiEditPrompt,
-              selected: style.aiPrompt != null,
-              dense: true,
-              leading: Icon(
-                Icons.edit_outlined,
-                size: 13,
-                color: context.palette.inkSoft,
-              ),
-              onTap: () => unawaited(_editPrompt()),
-            ),
           ],
         ),
       ],

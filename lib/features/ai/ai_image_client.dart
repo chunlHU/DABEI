@@ -5,7 +5,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'ai_client.dart' show AiError, describeHttpError;
+import 'ai_client.dart' show AiClient, AiError, describeHttpError;
 import 'ai_config.dart';
 
 /// 画好的一张图
@@ -57,21 +57,35 @@ class AiImageClient {
     final image = 'data:$mime;base64,${base64Encode(photo)}';
     final preset = aiPresetById(config.preset).id;
     final base = _base();
-    final (path, body) = switch (preset) {
-      'bailian-image' => (
-        '/services/aigc/multimodal-generation/generation',
-        bailianImageBody(config.model.trim(), image, prompt),
-      ),
-      _ => (
-        '/images/generations',
-        arkImageBody(config.model.trim(), image, prompt),
-      ),
-    };
+    final ark = preset != 'bailian-image';
+    var model = ark ? arkModelId(config.model) : config.model.trim();
+    (String, Map<String, Object?>) request(String model) => ark
+        ? ('/images/generations', arkImageBody(model, image, prompt))
+        : (
+            '/services/aigc/multimodal-generation/generation',
+            bailianImageBody(model, image, prompt),
+          );
+    var (path, body) = request(model);
     final uri = Uri.tryParse('$base$path');
     if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
       throw const AiError('接口地址不对，应该是 https:// 开头的网址');
     }
-    final text = await _send(uri, body);
+    String text;
+    try {
+      text = await _send(uri, body, model);
+    } on _NoModel {
+      // 火山方舟：模型名不对时向它要一份可用的模型清单，能对上的换成那个再试一次
+      final available = ark ? await _seedreamModels() : const <String>[];
+      final better = arkModelId(config.model, available);
+      if (available.contains(better) && better != model) {
+        model = better;
+        (path, body) = request(model);
+        text = await _send(uri, body, model);
+      } else {
+        throw AiError(_noModelMessage(model, available, ark));
+      }
+    }
+    _usedModel = model;
     return switch (preset) {
       'bailian-image' => AiPicture(await _download(parseBailianImage(text))),
       _ => switch (parseArkImage(text)) {
@@ -82,6 +96,35 @@ class AiImageClient {
     };
   }
 
+  /// 上一次实际用的模型名（照着控制台模型名填的，会换成 Model ID）：调用方可以存回设置
+  String? get usedModel => _usedModel;
+  String? _usedModel;
+
+  String _noModelMessage(String model, List<String> available, bool ark) =>
+      '模型"$model"用不了：可能还没开通、已经下线，或者填的不是 Model ID。'
+      '${available.isNotEmpty
+          ? '你的账号可用的画图模型有：${available.join('、')}。请'
+          : ark
+          ? '请在火山方舟控制台点开已开通的模型，复制它的 Model ID（形如 ${aiImagePresets.first.model}），'
+          : '请在服务商控制台确认开通的模型名，'}'
+      '到 设置 → AI 助手 → 画图模型 里改成它。';
+
+  /// 火山方舟的模型清单里 Seedream 的 Model ID（拿不到时为空，不报错）
+  Future<List<String>> _seedreamModels() async {
+    try {
+      final ids = await AiClient(
+        config.copyWith(api: AiApi.openai),
+        httpClient: _newClient,
+      ).listModels();
+      return [
+        for (final id in ids)
+          if (id.contains('seedream')) id,
+      ];
+    } on Object {
+      return const [];
+    }
+  }
+
   String _base() {
     var base = config.baseUrl.trim();
     while (base.endsWith('/')) {
@@ -90,7 +133,7 @@ class AiImageClient {
     return base;
   }
 
-  Future<String> _send(Uri uri, Map<String, Object?> body) async {
+  Future<String> _send(Uri uri, Map<String, Object?> body, String model) async {
     final client = _newClient()
       ..connectionTimeout = const Duration(seconds: 20);
     try {
@@ -115,13 +158,11 @@ class AiImageClient {
       } on TimeoutException {
         throw const AiError('等了太久没有画好，请稍后再试');
       }
-      if (res.statusCode == 404) {
-        // 火山方舟：模型名不对、没开通、已下线都是 404
-        throw AiError(
-          '模型"${config.model.trim()}"用不了：可能已经下线、还没开通，或者名字不对。'
-          '请在服务商控制台确认开通了哪个模型，再到 设置 → AI 助手 → 画图模型 里改成它的模型名'
-          '${aiPresetById(config.preset).id == 'ark-image' ? '（比如 ${aiImagePresets.first.model}）' : ''}。',
-        );
+      // 火山方舟：模型名不对、没开通、已下线都是 404（ModelNotOpen 等也可能是 400 / 403）
+      if (res.statusCode == 404 ||
+          text.contains('ModelNotOpen') ||
+          text.contains('does not exist or you do not have access')) {
+        throw const _NoModel();
       }
       if (res.statusCode != 200) {
         throw AiError(describeHttpError(res.statusCode, text));
@@ -159,6 +200,11 @@ class AiImageClient {
       client.close(force: true);
     }
   }
+}
+
+/// 模型用不了（[AiImageClient.restyle] 里接住，换个模型名再试或者说清楚）
+class _NoModel implements Exception {
+  const _NoModel();
 }
 
 /// 火山方舟的图片生成：传一张参考图，直接要 Base64（不用再去它的存储下载）。

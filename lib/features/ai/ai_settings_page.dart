@@ -461,7 +461,10 @@ class _AiModelPageState extends ConsumerState<AiModelPage> {
 
   AiConfig get _current => _c.copyWith(
     baseUrl: _url.text.trim(),
-    model: _model.text.trim(),
+    // 火山方舟画图：照着控制台填的模型名（Doubao-Seedream-5.5）换成 Model ID
+    model: _c.preset == 'ark-image'
+        ? arkModelId(_model.text)
+        : _model.text.trim(),
     apiKey: _key.text.trim(),
   );
 
