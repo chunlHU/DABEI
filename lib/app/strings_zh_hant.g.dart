@@ -1051,11 +1051,7 @@ class StringsZhHant extends StringsZhHans {
   String get libraryTitle => '書庫';
 
   @override
-  String get librarySubtitle => '大備讀書 · 公版書庫';
-
-  @override
-  String get libraryIntro =>
-      '大備讀書親手精排的公版好書：字號、間距、章節都調好了，有的還帶大備的寄語和註釋。加入書架就能讀，不用聯網。';
+  String get librarySubtitle => '公版書庫';
 
   @override
   String get libraryFeatured => '精排推薦';
@@ -1065,6 +1061,27 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get libraryMore => '更多好書正在精排，陸續上架';
+
+  @override
+  String get librarySearch => '搜尋書名、作者、分類';
+
+  @override
+  String get libraryNoMatch => '沒有找到符合的書';
+
+  @override
+  String get libraryFilterLang => '語言';
+
+  @override
+  String get libraryFilterStatus => '狀態';
+
+  @override
+  String get libraryStatusAvailable => '可以讀';
+
+  @override
+  String get libraryFilterTag => '分類';
+
+  @override
+  String get libraryFilterReset => '清除篩選';
 
   @override
   String get libraryEdition => '這一版';

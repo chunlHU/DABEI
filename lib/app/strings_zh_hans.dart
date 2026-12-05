@@ -436,12 +436,19 @@ class StringsZhHans {
   String get tabMe => '我的';
   String get tabLibrary => '书库';
   String get libraryTitle => '书库';
-  String get librarySubtitle => '大备读书 · 公版书库';
-  String get libraryIntro =>
-      '大备读书亲手精排的公版好书：字号、间距、章节都调好了，有的还带大备的寄语和注释。加入书架就能读，不用联网。';
+  String get librarySubtitle => '公版书库';
   String get libraryFeatured => '精排推荐';
   String get libraryAll => '全部书目';
   String get libraryMore => '更多好书正在精排，陆续上架';
+  String get librarySearch => '搜索书名、作者、分类';
+  String libraryResults(int n) => '找到 $n 本';
+  String get libraryNoMatch => '没有找到符合的书';
+  String get libraryFilterLang => '语言';
+  List<String> get libraryLangNames => const ['中文', '英文'];
+  String get libraryFilterStatus => '状态';
+  String get libraryStatusAvailable => '可以读';
+  String get libraryFilterTag => '分类';
+  String get libraryFilterReset => '清除筛选';
   String get libraryEdition => '这一版';
   String get libraryAdd => '加入书架';
   String get libraryRead => '去阅读';

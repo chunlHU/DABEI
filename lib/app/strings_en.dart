@@ -1231,16 +1231,31 @@ class StringsEn extends StringsZhHans {
   @override
   String get libraryTitle => 'Classics';
   @override
-  String get librarySubtitle => 'Dabei public-domain library';
-  @override
-  String get libraryIntro =>
-      'Public-domain books typeset by Dabei Reader, with spacing, chapters and sometimes our own notes taken care of. Add one to your shelf and start reading, no network needed.';
+  String get librarySubtitle => 'Public domain';
   @override
   String get libraryFeatured => 'Featured';
   @override
   String get libraryAll => 'All books';
   @override
   String get libraryMore => 'More books are being typeset';
+  @override
+  String get librarySearch => 'Search title, author, category';
+  @override
+  String libraryResults(int n) => n == 1 ? '1 book' : '$n books';
+  @override
+  String get libraryNoMatch => 'No matching books';
+  @override
+  String get libraryFilterLang => 'Language';
+  @override
+  List<String> get libraryLangNames => const ['Chinese', 'English'];
+  @override
+  String get libraryFilterStatus => 'Status';
+  @override
+  String get libraryStatusAvailable => 'Ready to read';
+  @override
+  String get libraryFilterTag => 'Category';
+  @override
+  String get libraryFilterReset => 'Clear';
   @override
   String get libraryEdition => 'This edition';
   @override

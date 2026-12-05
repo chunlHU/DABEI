@@ -25,6 +25,7 @@ class LibraryBook {
     this.file,
     this.tags = const [],
     this.highlights = const [],
+    this.lang = 'zh',
   });
 
   factory LibraryBook.fromJson(Map<String, Object?> j) => LibraryBook(
@@ -38,6 +39,7 @@ class LibraryBook {
     file: j['file'] as String?,
     tags: [...?(j['tags'] as List?)?.cast<String>()],
     highlights: [...?(j['highlights'] as List?)?.cast<String>()],
+    lang: j['lang'] as String? ?? 'zh',
   );
 
   final String id;
@@ -60,6 +62,9 @@ class LibraryBook {
 
   /// 这一版精排的特点
   final List<String> highlights;
+
+  /// 正文的语言：zh 中文、en 英文（以后会有英文原版书）
+  final String lang;
 
   bool get available => file != null;
   String get coverAsset => '$libraryAssets/$cover';

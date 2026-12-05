@@ -11,87 +11,383 @@ import '../../app/theme.dart';
 import '../../app/toast.dart';
 import '../ai/ai_entries.dart';
 import 'library_catalog.dart';
+import 'library_view.dart';
 
-/// 书库：大备读书精排的公版书。第一本是推荐（大卡片），下面是全部书目（封面网格）；
+/// 书库：大备读书精排的公版书。第一本是推荐（大卡片），下面是全部书目（封面网格或列表）；
 /// 点开看简介，"加入书架"后直接打开。还没上架的书显示"即将上架"。
-class LibraryPage extends ConsumerWidget {
+/// 右上角和笔记页一样：搜索、筛选（语言、上架状态、分类）、切换视图；搜索或筛选时只列结果。
+class LibraryPage extends ConsumerStatefulWidget {
   const LibraryPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<LibraryPage> createState() => _LibraryPageState();
+}
+
+class _LibraryPageState extends ConsumerState<LibraryPage> {
+  var _searching = false;
+  var _query = '';
+
+  void _stopSearch() => setState(() {
+    _searching = false;
+    _query = '';
+  });
+
+  @override
+  Widget build(BuildContext context) {
     final books = ref.watch(libraryCatalogProvider).value ?? const [];
-    final featured = books.where((b) => b.available).firstOrNull;
-    return Scaffold(
-      // AI 书房助手：和书架、笔记页一样在右下角
-      floatingActionButton: const AiFab(),
-      appBar: AppBar(
-        title: Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
+    final state = ref.watch(libraryViewProvider);
+    final narrowed = _query.trim().isNotEmpty || !state.filter.isNone;
+    final shown = [
+      for (final b in books)
+        if (state.filter.matches(b) && librarySearchMatches(b, _query)) b,
+    ];
+    final featured = narrowed
+        ? null
+        : books.where((b) => b.available).firstOrNull;
+    final pal = context.palette;
+    return PopScope(
+      canPop: !_searching,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _stopSearch();
+      },
+      child: Scaffold(
+        // AI 书房助手：和书架、笔记页一样在右下角
+        floatingActionButton: const AiFab(),
+        appBar: _searching ? _searchBar() : _normalBar(state, books),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 88),
           children: [
-            Text(S.libraryTitle),
-            const SizedBox(width: 8),
-            Text(S.librarySubtitle, style: titleCountStyle(context)),
+            if (featured != null) ...[
+              _SectionLabel(S.libraryFeatured, top: 8),
+              _FeaturedCard(book: featured),
+            ],
+            if (books.isNotEmpty) ...[
+              _SectionLabel(
+                narrowed ? S.libraryResults(shown.length) : S.libraryAll,
+                top: featured == null ? 8 : 26,
+              ),
+              if (shown.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 40),
+                  child: Center(
+                    child: Text(
+                      S.libraryNoMatch,
+                      style: TextStyle(fontSize: 13.5, color: pal.inkSoft),
+                    ),
+                  ),
+                )
+              else if (state.view == LibraryView.list)
+                for (final b in shown) _ListTile(book: b)
+              else
+                LayoutBuilder(
+                  builder: (context, c) {
+                    final cols = c.maxWidth > 560 ? 5 : 3;
+                    const gap = 16.0;
+                    final w = (c.maxWidth - gap * (cols - 1)) / cols;
+                    return Wrap(
+                      spacing: gap,
+                      runSpacing: 20,
+                      children: [
+                        for (final b in shown)
+                          SizedBox(
+                            width: w,
+                            child: _CoverTile(book: b),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+            ],
+            if (!narrowed) ...[
+              const SizedBox(height: 28),
+              Center(
+                child: Text(
+                  S.libraryMore,
+                  style: TextStyle(fontSize: 12, color: pal.inkFaint),
+                ),
+              ),
+            ],
           ],
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 88),
+    );
+  }
+
+  PreferredSizeWidget _normalBar(
+    LibraryViewState state,
+    List<LibraryBook> books,
+  ) {
+    final p = context.palette;
+    final filtered = !state.filter.isNone;
+    final view = state.view;
+    return AppBar(
+      title: Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
         children: [
-          Text(
-            S.libraryIntro,
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.6,
-              color: context.palette.inkSoft,
-            ),
-          ),
-          if (featured != null) ...[
-            _SectionLabel(S.libraryFeatured),
-            _FeaturedCard(book: featured),
-          ],
-          if (books.isNotEmpty) ...[
-            _SectionLabel(S.libraryAll),
-            LayoutBuilder(
-              builder: (context, c) {
-                final cols = c.maxWidth > 560 ? 5 : 3;
-                const gap = 16.0;
-                final w = (c.maxWidth - gap * (cols - 1)) / cols;
-                return Wrap(
-                  spacing: gap,
-                  runSpacing: 20,
-                  children: [
-                    for (final b in books)
-                      SizedBox(
-                        width: w,
-                        child: _CoverTile(book: b),
-                      ),
-                  ],
-                );
-              },
-            ),
-          ],
-          const SizedBox(height: 28),
-          Center(
-            child: Text(
-              S.libraryMore,
-              style: TextStyle(fontSize: 12, color: context.palette.inkFaint),
-            ),
-          ),
+          Text(S.libraryTitle),
+          const SizedBox(width: 8),
+          Text(S.librarySubtitle, style: titleCountStyle(context)),
         ],
+      ),
+      actions: [
+        IconButton(
+          tooltip: S.librarySearch,
+          onPressed: () => setState(() => _searching = true),
+          icon: const Icon(Icons.search_rounded),
+        ),
+        IconButton(
+          tooltip: S.shelfFilter,
+          isSelected: filtered,
+          onPressed: books.isEmpty
+              ? null
+              : () => unawaited(_pickFilter(books, state.filter)),
+          icon: Icon(
+            Icons.filter_list_rounded,
+            color: filtered ? p.accent : null,
+          ),
+        ),
+        IconButton(
+          tooltip: S.notesSwitchView(
+            view == LibraryView.grid ? S.notesViewGrid : S.notesViewList,
+          ),
+          onPressed: () =>
+              unawaited(ref.read(libraryViewProvider.notifier).toggleView()),
+          icon: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 180),
+            child: Icon(
+              view == LibraryView.grid
+                  ? Icons.grid_view_rounded
+                  : Icons.view_agenda_outlined,
+              key: ValueKey(view),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+      ],
+    );
+  }
+
+  PreferredSizeWidget _searchBar() => AppBar(
+    leading: BackButton(onPressed: _stopSearch),
+    titleSpacing: 0,
+    title: TextField(
+      autofocus: true,
+      decoration: InputDecoration(
+        hintText: S.librarySearch,
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+        filled: false,
+      ),
+      onChanged: (q) => setState(() => _query = q),
+    ),
+  );
+
+  Future<void> _pickFilter(
+    List<LibraryBook> books,
+    LibraryFilter current,
+  ) async {
+    final f = await showSheet<LibraryFilter>(
+      context,
+      builder: (_) => _FilterSheet(current: current, books: books),
+    );
+    if (f == null) return;
+    await ref.read(libraryViewProvider.notifier).setFilter(f);
+  }
+}
+
+/// 筛选：语言、上架状态、分类（书目里出现过的标签）
+class _FilterSheet extends StatefulWidget {
+  const _FilterSheet({required this.current, required this.books});
+
+  final LibraryFilter current;
+  final List<LibraryBook> books;
+
+  @override
+  State<_FilterSheet> createState() => _FilterSheetState();
+}
+
+class _FilterSheetState extends State<_FilterSheet> {
+  late String? _lang = widget.current.lang;
+  late LibraryStatus _status = widget.current.status;
+  late String? _tag = widget.current.tag;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final tags = {for (final b in widget.books) ...b.tags}.toList();
+    Widget label(String t) => Padding(
+      padding: const EdgeInsets.only(bottom: 8, top: 4),
+      child: Text(
+        t,
+        style: TextStyle(fontSize: 12, letterSpacing: 0.3, color: p.inkFaint),
+      ),
+    );
+    Widget pills<T>(List<(T, String)> options, T value, ValueChanged<T> on) =>
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (v, name) in options)
+              SelectPill(
+                label: name,
+                selected: v == value,
+                dense: true,
+                onTap: () => setState(() => on(v)),
+              ),
+          ],
+        );
+    return SheetFrame(
+      title: S.shelfFilter,
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, LibraryFilter.none),
+          child: Text(S.libraryFilterReset),
+        ),
+        const SizedBox(width: 8),
+        FilledButton(
+          onPressed: () => Navigator.pop(
+            context,
+            LibraryFilter(lang: _lang, status: _status, tag: _tag),
+          ),
+          child: Text(S.confirm),
+        ),
+      ],
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            label(S.libraryFilterLang),
+            pills<String?>(
+              [
+                (null, S.filterAll),
+                ('zh', S.libraryLangNames[0]),
+                ('en', S.libraryLangNames[1]),
+              ],
+              _lang,
+              (v) => _lang = v,
+            ),
+            const SizedBox(height: 18),
+            label(S.libraryFilterStatus),
+            pills<LibraryStatus>(
+              [
+                (LibraryStatus.all, S.filterAll),
+                (LibraryStatus.available, S.libraryStatusAvailable),
+                (LibraryStatus.soon, S.librarySoon),
+              ],
+              _status,
+              (v) => _status = v,
+            ),
+            if (tags.isNotEmpty) ...[
+              const SizedBox(height: 18),
+              label(S.libraryFilterTag),
+              pills<String?>(
+                [(null, S.filterAll), for (final t in tags) (t, t)],
+                _tag,
+                (v) => _tag = v,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 列表视图的一行：小封面、书名、作者 · 年代、篇幅、两行简介
+class _ListTile extends ConsumerWidget {
+  const _ListTile({required this.book});
+
+  final LibraryBook book;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pal = context.palette;
+    final onShelf = ref.watch(libraryShelfIdProvider(book)) != null;
+    final badge = !book.available
+        ? S.librarySoon
+        : onShelf
+        ? S.libraryOnShelf
+        : null;
+    return InkWell(
+      onTap: () => showLibraryBook(context, book),
+      borderRadius: BorderRadius.circular(10),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 9),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Opacity(
+              opacity: book.available ? 1 : 0.8,
+              child: LibraryCover(book: book, width: 58),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          book.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15.5,
+                            fontWeight: AppWeights.semibold,
+                          ),
+                        ),
+                      ),
+                      if (badge != null) ...[
+                        const SizedBox(width: 8),
+                        Text(
+                          badge,
+                          style: TextStyle(fontSize: 11, color: pal.accent),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    [book.author, ?book.era, ?book.extent].join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: pal.inkFaint),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    book.intro,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      height: 1.5,
+                      color: pal.inkSoft,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
 class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.text);
+  const _SectionLabel(this.text, {this.top = 26});
 
   final String text;
 
+  /// 和上面一块的间距（页面最上面的一个小一些）
+  final double top;
+
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 26, bottom: 12),
+    padding: EdgeInsets.only(top: top, bottom: 12),
     child: Text(
       text,
       style: TextStyle(
