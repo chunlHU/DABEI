@@ -705,4 +705,50 @@ void main() {
     );
     expect(layout.selectionBoxes(layout.pages[0], range), isEmpty);
   });
+
+  test('居中的短段落真的居中（以前一行字的段落画在左边）', () {
+    const content = SectionContent(
+      index: 0,
+      start: 0,
+      end: 10,
+      blocks: [
+        TextBlock(
+          offset: 0,
+          text: '终',
+          style: BlockStyle(align: TextAlign.center, indent: 0),
+        ),
+      ],
+    );
+    final layout = layoutSection(content, _t, _geometry);
+    addTearDown(layout.dispose);
+    final p = layout.paragraphs.single;
+    final m = p.painter!.computeLineMetrics().single;
+    final mid = m.left + m.width / 2;
+    expect(mid, closeTo(_geometry.body.width / 2, 1));
+  });
+
+  test('扉页、结尾页（centerPage）整页上下居中', () {
+    const s = BlockStyle(align: TextAlign.center, indent: 0, centerPage: true);
+    const content = SectionContent(
+      index: 0,
+      start: 0,
+      end: 10,
+      blocks: [
+        TextBlock(offset: 0, text: '终', style: s),
+        TextBlock(offset: 2, text: '大备读书', style: s),
+      ],
+    );
+    final layout = layoutSection(content, _t, _geometry);
+    addTearDown(layout.dispose);
+    final page = layout.pages.single;
+    final first = page.fragments.first;
+    final last = page.fragments.last;
+    final top = first.y;
+    final lp = layout.paragraphs[last.para];
+    final bottom = last.y + lp.lineBottoms.last - lp.lineTops.first;
+    // 上下留白差不多（段前段后的空白会让它稍有偏差）
+    final body = _geometry.body.height;
+    expect(top, greaterThan(body / 4));
+    expect((top - (body - bottom)).abs(), lessThan(_t.fontSize * 3));
+  });
 }

@@ -8,6 +8,12 @@ Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter),
 licensed under the SIL Open Font License, Version 1.1
 (see assets/fonts/Inter-OFL.txt).
 
+The public-domain books in the 书库 (library) tab — sources under library/
+and the built files under assets/library/ — are not covered by the Apache
+License. The original texts are in the public domain. The mottos (寄语),
+annotations, typesetting, covers and seal were made by 大备读书 (Dabei Reader);
+all rights reserved.
+
 Third-party libraries used by this product, and their licenses, are listed
 in THIRD_PARTY_NOTICES.md. The full license texts are also shown in the app
 under 我的 (Me) → 开源许可 (Open-source licenses).

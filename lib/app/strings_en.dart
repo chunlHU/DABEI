@@ -1226,6 +1226,35 @@ class StringsEn extends StringsZhHans {
 
   @override
   String get tabMe => 'Me';
+  @override
+  String get tabLibrary => 'Classics';
+  @override
+  String get libraryTitle => 'Classics';
+  @override
+  String get librarySubtitle => 'Dabei public-domain library';
+  @override
+  String get libraryIntro =>
+      'Public-domain books typeset by Dabei Reader, with spacing, chapters and sometimes our own notes taken care of. Add one to your shelf and start reading, no network needed.';
+  @override
+  String get libraryFeatured => 'Featured';
+  @override
+  String get libraryAll => 'All books';
+  @override
+  String get libraryMore => 'More books are being typeset';
+  @override
+  String get libraryEdition => 'This edition';
+  @override
+  String get libraryAdd => 'Add to shelf';
+  @override
+  String get libraryRead => 'Read';
+  @override
+  String get libraryOnShelf => 'On shelf';
+  @override
+  String get librarySoon => 'Coming soon';
+  @override
+  String libraryAdded(String title) => '“$title” added to your shelf';
+  @override
+  String get libraryAddFailed => 'Couldn’t add it. Please try again.';
 
   @override
   String get setFont => 'Font';
@@ -1696,6 +1725,7 @@ Contents: reading progress, booklists and settings for $books books; $notes note
     'Paper',
     'Emboss',
     'Letter',
+    'AI art',
   ];
 
   @override
@@ -2810,4 +2840,95 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get aiFetchNeedKey => 'Enter the API key first';
   @override
   String get aiModelSearch => 'Search models';
+
+  @override
+  String get aiImageModels => 'Image models';
+  @override
+  String get aiImageModelsHint =>
+      'Used by the “AI art” note card to turn your photo into an illustration. The app sets the text and the “Dabei Reader” mark on top.';
+  @override
+  String get aiNoImageModels =>
+      'No image model yet. Follow the guide below to get an API key; it only takes a few minutes.';
+  @override
+  String get aiAddImageModel => 'Add image model';
+  @override
+  String get aiEditImageModel => 'Edit image model';
+  @override
+  String aiImageUsage(int n) => '$n images';
+  @override
+  String get aiImageModelHint =>
+      'Use a model you have enabled in the provider’s console; if unsure, pick the first one. Images are billed per picture. After saving, tap “Create” on a note card to try one.';
+  @override
+  String get aiImageGuideTitle => 'How to set up an image model';
+  @override
+  String get aiImageGuideArk => 'Volcano Ark (Doubao Seedream)';
+  @override
+  List<String> get aiImageGuideArkSteps => const [
+    'Open console.volcengine.com/ark in a browser, sign up and sign in, and complete identity verification.',
+    'Under “Activation”, find a Doubao-Seedream image model (for example Seedream 5.0 Pro) and enable it. New accounts usually get a free quota; after that it is billed per image. Skip models marked as retiring or retired.',
+    'Under “API Key management”, create an API key and copy it.',
+    'Come back, tap “Add image model”, choose “火山方舟 · 豆包 Seedream” and paste the key. Pick the model you enabled; if it isn’t listed, type its Model ID from the console (like doubao-seedream-5-0-pro-260628), then save.',
+  ];
+  @override
+  String get aiImageGuideBailian => 'Alibaba Bailian (Qwen Image Edit)';
+  @override
+  List<String> get aiImageGuideBailianSteps => const [
+    'Open bailian.console.aliyun.com, sign in with an Alibaba Cloud account, enable Bailian and complete verification.',
+    'In the model square, find Qwen-Image-Edit and make sure it is available. New accounts usually get a free quota.',
+    'Open “API Key” from the avatar menu at the top right, create a key and copy it.',
+    'Come back, tap “Add image model”, choose “阿里百炼 · 千问图像编辑”, paste the key and save.',
+  ];
+  @override
+  String get aiImageGuideCost =>
+      'Prices are set by the provider, who bills you directly; Dabei Reader never handles payment. If you set up both, tap one to make it the default.';
+  @override
+  String aiImagePrivacy(String host) =>
+      '· The app only goes online when you tap “Create”: it sends the photo you chose and the style prompt to ${host.isEmpty ? 'the provider you set up' : host}, then downloads the picture. Your note text and book titles are not sent.\n'
+      '· The photo and the picture stay on this phone; the old ones are deleted when you replace them.\n'
+      '· How the provider stores and uses uploaded photos is governed by its privacy policy.';
+  @override
+  String get cardAiPhoto => 'Photo';
+  @override
+  String get cardAiPickPhoto => 'Choose';
+  @override
+  String get cardAiStyle => 'Style';
+  @override
+  List<String> get cardAiPresetNames => const [
+    'Oil',
+    'Watercolor',
+    'Ink wash',
+    'Hand-drawn',
+  ];
+  @override
+  String get cardAiPrompt => 'Prompt';
+  @override
+  String get cardAiEditPrompt => 'Edit prompt';
+  @override
+  String get cardAiPromptReset => 'Reset';
+  @override
+  String get cardAiGenerate => 'Create';
+  @override
+  String get cardAiRegenerate => 'Create again';
+  @override
+  String get cardAiGenerating =>
+      'Painting… this takes about half a minute to a minute';
+  @override
+  String get cardAiEmpty => 'Choose a photo and a style, then tap “Create”';
+  @override
+  String get cardAiNeedPhoto => 'Choose a photo first';
+  @override
+  String get cardAiNoModel => 'No image model yet. Set one up first';
+  @override
+  String get cardAiGoSettings => 'Set up';
+  @override
+  String get cardAiUploadTitle => 'Send the photo to AI?';
+  @override
+  String cardAiUploadBody(String who) =>
+      'The photo and the style prompt will be sent to $who, and the picture downloaded to this phone. Billed per image by the provider. Your note text is not sent.';
+  @override
+  String get cardAiUploadOk => 'Send and create';
+  @override
+  String cardAiFailed(String reason) => 'Couldn’t create it: $reason';
+  @override
+  String get cardAiDone => 'Done';
 }

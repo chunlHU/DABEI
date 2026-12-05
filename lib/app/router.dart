@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/bookshelf/book_open.dart';
 import '../features/bookshelf/booklists_page.dart';
 import '../features/bookshelf/bookshelf_page.dart';
+import '../features/library/library_page.dart';
 import '../features/notes/note_detail.dart';
 import '../features/notes/notes_page.dart';
 import '../features/reader/reader_page.dart';
@@ -17,6 +18,7 @@ import 'strings.dart';
 import 'theme.dart';
 
 abstract final class AppRoutes {
+  static const library = '/library';
   static const bookshelf = '/';
   static const notes = '/notes';
   static const me = '/me';
@@ -54,12 +56,21 @@ final routerProvider = Provider<GoRouter>((ref) {
     onEnter: (context, current, next, router) =>
         isExternalLocation(next.uri) ? const Block.stop() : const Allow(),
     routes: [
-      // 底部三个页面：书架、笔记、我的（各自保留滚动位置）；左右滑动也能切换
+      // 底部四个页面：书库、书架、笔记、我的（各自保留滚动位置）；左右滑动也能切换。
+      // 打开 App 先到书架（书库在最左边，往右滑或点一下就到）
       StatefulShellRoute(
         builder: (context, state, shell) => AppShell(shell: shell),
         navigatorContainerBuilder: (context, shell, children) =>
             SwipeBranches(shell: shell, children: children),
         branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.library,
+                builder: (context, state) => const LibraryPage(),
+              ),
+            ],
+          ),
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -141,7 +152,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-/// 底部导航：书架 · 笔记 · 我的。上面一道极细线，没有色块和阴影。
+/// 底部导航：书库 · 书架 · 笔记 · 我的。上面一道极细线，没有色块和阴影。
 /// 书架、笔记多选时藏起来，那个位置换成多选的操作栏。
 class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.shell});
@@ -168,6 +179,11 @@ class AppShell extends ConsumerWidget {
                     shell.goBranch(i, initialLocation: i == shell.currentIndex),
                 destinations: [
                   NavigationDestination(
+                    icon: const Icon(Icons.local_library_outlined),
+                    selectedIcon: const Icon(Icons.local_library),
+                    label: S.tabLibrary,
+                  ),
+                  NavigationDestination(
                     icon: const Icon(Icons.auto_stories_outlined),
                     selectedIcon: const Icon(Icons.auto_stories),
                     label: S.tabShelf,
@@ -189,7 +205,7 @@ class AppShell extends ConsumerWidget {
   }
 }
 
-/// 底部三个页面左右滑动切换：滑到哪一页，底部导航跟着选中；点底部导航直接换页，不滑动。
+/// 底部几个页面左右滑动切换：滑到哪一页，底部导航跟着选中；点底部导航直接换页，不滑动。
 /// 每一页都保留着（滚动位置、展开折叠都在）。书架、笔记多选时不能滑（底部换成了多选的操作栏）。
 class SwipeBranches extends ConsumerStatefulWidget {
   const SwipeBranches({super.key, required this.shell, required this.children});

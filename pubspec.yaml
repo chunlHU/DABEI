@@ -2,7 +2,7 @@ name: dabeidushu
 description: "大备读书：本地电子书阅读器"
 publish_to: 'none'
 
-version: 0.9.4+904
+version: 0.9.5+905
 
 environment:
   sdk: ^3.14.0
@@ -48,3 +48,6 @@ flutter:
     - assets/fonts/Inter-OFL.txt
     # 阅读背景图（纸纹）：去掉了生成工具的水印、缩到约 800×1300，共约 1.6 MB
     - assets/paper/
+    # 大备书库内置的书（公有领域原文 + 大备读书的排版，源文件在 library/，用 tools/library/ 生成）
+    - assets/library/
+    - assets/library/covers/

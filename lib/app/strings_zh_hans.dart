@@ -434,6 +434,21 @@ class StringsZhHans {
   String get tabShelf => '书架';
   String get tabNotes => '笔记';
   String get tabMe => '我的';
+  String get tabLibrary => '书库';
+  String get libraryTitle => '书库';
+  String get librarySubtitle => '大备读书 · 公版书库';
+  String get libraryIntro =>
+      '大备读书亲手精排的公版好书：字号、间距、章节都调好了，有的还带大备的寄语和注释。加入书架就能读，不用联网。';
+  String get libraryFeatured => '精排推荐';
+  String get libraryAll => '全部书目';
+  String get libraryMore => '更多好书正在精排，陆续上架';
+  String get libraryEdition => '这一版';
+  String get libraryAdd => '加入书架';
+  String get libraryRead => '去阅读';
+  String get libraryOnShelf => '在书架';
+  String get librarySoon => '即将上架';
+  String libraryAdded(String title) => '《$title》已加入书架';
+  String get libraryAddFailed => '没能加入书架，请再试一次';
   String get setFont => '字体';
   String get setBackground => '背景';
   String get setSpacing => '间距';
@@ -615,7 +630,14 @@ class StringsZhHans {
   String get cardStyleTemplate => '样式';
   String get cardStylePalette => '配色';
   String get cardStyleFont => '字体';
-  List<String> get cardTemplateNames => const ['经典', '双色', '纸页', '浮雕', '信笺'];
+  List<String> get cardTemplateNames => const [
+    '经典',
+    '双色',
+    '纸页',
+    '浮雕',
+    '信笺',
+    'AI 定制',
+  ];
   String get cardPaletteNote => '笔记颜色';
   List<String> get cardPaletteNames => const [
     '米杏枫绿',
@@ -1083,6 +1105,58 @@ class StringsZhHans {
   String aiFetchedModels(int n) => '服务商提供 $n 个模型，点这里选';
   String get aiFetchedNone => '服务商没有返回模型，请手动填写模型名';
   String get aiFetchNeedKey => '先填好 API Key 再获取';
+
+  // AI 画图（笔记卡片的「AI 定制」）
+  String get aiImageModels => '画图模型';
+  String get aiImageModelsHint => '笔记卡片的「AI 定制」用它把你的照片画成插画，文字和"大备读书"由 App 排上去。';
+  String get aiNoImageModels => '还没有添加画图模型。按下面的教程申请一个 API Key，几分钟就能设置好。';
+  String get aiAddImageModel => '添加画图模型';
+  String get aiEditImageModel => '编辑画图模型';
+  String aiImageUsage(int n) => '已画 $n 张';
+  String get aiImageModelHint =>
+      '模型名以服务商控制台里开通的为准，不知道选哪个就用第一个。画图按张收费，保存后在笔记卡片里点"生成"试一张。';
+  String get aiImageGuideTitle => '画图模型怎么设置';
+  String get aiImageGuideArk => '火山方舟（豆包 Seedream）';
+  List<String> get aiImageGuideArkSteps => const [
+    '用浏览器打开 console.volcengine.com/ark，注册并登录火山引擎（手机号即可），按提示完成实名认证。',
+    '在左边的"开通管理"里找到 Doubao-Seedream 图片生成模型（比如 Seedream 5.0 Pro），点"开通服务"。新用户一般有免费额度，用完后按张计费。注意：控制台标着"即将下线""已下线"的模型不要选。',
+    '在左边的"API Key 管理"里点"创建 API Key"，复制生成的 Key。',
+    '回到这里点"添加画图模型"，选"火山方舟 · 豆包 Seedream"，粘贴 Key。模型选你开通的那一个；列表里没有的，照控制台上的"Model ID"（形如 doubao-seedream-5-0-pro-260628）填进去，保存。',
+  ];
+  String get aiImageGuideBailian => '阿里百炼（千问图像编辑）';
+  List<String> get aiImageGuideBailianSteps => const [
+    '用浏览器打开 bailian.console.aliyun.com，用阿里云账号登录，按提示开通百炼并完成实名认证。',
+    '在"模型广场"里找到"千问图像编辑"（Qwen-Image-Edit），确认可以使用。新用户一般有免费额度。',
+    '点右上角的头像，进"API Key"页面创建一个 Key，复制下来。',
+    '回到这里点"添加画图模型"，选"阿里百炼 · 千问图像编辑"，粘贴 Key，保存。',
+  ];
+  String get aiImageGuideCost =>
+      '价格以服务商页面为准，费用由服务商直接向你收取，大备读书不经手。两家都设置了时，点一下设为默认。';
+  String aiImagePrivacy(String host) =>
+      '· 只在你点"生成"时联网：把你选的照片和风格提示词发给 ${host.isEmpty ? '你设置的服务商' : host}，'
+      '画好后下载回手机。笔记的文字、书名不会发送。\n'
+      '· 照片和画好的图保存在这台手机上，换一张时旧的会删掉。\n'
+      '· 服务商如何保存和使用上传的照片，以它的隐私政策为准。';
+  String get cardAiPhoto => '照片';
+  String get cardAiPickPhoto => '选照片';
+  String get cardAiStyle => '风格';
+  List<String> get cardAiPresetNames => const ['油画', '水彩', '水墨', '手绘动画'];
+  String get cardAiPrompt => '提示词';
+  String get cardAiEditPrompt => '改提示词';
+  String get cardAiPromptReset => '恢复默认';
+  String get cardAiGenerate => '生成';
+  String get cardAiRegenerate => '重新生成';
+  String get cardAiGenerating => '正在画，约一分钟…';
+  String get cardAiEmpty => '选一张照片和风格，点"生成"';
+  String get cardAiNeedPhoto => '先选一张照片';
+  String get cardAiNoModel => '还没有画图模型，先去设置一个';
+  String get cardAiGoSettings => '去设置';
+  String get cardAiUploadTitle => '把照片发给 AI 画图？';
+  String cardAiUploadBody(String who) =>
+      '照片和风格提示词会发给 $who，画好后下载回手机。按张收费，费用由服务商收取。笔记文字不会发送。';
+  String get cardAiUploadOk => '发送并生成';
+  String cardAiFailed(String reason) => '没画成：$reason';
+  String get cardAiDone => '画好了';
   String get aiModelSearch => '搜索模型';
 }
 

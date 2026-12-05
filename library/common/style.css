@@ -1,0 +1,30 @@
+@charset "utf-8";
+/* 大备书库的样式：给其他阅读器看的。大备读书 App 按 db- 开头的 class 用自己的版式显示（见 docs/library.md）。 */
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: "Songti SC", "Source Han Serif SC", "Noto Serif CJK SC", serif;
+  line-height: 1.9;
+  color: #1f1d1a;
+  padding: 0 1.3em;
+}
+p { margin: 0 0 0.6em; text-indent: 2em; text-align: justify; }
+h2 { font-size: 1.1em; margin: 1.6em 0 0.8em; }
+.db-title { font-size: 1.75em; font-weight: 700; text-align: center; letter-spacing: 0.32em; text-indent: 0.32em; margin: 2.2em 0 0.3em; }
+.db-sub { font-size: 0.74em; color: #8a8580; text-align: center; text-indent: 0; letter-spacing: 0.32em; margin: 0 0 2.4em; }
+.db-cn { font-size: 0.68em; color: #8a8580; text-indent: 0; letter-spacing: 0.16em; margin: 1.5em 0 0.25em; }
+.db-spk { color: #6e1e2c; font-size: 0.9em; }
+.db-accent { color: #6e1e2c; }
+.db-faint { color: #8a8580; }
+.db-key { color: #6e1e2c; font-weight: 700; }
+.db-note { font-size: 0.84em; color: #8a8580; text-indent: 0; margin: 0.1em 0 0.8em 1em; }
+.db-motto-head { font-size: 0.7em; color: #8a8580; text-align: center; text-indent: 0; letter-spacing: 0.5em; margin: 2.6em 0 0.7em; }
+.db-motto { font-size: 0.94em; color: #6e1e2c; text-align: center; text-indent: 0; letter-spacing: 0.08em; }
+.db-big { font-size: 2.6em; text-align: center; text-indent: 0; letter-spacing: 0.3em; margin: 0.6em 0; }
+.db-line { font-size: 0.92em; text-align: center; text-indent: 0; letter-spacing: 0.16em; margin: 0.3em 0; }
+.db-small { font-size: 0.76em; color: #8a8580; text-align: center; text-indent: 0; letter-spacing: 0.12em; margin: 0.2em 0; }
+.db-seal { text-align: center; text-indent: 0; margin: 1.4em 0; }
+.db-seal img { width: 3em; height: auto; }
+.db-rule { width: 2.4em; margin: 1.2em auto; border: 0; border-top: 1px solid #c8bfa8; }
+body.db-page { padding-top: 30%; }
+body.cover { margin: 0; padding: 0; text-align: center; }
+body.cover img { max-width: 100%; max-height: 100%; }

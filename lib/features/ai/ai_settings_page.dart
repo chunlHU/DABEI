@@ -33,7 +33,7 @@ class AiSettingsPage extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
         children: [
           label(S.aiMyModels),
-          if (s.models.isEmpty)
+          if (s.chatModels.isEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Text(
@@ -41,7 +41,7 @@ class AiSettingsPage extends ConsumerWidget {
                 style: TextStyle(fontSize: 13, height: 1.6, color: pal.inkSoft),
               ),
             ),
-          for (final m in s.models)
+          for (final m in s.chatModels)
             _ModelTile(
               model: m,
               isDefault: m.id == s.active.id,
@@ -69,11 +69,54 @@ class AiSettingsPage extends ConsumerWidget {
             value: s.includeNotes,
             onChanged: notifier.setIncludeNotes,
           ),
+          // 画图模型：笔记卡片的"AI 定制"用
+          label(S.aiImageModels),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(
+              s.imageModels.isEmpty ? S.aiNoImageModels : S.aiImageModelsHint,
+              style: TextStyle(fontSize: 13, height: 1.6, color: pal.inkSoft),
+            ),
+          ),
+          for (final m in s.imageModels)
+            _ModelTile(
+              model: m,
+              isDefault: m.id == s.activeImage?.id,
+              onTap: () => notifier.setDefault(m.id),
+              onEdit: () => _edit(context, m),
+              onDelete: () => _delete(context, ref, m),
+              onResetUsage: () => notifier.resetUsage(m.id),
+            ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: () => _edit(context, null, image: true),
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: Text(S.aiAddImageModel),
+            ),
+          ),
+          const SizedBox(height: 10),
           // 教程和说明默认折叠：设置好以后很少再看，不占地方
           _Fold(
             title: S.aiGuideTitle,
             style: Theme.of(context).textTheme.titleSmall,
-            child: const _Guide(),
+            child: _Guide(steps: S.aiGuideSteps, footer: S.aiGuideOthers),
+          ),
+          _Fold(
+            title: S.aiImageGuideTitle,
+            style: Theme.of(context).textTheme.titleSmall,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Guide(title: S.aiImageGuideArk, steps: S.aiImageGuideArkSteps),
+                const SizedBox(height: 10),
+                _Guide(
+                  title: S.aiImageGuideBailian,
+                  steps: S.aiImageGuideBailianSteps,
+                  footer: S.aiImageGuideCost,
+                ),
+              ],
+            ),
           ),
           _Fold(
             title: S.aiPrivacyTitle,
@@ -83,7 +126,8 @@ class AiSettingsPage extends ConsumerWidget {
               color: pal.inkSoft,
             ),
             child: Text(
-              S.aiPrivacy(s.models.isEmpty ? '' : s.active.host),
+              '${S.aiPrivacy(s.chatModels.isEmpty ? '' : s.active.host)}\n'
+              '${S.aiImagePrivacy(s.activeImage?.host ?? '')}',
               style: TextStyle(
                 fontSize: 11.5,
                 height: 1.7,
@@ -96,13 +140,14 @@ class AiSettingsPage extends ConsumerWidget {
     );
   }
 
-  void _edit(BuildContext context, AiConfig? m) => unawaited(
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => AiModelPage(model: m, client: client),
-      ),
-    ),
-  );
+  void _edit(BuildContext context, AiConfig? m, {bool image = false}) =>
+      unawaited(
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => AiModelPage(model: m, client: client, image: image),
+          ),
+        ),
+      );
 
   Future<void> _delete(BuildContext context, WidgetRef ref, AiConfig m) async {
     final ok = await showDialog<bool>(
@@ -201,6 +246,8 @@ class _ModelTile extends StatelessWidget {
                       Text(
                         u.requests == 0
                             ? S.aiNoUsage
+                            : model.isImage
+                            ? S.aiImageUsage(u.requests)
                             : S.aiUsage(
                                 u.requests,
                                 formatTokens(u.total),
@@ -291,9 +338,13 @@ class _FoldState extends State<_Fold> {
   }
 }
 
-/// 设置教程：以 DeepSeek 为例，最后说明其他服务商流程类似
+/// 设置教程：一步一步的编号列表，可以带标题和最后的补充说明
 class _Guide extends StatelessWidget {
-  const _Guide();
+  const _Guide({required this.steps, this.title, this.footer});
+
+  final String? title;
+  final List<String> steps;
+  final String? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -308,7 +359,19 @@ class _Guide extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final (i, step) in S.aiGuideSteps.indexed)
+          if (title != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                title!,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: AppWeights.semibold,
+                  color: pal.ink,
+                ),
+              ),
+            ),
+          for (final (i, step) in steps.indexed)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Row(
@@ -337,10 +400,11 @@ class _Guide extends StatelessWidget {
                 ],
               ),
             ),
-          Text(
-            S.aiGuideOthers,
-            style: TextStyle(fontSize: 12.5, height: 1.6, color: pal.inkSoft),
-          ),
+          if (footer != null)
+            Text(
+              footer!,
+              style: TextStyle(fontSize: 12.5, height: 1.6, color: pal.inkSoft),
+            ),
         ],
       ),
     );
@@ -349,10 +413,13 @@ class _Guide extends StatelessWidget {
 
 /// 添加 / 编辑一个模型：选服务商（接口地址自动填好）、点选或获取模型、填 Key、测试连接、保存。
 class AiModelPage extends ConsumerStatefulWidget {
-  const AiModelPage({super.key, this.model, this.client});
+  const AiModelPage({super.key, this.model, this.client, this.image = false});
 
   /// 编辑哪个；null 时是添加
   final AiConfig? model;
+
+  /// 添加的是画图模型（编辑时看 [model] 本身）
+  final bool image;
 
   /// 测试里换成假的
   final AiClient Function(AiConfig config)? client;
@@ -362,7 +429,14 @@ class AiModelPage extends ConsumerStatefulWidget {
 }
 
 class _AiModelPageState extends ConsumerState<AiModelPage> {
-  late AiConfig _c = widget.model ?? const AiConfig();
+  late AiConfig _c =
+      widget.model ??
+      (widget.image
+          ? const AiConfig().withPreset(aiImagePresets.first)
+          : const AiConfig());
+
+  /// 画图模型：没有"获取模型列表"和"测试连接"（试一次就要画一张，按张收费）
+  bool get _image => _c.isImage;
   late final _url = TextEditingController(text: _c.baseUrl);
   late final _model = TextEditingController(text: _c.model);
   late final _key = TextEditingController(text: _c.apiKey);
@@ -387,7 +461,10 @@ class _AiModelPageState extends ConsumerState<AiModelPage> {
 
   AiConfig get _current => _c.copyWith(
     baseUrl: _url.text.trim(),
-    model: _model.text.trim(),
+    // 火山方舟画图：照着控制台填的模型名（Doubao-Seedream-5.5）换成 Model ID
+    model: _c.preset == 'ark-image'
+        ? arkModelId(_model.text)
+        : _model.text.trim(),
     apiKey: _key.text.trim(),
   );
 
@@ -516,6 +593,7 @@ class _AiModelPageState extends ConsumerState<AiModelPage> {
     final pal = context.palette;
     final preset = aiPresetById(_c.preset);
     final custom = preset.id == 'custom';
+    final image = _image;
     InputDecoration deco(String label, {String? hint, Widget? suffix}) =>
         InputDecoration(
           labelText: label,
@@ -540,7 +618,13 @@ class _AiModelPageState extends ConsumerState<AiModelPage> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(widget.model == null ? S.aiAddModel : S.aiEditModel),
+          title: Text(
+            image
+                ? (widget.model == null
+                      ? S.aiAddImageModel
+                      : S.aiEditImageModel)
+                : (widget.model == null ? S.aiAddModel : S.aiEditModel),
+          ),
           actions: [TextButton(onPressed: _save, child: Text(S.aiSave))],
         ),
         body: ListView(
@@ -551,7 +635,7 @@ class _AiModelPageState extends ConsumerState<AiModelPage> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final x in aiPresets)
+                for (final x in image ? aiImagePresets : aiPresets)
                   SelectPill(
                     label: x.name,
                     selected: x.id == _c.preset,
@@ -655,29 +739,38 @@ class _AiModelPageState extends ConsumerState<AiModelPage> {
               decoration: deco(S.aiModel, hint: S.aiModelManual),
               onChanged: (_) => setState(() => _result = null),
             ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: _fetching ? null : _fetch,
-                icon: const Icon(Icons.cloud_download_outlined, size: 18),
-                label: Text(
-                  _fetching
-                      ? S.aiFetchingModels
-                      : _fetched == null || _fetched!.isEmpty
-                      ? S.aiFetchModels
-                      : S.aiFetchedModels(_fetched!.length),
+            if (!image)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: _fetching ? null : _fetch,
+                  icon: const Icon(Icons.cloud_download_outlined, size: 18),
+                  label: Text(
+                    _fetching
+                        ? S.aiFetchingModels
+                        : _fetched == null || _fetched!.isEmpty
+                        ? S.aiFetchModels
+                        : S.aiFetchedModels(_fetched!.length),
+                  ),
                 ),
               ),
+            Padding(
+              padding: EdgeInsets.only(top: image ? 8 : 0),
+              child: Text(
+                image ? S.aiImageModelHint : S.aiModelHint,
+                style: small,
+              ),
             ),
-            Text(S.aiModelHint, style: small),
             const SizedBox(height: 16),
             Row(
               children: [
-                OutlinedButton(
-                  onPressed: _testing ? null : _test,
-                  child: Text(_testing ? S.aiTesting : S.aiTest),
-                ),
-                const SizedBox(width: 12),
+                if (!image) ...[
+                  OutlinedButton(
+                    onPressed: _testing ? null : _test,
+                    child: Text(_testing ? S.aiTesting : S.aiTest),
+                  ),
+                  const SizedBox(width: 12),
+                ],
                 FilledButton(onPressed: _save, child: Text(S.aiSave)),
               ],
             ),

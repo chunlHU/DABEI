@@ -159,6 +159,127 @@ const _blocks = {
 /// 默认带左缩进的块（字号的倍数）
 const _indented = {'blockquote': 2.0, 'li': 2.0, 'dd': 2.0};
 
+/// 大备书库的书（大备读书自己做的公版书）用固定的 class 标出段落的作用，阅读器按大备的版式显示，
+/// 统一排版和书籍自带样式两种方式下都一样——书的 CSS 只给别的阅读器看。
+///
+/// 段落：`db-title` 篇名、`db-sub` 篇名下的小字、`db-cn` 章号、`db-motto-head` / `db-motto` 篇末寄语、
+/// `db-note` 大备注释、`db-big` / `db-line` / `db-small` 扉页和结尾页上的大字、中字、小字、
+/// `db-seal` 印章图片。行内：`db-spk` 说话人、`db-accent` 强调色、`db-faint` 淡色、`db-key` 着重。
+/// `<hr class="db-rule">`：居中的一小段细线。`<body class="db-page">`：这一页上下居中（扉页、结尾页）。
+const dabeiBlockStyles = <String, BlockStyle>{
+  'db-title': BlockStyle(
+    role: BlockRole.title,
+    align: TextAlign.center,
+    indent: 0,
+    fontScale: 1.75,
+    tracking: 0.32,
+    before: 1.4,
+    after: 0.35,
+    fixed: true,
+  ),
+  'db-sub': BlockStyle(
+    align: TextAlign.center,
+    indent: 0,
+    fontScale: 0.74,
+    tone: TextTone.faint,
+    tracking: 0.32,
+    before: 0,
+    after: 2.4,
+  ),
+  'db-cn': BlockStyle(
+    align: TextAlign.left,
+    indent: 0,
+    fontScale: 0.68,
+    tone: TextTone.faint,
+    tracking: 0.16,
+    before: 1.5,
+    after: 0.25,
+  ),
+  'db-motto-head': BlockStyle(
+    align: TextAlign.center,
+    indent: 0,
+    fontScale: 0.7,
+    tone: TextTone.faint,
+    tracking: 0.5,
+    before: 2.6,
+    after: 0.7,
+  ),
+  'db-motto': BlockStyle(
+    align: TextAlign.center,
+    indent: 0,
+    fontScale: 0.94,
+    tone: TextTone.accent,
+    tracking: 0.08,
+    before: 0,
+    after: 0.3,
+  ),
+  'db-note': BlockStyle(
+    indent: 0,
+    left: 1,
+    fontScale: 0.84,
+    tone: TextTone.faint,
+    before: 0.1,
+    after: 0.8,
+  ),
+  'db-big': BlockStyle(
+    align: TextAlign.center,
+    indent: 0,
+    fontScale: 2.6,
+    tracking: 0.3,
+    before: 0.6,
+    after: 0.6,
+  ),
+  'db-line': BlockStyle(
+    align: TextAlign.center,
+    indent: 0,
+    fontScale: 0.92,
+    tracking: 0.16,
+    before: 0.3,
+    after: 0.3,
+  ),
+  'db-small': BlockStyle(
+    align: TextAlign.center,
+    indent: 0,
+    fontScale: 0.76,
+    tone: TextTone.faint,
+    tracking: 0.12,
+    before: 0.2,
+    after: 0.2,
+  ),
+  'db-seal': BlockStyle(
+    align: TextAlign.center,
+    before: 1.4,
+    after: 1.4,
+    imageWidth: 3,
+  ),
+};
+
+/// 大备书库的行内 class：颜色、相对字号、加粗
+const _dabeiRuns = <String, (TextTone, double, bool)>{
+  'db-spk': (TextTone.accent, 0.9, false),
+  'db-accent': (TextTone.accent, 1, false),
+  'db-faint': (TextTone.faint, 1, false),
+  'db-key': (TextTone.accent, 1, true),
+};
+
+/// 加上"整页上下居中"
+BlockStyle _centered(BlockStyle s) => BlockStyle(
+  role: s.role,
+  align: s.align,
+  indent: s.indent,
+  fontScale: s.fontScale,
+  before: s.before,
+  after: s.after,
+  left: s.left,
+  bold: s.bold,
+  italic: s.italic,
+  tone: s.tone,
+  tracking: s.tracking,
+  fixed: s.fixed,
+  centerPage: true,
+  imageWidth: s.imageWidth,
+);
+
 /// 浏览器默认的标题字号
 const _headingScale = {
   'h1': 1.6, 'h2': 1.4, 'h3': 1.2, 'h4': 1.0, 'h5': 0.9, 'h6': 0.8, //
@@ -202,9 +323,23 @@ class _Ctx {
     this.heading,
     this.before,
     this.after,
+    this.dabei,
+    this.tone = TextTone.plain,
+    this.dbScale = 1,
+    this.centerPage = false,
   });
 
   final bool bold, italic, underline;
+
+  /// 大备书库的段落版式（见 [dabeiBlockStyles]）
+  final BlockStyle? dabei;
+
+  /// 大备书库行内 class 定的颜色、字号（统一排版时也用）
+  final TextTone tone;
+  final double dbScale;
+
+  /// 在 `<body class="db-page">` 里
+  final bool centerPage;
 
   /// 段前、段后（CSS 的 margin-top / margin-bottom，字号的倍数；不继承）
   final double? before, after;
@@ -237,6 +372,10 @@ class _Ctx {
     String? heading,
     double? before,
     double? after,
+    BlockStyle? dabei,
+    TextTone? tone,
+    double? dbScale,
+    bool? centerPage,
   }) => _Ctx(
     bold: bold ?? this.bold,
     italic: italic ?? this.italic,
@@ -251,6 +390,10 @@ class _Ctx {
     heading: heading ?? this.heading,
     before: before ?? this.before,
     after: after ?? this.after,
+    dabei: dabei ?? this.dabei,
+    tone: tone ?? this.tone,
+    dbScale: dbScale ?? this.dbScale,
+    centerPage: centerPage ?? this.centerPage,
   );
 
   /// 子元素继承的部分（外边距不继承）
@@ -268,6 +411,10 @@ class _Ctx {
           pre: pre,
           role: role,
           heading: heading,
+          dabei: dabei,
+          tone: tone,
+          dbScale: dbScale,
+          centerPage: centerPage,
         );
 }
 
@@ -444,7 +591,22 @@ class _Converter {
         return;
       case 'hr':
         _flush();
-        _emit(RuleBlock(offset: _offset), 1);
+        // 大备书库的短线（结尾页"终"字下面）
+        final short = e.classes.contains('db-rule');
+        _emit(
+          RuleBlock(
+            offset: _offset,
+            style: short || ctx.centerPage
+                ? BlockStyle(
+                    before: short ? 0.9 : 0.5,
+                    after: short ? 0.9 : 0.5,
+                    imageWidth: short ? 2.4 : null,
+                    centerPage: ctx.centerPage,
+                  )
+                : BlockStyle.rule,
+          ),
+          1,
+        );
         return;
     }
 
@@ -558,6 +720,41 @@ class _Converter {
         c = c.copyWith(before: top, after: bottom);
       }
     }
+    return _dabei(tag, e, c, ctx);
+  }
+
+  /// 大备书库的 class（见 [dabeiBlockStyles]）：盖过书里 CSS 的字号、颜色
+  _Ctx _dabei(String tag, dom.Element e, _Ctx c, _Ctx parent) {
+    if (!e.classes.any((x) => x.startsWith('db-'))) return c;
+    if (tag == 'body' && e.classes.contains('db-page')) {
+      return c.copyWith(centerPage: true);
+    }
+    if (_blocks.contains(tag)) {
+      for (final x in e.classes) {
+        final style = dabeiBlockStyles[x];
+        if (style != null) {
+          return c.copyWith(
+            dabei: style,
+            role: style.role,
+            scale: 1,
+            dbScale: 1,
+            tone: TextTone.plain,
+          );
+        }
+      }
+      return c;
+    }
+    for (final x in e.classes) {
+      final run = _dabeiRuns[x];
+      if (run == null) continue;
+      final (tone, scale, bold) = run;
+      return c.copyWith(
+        tone: tone,
+        scale: parent.scale * scale,
+        dbScale: parent.dbScale * scale,
+        bold: bold || c.bold,
+      );
+    }
     return c;
   }
 
@@ -613,8 +810,9 @@ class _Converter {
       bold: ctx.bold && !_block.bold,
       italic: ctx.italic && !_block.italic,
       underline: ctx.underline,
-      scale: _book ? ctx.scale / _block.scale : 1,
+      scale: _book ? ctx.scale / _block.scale : ctx.dbScale / _block.dbScale,
       script: ctx.script,
+      tone: ctx.tone,
     );
     if (image == null && style.isPlain) return;
     final last = _runs.lastOrNull;
@@ -703,8 +901,18 @@ class _Converter {
     // 只有图片的段落：图片独占一块
     if (text.runes.every((c) => c == 0xFFFC) &&
         shifted.every((r) => r.image != null)) {
+      final db = _block.dabei;
       for (final r in shifted) {
-        _emit(ImageBlock(offset: _offset, image: r.image!), 1);
+        _emit(
+          ImageBlock(
+            offset: _offset,
+            image: r.image!,
+            style: db == null
+                ? BlockStyle.image
+                : (_block.centerPage ? _centered(db) : db),
+          ),
+          1,
+        );
       }
       return;
     }
@@ -730,6 +938,8 @@ class _Converter {
 
   BlockStyle _blockStyle(int leadingFullWidth) {
     final c = _block;
+    final db = c.dabei;
+    if (db != null) return c.centerPage ? _centered(db) : db;
     final centered = c.align == TextAlign.center || c.align == TextAlign.right;
     if (!_book) {
       return BlockStyle(
@@ -770,6 +980,8 @@ class _Converter {
       final b = blocks[i];
       if (b is! TextBlock) continue;
       if (b.style.role != BlockRole.body) return;
+      // 大备书库的书自己标好了
+      if (b.style.fixed || b.style.tone != TextTone.plain) return;
       if (matchTitle(b.text) == null) continue;
       final s = b.style;
       blocks[i] = TextBlock(

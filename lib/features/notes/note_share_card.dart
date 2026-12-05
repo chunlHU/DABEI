@@ -10,6 +10,7 @@ import '../../data/app_paths.dart';
 import '../bookshelf/book_covers.dart' show ShelfCover;
 import '../bookshelf/widgets/book_cover.dart';
 import '../settings/my_profile.dart';
+import 'ai_card.dart';
 import 'card_styles.dart';
 import 'note_card.dart';
 import 'note_labels.dart';
@@ -99,6 +100,16 @@ class NoteShareCard extends ConsumerWidget {
     final photoLayer = photo != null && photo.existsSync()
         ? _Photo(photo)
         : null;
+    // AI 定制：画好的图；还没画时先用原照片
+    File? art;
+    for (final rel in [style.aiImage, style.aiPhoto]) {
+      if (rel == null) continue;
+      final f = File(ref.watch(appPathsProvider).abs(rel));
+      if (f.existsSync()) {
+        art = f;
+        break;
+      }
+    }
     return SizedBox(
       width: width,
       // 图片里的字不跟着系统字号放大（每个人导出的图一样）
@@ -111,6 +122,7 @@ class NoteShareCard extends ConsumerWidget {
             CardTemplate.paper => _Paper(data, palette, photoLayer),
             CardTemplate.emboss => _Emboss(data, palette, photoLayer),
             CardTemplate.letter => _Letter(data, palette, photoLayer),
+            CardTemplate.ai => _AiArt(data, art),
           },
         ),
       ),
@@ -1108,10 +1120,11 @@ class _Letter extends StatelessWidget {
 
 /// 一方小印章："大备读书"四个字，两行两列，从右往左读（右边一列"大备"、左边一列"读书"）
 class _Seal extends StatelessWidget {
-  const _Seal({required this.color, required this.paper});
+  const _Seal({required this.color, required this.paper, this.size = 46});
 
   final Color color;
   final Color paper;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
@@ -1124,9 +1137,9 @@ class _Seal extends StatelessWidget {
     return Transform.rotate(
       angle: -4 * pi / 180,
       child: Container(
-        width: 46,
-        height: 46,
-        padding: const EdgeInsets.all(4),
+        width: size,
+        height: size,
+        padding: EdgeInsets.all(size * 4 / 46),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.9),
           borderRadius: BorderRadius.circular(4),
@@ -1135,7 +1148,7 @@ class _Seal extends StatelessWidget {
             ? Center(
                 child: Text(
                   grid.single,
-                  style: TextStyle(fontSize: 22, color: fg),
+                  style: TextStyle(fontSize: size * 22 / 46, color: fg),
                 ),
               )
             : Column(
@@ -1150,7 +1163,7 @@ class _Seal extends StatelessWidget {
                                 child: Text(
                                   c,
                                   style: TextStyle(
-                                    fontSize: 15,
+                                    fontSize: size * 15 / 46,
                                     height: 1,
                                     color: fg,
                                   ),
@@ -1165,4 +1178,257 @@ class _Seal extends StatelessWidget {
       ),
     );
   }
+}
+
+// ---------------- AI 定制 ----------------
+
+/// AI 定制卡片的高宽比：固定 4:3 竖版，字多时缩小字号，不把卡片撑高
+const aiCardAspect = 4 / 3;
+
+/// AI 定制：上面是画图模型按风格重画的照片，底边淡进纸里；下面的纸色取自画的四周，
+/// 字由 App 排：大字（字多时自动缩小）、原文，最下面一行书名作者日期、"大备读书"和印章（一定带着）。
+class _AiArt extends ConsumerWidget {
+  const _AiArt(this.d, this.art);
+
+  final _CardData d;
+
+  /// 画好的图（还没画时是原照片，都没有时 null）
+  final File? art;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final f = art;
+    final paper = f == null
+        ? aiCardDefaultPaper
+        : ref.watch(aiCardPaperProvider(f.path)).value ?? aiCardDefaultPaper;
+    final ink = aiCardInk(paper);
+    final soft = ink.withValues(alpha: 0.72);
+    final faint = ink.withValues(alpha: 0.45);
+    return LayoutBuilder(
+      builder: (context, c) {
+        final w = c.maxWidth;
+        return SizedBox(
+          width: w,
+          height: w * aiCardAspect,
+          child: ColoredBox(
+            color: paper,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  height: w * 0.62,
+                  child: f == null
+                      ? ColoredBox(
+                          color: Color.lerp(paper, ink, 0.06)!,
+                          child: Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.auto_awesome_outlined,
+                                  size: 28,
+                                  color: faint,
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  S.cardAiEmpty,
+                                  style: TextStyle(fontSize: 13, color: soft),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      // 底边淡出，和下面的纸接上
+                      : ShaderMask(
+                          blendMode: BlendMode.dstIn,
+                          shaderCallback: (r) => const LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.white,
+                              Colors.white,
+                              Colors.transparent,
+                            ],
+                            stops: [0, 0.7, 1],
+                          ).createShader(r),
+                          child: Image.file(
+                            f,
+                            fit: BoxFit.cover,
+                            cacheWidth: cardPhotoCacheWidth,
+                            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                          ),
+                        ),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(26, 4, 26, 0),
+                    child: _FitText(
+                      main: d.main,
+                      quote: d.extraQuote,
+                      voice: d.voice,
+                      ink: ink,
+                      soft: soft,
+                      bar: faint,
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(26, 10, 22, 16),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              [
+                                '《${d.title}》',
+                                d.author,
+                              ].where((x) => x.isNotEmpty).join(' '),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 12, color: soft),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              d.stamp,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                color: faint,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        S.shareCardBrand,
+                        style: TextStyle(
+                          fontSize: 12,
+                          letterSpacing: 1.6,
+                          fontWeight: AppWeights.semibold,
+                          color: soft,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      _Seal(
+                        color: const Color(0xFFA2342A),
+                        paper: paper,
+                        size: 28,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// 卡片上的大字和原文：放不下时一号一号缩小字号（最小 [minSize]），还放不下才截断
+class _FitText extends StatelessWidget {
+  const _FitText({
+    required this.main,
+    required this.quote,
+    required this.voice,
+    required this.ink,
+    required this.soft,
+    required this.bar,
+  });
+
+  final String main;
+  final String? quote;
+  final String? voice;
+  final Color ink;
+  final Color soft;
+  final Color bar;
+
+  static const maxSize = 18.0;
+  static const minSize = 11.0;
+
+  TextStyle _main(TextStyle base, double size) => base.copyWith(
+    fontSize: size,
+    height: 1.75,
+    letterSpacing: 0.3,
+    color: ink,
+  );
+
+  TextStyle _quote(TextStyle base, double size) =>
+      base.copyWith(fontSize: size * 0.78, height: 1.7, color: soft);
+
+  /// 这个字号下需要多高
+  double _height(TextStyle base, double size, double width) {
+    double measure(String text, TextStyle style, double w) {
+      final tp = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: TextDirection.ltr,
+      )..layout(maxWidth: w);
+      final h = tp.height;
+      tp.dispose();
+      return h;
+    }
+
+    var h = measure(main, _main(base, size), width);
+    if (voice != null) h += 8 + 18;
+    if (quote != null) {
+      h += size * 0.6 + measure(quote!, _quote(base, size), width - 12);
+    }
+    return h;
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final base = DefaultTextStyle.of(context).style;
+      var size = maxSize;
+      final room = c.maxHeight - 2;
+      while (size > minSize && _height(base, size, c.maxWidth) > room) {
+        size -= 0.5;
+      }
+      // 最小字号还放不下（极长的笔记）：不放原文，大字按放得下的行数截断。
+      // 注意 Text 的省略号只在给了 maxLines 时才对：不给 maxLines 时会只剩一行
+      final fits = _height(base, size, c.maxWidth) <= room;
+      final showQuote = quote != null && fits;
+      final lineH = size * 1.75;
+      final voiceH = voice == null ? 0.0 : 26.0;
+      final mainLines = fits ? null : max(1, ((room - voiceH) / lineH).floor());
+      // 量出来的高度和实际排出来的可能差一两个像素：放在不能滚的滚动区里，多出来的裁掉，不报溢出
+      return SingleChildScrollView(
+        physics: const NeverScrollableScrollPhysics(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              main,
+              maxLines: mainLines,
+              overflow: fits ? TextOverflow.clip : TextOverflow.ellipsis,
+              style: _main(base, size),
+            ),
+            if (voice != null) ...[
+              const SizedBox(height: 8),
+              _voiceLine(voice!, soft),
+            ],
+            if (showQuote) ...[
+              SizedBox(height: size * 0.6),
+              Container(
+                padding: const EdgeInsets.only(left: 10),
+                decoration: BoxDecoration(
+                  border: Border(left: BorderSide(color: bar, width: 2)),
+                ),
+                child: Text(quote!, style: _quote(base, size)),
+              ),
+            ],
+          ],
+        ),
+      );
+    },
+  );
 }

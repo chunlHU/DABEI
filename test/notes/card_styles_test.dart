@@ -1,4 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:dabeidushu/features/bookshelf/motto_background.dart';
+
+import 'package:dabeidushu/features/notes/ai_card.dart';
 import 'package:dabeidushu/features/notes/card_styles.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -38,6 +42,59 @@ void main() {
       expect(s.copyWith(clearFont: true).fontId, isNull);
       expect(s.copyWith(clearPhoto: true).photo, isNull);
       expect(s.copyWith(palette: 'straw').fontId, 'a');
+    });
+  });
+
+  group('AI 定制', () {
+    test('照片、画好的图、风格、改过的提示词都存下来；认不出的风格用第一个', () {
+      const s = NoteCardStyle(
+        template: CardTemplate.ai,
+        aiPhoto: 'profile/card_src_1',
+        aiImage: 'profile/card_ai_2.png',
+        aiPreset: 'ink',
+        aiPrompt: '画成版画',
+      );
+      expect(NoteCardStyle.fromJson(s.toJson()), s);
+      expect(s.aiStylePrompt, '画成版画');
+      expect(
+        s.copyWith(clearAiPrompt: true).aiStylePrompt,
+        aiCardPresetOf('ink').prompt,
+      );
+      final odd = NoteCardStyle.fromJson({
+        'template': 'ai',
+        'aiPreset': 'neon',
+      });
+      expect(odd.template, CardTemplate.ai);
+      expect(odd.aiPreset, aiCardPresets.first.id);
+    });
+
+    test('每个风格都有名字；发给模型的要求里写明不要字', () {
+      expect(
+        aiCardPresets.map((x) => x.label).toSet().length,
+        aiCardPresets.length,
+      );
+      expect(aiCardPromptTail, contains('不要出现任何文字'));
+    });
+
+    test('纸色取画的四周的平均色；浅纸配深字，深纸配浅字', () {
+      const w = 6, h = 6;
+      final data = ByteData(w * h * 4);
+      for (var i = 0; i < w * h; i++) {
+        final x = i % w, y = i ~/ w;
+        final edge = x < 2 || y < 2 || x >= w - 2 || y >= h - 2;
+        // 四周米白，中间（画的主体）是黑的，不算进去
+        final v = edge ? 240 : 0;
+        data
+          ..setUint8(i * 4, v)
+          ..setUint8(i * 4 + 1, v)
+          ..setUint8(i * 4 + 2, edge ? 220 : 0)
+          ..setUint8(i * 4 + 3, 255);
+      }
+      final paper = edgeColor(data, w, h);
+      expect(paper, const Color.fromARGB(255, 240, 240, 220));
+      expect(_contrast(aiCardInk(paper), paper), greaterThan(7));
+      const dark = Color(0xFF202830);
+      expect(_contrast(aiCardInk(dark), dark), greaterThan(7));
     });
   });
 

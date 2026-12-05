@@ -26,7 +26,11 @@ enum CardTemplate {
   emboss,
 
   /// 信笺：浅色信纸、双线边框，右下角一方印章
-  letter;
+  letter,
+
+  /// AI 定制：自己的照片让画图模型按风格重画，铺在上面；字由 App 排在下面的纸面上（不让 AI 写字：
+  /// 模型写中文常出错，也保证"大备读书"一定在）
+  ai;
 
   String get label => S.cardTemplateNames[index];
 
@@ -79,19 +83,28 @@ const cardPalettes = [
 CardPalette cardPaletteOf(String? id) =>
     cardPalettes.where((x) => x.id == id).firstOrNull ?? cardPalettes.first;
 
-/// 用户选的卡片样式：版式、配色、字体（null = 跟界面的标题字体）、背景图片（App 里的相对路径）
+/// 用户选的卡片样式：版式、配色、字体（null = 跟界面的标题字体）、背景图片（App 里的相对路径）；
+/// AI 定制另有：原照片、画好的图（都是相对路径）、风格、改过的提示词（null = 用风格自带的）
 class NoteCardStyle {
   const NoteCardStyle({
     this.template = CardTemplate.classic,
     this.palette = CardPalette.noteId,
     this.fontId,
     this.photo,
+    this.aiPhoto,
+    this.aiImage,
+    this.aiPreset = 'oil',
+    this.aiPrompt,
   });
 
   final CardTemplate template;
   final String palette;
   final String? fontId;
   final String? photo;
+  final String? aiPhoto;
+  final String? aiImage;
+  final String aiPreset;
+  final String? aiPrompt;
 
   NoteCardStyle copyWith({
     CardTemplate? template,
@@ -100,27 +113,50 @@ class NoteCardStyle {
     bool clearFont = false,
     String? photo,
     bool clearPhoto = false,
+    String? aiPhoto,
+    String? aiImage,
+    String? aiPreset,
+    String? aiPrompt,
+    bool clearAiPrompt = false,
   }) => NoteCardStyle(
     template: template ?? this.template,
     palette: palette ?? this.palette,
     fontId: clearFont ? null : (fontId ?? this.fontId),
     photo: clearPhoto ? null : (photo ?? this.photo),
+    aiPhoto: aiPhoto ?? this.aiPhoto,
+    aiImage: aiImage ?? this.aiImage,
+    aiPreset: aiPreset ?? this.aiPreset,
+    aiPrompt: clearAiPrompt ? null : (aiPrompt ?? this.aiPrompt),
   );
+
+  /// 生成时用的风格描述：改过的，或者风格自带的
+  String get aiStylePrompt => aiPrompt ?? aiCardPresetOf(aiPreset).prompt;
 
   Map<String, dynamic> toJson() => {
     'template': template.name,
     'palette': palette,
     'font': fontId,
     'photo': photo,
+    'aiPhoto': aiPhoto,
+    'aiImage': aiImage,
+    'aiPreset': aiPreset,
+    'aiPrompt': aiPrompt,
   };
 
   /// 认不出的值用默认的（以后加了样式、配色，旧数据照样能读）
-  factory NoteCardStyle.fromJson(Map<String, dynamic> m) => NoteCardStyle(
-    template: CardTemplate.of(m['template'] as String?),
-    palette: cardPaletteOf(m['palette'] as String?).id,
-    fontId: m['font'] is String ? m['font'] as String : null,
-    photo: m['photo'] is String ? m['photo'] as String : null,
-  );
+  factory NoteCardStyle.fromJson(Map<String, dynamic> m) {
+    String? str(String k) => m[k] is String ? m[k] as String : null;
+    return NoteCardStyle(
+      template: CardTemplate.of(str('template')),
+      palette: cardPaletteOf(str('palette')).id,
+      fontId: str('font'),
+      photo: str('photo'),
+      aiPhoto: str('aiPhoto'),
+      aiImage: str('aiImage'),
+      aiPreset: aiCardPresetOf(str('aiPreset')).id,
+      aiPrompt: str('aiPrompt'),
+    );
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -128,11 +164,50 @@ class NoteCardStyle {
       other.template == template &&
       other.palette == palette &&
       other.fontId == fontId &&
-      other.photo == photo;
+      other.photo == photo &&
+      other.aiPhoto == aiPhoto &&
+      other.aiImage == aiImage &&
+      other.aiPreset == aiPreset &&
+      other.aiPrompt == aiPrompt;
 
   @override
-  int get hashCode => Object.hash(template, palette, fontId, photo);
+  int get hashCode => Object.hash(
+    template,
+    palette,
+    fontId,
+    photo,
+    aiPhoto,
+    aiImage,
+    aiPreset,
+    aiPrompt,
+  );
 }
+
+/// AI 定制的风格：[prompt] 是给用户看、可以改的风格描述；发给模型时再加上 [aiCardPromptTail]。
+class AiCardPreset {
+  const AiCardPreset(this.id, this.prompt);
+
+  final String id;
+  final String prompt;
+
+  String get label => S.cardAiPresetNames[aiCardPresets.indexOf(this)];
+}
+
+/// 提示词用中文写：两家模型都认中文，用户也看得懂、好改
+const aiCardPresets = [
+  AiCardPreset('oil', '把这张照片重新画成印象派厚涂油画：笔触厚重，看得见画刀和颜料的肌理，光线温暖，色彩丰富而柔和。'),
+  AiCardPreset('watercolor', '把这张照片重新画成水彩绘本插画：透明的水彩晕染，线条轻柔，色彩清新，留白干净。'),
+  AiCardPreset('ink', '把这张照片重新画成中国水墨画：以墨色的浓淡干湿表现层次，略施淡彩，笔意简练，有宣纸的质感。'),
+  AiCardPreset('anime', '把这张照片重新画成清新的手绘动画风格：柔和的平涂上色，明亮通透的天空和光影，细腻的手绘背景。'),
+];
+
+AiCardPreset aiCardPresetOf(String? id) =>
+    aiCardPresets.where((x) => x.id == id).firstOrNull ?? aiCardPresets.first;
+
+/// 每个风格都加上的要求：主体不变；四周淡出成纸面（和卡片下面排字的纸接上）；不要字。
+const aiCardPromptTail =
+    '保留照片里的主体和构图。画在一张米白色的纸上，画面四周自然地淡出到纸面留白。'
+    '画面里不要出现任何文字、字母、签名、水印或边框。';
 
 /// 上次用的卡片样式（下次生成卡片接着用），存在本地设置里
 class NoteCardStyleController extends Notifier<NoteCardStyle> {
@@ -155,12 +230,17 @@ class NoteCardStyleController extends Notifier<NoteCardStyle> {
   }
 
   Future<void> set(NoteCardStyle s) async {
-    final old = state.photo;
+    final old = state;
     state = s;
-    // 换了背景图片：旧的那张删掉
-    if (old != null && old != s.photo) {
+    // 换了背景图片、照片、画好的图：旧的那张删掉
+    for (final (was, now) in [
+      (old.photo, s.photo),
+      (old.aiPhoto, s.aiPhoto),
+      (old.aiImage, s.aiImage),
+    ]) {
+      if (was == null || was == now) continue;
       try {
-        final f = File(ref.read(appPathsProvider).abs(old));
+        final f = File(ref.read(appPathsProvider).abs(was));
         if (f.existsSync()) f.deleteSync();
       } on FileSystemException {
         // 删不掉也没关系
@@ -172,13 +252,28 @@ class NoteCardStyleController extends Notifier<NoteCardStyle> {
   }
 
   /// 从相册选一张图片做卡片背景（复制到 App 里）；返回相对路径，取消返回 null
-  Future<String?> pickPhoto() async {
+  Future<String?> pickPhoto({String prefix = 'card'}) async {
     final paths = ref.read(appPathsProvider);
     final rel = p.join(
       'profile',
-      'card_${DateTime.now().millisecondsSinceEpoch}',
+      '${prefix}_${DateTime.now().millisecondsSinceEpoch}',
     );
     return await ImportChannel.pickImageTo(paths.abs(rel)) ? rel : null;
+  }
+
+  /// 画好了：换上新图（旧的删掉）
+  Future<void> setAiImage(String rel) => set(state.copyWith(aiImage: rel));
+
+  /// 存下画好的图，返回相对路径（换成新的时 [set] 会删掉旧的）
+  Future<String> saveAiImage(List<int> bytes, String extension) async {
+    final rel = p.join(
+      'profile',
+      'card_ai_${DateTime.now().millisecondsSinceEpoch}.$extension',
+    );
+    final f = File(ref.read(appPathsProvider).abs(rel));
+    await f.parent.create(recursive: true);
+    await f.writeAsBytes(bytes, flush: true);
+    return rel;
   }
 }
 

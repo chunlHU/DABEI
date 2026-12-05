@@ -207,6 +207,44 @@ void main() {
     });
   }
 
+  testWidgets('书库：推荐、书目、详情', (tester) async {
+    await fonts(tester);
+    Future<void> settleImages() async {
+      for (var i = 0; i < 30; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 30)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    final key = GlobalKey();
+    await shot(
+      tester,
+      'library',
+      RepaintBoundary(key: key, child: appWidget()),
+      settle: () async {
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(
+            of: find.byType(NavigationBar),
+            matching: find.text(S.tabLibrary),
+          ),
+        );
+        await settleImages();
+      },
+    );
+    await tester.tap(find.text('呐喊'));
+    await settleImages();
+    await capture(tester, key, 'library_soon');
+    await tester.tapAt(const Offset(200, 100));
+    await settleImages();
+    await tester.tap(find.text(S.libraryAdd).first);
+    await settleImages();
+    await capture(tester, key, 'library_opened');
+    await app.unmount(tester);
+  });
+
   testWidgets('空书架', (tester) async {
     await fonts(tester);
     await shot(tester, 'shelf_empty', appWidget());
@@ -473,7 +511,22 @@ void main() {
 
   testWidgets('笔记详情和卡片', (tester) async {
     await fonts(tester);
-    await tester.runAsync(() => notes(tester));
+    await tester.runAsync(() async {
+      await notes(tester);
+      // 有 AI_ART 时先放一张"画好的图"，看 AI 定制卡片在预览里的样子
+      final art = Platform.environment['AI_ART'];
+      if (art != null) {
+        final f = File(app.paths.abs('profile/card_ai_1.png'))
+          ..createSync(recursive: true);
+        File(art).copySync(f.path);
+        await BookRepository(app.db, app.paths).setSetting(
+          NoteCardStyleController.key,
+          jsonEncode(
+            const NoteCardStyle(aiImage: 'profile/card_ai_1.png').toJson(),
+          ),
+        );
+      }
+    });
     final key = GlobalKey();
     await shot(
       tester,
@@ -489,6 +542,24 @@ void main() {
     await tester.tap(find.byTooltip('生成卡片'));
     await tester.pumpAndSettle();
     await capture(tester, key, 'note_card');
+    await tester.ensureVisible(find.text('AI 定制'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('AI 定制'));
+    for (var i = 0; i < 20; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump();
+    }
+    await capture(tester, key, 'note_card_ai');
+    await tester.tap(find.byType(NoteShareCard));
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await capture(tester, key, 'note_card_ai_full');
     await app.unmount(tester);
   });
 
@@ -537,6 +608,72 @@ void main() {
       ),
       size: const Size(1500, 1400),
       pixelRatio: 1,
+    );
+    await app.unmount(tester);
+  });
+
+  testWidgets('笔记卡片：AI 定制', (tester) async {
+    await fonts(tester);
+    // 画好的图：环境变量 AI_ART 给一张（截图自查用），没给时只看没有图的样子
+    final art = Platform.environment['AI_ART'];
+    final all = (await tester.runAsync(() async {
+      await notes(tester);
+      if (art != null) {
+        final f = File(app.paths.abs('profile/card_ai_1.png'))
+          ..createSync(recursive: true);
+        File(art).copySync(f.path);
+      }
+      return NoteRepository(app.db, app.paths).watchSearch('').first;
+    }))!;
+    final item = all.firstWhere((n) => n.note.quote.startsWith('城门开着的时候'));
+    final withArt = NoteCardStyle(
+      template: CardTemplate.ai,
+      aiImage: art == null ? null : 'profile/card_ai_1.png',
+    );
+    await shot(
+      tester,
+      'card_ai',
+      ProviderScope(
+        overrides: app.overrides,
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: Wrap(
+              spacing: 16,
+              runSpacing: 16,
+              children: [
+                NoteShareCard(item: item, style: withArt),
+                NoteShareCard(
+                  item: item,
+                  style: const NoteCardStyle(template: CardTemplate.ai),
+                ),
+                // 字最多的一条：看自动缩小字号
+                NoteShareCard(
+                  item: all.reduce(
+                    (a, b) =>
+                        (a.note.body ?? '').length + a.note.quote.length >=
+                            (b.note.body ?? '').length + b.note.quote.length
+                        ? a
+                        : b,
+                  ),
+                  style: withArt,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      size: const Size(1140, 1000),
+      pixelRatio: 1,
+      settle: () async {
+        // 纸色、图片都要真的读文件、解码：给它一点真实时间
+        for (var i = 0; i < 20; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 100)),
+          );
+          await tester.pump();
+        }
+      },
     );
     await app.unmount(tester);
   });
@@ -1240,6 +1377,24 @@ void main() {
     await tester.tap(find.text('其他'));
     await tester.pumpAndSettle();
     await capture(tester, key, 'ai_model_custom');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.drag(
+      find
+          .descendant(
+            of: find.byType(AiSettingsPage),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+      const Offset(0, -500),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(S.aiImageGuideTitle));
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'ai_settings_image');
+    await tester.tap(find.text(S.aiAddImageModel));
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'ai_model_image');
     await app.unmount(tester);
     await tester.pump(const Duration(seconds: 5));
     await tester.runAsync(
