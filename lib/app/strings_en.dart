@@ -1866,12 +1866,6 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get catPurifySummary => 'Ad cleanup, hidden spots, cleanup rules';
 
   @override
-  String get catListen => 'Listening';
-
-  @override
-  String get catListenSummary => 'Speed, voice';
-
-  @override
   String get appFont => 'Interface font';
 
   @override
@@ -2758,7 +2752,7 @@ Contents: reading progress, booklists and settings for $books books; $notes note
     'Top up a small amount, open "API keys", tap "Create API key" and copy the key starting with sk-.',
     'Come back, tap "Add model", choose "DeepSeek" as the provider (address and model are filled in) and paste the key.',
     'Tap "Test connection"; once it says connected, tap "Save". Then ask from the reader menu or the bottom of the Me page.',
-    'You can add more providers or models; they are listed under "My models". Tap one to make it the default, or switch at the top of the chat window.',
+    'You can add more providers or models; they are listed under "Language models". Tap one to make it the default, or switch at the top of the chat window.',
   ];
   @override
   String get aiGuideOthers =>
@@ -2780,7 +2774,7 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get aiSwitchModel => 'Switch model';
   @override
-  String get aiMyModels => 'My models';
+  String get aiMyModels => 'Language models';
   @override
   String get aiAddModel => 'Add model';
   @override
@@ -2842,24 +2836,24 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get aiModelSearch => 'Search models';
 
   @override
-  String get aiImageModels => 'Image models';
+  String get aiImageModels => 'Vision models';
   @override
   String get aiImageModelsHint =>
       'Used by the “AI art” note card to turn your photo into an illustration. The app sets the text and the “Dabei Reader” mark on top.';
   @override
   String get aiNoImageModels =>
-      'No image model yet. Follow the guide below to get an API key; it only takes a few minutes.';
+      'No vision model yet. Follow the guide below to get an API key; it only takes a few minutes.';
   @override
-  String get aiAddImageModel => 'Add image model';
+  String get aiAddImageModel => 'Add vision model';
   @override
-  String get aiEditImageModel => 'Edit image model';
+  String get aiEditImageModel => 'Edit vision model';
   @override
   String aiImageUsage(int n) => '$n images';
   @override
   String get aiImageModelHint =>
       'Use a model you have enabled in the provider’s console; if unsure, pick the first one. Images are billed per picture. After saving, tap “Create” on a note card to try one.';
   @override
-  String get aiImageGuideTitle => 'How to set up an image model';
+  String get aiImageGuideTitle => 'How to set up a vision model';
   @override
   String get aiImageGuideArk => 'Volcano Ark (Doubao Seedream)';
   @override
@@ -2867,7 +2861,7 @@ Contents: reading progress, booklists and settings for $books books; $notes note
     'Open console.volcengine.com/ark in a browser, sign up and sign in, and complete identity verification.',
     'Under “Activation”, find a Doubao-Seedream image model (for example Seedream 5.0 Pro) and enable it. New accounts usually get a free quota; after that it is billed per image. Skip models marked as retiring or retired.',
     'Under “API Key management”, create an API key and copy it.',
-    'Come back, tap “Add image model”, choose “火山方舟 · 豆包 Seedream” and paste the key. Pick the model you enabled; if it isn’t listed, type its Model ID from the console (like doubao-seedream-5-0-pro-260628), then save.',
+    'Come back, tap “Add vision model”, choose “火山方舟 · 豆包 Seedream” and paste the key. Pick the model you enabled; if it isn’t listed, type its Model ID from the console (like doubao-seedream-5-0-pro-260628), then save.',
   ];
   @override
   String get aiImageGuideBailian => 'Alibaba Bailian (Qwen Image Edit)';
@@ -2876,7 +2870,7 @@ Contents: reading progress, booklists and settings for $books books; $notes note
     'Open bailian.console.aliyun.com, sign in with an Alibaba Cloud account, enable Bailian and complete verification.',
     'In the model square, find Qwen-Image-Edit and make sure it is available. New accounts usually get a free quota.',
     'Open “API Key” from the avatar menu at the top right, create a key and copy it.',
-    'Come back, tap “Add image model”, choose “阿里百炼 · 千问图像编辑”, paste the key and save.',
+    'Come back, tap “Add vision model”, choose “阿里百炼 · 千问图像编辑”, paste the key and save.',
   ];
   @override
   String get aiImageGuideCost =>
@@ -2917,7 +2911,7 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get cardAiNeedPhoto => 'Choose a photo first';
   @override
-  String get cardAiNoModel => 'No image model yet. Set one up first';
+  String get cardAiNoModel => 'No vision model yet. Set one up first';
   @override
   String get cardAiGoSettings => 'Set up';
   @override

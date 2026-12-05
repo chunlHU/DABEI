@@ -1639,12 +1639,6 @@ class StringsZhHant extends StringsZhHans {
   String get catPurifySummary => '淨化開關、隱藏方式、淨化規則';
 
   @override
-  String get catListen => '聽書';
-
-  @override
-  String get catListenSummary => '語速、朗讀聲音';
-
-  @override
   String get appFont => '介面字型';
 
   @override
@@ -2396,7 +2390,7 @@ class StringsZhHant extends StringsZhHans {
     '在"充值"裡充一點錢（幾塊錢能問很久），然後開啟"API keys"，點"建立 API key"，複製生成的 sk- 開頭的一串字。',
     '回到這裡，點"新增模型"，服務商選"DeepSeek"（介面地址和模型會自動填好），把 Key 貼上到"API Key"裡。',
     '點"測試連線"，看到"連線成功"後點"儲存"。之後在閱讀頁底部選單、"我的"頁底部就能提問了。',
-    '可以再新增別的服務商或模型，都會列在"我的模型"裡：點一下設為預設，聊天視窗頂上也能直接換。',
+    '可以再新增別的服務商或模型，都會列在"語言模型"裡：點一下設為預設，聊天視窗頂上也能直接換。',
   ];
 
   @override
@@ -2422,6 +2416,9 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get aiSwitchModel => '換模型';
+
+  @override
+  String get aiMyModels => '語言模型';
 
   @override
   String get aiAddModel => '新增模型';
@@ -2493,19 +2490,19 @@ class StringsZhHant extends StringsZhHans {
   String get aiFetchNeedKey => '先填好 API Key 再獲取';
 
   @override
-  String get aiImageModels => '畫圖模型';
+  String get aiImageModels => '視覺模型';
 
   @override
   String get aiImageModelsHint => '筆記卡片的「AI 定製」用它把你的照片畫成插畫，文字和"大備讀書"由 App 排上去。';
 
   @override
-  String get aiNoImageModels => '還沒有新增畫圖模型。按下面的教程申請一個 API Key，幾分鐘就能設定好。';
+  String get aiNoImageModels => '還沒有新增視覺模型。按下面的教程申請一個 API Key，幾分鐘就能設定好。';
 
   @override
-  String get aiAddImageModel => '新增畫圖模型';
+  String get aiAddImageModel => '新增視覺模型';
 
   @override
-  String get aiEditImageModel => '編輯畫圖模型';
+  String get aiEditImageModel => '編輯視覺模型';
 
   @override
   String aiImageUsage(int n) => '已畫 $n 張';
@@ -2515,14 +2512,14 @@ class StringsZhHant extends StringsZhHans {
       '模型名以服務商控制檯裡開通的為準，不知道選哪個就用第一個。畫圖按張收費，儲存後在筆記卡片裡點"生成"試一張。';
 
   @override
-  String get aiImageGuideTitle => '畫圖模型怎麼設定';
+  String get aiImageGuideTitle => '視覺模型怎麼設定';
 
   @override
   List<String> get aiImageGuideArkSteps => const [
     '用瀏覽器開啟 console.volcengine.com/ark，註冊並登入火山引擎（手機號即可），按提示完成實名認證。',
     '在左邊的"開通管理"裡找到 Doubao-Seedream 圖片生成模型（比如 Seedream 5.0 Pro），點"開通服務"。新使用者一般有免費額度，用完後按張計費。注意：控制檯標著"即將下線""已下線"的模型不要選。',
     '在左邊的"API Key 管理"裡點"建立 API Key"，複製生成的 Key。',
-    '回到這裡點"新增畫圖模型"，選"火山方舟 · 豆包 Seedream"，貼上 Key。模型選你開通的那一個；列表裡沒有的，照控制檯上的"Model ID"（形如 doubao-seedream-5-0-pro-260628）填進去，儲存。',
+    '回到這裡點"新增視覺模型"，選"火山方舟 · 豆包 Seedream"，貼上 Key。模型選你開通的那一個；列表裡沒有的，照控制檯上的"Model ID"（形如 doubao-seedream-5-0-pro-260628）填進去，儲存。',
   ];
 
   @override
@@ -2533,7 +2530,7 @@ class StringsZhHant extends StringsZhHans {
     '用瀏覽器開啟 bailian.console.aliyun.com，用阿里雲賬號登入，按提示開通百鍊並完成實名認證。',
     '在"模型廣場"裡找到"千問影象編輯"（Qwen-Image-Edit），確認可以使用。新使用者一般有免費額度。',
     '點右上角的頭像，進"API Key"頁面建立一個 Key，複製下來。',
-    '回到這裡點"新增畫圖模型"，選"阿里百鍊 · 千問影象編輯"，貼上 Key，儲存。',
+    '回到這裡點"新增視覺模型"，選"阿里百鍊 · 千問影象編輯"，貼上 Key，儲存。',
   ];
 
   @override
@@ -2575,7 +2572,7 @@ class StringsZhHant extends StringsZhHans {
   String get cardAiNeedPhoto => '先選一張照片';
 
   @override
-  String get cardAiNoModel => '還沒有畫圖模型，先去設定一個';
+  String get cardAiNoModel => '還沒有視覺模型，先去設定一個';
 
   @override
   String get cardAiGoSettings => '去設定';

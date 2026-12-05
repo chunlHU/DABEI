@@ -10,10 +10,29 @@ import '../../app/toast.dart';
 import 'ai_client.dart';
 import 'ai_config.dart';
 
-/// 设置 → AI 助手："我的模型"列表（哪个是默认、各用了多少），添加 / 编辑 / 删除，
-/// 附带笔记全文的开关；底部是设置教程（以 DeepSeek 为例）和"开启后会发送哪些内容"的说明。
-class AiSettingsPage extends ConsumerWidget {
+/// 单独的"AI 助手"设置页（聊天窗口、笔记卡片里"去设置"进来的）；内容和 设置 → AI 助手 展开后一样
+class AiSettingsPage extends StatelessWidget {
   const AiSettingsPage({super.key, this.client});
+
+  /// 测试里换成假的
+  final AiClient Function(AiConfig config)? client;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(S.aiSetTitle)),
+    body: ListView(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+      children: [AiSettingsBody(client: client)],
+    ),
+  );
+}
+
+/// AI 助手的设置："语言模型"（问答用）和"视觉模型"（笔记卡片画图用）两个列表，
+/// 哪个是默认、各用了多少，添加 / 编辑 / 删除；附带笔记全文的开关；
+/// 底部是设置教程和"开启后会发送哪些内容"的说明（默认折叠）。
+/// 设置页里直接展开在"AI 助手"一类下面，不用再点进一层。
+class AiSettingsBody extends ConsumerWidget {
+  const AiSettingsBody({super.key, this.client});
 
   /// 测试里换成假的
   final AiClient Function(AiConfig config)? client;
@@ -27,116 +46,109 @@ class AiSettingsPage extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(0, 18, 0, 8),
       child: Text(t, style: Theme.of(context).textTheme.titleSmall),
     );
-    return Scaffold(
-      appBar: AppBar(title: Text(S.aiSetTitle)),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
-        children: [
-          label(S.aiMyModels),
-          if (s.chatModels.isEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Text(
-                S.aiNoModels,
-                style: TextStyle(fontSize: 13, height: 1.6, color: pal.inkSoft),
-              ),
-            ),
-          for (final m in s.chatModels)
-            _ModelTile(
-              model: m,
-              isDefault: m.id == s.active.id,
-              onTap: () => notifier.setDefault(m.id),
-              onEdit: () => _edit(context, m),
-              onDelete: () => _delete(context, ref, m),
-              onResetUsage: () => notifier.resetUsage(m.id),
-            ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
-              onPressed: () => _edit(context, null),
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: Text(S.aiAddModel),
-            ),
-          ),
-          const SizedBox(height: 10),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(S.aiIncludeNotes),
-            subtitle: Text(
-              S.aiIncludeNotesHint,
-              style: TextStyle(fontSize: 12.5, color: pal.inkFaint),
-            ),
-            value: s.includeNotes,
-            onChanged: notifier.setIncludeNotes,
-          ),
-          // 画图模型：笔记卡片的"AI 定制"用
-          label(S.aiImageModels),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        label(S.aiMyModels),
+        if (s.chatModels.isEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Text(
-              s.imageModels.isEmpty ? S.aiNoImageModels : S.aiImageModelsHint,
+              S.aiNoModels,
               style: TextStyle(fontSize: 13, height: 1.6, color: pal.inkSoft),
             ),
           ),
-          for (final m in s.imageModels)
-            _ModelTile(
-              model: m,
-              isDefault: m.id == s.activeImage?.id,
-              onTap: () => notifier.setDefault(m.id),
-              onEdit: () => _edit(context, m),
-              onDelete: () => _delete(context, ref, m),
-              onResetUsage: () => notifier.resetUsage(m.id),
-            ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
-              onPressed: () => _edit(context, null, image: true),
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: Text(S.aiAddImageModel),
-            ),
+        for (final m in s.chatModels)
+          _ModelTile(
+            model: m,
+            isDefault: m.id == s.active.id,
+            onTap: () => notifier.setDefault(m.id),
+            onEdit: () => _edit(context, m),
+            onDelete: () => _delete(context, ref, m),
+            onResetUsage: () => notifier.resetUsage(m.id),
           ),
-          const SizedBox(height: 10),
-          // 教程和说明默认折叠：设置好以后很少再看，不占地方
-          _Fold(
-            title: S.aiGuideTitle,
-            style: Theme.of(context).textTheme.titleSmall,
-            child: _Guide(steps: S.aiGuideSteps, footer: S.aiGuideOthers),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton.icon(
+            onPressed: () => _edit(context, null),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: Text(S.aiAddModel),
           ),
-          _Fold(
-            title: S.aiImageGuideTitle,
-            style: Theme.of(context).textTheme.titleSmall,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _Guide(title: S.aiImageGuideArk, steps: S.aiImageGuideArkSteps),
-                const SizedBox(height: 10),
-                _Guide(
-                  title: S.aiImageGuideBailian,
-                  steps: S.aiImageGuideBailianSteps,
-                  footer: S.aiImageGuideCost,
-                ),
-              ],
-            ),
+        ),
+        const SizedBox(height: 10),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(S.aiIncludeNotes),
+          subtitle: Text(
+            S.aiIncludeNotesHint,
+            style: TextStyle(fontSize: 12.5, color: pal.inkFaint),
           ),
-          _Fold(
-            title: S.aiPrivacyTitle,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: AppWeights.semibold,
-              color: pal.inkSoft,
-            ),
-            child: Text(
-              '${S.aiPrivacy(s.chatModels.isEmpty ? '' : s.active.host)}\n'
-              '${S.aiImagePrivacy(s.activeImage?.host ?? '')}',
-              style: TextStyle(
-                fontSize: 11.5,
-                height: 1.7,
-                color: pal.inkFaint,
+          value: s.includeNotes,
+          onChanged: notifier.setIncludeNotes,
+        ),
+        // 画图模型：笔记卡片的"AI 定制"用
+        label(S.aiImageModels),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Text(
+            s.imageModels.isEmpty ? S.aiNoImageModels : S.aiImageModelsHint,
+            style: TextStyle(fontSize: 13, height: 1.6, color: pal.inkSoft),
+          ),
+        ),
+        for (final m in s.imageModels)
+          _ModelTile(
+            model: m,
+            isDefault: m.id == s.activeImage?.id,
+            onTap: () => notifier.setDefault(m.id),
+            onEdit: () => _edit(context, m),
+            onDelete: () => _delete(context, ref, m),
+            onResetUsage: () => notifier.resetUsage(m.id),
+          ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton.icon(
+            onPressed: () => _edit(context, null, image: true),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: Text(S.aiAddImageModel),
+          ),
+        ),
+        const SizedBox(height: 10),
+        // 教程和说明默认折叠：设置好以后很少再看，不占地方
+        _Fold(
+          title: S.aiGuideTitle,
+          style: Theme.of(context).textTheme.titleSmall,
+          child: _Guide(steps: S.aiGuideSteps, footer: S.aiGuideOthers),
+        ),
+        _Fold(
+          title: S.aiImageGuideTitle,
+          style: Theme.of(context).textTheme.titleSmall,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _Guide(title: S.aiImageGuideArk, steps: S.aiImageGuideArkSteps),
+              const SizedBox(height: 10),
+              _Guide(
+                title: S.aiImageGuideBailian,
+                steps: S.aiImageGuideBailianSteps,
+                footer: S.aiImageGuideCost,
               ),
-            ),
+            ],
           ),
-        ],
-      ),
+        ),
+        _Fold(
+          title: S.aiPrivacyTitle,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: AppWeights.semibold,
+            color: pal.inkSoft,
+          ),
+          child: Text(
+            '${S.aiPrivacy(s.chatModels.isEmpty ? '' : s.active.host)}\n'
+            '${S.aiImagePrivacy(s.activeImage?.host ?? '')}',
+            style: TextStyle(fontSize: 11.5, height: 1.7, color: pal.inkFaint),
+          ),
+        ),
+      ],
     );
   }
 

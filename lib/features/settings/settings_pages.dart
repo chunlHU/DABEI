@@ -498,36 +498,10 @@ List<SettingsCategory> settingsCategories(
       title: S.aiTitle,
       icon: Icons.auto_awesome_outlined,
       summary: S.aiSettingsHint,
-      children: [
-        ListTile(
-          title: Text(S.aiSetTitle),
-          subtitle: Text(S.aiSettingsHint),
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => unawaited(
-            Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const AiSettingsPage()),
-            ),
-          ),
-        ),
-      ],
-    ),
-    (
-      title: S.catListen,
-      icon: Icons.headphones_outlined,
-      summary: S.catListenSummary,
-      children: [
-        _StepRow(
-          label: S.listenRate,
-          value:
-              '${s.ttsRate.toStringAsFixed(s.ttsRate == s.ttsRate.roundToDouble() ? 1 : 2)}×',
-          onMinus: () => change(
-            (s) =>
-                s.copyWith(ttsRate: s.ttsRate - ReaderSettings.ttsRates.step),
-          ),
-          onPlus: () => change(
-            (s) =>
-                s.copyWith(ttsRate: s.ttsRate + ReaderSettings.ttsRates.step),
-          ),
+      children: const [
+        Padding(
+          padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: AiSettingsBody(),
         ),
       ],
     ),

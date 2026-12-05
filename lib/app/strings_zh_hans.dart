@@ -688,8 +688,6 @@ class StringsZhHans {
   String get catControlSummary => '翻页方式、选文字的方式、音量键、屏幕常亮、随笔记图标';
   String get catPurify => '净化';
   String get catPurifySummary => '净化开关、隐藏方式、净化规则';
-  String get catListen => '听书';
-  String get catListenSummary => '语速、朗读声音';
   String get appFont => '界面字体';
   String get meBooklists => '书单';
   String meBooklistCount(int n) => '$n 个';
@@ -1057,7 +1055,7 @@ class StringsZhHans {
     '在"充值"里充一点钱（几块钱能问很久），然后打开"API keys"，点"创建 API key"，复制生成的 sk- 开头的一串字。',
     '回到这里，点"添加模型"，服务商选"DeepSeek"（接口地址和模型会自动填好），把 Key 粘贴到"API Key"里。',
     '点"测试连接"，看到"连接成功"后点"保存"。之后在阅读页底部菜单、"我的"页底部就能提问了。',
-    '可以再添加别的服务商或模型，都会列在"我的模型"里：点一下设为默认，聊天窗口顶上也能直接换。',
+    '可以再添加别的服务商或模型，都会列在"语言模型"里：点一下设为默认，聊天窗口顶上也能直接换。',
   ];
   String get aiGuideOthers =>
       '其他服务商（通义千问、豆包、Kimi、智谱、腾讯混元、硅基流动、OpenRouter、OpenAI、Gemini、Claude）流程类似：'
@@ -1073,7 +1071,7 @@ class StringsZhHans {
       '· 费用由服务商按用量向你收取，与大备读书无关。';
   String get aiNeedUrl => '先填接口地址和模型';
   String get aiSwitchModel => '换模型';
-  String get aiMyModels => '我的模型';
+  String get aiMyModels => '语言模型';
   String get aiAddModel => '添加模型';
   String get aiEditModel => '编辑模型';
   String get aiNoModels => '还没有添加模型。按下面的教程申请一个 API Key，几分钟就能设置好。';
@@ -1107,28 +1105,28 @@ class StringsZhHans {
   String get aiFetchNeedKey => '先填好 API Key 再获取';
 
   // AI 画图（笔记卡片的「AI 定制」）
-  String get aiImageModels => '画图模型';
+  String get aiImageModels => '视觉模型';
   String get aiImageModelsHint => '笔记卡片的「AI 定制」用它把你的照片画成插画，文字和"大备读书"由 App 排上去。';
-  String get aiNoImageModels => '还没有添加画图模型。按下面的教程申请一个 API Key，几分钟就能设置好。';
-  String get aiAddImageModel => '添加画图模型';
-  String get aiEditImageModel => '编辑画图模型';
+  String get aiNoImageModels => '还没有添加视觉模型。按下面的教程申请一个 API Key，几分钟就能设置好。';
+  String get aiAddImageModel => '添加视觉模型';
+  String get aiEditImageModel => '编辑视觉模型';
   String aiImageUsage(int n) => '已画 $n 张';
   String get aiImageModelHint =>
       '模型名以服务商控制台里开通的为准，不知道选哪个就用第一个。画图按张收费，保存后在笔记卡片里点"生成"试一张。';
-  String get aiImageGuideTitle => '画图模型怎么设置';
+  String get aiImageGuideTitle => '视觉模型怎么设置';
   String get aiImageGuideArk => '火山方舟（豆包 Seedream）';
   List<String> get aiImageGuideArkSteps => const [
     '用浏览器打开 console.volcengine.com/ark，注册并登录火山引擎（手机号即可），按提示完成实名认证。',
     '在左边的"开通管理"里找到 Doubao-Seedream 图片生成模型（比如 Seedream 5.0 Pro），点"开通服务"。新用户一般有免费额度，用完后按张计费。注意：控制台标着"即将下线""已下线"的模型不要选。',
     '在左边的"API Key 管理"里点"创建 API Key"，复制生成的 Key。',
-    '回到这里点"添加画图模型"，选"火山方舟 · 豆包 Seedream"，粘贴 Key。模型选你开通的那一个；列表里没有的，照控制台上的"Model ID"（形如 doubao-seedream-5-0-pro-260628）填进去，保存。',
+    '回到这里点"添加视觉模型"，选"火山方舟 · 豆包 Seedream"，粘贴 Key。模型选你开通的那一个；列表里没有的，照控制台上的"Model ID"（形如 doubao-seedream-5-0-pro-260628）填进去，保存。',
   ];
   String get aiImageGuideBailian => '阿里百炼（千问图像编辑）';
   List<String> get aiImageGuideBailianSteps => const [
     '用浏览器打开 bailian.console.aliyun.com，用阿里云账号登录，按提示开通百炼并完成实名认证。',
     '在"模型广场"里找到"千问图像编辑"（Qwen-Image-Edit），确认可以使用。新用户一般有免费额度。',
     '点右上角的头像，进"API Key"页面创建一个 Key，复制下来。',
-    '回到这里点"添加画图模型"，选"阿里百炼 · 千问图像编辑"，粘贴 Key，保存。',
+    '回到这里点"添加视觉模型"，选"阿里百炼 · 千问图像编辑"，粘贴 Key，保存。',
   ];
   String get aiImageGuideCost =>
       '价格以服务商页面为准，费用由服务商直接向你收取，大备读书不经手。两家都设置了时，点一下设为默认。';
@@ -1149,7 +1147,7 @@ class StringsZhHans {
   String get cardAiGenerating => '正在画，约一分钟…';
   String get cardAiEmpty => '选一张照片和风格，点"生成"';
   String get cardAiNeedPhoto => '先选一张照片';
-  String get cardAiNoModel => '还没有画图模型，先去设置一个';
+  String get cardAiNoModel => '还没有视觉模型，先去设置一个';
   String get cardAiGoSettings => '去设置';
   String get cardAiUploadTitle => '把照片发给 AI 画图？';
   String cardAiUploadBody(String who) =>

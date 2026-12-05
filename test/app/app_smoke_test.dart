@@ -59,6 +59,14 @@ void main() {
     await tester.drag(find.byType(Scrollable).last, const Offset(0, -3000));
     await tester.pumpAndSettle();
     expect(find.text('开发'), findsNothing);
+    // 没有"听书"一类（语速在听书面板里调）；AI 助手展开就是模型列表，不用再点进一层
+    expect(find.text('听书'), findsNothing);
+    await tester.tap(find.text(S.aiTitle));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    expect(find.text(S.aiMyModels), findsOneWidget);
+    expect(find.text(S.aiImageModels), findsOneWidget);
 
     await app.unmount(tester);
   });

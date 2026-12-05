@@ -623,8 +623,6 @@ abstract final class S {
   static String get catControlSummary => _t.catControlSummary;
   static String get catPurify => _t.catPurify;
   static String get catPurifySummary => _t.catPurifySummary;
-  static String get catListen => _t.catListen;
-  static String get catListenSummary => _t.catListenSummary;
   static String get appFont => _t.appFont;
   static String get meBooklists => _t.meBooklists;
   static String meBooklistCount(int n) => _t.meBooklistCount(n);
