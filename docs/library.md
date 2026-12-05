@@ -14,7 +14,7 @@
 | `assets/library/<书>.epub` | 打包好的书 |
 | `assets/library/covers/<书>.jpg` | 书库页面用的封面 |
 
-书目里没有 `file` 的书显示「即将上架」。
+书目里没有 `file` 的书显示「即将上架」。`lang` 是正文的语言（`zh` / `en`，不写就是中文），`tags` 是分类，书库页的筛选按这两项和上架状态来。
 
 ## text.txt 的写法
 
