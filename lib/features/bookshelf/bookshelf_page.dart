@@ -18,6 +18,7 @@ import '../reader/reader_system.dart';
 import 'book_open.dart';
 import 'cover_sheet.dart';
 import 'import/import_controller.dart';
+import 'import/import_pages.dart';
 import 'library.dart';
 import 'shelf_grouping.dart';
 import 'shelf_prefs.dart';
@@ -213,8 +214,7 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
       actions: [
         IconButton(
           tooltip: S.importBooks,
-          onPressed: () =>
-              ref.read(importControllerProvider.notifier).pickAndImport(),
+          onPressed: () => showImportMenu(context, ref),
           icon: const Icon(Icons.add_rounded),
         ),
         IconButton(
@@ -495,8 +495,7 @@ class _EmptyShelf extends ConsumerWidget {
             ),
             const SizedBox(height: 28),
             FilledButton(
-              onPressed: () =>
-                  ref.read(importControllerProvider.notifier).pickAndImport(),
+              onPressed: () => showImportMenu(context, ref),
               child: Text(S.importBooks),
             ),
           ],

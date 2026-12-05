@@ -877,6 +877,66 @@ class StringsZhHans {
   String get pdfMinimap => '这一页的全貌：框出的是现在读到的卡片';
   String get pdfAnalyzing => '正在切分这一页…';
   String get pdfCardsHint => '卡片阅读：按阅读顺序把页面切成一张张卡片，卡片就是原页面的截图。长按卡片看它在原页的位置';
+
+  // ---------------- 导入方式 ----------------
+  String get importFromDevice => '从本机导入';
+  String get importFromDeviceHint => '用系统文件选择器选书，可以多选';
+  String get importWifi => 'Wi-Fi 传书';
+  String get importWifiHint => '电脑浏览器打开一个地址，把书拖进去';
+  String get importScanFolder => '扫描文件夹';
+  String get importScanFolderHint => '选一个文件夹，列出里面所有的书，勾选导入';
+  String get importSmartScan => '智能扫描';
+  String get importSmartScanHint => '扫描整个手机存储，按格式分好类';
+  String get wifiStarting => '正在开启…';
+  String get wifiNoNetwork => '手机没有连上 Wi-Fi。连上 Wi-Fi（或打开手机热点让电脑连上）后再试';
+  String get wifiRetry => '重试';
+  String get wifiStep1 => '电脑和手机连同一个 Wi-Fi';
+  String get wifiStep2 => '在电脑浏览器里打开下面的地址';
+  String get wifiStep3 => '把书拖进网页，传完自动导入书架';
+  String get wifiCopy => '复制地址';
+  String get wifiCopied => '地址已复制';
+  String get wifiKeepOpen => '传书时请停在这一页，屏幕会保持常亮。离开这一页或 10 分钟没有传书会自动关闭';
+  String get wifiStopped => '已经 10 分钟没有传书，Wi-Fi 传书已关闭';
+  String get wifiRestart => '重新开启';
+  String get wifiReceived => '已收到';
+  String get wifiNone => '还没有收到书';
+  String get wifiFormats => '支持 TXT、EPUB、PDF、MOBI、AZW3，单个文件最大 1 GB';
+  String get scanTitle => '扫描结果';
+  String get scanSmartTitle => '智能扫描';
+  String get scanScanning => '正在扫描…';
+  String scanScanned(int n) => '找到 $n 个文件';
+  String get scanEmpty => '没有找到可以导入的书';
+  String get scanFailed => '扫描失败';
+  String get scanOnShelf => '已在书架';
+  String get scanHideOnShelf => '隐藏已在书架的';
+  String get scanSelectAll => '全选';
+  String scanImport(int n) => n == 0 ? '导入' : '导入 $n 本';
+  String get scanSortName => '按名称';
+  String get scanSortSize => '按大小';
+  String get scanSortTime => '按时间';
+  List<String> get scanGroupNames => const [
+    'EPUB',
+    'TXT',
+    'PDF',
+    'MOBI / AZW3',
+  ];
+  String get scanSourceWechat => '微信';
+  String get scanSourceQq => 'QQ';
+  String get scanSourceDownload => '下载';
+  String scanLimited(int n) => '文件太多，只列出了前 $n 个';
+  String get scanSmallTxt => '小于 20 KB 的 TXT 默认不勾（多半是说明、日志）';
+  String get storageTitle => '允许读取手机存储';
+  String get storageBody =>
+      '扫描需要"所有文件访问权限"，才能看到下载、微信、QQ 等文件夹里的书。\n\n'
+      '大备读书只找书（TXT、EPUB、PDF、MOBI、AZW3），只看文件名和大小，不读也不上传别的文件。'
+      '这个权限随时可以在系统设置里关掉。';
+  String get storageGo => '去开启';
+  String get storageDenied => '没有开启权限，可以改用系统的文件夹选择器选一个文件夹';
+  String get storagePickInstead => '用系统选择器选文件夹';
+  String get folderPickTitle => '选择要扫描的文件夹';
+  String get folderScanHere => '扫描这个文件夹';
+  String get folderEmpty => '没有子文件夹';
+  String get folderRoot => '手机存储';
 }
 
 /// 字数写成"32 万""8,600"（一万以上按万）；英文写成"320K""1.2M"

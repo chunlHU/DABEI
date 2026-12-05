@@ -1,0 +1,91 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dabeidushu/features/bookshelf/import/wifi_transfer.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  late Directory dir;
+  late WifiTransferServer server;
+  late HttpClient client;
+  final received = <(String, String)>[];
+
+  setUp(() async {
+    dir = Directory.systemTemp.createTempSync('wifi');
+    received.clear();
+    server = WifiTransferServer(
+      saveDir: dir.path,
+      onReceived: (path, name) => received.add((path, name)),
+    );
+    await server.start(address: InternetAddress.loopbackIPv4, port: 0);
+    client = HttpClient();
+  });
+  tearDown(() async {
+    client.close(force: true);
+    await server.stop();
+    dir.deleteSync(recursive: true);
+  });
+
+  Uri url(String path) => Uri.parse('http://127.0.0.1:${server.port}$path');
+
+  Future<(int, String)> upload(String name, List<int> bytes) async {
+    final req = await client.postUrl(url('/upload'));
+    req.headers.set('X-File-Name', Uri.encodeComponent(name));
+    req.contentLength = bytes.length;
+    req.add(bytes);
+    final res = await req.close();
+    return (res.statusCode, await res.transform(utf8.decoder).join());
+  }
+
+  test('打开首页是传书网页', () async {
+    final res = await (await client.getUrl(url('/'))).close();
+    expect(res.statusCode, 200);
+    final html = await res.transform(utf8.decoder).join();
+    expect(html, contains('Wi-Fi 传书'));
+    expect(html, contains('/upload'));
+  });
+
+  test('收下支持的格式，存到临时文件夹并通知导入', () async {
+    final bytes = utf8.encode('第一章 开始\n正文' * 1000);
+    final (status, body) = await upload('我的/书 #1.txt', bytes);
+    expect(status, 200);
+    expect((jsonDecode(body) as Map)['ok'], isTrue);
+    expect(received, hasLength(1));
+    final (path, name) = received.single;
+    // 文件名里的路径去掉，只留文件名
+    expect(name, '书 #1.txt');
+    expect(File(path).parent.path, dir.path);
+    expect(File(path).readAsBytesSync(), bytes);
+  });
+
+  test('不支持的格式拒收，也不留文件', () async {
+    final (status, _) = await upload('照片.jpg', [1, 2, 3]);
+    expect(status, HttpStatus.unsupportedMediaType);
+    expect(received, isEmpty);
+    expect(dir.listSync(), isEmpty);
+  });
+
+  test('别的地址返回 404', () async {
+    final res = await (await client.getUrl(url('/etc/passwd'))).close();
+    expect(res.statusCode, 404);
+  });
+
+  test('太久没人传就自己关掉', () async {
+    var idle = false;
+    final s = WifiTransferServer(
+      saveDir: dir.path,
+      onReceived: (_, _) {},
+      onIdle: () => idle = true,
+      idleTimeout: const Duration(milliseconds: 50),
+    );
+    await s.start(address: InternetAddress.loopbackIPv4, port: 0);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(idle, isTrue);
+    expect(s.running, isFalse);
+  });
+
+  test('文件名去掉路径和不能用的字符', () {
+    expect(safeFileName(r'C:\books\a?b.txt'), 'a_b.txt');
+    expect(safeFileName('../../x.epub'), 'x.epub');
+  });
+}

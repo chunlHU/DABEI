@@ -1,14 +1,19 @@
 package com.dabeidushu.app
 
+import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import android.provider.Settings
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -25,6 +30,8 @@ import java.util.concurrent.Executors
  * - 系统文件选择器（ACTION_OPEN_DOCUMENT，多选），不需要任何存储权限
  * - 接收"用其他应用打开" / 分享过来的文件（微信、QQ、文件管理器、浏览器下载）
  * - 按字节范围读取（算指纹）、以流的方式复制到 App 私有目录并报告进度
+ * - 扫描书籍：用户同意"所有文件访问权限"后由 Dart 直接读手机存储；不同意时选一个文件夹（系统文件夹选择器），
+ *   这里把文件夹里的书列出来
  */
 class ImportChannel(private val activity: Activity, messenger: BinaryMessenger) :
     MethodChannel.MethodCallHandler {
@@ -39,6 +46,10 @@ class ImportChannel(private val activity: Activity, messenger: BinaryMessenger) 
     private var imageResult: MethodChannel.Result? = null
     /** 选备份文件（数据与存储 → 从备份恢复） */
     private var backupResult: MethodChannel.Result? = null
+    /** 选一个文件夹扫描书籍 */
+    private var folderResult: MethodChannel.Result? = null
+    /** 申请"所有文件访问权限"（从系统设置页回来时告诉 Dart 结果） */
+    private var storageResult: MethodChannel.Result? = null
 
     init {
         channel.setMethodCallHandler(this)
@@ -66,6 +77,20 @@ class ImportChannel(private val activity: Activity, messenger: BinaryMessenger) 
                     Uri.parse(call.argument<String>("uri")!!),
                     call.argument<String>("path")!!,
                     call.argument<String>("taskId")!!,
+                )
+            }
+            "storageAccess" -> result.success(
+                mapOf(
+                    "granted" to hasStorageAccess(),
+                    "root" to Environment.getExternalStorageDirectory().path,
+                ),
+            )
+            "requestStorageAccess" -> requestStorageAccess(result)
+            "pickFolder" -> pickFolder(result)
+            "listFolder" -> background(result) {
+                listFolder(
+                    Uri.parse(call.argument<String>("uri")!!),
+                    call.argument<List<String>>("extensions")!!.toSet(),
                 )
             }
             "cancelCopy" -> {
@@ -173,8 +198,141 @@ class ImportChannel(private val activity: Activity, messenger: BinaryMessenger) 
         }
     }
 
+    // ---------------- 扫描书籍 ----------------
+
+    /** 能不能直接读手机存储：安卓 11 起看"所有文件访问权限"，以前看"读取存储"权限 */
+    private fun hasStorageAccess(): Boolean =
+        if (Build.VERSION.SDK_INT >= 30) {
+            Environment.isExternalStorageManager()
+        } else {
+            activity.checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) ==
+                PackageManager.PERMISSION_GRANTED
+        }
+
+    /**
+     * 申请读手机存储：安卓 11 起打开系统设置里本 App 的"所有文件访问权限"开关页，用户回来时看开没开；
+     * 以前的版本弹系统的权限框。返回是否已经可以读。
+     */
+    private fun requestStorageAccess(result: MethodChannel.Result) {
+        if (hasStorageAccess()) {
+            result.success(true)
+            return
+        }
+        if (storageResult != null) {
+            result.error("busy", "正在申请", null)
+            return
+        }
+        storageResult = result
+        if (Build.VERSION.SDK_INT >= 30) {
+            val own = Intent(
+                Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                Uri.parse("package:" + activity.packageName),
+            )
+            try {
+                activity.startActivityForResult(own, REQUEST_STORAGE)
+            } catch (e: Exception) {
+                // 少数系统没有单个应用的开关页：打开总的列表页
+                try {
+                    activity.startActivityForResult(
+                        Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION),
+                        REQUEST_STORAGE,
+                    )
+                } catch (e2: Exception) {
+                    storageResult = null
+                    result.success(false)
+                }
+            }
+        } else {
+            activity.requestPermissions(
+                arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE),
+                REQUEST_STORAGE,
+            )
+        }
+    }
+
+    /** 由 MainActivity.onRequestPermissionsResult 调用（安卓 10 及以前） */
+    fun onRequestPermissionsResult(requestCode: Int): Boolean {
+        if (requestCode != REQUEST_STORAGE) return false
+        val r = storageResult ?: return true
+        storageResult = null
+        r.success(hasStorageAccess())
+        return true
+    }
+
+    /** 选一个文件夹（系统的文件夹选择器），返回它的地址；取消时为 null。不需要存储权限 */
+    private fun pickFolder(result: MethodChannel.Result) {
+        if (folderResult != null) {
+            result.error("busy", "文件夹选择器已经打开", null)
+            return
+        }
+        folderResult = result
+        try {
+            activity.startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), REQUEST_FOLDER)
+        } catch (e: Exception) {
+            folderResult = null
+            result.error("no_picker", e.message, null)
+        }
+    }
+
+    /**
+     * 列出文件夹（含子文件夹，最多 8 层）里扩展名在 [extensions] 里的文件：地址、名字、大小、修改时间、
+     * 在文件夹里的相对路径。隐藏的文件夹（以 . 开头）跳过。
+     */
+    private fun listFolder(tree: Uri, extensions: Set<String>): List<Map<String, Any?>> {
+        val out = mutableListOf<Map<String, Any?>>()
+        val resolver = activity.contentResolver
+        val cols = arrayOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE,
+            DocumentsContract.Document.COLUMN_SIZE,
+            DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+        )
+        fun walk(docId: String, rel: String, depth: Int) {
+            if (depth > 8 || out.size >= 5000) return
+            val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId)
+            resolver.query(children, cols, null, null, null)?.use { c ->
+                while (c.moveToNext()) {
+                    val id = c.getString(0) ?: continue
+                    val name = c.getString(1) ?: continue
+                    if (name.startsWith(".")) continue
+                    val path = if (rel.isEmpty()) name else "$rel/$name"
+                    if (c.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR) {
+                        walk(id, path, depth + 1)
+                        continue
+                    }
+                    val ext = name.substringAfterLast('.', "").lowercase()
+                    if (ext !in extensions) continue
+                    out.add(
+                        mapOf(
+                            "uri" to DocumentsContract.buildDocumentUriUsingTree(tree, id).toString(),
+                            "name" to name,
+                            "path" to path,
+                            "size" to (if (c.isNull(3)) -1L else c.getLong(3)),
+                            "modified" to (if (c.isNull(4)) 0L else c.getLong(4)),
+                        ),
+                    )
+                }
+            }
+        }
+        walk(DocumentsContract.getTreeDocumentId(tree), "", 0)
+        return out
+    }
+
     /** 由 MainActivity.onActivityResult 调用；处理了返回 true。 */
     fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
+        if (requestCode == REQUEST_STORAGE) {
+            val r = storageResult ?: return true
+            storageResult = null
+            r.success(hasStorageAccess())
+            return true
+        }
+        if (requestCode == REQUEST_FOLDER) {
+            val r = folderResult ?: return true
+            folderResult = null
+            r.success(if (resultCode == Activity.RESULT_OK) data?.data?.toString() else null)
+            return true
+        }
         if (requestCode == REQUEST_BACKUP) {
             val r = backupResult ?: return true
             backupResult = null
@@ -338,5 +496,7 @@ class ImportChannel(private val activity: Activity, messenger: BinaryMessenger) 
         private const val REQUEST_PICK = 4101
         private const val REQUEST_IMAGE = 4102
         private const val REQUEST_BACKUP = 4103
+        private const val REQUEST_FOLDER = 4104
+        private const val REQUEST_STORAGE = 4105
     }
 }

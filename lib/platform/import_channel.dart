@@ -71,6 +71,62 @@ abstract final class ImportChannel {
     return _ch.invokeMethod<String>('pickBackup');
   }
 
+  // ---------------- 扫描导入 ----------------
+
+  /// 扫描导入只做了安卓（TODO(iOS)：iOS 的 App 看不到别的 App 的文件，以后用文件选择器选文件夹）
+  static bool get scanSupported => debugScanSupported ?? Platform.isAndroid;
+
+  /// 测试里打开扫描入口（截图、界面测试）
+  static bool? debugScanSupported;
+
+  /// 能不能直接读手机存储（"所有文件访问权限"），和手机存储的根目录
+  static Future<({bool granted, String? root})> storageAccess() async {
+    if (!scanSupported) return (granted: false, root: null);
+    _init();
+    final m = await _ch.invokeMapMethod<String, dynamic>('storageAccess');
+    return (granted: m?['granted'] == true, root: m?['root'] as String?);
+  }
+
+  /// 申请读手机存储（打开系统设置里的开关页，用户回来时返回结果）
+  static Future<bool> requestStorageAccess() async {
+    if (!scanSupported) return false;
+    _init();
+    return await _ch.invokeMethod<bool>('requestStorageAccess') ?? false;
+  }
+
+  /// 用系统的文件夹选择器选一个文件夹，返回它的地址；取消时为 null
+  static Future<String?> pickFolder() async {
+    if (!scanSupported) return null;
+    _init();
+    return _ch.invokeMethod<String>('pickFolder');
+  }
+
+  /// 列出 [pickFolder] 选的文件夹（含子文件夹）里扩展名在 [extensions] 里的文件
+  static Future<List<FolderEntry>> listFolder(
+    String uri,
+    Set<String> extensions,
+  ) async {
+    _init();
+    final list =
+        await _ch.invokeListMethod<Map<dynamic, dynamic>>('listFolder', {
+          'uri': uri,
+          'extensions': extensions.toList(),
+        }) ??
+        const [];
+    return [
+      for (final m in list)
+        FolderEntry(
+          uri: '${m['uri']}',
+          name: '${m['name']}',
+          path: '${m['path']}',
+          size: (m['size'] as num?)?.toInt() ?? -1,
+          modified: DateTime.fromMillisecondsSinceEpoch(
+            (m['modified'] as num?)?.toInt() ?? 0,
+          ),
+        ),
+    ];
+  }
+
   /// 启动前收到的"用其他应用打开"的文件（只返回一次）。
   static Future<List<String>> takePendingUris() async {
     if (!supported) return const [];
@@ -97,6 +153,25 @@ abstract final class ImportChannel {
       (m?['size'] as num?)?.toInt() ?? -1,
     );
   }
+}
+
+/// 选的文件夹里的一个文件（[listFolder] 的结果）
+class FolderEntry {
+  const FolderEntry({
+    required this.uri,
+    required this.name,
+    required this.path,
+    required this.size,
+    required this.modified,
+  });
+
+  final String uri;
+  final String name;
+
+  /// 在选的文件夹里的相对路径
+  final String path;
+  final int size;
+  final DateTime modified;
 }
 
 /// content:// URI 指向的文件。

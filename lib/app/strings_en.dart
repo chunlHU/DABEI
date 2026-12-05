@@ -2450,4 +2450,123 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get pdfCardsHint =>
       'Card reading splits pages into cards in reading order; each card is a crop of the original page. Long-press a card to see where it is.';
+
+  // ---------------- Import methods ----------------
+  @override
+  String get importFromDevice => 'Import from device';
+  @override
+  String get importFromDeviceHint => 'Pick books with the system file picker';
+  @override
+  String get importWifi => 'Wi-Fi transfer';
+  @override
+  String get importWifiHint =>
+      'Open an address on your computer and drop books in';
+  @override
+  String get importScanFolder => 'Scan a folder';
+  @override
+  String get importScanFolderHint =>
+      'List every book in a folder and choose which to import';
+  @override
+  String get importSmartScan => 'Smart scan';
+  @override
+  String get importSmartScanHint =>
+      'Scan the whole phone storage, grouped by format';
+  @override
+  String get wifiStarting => 'Starting…';
+  @override
+  String get wifiNoNetwork =>
+      'The phone is not on Wi-Fi. Connect to Wi-Fi (or turn on the hotspot for your computer) and try again';
+  @override
+  String get wifiRetry => 'Retry';
+  @override
+  String get wifiStep1 => 'Put the computer and phone on the same Wi-Fi';
+  @override
+  String get wifiStep2 => 'Open this address in the computer\'s browser';
+  @override
+  String get wifiStep3 =>
+      'Drop books onto the page; they are imported automatically';
+  @override
+  String get wifiCopy => 'Copy address';
+  @override
+  String get wifiCopied => 'Address copied';
+  @override
+  String get wifiKeepOpen =>
+      'Stay on this page while transferring; the screen stays on. It turns off when you leave or after 10 idle minutes';
+  @override
+  String get wifiStopped =>
+      'No transfers for 10 minutes, so Wi-Fi transfer was turned off';
+  @override
+  String get wifiRestart => 'Turn on again';
+  @override
+  String get wifiReceived => 'Received';
+  @override
+  String get wifiNone => 'Nothing received yet';
+  @override
+  String get wifiFormats => 'TXT, EPUB, PDF, MOBI and AZW3, up to 1 GB each';
+  @override
+  String get scanTitle => 'Scan results';
+  @override
+  String get scanSmartTitle => 'Smart scan';
+  @override
+  String get scanScanning => 'Scanning…';
+  @override
+  String scanScanned(int n) => '$n files found';
+  @override
+  String get scanEmpty => 'No books found';
+  @override
+  String get scanFailed => 'Scan failed';
+  @override
+  String get scanOnShelf => 'On shelf';
+  @override
+  String get scanHideOnShelf => 'Hide books already on the shelf';
+  @override
+  String get scanSelectAll => 'Select all';
+  @override
+  String scanImport(int n) => n == 0 ? 'Import' : 'Import $n';
+  @override
+  String get scanSortName => 'Name';
+  @override
+  String get scanSortSize => 'Size';
+  @override
+  String get scanSortTime => 'Date';
+  @override
+  List<String> get scanGroupNames => const [
+    'EPUB',
+    'TXT',
+    'PDF',
+    'MOBI / AZW3',
+  ];
+  @override
+  String get scanSourceWechat => 'WeChat';
+  @override
+  String get scanSourceQq => 'QQ';
+  @override
+  String get scanSourceDownload => 'Download';
+  @override
+  String scanLimited(int n) => 'Too many files; only the first $n are listed';
+  @override
+  String get scanSmallTxt =>
+      'TXT files under 20 KB are unchecked (usually readmes or logs)';
+  @override
+  String get storageTitle => 'Allow reading phone storage';
+  @override
+  String get storageBody =>
+      'Scanning needs "All files access" to see books in Download, WeChat, QQ and other folders.\n\n'
+      'The app only looks for books (TXT, EPUB, PDF, MOBI, AZW3), reads only names and sizes, and never uploads anything. '
+      'You can turn this off in system settings at any time.';
+  @override
+  String get storageGo => 'Turn on';
+  @override
+  String get storageDenied =>
+      'Permission not granted. You can pick a folder with the system picker instead';
+  @override
+  String get storagePickInstead => 'Pick a folder';
+  @override
+  String get folderPickTitle => 'Choose a folder to scan';
+  @override
+  String get folderScanHere => 'Scan this folder';
+  @override
+  String get folderEmpty => 'No subfolders';
+  @override
+  String get folderRoot => 'Phone storage';
 }

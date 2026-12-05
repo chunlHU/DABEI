@@ -11,6 +11,8 @@ import 'package:dabeidushu/data/app_paths.dart';
 import 'package:dabeidushu/data/book_repository.dart';
 import 'package:dabeidushu/data/database.dart';
 import 'package:dabeidushu/features/bookshelf/bookshelf_page.dart';
+import 'package:dabeidushu/features/bookshelf/import/book_scanner.dart';
+import 'package:dabeidushu/features/bookshelf/import/import_pages.dart';
 import 'package:dabeidushu/features/bookshelf/library.dart';
 import 'package:dabeidushu/features/bookshelf/motto_background.dart';
 import 'package:dabeidushu/features/bookshelf/reading_cards.dart';
@@ -43,6 +45,7 @@ import 'package:dabeidushu/features/stats/paper_books.dart';
 import 'package:dabeidushu/features/stats/reading_stats.dart';
 import 'package:dabeidushu/features/tts/listen_audio.dart';
 import 'package:dabeidushu/features/tts/tts_engine.dart';
+import 'package:dabeidushu/platform/import_channel.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -991,6 +994,56 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
     }
+  });
+
+  testWidgets('导入：+ 号菜单、扫描结果', (tester) async {
+    await fonts(tester);
+    await app.addBook('a', '三体');
+    ImportChannel.debugScanSupported = true;
+    addTearDown(() => ImportChannel.debugScanSupported = null);
+    tester.view.physicalSize = const Size(393, 852) * 3;
+    tester.view.devicePixelRatio = 3;
+    final key = GlobalKey();
+    await tester.pumpWidget(RepaintBoundary(key: key, child: appWidget()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(S.importBooks));
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'import_menu');
+    Navigator.of(tester.element(find.text(S.importWifi))).pop();
+    await tester.pumpAndSettle();
+
+    FoundBook f(String name, int kb, String folder, int day) => FoundBook(
+      name: name,
+      folder: folder,
+      size: kb * 1024,
+      modified: DateTime(2026, 11, day),
+      path: '/storage/emulated/0/$folder/$name',
+    );
+    unawaited(
+      Navigator.of(
+        tester.element(find.byType(BookshelfPage)),
+        rootNavigator: true,
+      ).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ScanResultsPage(
+            title: S.scanSmartTitle,
+            scan: () async => [
+              f('三体.epub', 1, 'Download', 3),
+              f('球状闪电.epub', 860, 'Download/WeiXin', 12),
+              f('乡村教师.epub', 412, 'Books', 20),
+              f('《青石镇旧事》作者：林远.txt', 1830, 'Download/QQ', 1),
+              f('明朝那些事儿.txt', 9620, 'Books/历史', 8),
+              f('readme.txt', 3, 'Download', 2),
+              f('人类简史.pdf', 15300, 'Documents', 15),
+              f('沙丘.azw3', 2100, 'Download/WeiXin', 22),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'import_scan_results');
+    await app.unmount(tester);
   });
 
   testWidgets('设置：章节标题、章末样式的预览', (tester) async {

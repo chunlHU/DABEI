@@ -3,6 +3,15 @@
     <!-- 网络：这一版只用来检查新版本（读取官网的版本清单，可关）和下载正文字体（用户确认后才下载）；
          书的文件和正文从不上传。以后做多设备同步时也用它，届时一起写进隐私说明。 -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- 扫描导入（智能扫描、扫描文件夹）：用户点了扫描、看过说明并同意后才申请。只用来找到书的文件，
+         找到的书复制进 App 后才读内容；不读照片、不上传任何文件。拒绝也能用：改为自己选一个文件夹扫描。
+         安卓 11 起是"所有文件访问权限"，安卓 10 及以前是读取存储权限 -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage"/>
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29"/>
     <!-- 语音笔记：录音（第一次录音时才申请，申请前先说明用途） -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <!-- 听书：后台播放（前台服务 + 媒体通知） -->
@@ -11,6 +20,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
     <!-- hasFragileUserData：用户手动卸载时，系统卸载框里给一个"保留应用数据"的选项（安卓 10 起），
          免得一不小心把书架、笔记清空 -->
+    <!-- requestLegacyExternalStorage：安卓 10 上同意读取存储后，扫描导入才能直接列出文件夹里的书
+         （安卓 11 起看"所有文件访问权限"，这一项不起作用） -->
     <!-- allowBackup / fullBackupContent / dataExtractionRules：关掉系统自动备份和换机迁移，
          书和笔记不会被系统传到云端 -->
     <application
@@ -20,7 +31,8 @@
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
-        android:hasFragileUserData="true">
+        android:hasFragileUserData="true"
+        android:requestLegacyExternalStorage="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"

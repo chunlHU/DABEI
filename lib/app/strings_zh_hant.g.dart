@@ -2026,4 +2026,142 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get pdfCardsHint => '卡片閱讀：按閱讀順序把頁面切成一張張卡片，卡片就是原頁面的截圖。長按卡片看它在原頁的位置';
+
+  @override
+  String get importFromDevice => '從本機匯入';
+
+  @override
+  String get importFromDeviceHint => '用系統檔案選擇器選書，可以多選';
+
+  @override
+  String get importWifi => 'Wi-Fi 傳書';
+
+  @override
+  String get importWifiHint => '電腦瀏覽器開啟一個地址，把書拖進去';
+
+  @override
+  String get importScanFolder => '掃描資料夾';
+
+  @override
+  String get importScanFolderHint => '選一個資料夾，列出裡面所有的書，勾選匯入';
+
+  @override
+  String get importSmartScan => '智慧掃描';
+
+  @override
+  String get importSmartScanHint => '掃描整個手機儲存，按格式分好類';
+
+  @override
+  String get wifiStarting => '正在開啟…';
+
+  @override
+  String get wifiNoNetwork => '手機沒有連上 Wi-Fi。連上 Wi-Fi（或開啟手機熱點讓電腦連上）後再試';
+
+  @override
+  String get wifiRetry => '重試';
+
+  @override
+  String get wifiStep1 => '電腦和手機連同一個 Wi-Fi';
+
+  @override
+  String get wifiStep2 => '在電腦瀏覽器裡開啟下面的地址';
+
+  @override
+  String get wifiStep3 => '把書拖進網頁，傳完自動匯入書架';
+
+  @override
+  String get wifiCopy => '複製地址';
+
+  @override
+  String get wifiCopied => '地址已複製';
+
+  @override
+  String get wifiKeepOpen => '傳書時請停在這一頁，螢幕會保持常亮。離開這一頁或 10 分鐘沒有傳書會自動關閉';
+
+  @override
+  String get wifiStopped => '已經 10 分鐘沒有傳書，Wi-Fi 傳書已關閉';
+
+  @override
+  String get wifiRestart => '重新開啟';
+
+  @override
+  String get wifiNone => '還沒有收到書';
+
+  @override
+  String get wifiFormats => '支援 TXT、EPUB、PDF、MOBI、AZW3，單個檔案最大 1 GB';
+
+  @override
+  String get scanTitle => '掃描結果';
+
+  @override
+  String get scanSmartTitle => '智慧掃描';
+
+  @override
+  String get scanScanning => '正在掃描…';
+
+  @override
+  String scanScanned(int n) => '找到 $n 個檔案';
+
+  @override
+  String get scanEmpty => '沒有找到可以匯入的書';
+
+  @override
+  String get scanFailed => '掃描失敗';
+
+  @override
+  String get scanOnShelf => '已在書架';
+
+  @override
+  String get scanHideOnShelf => '隱藏已在書架的';
+
+  @override
+  String get scanSelectAll => '全選';
+
+  @override
+  String scanImport(int n) => n == 0 ? '匯入' : '匯入 $n 本';
+
+  @override
+  String get scanSortName => '按名稱';
+
+  @override
+  String get scanSortTime => '按時間';
+
+  @override
+  String get scanSourceDownload => '下載';
+
+  @override
+  String scanLimited(int n) => '檔案太多，只列出了前 $n 個';
+
+  @override
+  String get scanSmallTxt => '小於 20 KB 的 TXT 預設不勾（多半是說明、日誌）';
+
+  @override
+  String get storageTitle => '允許讀取手機儲存';
+
+  @override
+  String get storageBody =>
+      '掃描需要"所有檔案訪問許可權"，才能看到下載、微信、QQ 等資料夾裡的書。\n\n'
+      '大備讀書只找書（TXT、EPUB、PDF、MOBI、AZW3），只看檔名和大小，不讀也不上傳別的檔案。'
+      '這個許可權隨時可以在系統設定裡關掉。';
+
+  @override
+  String get storageGo => '去開啟';
+
+  @override
+  String get storageDenied => '沒有開啟許可權，可以改用系統的資料夾選擇器選一個資料夾';
+
+  @override
+  String get storagePickInstead => '用系統選擇器選資料夾';
+
+  @override
+  String get folderPickTitle => '選擇要掃描的資料夾';
+
+  @override
+  String get folderScanHere => '掃描這個資料夾';
+
+  @override
+  String get folderEmpty => '沒有子資料夾';
+
+  @override
+  String get folderRoot => '手機儲存';
 }
