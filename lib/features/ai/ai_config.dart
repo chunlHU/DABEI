@@ -20,6 +20,7 @@ class AiPreset {
     this.keySite,
     this.needsKey = true,
     this.streamUsage = false,
+    this.image = false,
   });
 
   final String id;
@@ -41,6 +42,9 @@ class AiPreset {
   /// 流式回答时能用 `stream_options.include_usage` 要用量（有的服务商不认识这个参数会报错，
   /// 只给确定支持的加；其他家多数也会在最后一段里带上用量，照样记）
   final bool streamUsage;
+
+  /// 画图模型（笔记卡片的 AI 定制用）：接口各家不同，见 ai_image_client.dart
+  final bool image;
 }
 
 const aiPresets = [
@@ -150,8 +154,37 @@ const aiPresets = [
   ),
 ];
 
+/// 画图模型的服务商。只接了图生图（上传一张照片、按风格重画）的两家，模型名会随服务商更新，
+/// 列出来的是常用的，也可以手动填。
+const aiImagePresets = [
+  AiPreset(
+    id: 'ark-image',
+    name: '火山方舟 · 豆包 Seedream',
+    api: AiApi.openai,
+    baseUrl: 'https://ark.cn-beijing.volces.com/api/v3',
+    models: [
+      'doubao-seedream-5-0-260128',
+      'doubao-seedream-4-5-251128',
+      'doubao-seedream-4-0-250828',
+    ],
+    keySite: 'console.volcengine.com/ark',
+    image: true,
+  ),
+  AiPreset(
+    id: 'bailian-image',
+    name: '阿里百炼 · 千问图像编辑',
+    api: AiApi.openai,
+    baseUrl: 'https://dashscope.aliyuncs.com/api/v1',
+    models: ['qwen-image-edit-plus', 'qwen-image-edit-max', 'qwen-image-edit'],
+    keySite: 'bailian.console.aliyun.com',
+    image: true,
+  ),
+];
+
 AiPreset aiPresetById(String id) =>
-    aiPresets.firstWhere((x) => x.id == id, orElse: () => aiPresets.last);
+    aiPresets.where((x) => x.id == id).firstOrNull ??
+    aiImagePresets.where((x) => x.id == id).firstOrNull ??
+    aiPresets.last;
 
 /// 一个模型累计用了多少：提问次数、输入和输出的 token 数。
 /// 用服务商返回的数字；服务商没返回时按字数估算，[estimated] 为 true（显示成"约"）。
@@ -222,6 +255,9 @@ class AiConfig {
       model.trim().isNotEmpty &&
       (apiKey.trim().isNotEmpty || !aiPresetById(preset).needsKey);
 
+  /// 画图模型（不出现在问答的模型里）
+  bool get isImage => aiPresetById(preset).image;
+
   /// 问答时把内容发给谁（设置页、聊天窗口里告诉用户）
   String get host => Uri.tryParse(baseUrl.trim())?.host ?? '';
 
@@ -291,30 +327,54 @@ class AiSettings {
   const AiSettings({
     this.models = const [],
     this.defaultId,
+    this.imageDefaultId,
     this.includeNotes = true,
   });
 
+  /// 全部模型：问答的和画图的放在一起，各有各的默认
   final List<AiConfig> models;
   final String? defaultId;
+  final String? imageDefaultId;
+
+  List<AiConfig> get chatModels => [
+    for (final m in models)
+      if (!m.isImage) m,
+  ];
+
+  List<AiConfig> get imageModels => [
+    for (final m in models)
+      if (m.isImage) m,
+  ];
 
   /// 阅读外的问答里带上笔记全文（关掉时只带笔记数量和所属的书）
   final bool includeNotes;
 
   /// 提问时用的模型：默认的那个；还没有时是一个没填好的空设置
-  AiConfig get active =>
-      models.where((m) => m.id == defaultId).firstOrNull ??
-      models.firstOrNull ??
-      const AiConfig();
+  AiConfig get active {
+    final list = chatModels;
+    return list.where((m) => m.id == defaultId).firstOrNull ??
+        list.firstOrNull ??
+        const AiConfig();
+  }
+
+  /// 画图用的模型：默认的那个；一个也没有时为 null
+  AiConfig? get activeImage {
+    final list = imageModels;
+    return list.where((m) => m.id == imageDefaultId).firstOrNull ??
+        list.firstOrNull;
+  }
 
   AiConfig? byId(String id) => models.where((m) => m.id == id).firstOrNull;
 
   AiSettings copyWith({
     List<AiConfig>? models,
     String? defaultId,
+    String? imageDefaultId,
     bool? includeNotes,
   }) => AiSettings(
     models: models ?? this.models,
     defaultId: defaultId ?? this.defaultId,
+    imageDefaultId: imageDefaultId ?? this.imageDefaultId,
     includeNotes: includeNotes ?? this.includeNotes,
   );
 
@@ -322,6 +382,7 @@ class AiSettings {
     'version': 2,
     'models': [for (final m in models) m.toJson()],
     'defaultId': ?defaultId,
+    'imageDefaultId': ?imageDefaultId,
     'includeNotes': includeNotes,
   };
 
@@ -347,6 +408,7 @@ class AiSettings {
     return AiSettings(
       models: models,
       defaultId: j['defaultId'] as String?,
+      imageDefaultId: j['imageDefaultId'] as String?,
       includeNotes: includeNotes,
     );
   }
@@ -382,7 +444,8 @@ class AiSettingsNotifier extends Notifier<AiSettings> {
     tmp.renameSync(f.path);
   }
 
-  /// 新增或修改一个模型；[makeDefault] 时设为默认（新加的、只有一个时总是默认）。返回存下的模型
+  /// 新增或修改一个模型；[makeDefault] 时设为默认（新加的、只有一个时总是默认）。
+  /// 问答模型和画图模型各有各的默认。返回存下的模型
   AiConfig put(AiConfig c, {bool makeDefault = false}) {
     final s = state;
     var id = c.id;
@@ -399,12 +462,17 @@ class AiSettingsNotifier extends Notifier<AiSettings> {
       for (final m in s.models) m.id == id ? saved : m,
       if (!exists) saved,
     ];
+    final image = saved.isImage;
+    final same = image ? s.imageModels : s.chatModels;
+    final current = image ? s.imageDefaultId : s.defaultId;
+    final def = makeDefault || same.isEmpty || !exists
+        ? id
+        : (same.any((m) => m.id == current) ? current! : id);
     _save(
       AiSettings(
         models: models,
-        defaultId: makeDefault || s.models.isEmpty || !exists
-            ? id
-            : s.defaultId ?? id,
+        defaultId: image ? s.defaultId : def,
+        imageDefaultId: image ? def : s.imageDefaultId,
         includeNotes: s.includeNotes,
       ),
     );
@@ -417,18 +485,31 @@ class AiSettingsNotifier extends Notifier<AiSettings> {
       for (final m in s.models)
         if (m.id != id) m,
     ];
+    final next = AiSettings(models: models, includeNotes: s.includeNotes);
     _save(
       AiSettings(
         models: models,
-        defaultId: s.defaultId == id ? models.firstOrNull?.id : s.defaultId,
+        defaultId: s.defaultId == id
+            ? next.chatModels.firstOrNull?.id
+            : s.defaultId,
+        imageDefaultId: s.imageDefaultId == id
+            ? next.imageModels.firstOrNull?.id
+            : s.imageDefaultId,
         includeNotes: s.includeNotes,
       ),
     );
   }
 
   void setDefault(String id) {
-    if (state.byId(id) == null || state.defaultId == id) return;
-    _save(state.copyWith(defaultId: id));
+    final m = state.byId(id);
+    if (m == null) return;
+    if (m.isImage) {
+      if (state.imageDefaultId != id) {
+        _save(state.copyWith(imageDefaultId: id));
+      }
+    } else if (state.defaultId != id) {
+      _save(state.copyWith(defaultId: id));
+    }
   }
 
   void setIncludeNotes(bool v) => _save(state.copyWith(includeNotes: v));
@@ -454,4 +535,9 @@ final aiSettingsProvider = NotifierProvider<AiSettingsNotifier, AiSettings>(
 /// 提问时用的模型（默认的那个）
 final aiConfigProvider = Provider<AiConfig>(
   (ref) => ref.watch(aiSettingsProvider).active,
+);
+
+/// 画图用的模型（默认的那个）；还没有添加时为 null
+final aiImageConfigProvider = Provider<AiConfig?>(
+  (ref) => ref.watch(aiSettingsProvider).activeImage,
 );

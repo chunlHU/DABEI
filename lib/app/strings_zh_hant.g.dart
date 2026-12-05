@@ -1514,7 +1514,14 @@ class StringsZhHant extends StringsZhHans {
   String get cardStyleFont => '字型';
 
   @override
-  List<String> get cardTemplateNames => const ['經典', '雙色', '紙頁', '浮雕', '信箋'];
+  List<String> get cardTemplateNames => const [
+    '經典',
+    '雙色',
+    '紙頁',
+    '浮雕',
+    '信箋',
+    'AI 定製',
+  ];
 
   @override
   String get cardPaletteNote => '筆記顏色';
@@ -2484,6 +2491,107 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get aiFetchNeedKey => '先填好 API Key 再獲取';
+
+  @override
+  String get aiImageModels => '畫圖模型';
+
+  @override
+  String get aiImageModelsHint => '筆記卡片的「AI 定製」用它把你的照片畫成插畫，文字和"大備讀書"由 App 排上去。';
+
+  @override
+  String get aiNoImageModels => '還沒有新增畫圖模型。按下面的教程申請一個 API Key，幾分鐘就能設定好。';
+
+  @override
+  String get aiAddImageModel => '新增畫圖模型';
+
+  @override
+  String get aiEditImageModel => '編輯畫圖模型';
+
+  @override
+  String aiImageUsage(int n) => '已畫 $n 張';
+
+  @override
+  String get aiImageModelHint =>
+      '模型名以服務商控制檯裡開通的為準，不知道選哪個就用第一個。畫圖按張收費，儲存後在筆記卡片裡點"生成"試一張。';
+
+  @override
+  String get aiImageGuideTitle => '畫圖模型怎麼設定';
+
+  @override
+  List<String> get aiImageGuideArkSteps => const [
+    '用瀏覽器開啟 console.volcengine.com/ark，註冊並登入火山引擎（手機號即可），按提示完成實名認證。',
+    '在左邊的"開通管理"裡找到 Doubao-Seedream 圖片生成模型，點"開通服務"。新使用者一般有免費額度，用完後按張計費。',
+    '在左邊的"API Key 管理"裡點"建立 API Key"，複製生成的 Key。',
+    '回到這裡點"新增畫圖模型"，選"火山方舟 · 豆包 Seedream"，貼上 Key，模型選你開通的那一個，儲存。',
+  ];
+
+  @override
+  String get aiImageGuideBailian => '阿里百鍊（千問影象編輯）';
+
+  @override
+  List<String> get aiImageGuideBailianSteps => const [
+    '用瀏覽器開啟 bailian.console.aliyun.com，用阿里雲賬號登入，按提示開通百鍊並完成實名認證。',
+    '在"模型廣場"裡找到"千問影象編輯"（Qwen-Image-Edit），確認可以使用。新使用者一般有免費額度。',
+    '點右上角的頭像，進"API Key"頁面建立一個 Key，複製下來。',
+    '回到這裡點"新增畫圖模型"，選"阿里百鍊 · 千問影象編輯"，貼上 Key，儲存。',
+  ];
+
+  @override
+  String get aiImageGuideCost =>
+      '價格以服務商頁面為準，費用由服務商直接向你收取，大備讀書不經手。兩家都設定了時，點一下設為預設。';
+
+  @override
+  String aiImagePrivacy(String host) =>
+      '· 只在你點"生成"時聯網：把你選的照片和風格提示詞發給 ${host.isEmpty ? '你設定的服務商' : host}，'
+      '畫好後下載回手機。筆記的文字、書名不會傳送。\n'
+      '· 照片和畫好的圖儲存在這臺手機上，換一張時舊的會刪掉。\n'
+      '· 服務商如何儲存和使用上傳的照片，以它的隱私政策為準。';
+
+  @override
+  String get cardAiPickPhoto => '選照片';
+
+  @override
+  String get cardAiStyle => '風格';
+
+  @override
+  List<String> get cardAiPresetNames => const ['油畫', '水彩', '水墨', '手繪動畫'];
+
+  @override
+  String get cardAiPrompt => '提示詞（可以改）';
+
+  @override
+  String get cardAiPromptReset => '恢復預設';
+
+  @override
+  String get cardAiGenerating => '正在畫，大約要半分鐘到一分鐘…';
+
+  @override
+  String get cardAiEmpty => '選一張照片和風格，點"生成"';
+
+  @override
+  String get cardAiNeedPhoto => '先選一張照片';
+
+  @override
+  String get cardAiNoModel => '還沒有畫圖模型，先去設定一個';
+
+  @override
+  String get cardAiGoSettings => '去設定';
+
+  @override
+  String get cardAiUploadTitle => '把照片發給 AI 畫圖？';
+
+  @override
+  String cardAiUploadBody(String who) =>
+      '照片和風格提示詞會發給 $who，畫好後下載回手機。按張收費，費用由服務商收取。筆記文字不會傳送。';
+
+  @override
+  String get cardAiUploadOk => '傳送並生成';
+
+  @override
+  String cardAiFailed(String reason) => '沒畫成：$reason';
+
+  @override
+  String get cardAiDone => '畫好了';
 
   @override
   String get aiModelSearch => '搜尋模型';

@@ -18,9 +18,14 @@ import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../platform/import_channel.dart';
 import '../../platform/share_channel.dart';
+import '../ai/ai_client.dart' show AiError;
+import '../ai/ai_config.dart';
+import '../ai/ai_image_client.dart';
+import '../ai/ai_settings_page.dart';
 import '../settings/reader_fonts.dart';
 import '../settings/settings_pages.dart' show FontsPage;
 import '../txt/txt_index_store.dart';
+import 'ai_card.dart';
 import 'card_styles.dart';
 import 'note_link_views.dart';
 import 'note_links.dart';
@@ -417,6 +422,32 @@ class _CardSheetState extends ConsumerState<_CardSheet> {
   final _key = GlobalKey();
   bool _busy = false;
 
+  /// AI 定制：风格提示词（可以改）、正在画、上次失败的原因
+  late final _prompt = TextEditingController(
+    text: ref.read(noteCardStyleProvider).aiStylePrompt,
+  );
+  bool _drawing = false;
+  String? _aiError;
+
+  @override
+  void initState() {
+    super.initState();
+    // 样式是打开时才从设置里读出来的：读出来以后，没动过的提示词换成存下的
+    ref.listenManual(noteCardStyleProvider, (prev, next) {
+      if (prev != null &&
+          prev.aiStylePrompt != next.aiStylePrompt &&
+          _prompt.text == prev.aiStylePrompt) {
+        _prompt.text = next.aiStylePrompt;
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _prompt.dispose();
+    super.dispose();
+  }
+
   Future<File> _render() async {
     final boundary =
         _key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
@@ -438,16 +469,22 @@ class _CardSheetState extends ConsumerState<_CardSheet> {
     final toast = Toaster.of(context);
     try {
       // 背景图片还没解码好时先等它，免得存下来的是没有图的
-      final photo = ref.read(noteCardStyleProvider).photo;
-      if (photo != null) {
-        final file = File(ref.read(appPathsProvider).abs(photo));
-        if (file.existsSync()) {
-          await precacheImage(
-            ResizeImage(FileImage(file), width: cardPhotoCacheWidth),
-            context,
-          );
-          await WidgetsBinding.instance.endOfFrame;
-        }
+      final style = ref.read(noteCardStyleProvider);
+      final ai = style.template == CardTemplate.ai;
+      for (final rel in [
+        if (!ai) style.photo,
+        if (ai) style.aiImage ?? style.aiPhoto,
+      ]) {
+        if (rel == null) continue;
+        final file = File(ref.read(appPathsProvider).abs(rel));
+        if (!file.existsSync()) continue;
+        if (ai) await ref.read(aiCardPaperProvider(file.path).future);
+        if (!mounted) return;
+        await precacheImage(
+          ResizeImage(FileImage(file), width: cardPhotoCacheWidth),
+          context,
+        );
+        await WidgetsBinding.instance.endOfFrame;
       }
       final f = await _render();
       final uri = await SharePlatform.save(
@@ -486,6 +523,208 @@ class _CardSheetState extends ConsumerState<_CardSheet> {
     } on Object {
       unawaited(toast.show(S.profilePhotoFailed));
     }
+  }
+
+  /// AI 定制：选要重画的照片
+  Future<void> _pickAiPhoto() async {
+    final toast = Toaster.of(context);
+    if (!ImportChannel.supported) {
+      unawaited(toast.show(S.profilePhotoUnsupported));
+      return;
+    }
+    try {
+      final rel = await ref
+          .read(noteCardStyleProvider.notifier)
+          .pickPhoto(prefix: 'card_src');
+      if (rel == null || !mounted) return;
+      _set(ref.read(noteCardStyleProvider).copyWith(aiPhoto: rel));
+    } on Object {
+      unawaited(toast.show(S.profilePhotoFailed));
+    }
+  }
+
+  /// 换风格：提示词换成这个风格自带的
+  void _pickPreset(AiCardPreset x) {
+    _prompt.text = x.prompt;
+    _set(
+      ref
+          .read(noteCardStyleProvider)
+          .copyWith(aiPreset: x.id, clearAiPrompt: true),
+    );
+  }
+
+  /// 第一次把照片发给某个服务商之前问一下（换了服务商再问）
+  Future<bool> _confirmUpload(AiConfig config) async {
+    final repo = ref.read(bookRepositoryProvider);
+    final who = config.host.isEmpty ? config.label : config.host;
+    if (await repo.getSetting(aiCardConsentKey) == who) return true;
+    if (!mounted) return false;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(S.cardAiUploadTitle),
+        content: Text(S.cardAiUploadBody(who)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(S.cardAiUploadOk),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return false;
+    await repo.setSetting(aiCardConsentKey, who);
+    return true;
+  }
+
+  /// 把照片发给画图模型按风格重画；画好的图存在 App 里，下次打开接着用
+  Future<void> _draw() async {
+    if (_drawing) return;
+    final config = ref.read(aiImageConfigProvider);
+    if (config == null || !config.ready) {
+      unawaited(
+        showToast(
+          context,
+          S.cardAiNoModel,
+          action: S.cardAiGoSettings,
+          onAction: () => unawaited(
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const AiSettingsPage()),
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+    final style = ref.read(noteCardStyleProvider);
+    final src = style.aiPhoto == null
+        ? null
+        : File(ref.read(appPathsProvider).abs(style.aiPhoto!));
+    if (src == null || !src.existsSync()) {
+      unawaited(Toaster.of(context).show(S.cardAiNeedPhoto));
+      return;
+    }
+    if (!await _confirmUpload(config) || !mounted) return;
+    // 改过的提示词记下来（和风格自带的一样就不算改过）
+    final text = _prompt.text.trim();
+    final changed =
+        text.isNotEmpty && text != aiCardPresetOf(style.aiPreset).prompt;
+    final styles = ref.read(noteCardStyleProvider.notifier);
+    final settings = ref.read(aiSettingsProvider.notifier);
+    final client = ref.read(aiImageClientProvider)(config);
+    final toast = Toaster.of(context);
+    setState(() {
+      _drawing = true;
+      _aiError = null;
+    });
+    try {
+      final photo = await prepareAiPhoto(await src.readAsBytes());
+      final pic = await client.restyle(
+        photo: photo,
+        mime: 'image/png',
+        prompt:
+            '${changed ? text : aiCardPresetOf(style.aiPreset).prompt}'
+            '$aiCardPromptTail',
+      );
+      settings.addUsage(config.id, const AiUsage(requests: 1));
+      final rel = await styles.saveAiImage(pic.bytes, pic.extension);
+      await styles.setAiImage(rel, changed ? text : null);
+      unawaited(toast.show(S.cardAiDone));
+    } on Object catch (e) {
+      if (mounted) {
+        setState(
+          () => _aiError = S.cardAiFailed(
+            e is AiError
+                ? e.message
+                : (e is FormatException ? e.message : '$e'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _drawing = false);
+    }
+  }
+
+  /// AI 定制的选项：照片和"生成"、风格、提示词（换掉配色那一排）
+  Widget _aiControls(NoteCardStyle style) {
+    final pal = context.palette;
+    final has =
+        style.aiImage != null &&
+        File(ref.watch(appPathsProvider).abs(style.aiImage!)).existsSync();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _StyleRow(
+          label: S.cardAiPhoto,
+          children: [
+            _PhotoDot(
+              photo: style.aiPhoto == null
+                  ? null
+                  : File(ref.watch(appPathsProvider).abs(style.aiPhoto!)),
+              onTap: () => unawaited(_pickAiPhoto()),
+            ),
+            FilledButton.tonalIcon(
+              onPressed: _drawing ? null : () => unawaited(_draw()),
+              style: FilledButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+              ),
+              icon: _drawing
+                  ? const SizedBox.square(
+                      dimension: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.auto_awesome_outlined, size: 16),
+              label: Text(has ? S.cardAiRegenerate : S.cardAiGenerate),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        _StyleRow(
+          label: S.cardAiStyle,
+          children: [
+            for (final x in aiCardPresets)
+              SelectPill(
+                label: x.label,
+                selected: style.aiPreset == x.id && style.aiPrompt == null,
+                dense: true,
+                onTap: () => _pickPreset(x),
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _prompt,
+          minLines: 1,
+          maxLines: 3,
+          style: const TextStyle(fontSize: 13, height: 1.5),
+          decoration: InputDecoration(
+            isDense: true,
+            labelText: S.cardAiPrompt,
+            border: const OutlineInputBorder(),
+            suffixIcon: style.aiPrompt == null
+                ? null
+                : IconButton(
+                    tooltip: S.cardAiPromptReset,
+                    icon: const Icon(Icons.restart_alt_rounded, size: 18),
+                    onPressed: () =>
+                        _pickPreset(aiCardPresetOf(style.aiPreset)),
+                  ),
+          ),
+        ),
+        if (_drawing || _aiError != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              _drawing ? S.cardAiGenerating : _aiError!,
+              style: TextStyle(fontSize: 12, height: 1.5, color: pal.inkSoft),
+            ),
+          ),
+      ],
+    );
   }
 
   /// 选了下载好的字体：加载进来（加载好了重画）；没下载的提示去"字体"页下载
@@ -600,32 +839,35 @@ class _CardSheetState extends ConsumerState<_CardSheet> {
             ],
           ),
           const SizedBox(height: 10),
-          _StyleRow(
-            label: S.cardStylePalette,
-            children: [
-              for (final c in cardPalettes)
-                _PaletteDot(
-                  palette: c.id == CardPalette.noteId
-                      ? CardPalette.ofNote(noteColor)
-                      : c,
-                  selected: style.palette == c.id,
-                  onTap: () => _set(style.copyWith(palette: c.id)),
+          if (style.template == CardTemplate.ai)
+            _aiControls(style)
+          else
+            _StyleRow(
+              label: S.cardStylePalette,
+              children: [
+                for (final c in cardPalettes)
+                  _PaletteDot(
+                    palette: c.id == CardPalette.noteId
+                        ? CardPalette.ofNote(noteColor)
+                        : c,
+                    selected: style.palette == c.id,
+                    onTap: () => _set(style.copyWith(palette: c.id)),
+                  ),
+                _PhotoDot(
+                  photo: style.photo == null
+                      ? null
+                      : File(ref.watch(appPathsProvider).abs(style.photo!)),
+                  onTap: () => unawaited(_pickPhoto()),
                 ),
-              _PhotoDot(
-                photo: style.photo == null
-                    ? null
-                    : File(ref.watch(appPathsProvider).abs(style.photo!)),
-                onTap: () => unawaited(_pickPhoto()),
-              ),
-              if (style.photo != null)
-                SelectPill(
-                  label: S.cardPhotoRemove,
-                  selected: false,
-                  dense: true,
-                  onTap: () => _set(style.copyWith(clearPhoto: true)),
-                ),
-            ],
-          ),
+                if (style.photo != null)
+                  SelectPill(
+                    label: S.cardPhotoRemove,
+                    selected: false,
+                    dense: true,
+                    onTap: () => _set(style.copyWith(clearPhoto: true)),
+                  ),
+              ],
+            ),
           const SizedBox(height: 10),
           ListenableBuilder(
             listenable: store,

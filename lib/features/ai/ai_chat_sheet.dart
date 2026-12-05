@@ -567,7 +567,7 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
   /// 当前用的模型；存了好几个时点一下就能换（换的是默认模型，下次打开还是它）
   Widget _modelSwitch(AiConfig config) {
     final pal = context.palette;
-    final all = ref.watch(aiSettingsProvider).models;
+    final all = ref.watch(aiSettingsProvider).chatModels;
     final label = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
