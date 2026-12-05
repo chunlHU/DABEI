@@ -19,6 +19,7 @@ class WifiTransferServer {
     required this.onReceived,
     this.onProgress,
     this.onIdle,
+    this.onVisit,
     this.idleTimeout = const Duration(minutes: 10),
   });
 
@@ -33,6 +34,10 @@ class WifiTransferServer {
 
   /// 太久没人传，自己关掉了
   final void Function()? onIdle;
+
+  /// 有浏览器打开了传书网页（[client] 是对方的地址）：手机上显示"电脑已连上"，
+  /// 打不开时用户也能分清是网络不通还是别的问题
+  final void Function(String client)? onVisit;
   final Duration idleTimeout;
 
   HttpServer? _server;
@@ -80,6 +85,7 @@ class WifiTransferServer {
     final res = req.response;
     try {
       if (req.method == 'GET' && (req.uri.path == '/' || req.uri.path == '')) {
+        onVisit?.call(req.connectionInfo?.remoteAddress.address ?? '');
         res.headers.contentType = ContentType.html;
         res.write(wifiTransferPage);
       } else if (req.method == 'POST' && req.uri.path == '/upload') {
@@ -169,28 +175,69 @@ String safeFileName(String name) {
   return base.replaceAll(RegExp(r'[\x00-\x1f<>:"|?*]'), '_');
 }
 
-/// 手机在 Wi-Fi 里的地址（192.168.x.x 之类）；没连 Wi-Fi 时为 null。
-/// 优先选 Wi-Fi 网卡（wlan），其次是别的局域网地址（开热点时的 ap、平板的 eth）。
-Future<String?> localWifiAddress() async {
+/// 手机在局域网里的地址（192.168.x.x 之类），电脑最可能打得开的排在前面；没连 Wi-Fi 时为空。
+///
+/// [system] 是系统认定的 Wi-Fi 网络上的地址（安卓由 ConnectivityManager 给出），最可靠，排第一；
+/// 再按网卡名补上其他局域网地址：Wi-Fi 网卡（wlan）在前，开热点时的网卡（ap、swlan）其次。
+/// 手机流量（rmnet、ccmni）、VPN（tun、ppp）等网卡的地址电脑连不上，不列出。
+Future<List<String>> lanAddresses({List<String> system = const []}) async {
   List<NetworkInterface> list;
   try {
     list = await NetworkInterface.list(type: InternetAddressType.IPv4);
   } on SocketException {
-    return null;
+    list = const [];
   }
-  String? fallback;
-  for (final ni in list) {
-    for (final a in ni.addresses) {
-      if (a.isLoopback || !_isPrivate(a.address)) continue;
-      final n = ni.name.toLowerCase();
-      if (n.startsWith('wlan') || n.startsWith('en') || n.startsWith('wifi')) {
-        return a.address;
-      }
-      fallback ??= a.address;
-    }
-  }
-  return fallback;
+  return rankLanAddresses(system, [
+    for (final ni in list)
+      for (final a in ni.addresses)
+        if (!a.isLoopback) (ni.name, a.address),
+  ]);
 }
+
+/// [lanAddresses] 的排序规则（单独拿出来好测）
+List<String> rankLanAddresses(
+  List<String> system,
+  List<(String name, String address)> interfaces,
+) {
+  int rank(String name) {
+    final n = name.toLowerCase();
+    if (_skipped.any(n.startsWith)) return -1;
+    if (n.startsWith('wlan') || n.startsWith('en') || n.startsWith('wifi')) {
+      return 0;
+    }
+    if (n.startsWith('ap') || n.startsWith('swlan') || n.startsWith('softap')) {
+      return 1;
+    }
+    return 2;
+  }
+
+  final found = [
+    for (final (name, a) in interfaces)
+      if (_isPrivate(a) && rank(name) >= 0) (rank(name), a),
+  ]..sort((x, y) => x.$1.compareTo(y.$1));
+  final out = <String>[];
+  for (final a in [...system.where(_isPrivate), for (final f in found) f.$2]) {
+    if (!out.contains(a)) out.add(a);
+  }
+  return out;
+}
+
+/// 电脑连不上的网卡：手机流量、VPN、隧道、投屏互联（p2p）等
+const _skipped = [
+  'rmnet',
+  'ccmni',
+  'pdp',
+  'v4-',
+  'clat',
+  'tun',
+  'ppp',
+  'ipsec',
+  'dummy',
+  'p2p',
+  'aware',
+  'nan',
+  'lo',
+];
 
 bool _isPrivate(String ip) {
   final parts = ip.split('.').map(int.tryParse).toList();

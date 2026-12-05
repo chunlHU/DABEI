@@ -5,6 +5,7 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:dabeidushu/app/app.dart';
+import 'package:dabeidushu/app/feature_flags.dart';
 import 'package:dabeidushu/app/strings.dart';
 import 'package:dabeidushu/app/theme.dart';
 import 'package:dabeidushu/data/app_paths.dart';
@@ -1131,7 +1132,29 @@ void main() {
         .writeAsBytesSync(TxtFixtures.bytes('std_chinese_gbk'));
     File(p.join(aiDir(app.paths), 'config.json'))
       ..createSync(recursive: true)
-      ..writeAsStringSync(jsonEncode(fakeAiConfig.toJson()));
+      ..writeAsStringSync(
+        jsonEncode(
+          AiSettings(
+            models: [
+              fakeAiConfig.copyWith(
+                usage: const AiUsage(
+                  requests: 37,
+                  input: 412800,
+                  output: 26350,
+                ),
+              ),
+              const AiConfig(
+                id: 'm2',
+                preset: 'kimi',
+                baseUrl: 'https://api.moonshot.cn/v1',
+                model: 'moonshot-v1-32k',
+                apiKey: 'sk-kimi',
+              ),
+            ],
+            defaultId: 'm1',
+          ).toJson(),
+        ),
+      );
     AiChatStore(app.paths).save(AiChatStore.bookScope('b1'), const [
       AiMessage('user', '白露和孟川是什么关系？'),
       AiMessage(
@@ -1192,6 +1215,22 @@ void main() {
     );
     await tester.pumpAndSettle();
     await capture(tester, key, 'ai_settings_bottom');
+    await tester.drag(
+      find
+          .descendant(
+            of: find.byType(AiSettingsPage),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+      const Offset(0, 3000),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(S.aiAddModel));
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'ai_model_add');
+    await tester.tap(find.text('其他'));
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'ai_model_custom');
     await app.unmount(tester);
     await tester.pump(const Duration(seconds: 5));
     await tester.runAsync(
@@ -1200,6 +1239,8 @@ void main() {
   });
 
   testWidgets('PDF 卡片阅读：卡片流、接上、小地图、长按看原页', (tester) async {
+    FeatureFlags.pdfCards = true;
+    addTearDown(() => FeatureFlags.pdfCards = false);
     await fonts(tester);
     // 假的原生渲染：用 test/fixtures/pdf 里真正渲染出来的两页
     final pages = <(int, int, Uint8List)>[];

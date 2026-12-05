@@ -79,21 +79,28 @@ void main() {
     late HttpServer server;
     late List<(HttpHeaders, Map<String, Object?>, String)> seen;
     var status = 200;
+    var modelList = '';
     var reply = <String>[];
 
     setUp(() async {
       seen = [];
       status = 200;
+      modelList = '';
       server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       server.listen((req) async {
         final body = await utf8.decoder.bind(req).join();
         seen.add((
           req.headers,
-          (jsonDecode(body) as Map).cast<String, Object?>(),
+          body.isEmpty
+              ? const <String, Object?>{}
+              : (jsonDecode(body) as Map).cast<String, Object?>(),
           req.uri.path,
         ));
         req.response.statusCode = status;
-        if (status != 200) {
+        if (req.method == 'GET' && status == 200) {
+          req.response.headers.contentType = ContentType.json;
+          req.response.write(modelList);
+        } else if (status != 200) {
           req.response.write('{"error":{"message":"bad"}}');
         } else {
           req.response.headers.contentType = ContentType(
@@ -161,6 +168,108 @@ void main() {
       expect(body['system'], isNotEmpty);
       expect(body['fallbacks'], 'default');
       expect(body['max_tokens'], AiClient.anthropicMaxTokens);
+    });
+
+    test(
+      '用量：DeepSeek 等要 stream_options，读最后一段里的 usage；不确定支持的服务商不加这个参数',
+      () async {
+        reply = [
+          'data: {"choices":[{"delta":{"content":"好"}}]}',
+          'data: {"choices":[],"usage":{"prompt_tokens":1200,"completion_tokens":35}}',
+          'data: [DONE]',
+        ];
+        final c = AiClient(
+          AiConfig(baseUrl: base(), model: 'deepseek-chat', apiKey: 'k'),
+        );
+        await c
+            .chat(system: 's', messages: const [AiMessage('user', 'q')])
+            .toList();
+        expect(seen.last.$2['stream_options'], {'include_usage': true});
+        expect(c.usage!.input, 1200);
+        expect(c.usage!.output, 35);
+        expect(c.usage!.estimated, isFalse);
+
+        // Kimi：不加 stream_options；用量放在 choices[0].usage 里也认
+        reply = [
+          'data: {"choices":[{"delta":{"content":"好"},"usage":{"prompt_tokens":9,"completion_tokens":2}}]}',
+          'data: [DONE]',
+        ];
+        final k = AiClient(
+          AiConfig(preset: 'kimi', baseUrl: base(), model: 'm', apiKey: 'k'),
+        );
+        await k
+            .chat(system: 's', messages: const [AiMessage('user', 'q')])
+            .toList();
+        expect(seen.last.$2.containsKey('stream_options'), isFalse);
+        expect((k.usage!.input, k.usage!.output), (9, 2));
+
+        // 没报用量：null（由聊天窗口按字数估算）
+        reply = [
+          'data: {"choices":[{"delta":{"content":"好"}}]}',
+          'data: [DONE]',
+        ];
+        final n = AiClient(
+          AiConfig(preset: 'custom', baseUrl: base(), model: 'm', apiKey: 'k'),
+        );
+        await n
+            .chat(system: 's', messages: const [AiMessage('user', 'q')])
+            .toList();
+        expect(n.usage, isNull);
+      },
+    );
+
+    test('用量：Claude 的输入在 message_start（含缓存），输出在 message_delta', () async {
+      reply = [
+        'data: {"type":"message_start","message":{"usage":{"input_tokens":100,"cache_read_input_tokens":20,"output_tokens":1}}}',
+        'data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"好"}}',
+        'data: {"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":30}}',
+        'data: {"type":"message_stop"}',
+      ];
+      final c = AiClient(
+        AiConfig(
+          preset: 'claude',
+          api: AiApi.anthropic,
+          baseUrl: base(),
+          model: 'claude-haiku-5-5',
+          apiKey: 'k',
+        ),
+      );
+      await c
+          .chat(system: 's', messages: const [AiMessage('user', 'q')])
+          .toList();
+      expect((c.usage!.input, c.usage!.output), (120, 30));
+    });
+
+    test('获取模型列表：GET /models 带 Key，按名字排好；服务商不提供时说清楚', () async {
+      modelList =
+          '{"data":[{"id":"qwen-plus"},{"id":"qwen-max"},{"id":"qwen-plus"}]}';
+      final c = AiClient(
+        AiConfig(baseUrl: base('/v1'), model: 'm', apiKey: 'k'),
+      );
+      expect(await c.listModels(), ['qwen-max', 'qwen-plus']);
+      final (h, _, path) = seen.last;
+      expect(path, '/v1/models');
+      expect(h.value('authorization'), 'Bearer k');
+
+      final claude = AiClient(
+        AiConfig(
+          api: AiApi.anthropic,
+          baseUrl: base(),
+          model: 'm',
+          apiKey: 'k',
+        ),
+      );
+      await claude.listModels();
+      expect(seen.last.$3, '/v1/models');
+      expect(seen.last.$1.value('x-api-key'), 'k');
+
+      status = 404;
+      await expectLater(
+        c.listModels(),
+        throwsA(
+          isA<AiError>().having((e) => e.message, 'message', contains('手动')),
+        ),
+      );
     });
 
     test('服务器报错时给出原因', () async {

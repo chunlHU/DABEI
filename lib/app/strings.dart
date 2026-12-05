@@ -319,6 +319,11 @@ abstract final class S {
   static String get layoutBookOnly => _t.layoutBookOnly;
   static String get layoutBookOnlyChanged => _t.layoutBookOnlyChanged;
   static String get layoutFollowSettings => _t.layoutFollowSettings;
+  static String get layoutApplyAll => _t.layoutApplyAll;
+  static String get layoutApplyAllTitle => _t.layoutApplyAllTitle;
+  static String layoutApplyAllBody(int others) => _t.layoutApplyAllBody(others);
+  static String get layoutApplyAllOk => _t.layoutApplyAllOk;
+  static String get layoutApplied => _t.layoutApplied;
   static String get layoutAllBooks => _t.layoutAllBooks;
   static String get readerEncodingShort => _t.readerEncodingShort;
   static String get readerBlockBroken => _t.readerBlockBroken;
@@ -811,6 +816,10 @@ abstract final class S {
   static String get wifiStep3 => _t.wifiStep3;
   static String get wifiCopy => _t.wifiCopy;
   static String get wifiCopied => _t.wifiCopied;
+  static String get wifiVisited => _t.wifiVisited;
+  static String get wifiOthers => _t.wifiOthers;
+  static String get wifiHelpTitle => _t.wifiHelpTitle;
+  static List<String> get wifiHelp => _t.wifiHelp;
   static String get wifiKeepOpen => _t.wifiKeepOpen;
   static String get wifiStopped => _t.wifiStopped;
   static String get wifiRestart => _t.wifiRestart;
@@ -892,4 +901,35 @@ abstract final class S {
   static String get aiPrivacyTitle => _t.aiPrivacyTitle;
   static String aiPrivacy(String host) => _t.aiPrivacy(host);
   static String get aiNeedUrl => _t.aiNeedUrl;
+  static String get aiSwitchModel => _t.aiSwitchModel;
+  static String get aiMyModels => _t.aiMyModels;
+  static String get aiAddModel => _t.aiAddModel;
+  static String get aiEditModel => _t.aiEditModel;
+  static String get aiNoModels => _t.aiNoModels;
+  static String get aiDefault => _t.aiDefault;
+  static String get aiEdit => _t.aiEdit;
+  static String get aiDelete => _t.aiDelete;
+  static String aiDeleteConfirm(String name) => _t.aiDeleteConfirm(name);
+  static String get aiResetUsage => _t.aiResetUsage;
+  static String get aiNoUsage => _t.aiNoUsage;
+  static String aiUsage(
+    int requests,
+    String total,
+    String input,
+    String output,
+    bool estimated,
+  ) => _t.aiUsage(requests, total, input, output, estimated);
+  static String get aiModelIncomplete => _t.aiModelIncomplete;
+  static String aiUrlAuto(String url) => _t.aiUrlAuto(url);
+  static String get aiUrlChange => _t.aiUrlChange;
+  static String get aiCustomUrlHint => _t.aiCustomUrlHint;
+  static String aiKeyWhere(String site) => _t.aiKeyWhere(site);
+  static String get aiModelManual => _t.aiModelManual;
+  static String get aiModelHint => _t.aiModelHint;
+  static String get aiFetchModels => _t.aiFetchModels;
+  static String get aiFetchingModels => _t.aiFetchingModels;
+  static String aiFetchedModels(int n) => _t.aiFetchedModels(n);
+  static String get aiFetchedNone => _t.aiFetchedNone;
+  static String get aiFetchNeedKey => _t.aiFetchNeedKey;
+  static String get aiModelSearch => _t.aiModelSearch;
 }

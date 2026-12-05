@@ -1,8 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- 网络：这一版只用来检查新版本（读取官网的版本清单，可关）和下载正文字体（用户确认后才下载）；
-         书的文件和正文从不上传。以后做多设备同步时也用它，届时一起写进隐私说明。 -->
+    <!-- 网络：检查新版本（读取官网的版本清单，可关）、下载正文字体（用户确认后才下载）、
+         AI 问答（用户自己填了服务商并提问时才连）、Wi-Fi 传书（只在局域网里开一个上传网页）。
+         详见 PRIVACY.md。以后做多设备同步时也用它，届时一起写进隐私说明。 -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Wi-Fi 传书：问系统哪个网络是 Wi-Fi，好显示电脑能打开的地址（普通权限，不读取任何标识） -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <!-- 扫描导入（智能扫描、扫描文件夹）：用户点了扫描、看过说明并同意后才申请。只用来找到书的文件，
          找到的书复制进 App 后才读内容；不读照片、不上传任何文件。拒绝也能用：改为自己选一个文件夹扫描。
          安卓 11 起是"所有文件访问权限"，安卓 10 及以前是读取存储权限 -->
@@ -49,6 +52,12 @@
             <meta-data
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
+              />
+            <!-- 不让 Flutter 把打开文件的 Intent（content://…）当成页面路由：
+                 文件由 ImportChannel 接收导入，否则会多弹出一个"找不到页面" -->
+            <meta-data
+              android:name="flutter_deeplinking_enabled"
+              android:value="false"
               />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

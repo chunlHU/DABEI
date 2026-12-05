@@ -948,6 +948,18 @@ class StringsEn extends StringsZhHans {
 
   @override
   String get layoutFollowSettings => 'Follow Settings';
+  @override
+  String get layoutApplyAll => 'Apply to all books';
+  @override
+  String get layoutApplyAllTitle => 'Apply to all books?';
+  @override
+  String layoutApplyAllBody(int others) =>
+      'This book\'s font, size and spacing become the layout in Settings, used by every book.'
+      '${others > 0 ? '\n\n$others other ${others == 1 ? 'book' : 'books'} with their own layout will follow Settings too.' : ''}';
+  @override
+  String get layoutApplyAllOk => 'Apply';
+  @override
+  String get layoutApplied => 'Applied to all books';
 
   @override
   String get layoutAllBooks =>
@@ -2490,6 +2502,20 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get wifiCopied => 'Address copied';
   @override
+  String get wifiVisited => 'A computer has opened the upload page';
+  @override
+  String get wifiOthers => 'If it does not open, try these addresses too:';
+  @override
+  String get wifiHelpTitle => 'The computer cannot open this address?';
+  @override
+  List<String> get wifiHelp => const [
+    'Type the whole address, including http:// at the start and the :port at the end, into the address bar (not a search box).',
+    'The computer and the phone must be on the same router. A guest network, a different Wi-Fi, or a cable to another router will not work.',
+    'Some routers (common at offices, hotels and malls) stop devices on the same network from reaching each other. Turn on the phone\'s hotspot, connect the computer to it, and come back to this page (the address will change).',
+    'Turn off any VPN, accelerator or proxy on the phone and try again.',
+    'Xiaomi and Redmi phones: in Security → Data usage → Network access, make sure Wi-Fi is allowed for Dabei Reader.',
+  ];
+  @override
   String get wifiKeepOpen =>
       'Stay on this page while transferring; the screen stays on. It turns off when you leave or after 10 idle minutes';
   @override
@@ -2688,17 +2714,20 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   List<String> get aiGuideSteps => const [
     'Open platform.deepseek.com in a browser, sign up and log in.',
     'Top up a small amount, open "API keys", tap "Create API key" and copy the key starting with sk-.',
-    'Come back, choose "DeepSeek" as the provider (address and model are filled in) and paste the key.',
+    'Come back, tap "Add model", choose "DeepSeek" as the provider (address and model are filled in) and paste the key.',
     'Tap "Test connection"; once it says connected, tap "Save". Then ask from the reader menu or the bottom of the Me page.',
+    'You can add more providers or models; they are listed under "My models". Tap one to make it the default, or switch at the top of the chat window.',
   ];
   @override
   String get aiGuideOthers =>
-      'Other providers (Qwen, Kimi, GLM, SiliconFlow, OpenRouter, Claude) work the same way: get an API key on their developer platform, pick the provider and paste the key. You can change the model name; for a service not listed, choose "Other" and enter its OpenAI-compatible address and model.';
+      'Other providers (Qwen, Doubao, Kimi, GLM, Hunyuan, SiliconFlow, OpenRouter, OpenAI, Gemini, Claude) work the same way: '
+      'sign up on their developer platform, get an API key, then add a model, pick the provider and paste the key. The address is filled in for you. '
+      'For a service not listed, choose "Other" and follow the notes on that page.';
   @override
   String get aiPrivacyTitle => 'What turning on AI means';
   @override
   String aiPrivacy(String host) =>
-      '· The app goes online only when you ask (or test the connection), sending content to your provider (${host.isEmpty ? 'the address you entered' : host}). Nothing is uploaded in the background.\n'
+      '· The app goes online only when you ask, test the connection or fetch the model list, sending content to your provider (${host.isEmpty ? 'the address you entered' : host}). Nothing is uploaded in the background.\n'
       '· In the reader: the book title, author, the contents and text of the part you have read (about 20,000 characters at most). Unread parts are never sent.\n'
       '· Library assistant: titles, authors, tags, reading status and progress, booklists, reading time, and notes (full text can be turned off above).\n'
       '· Your questions and chat history go to the provider; how it stores and uses them is governed by its privacy policy.\n'
@@ -2706,4 +2735,67 @@ Contents: reading progress, booklists and settings for $books books; $notes note
       '· The provider bills you for usage; Dabei Reading is not involved.';
   @override
   String get aiNeedUrl => 'Enter the address and model first';
+  @override
+  String get aiSwitchModel => 'Switch model';
+  @override
+  String get aiMyModels => 'My models';
+  @override
+  String get aiAddModel => 'Add model';
+  @override
+  String get aiEditModel => 'Edit model';
+  @override
+  String get aiNoModels =>
+      'No models yet. Follow the guide below to get an API key; it takes a few minutes.';
+  @override
+  String get aiDefault => 'Default';
+  @override
+  String get aiEdit => 'Edit';
+  @override
+  String get aiDelete => 'Delete';
+  @override
+  String aiDeleteConfirm(String name) =>
+      'Delete "$name"? Its API key will be removed from this phone too.';
+  @override
+  String get aiResetUsage => 'Reset usage';
+  @override
+  String get aiNoUsage => 'Not used yet · tap to make it the default';
+  @override
+  String aiUsage(
+    int requests,
+    String total,
+    String input,
+    String output,
+    bool estimated,
+  ) =>
+      '$requests ${requests == 1 ? 'question' : 'questions'} · ${estimated ? 'about ' : ''}$total tokens (in $input, out $output)';
+  @override
+  String get aiModelIncomplete => 'Not finished; tap Edit on the right';
+  @override
+  String aiUrlAuto(String url) => 'API address: $url (filled in for you)';
+  @override
+  String get aiUrlChange => 'Change';
+  @override
+  String get aiCustomUrlHint =>
+      'Find the API address in the provider\'s developer docs, usually called base_url, like https://api.example.com/v1 '
+      '(without /chat/completions at the end). Most providers use the OpenAI format. Only https is supported.';
+  @override
+  String aiKeyWhere(String site) => 'Sign in at $site and create an API key.';
+  @override
+  String get aiModelManual => 'Tap a common model above, or type one';
+  @override
+  String get aiModelHint =>
+      'Not sure? Use the first one. For other models, tap "Get model list" to fetch the provider\'s latest list.';
+  @override
+  String get aiFetchModels => 'Get model list';
+  @override
+  String get aiFetchingModels => 'Fetching…';
+  @override
+  String aiFetchedModels(int n) => '$n models from the provider; tap to choose';
+  @override
+  String get aiFetchedNone =>
+      'The provider returned no models; type the model name';
+  @override
+  String get aiFetchNeedKey => 'Enter the API key first';
+  @override
+  String get aiModelSearch => 'Search models';
 }

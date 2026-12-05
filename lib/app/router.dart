@@ -39,6 +39,9 @@ abstract final class AppRoutes {
       '${noteId == null ? '' : '?note=${Uri.encodeQueryComponent(noteId)}'}';
 }
 
+/// 不是 App 内页面的地址（打开文件时系统交来的 content://、file:// 等）
+bool isExternalLocation(Uri uri) => uri.hasScheme || uri.host.isNotEmpty;
+
 /// 最外层的导航（App 级的弹窗用它的 context）
 final rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -46,6 +49,10 @@ final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: AppRoutes.bookshelf,
+    // 从微信等"用其他应用打开"时，系统可能把文件地址（content://…）当作路由交过来；
+    // 文件由 ImportChannel 导入，这里留在当前页面，不显示"找不到页面"
+    onEnter: (context, current, next, router) =>
+        isExternalLocation(next.uri) ? const Block.stop() : const Allow(),
     routes: [
       // 底部三个页面：书架、笔记、我的（各自保留滚动位置）；左右滑动也能切换
       StatefulShellRoute(

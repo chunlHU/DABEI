@@ -9,13 +9,16 @@ void main() {
   late WifiTransferServer server;
   late HttpClient client;
   final received = <(String, String)>[];
+  final visits = <String>[];
 
   setUp(() async {
     dir = Directory.systemTemp.createTempSync('wifi');
     received.clear();
+    visits.clear();
     server = WifiTransferServer(
       saveDir: dir.path,
       onReceived: (path, name) => received.add((path, name)),
+      onVisit: visits.add,
     );
     await server.start(address: InternetAddress.loopbackIPv4, port: 0);
     client = HttpClient();
@@ -43,6 +46,7 @@ void main() {
     final html = await res.transform(utf8.decoder).join();
     expect(html, contains('Wi-Fi 传书'));
     expect(html, contains('/upload'));
+    expect(visits, ['127.0.0.1'], reason: '手机上显示"电脑已打开传书网页"');
   });
 
   test('收下支持的格式，存到临时文件夹并通知导入', () async {
@@ -87,5 +91,34 @@ void main() {
   test('文件名去掉路径和不能用的字符', () {
     expect(safeFileName(r'C:\books\a?b.txt'), 'a_b.txt');
     expect(safeFileName('../../x.epub'), 'x.epub');
+  });
+
+  test('地址排序：系统给的 Wi-Fi 地址在前；不列手机流量、VPN、互联用的网卡；热点排在 Wi-Fi 后面', () {
+    expect(
+      rankLanAddresses(
+        ['192.168.31.20'],
+        [
+          ('rmnet_data2', '10.120.3.4'),
+          ('p2p-wlan0-0', '192.168.49.1'),
+          ('tun0', '172.19.0.1'),
+          ('ap0', '192.168.43.1'),
+          ('wlan1', '192.168.31.21'),
+          ('wlan0', '192.168.31.20'),
+          ('lo', '127.0.0.1'),
+          ('ccmni1', '10.1.2.3'),
+          ('wlan0', '8.8.8.8'),
+        ],
+      ),
+      ['192.168.31.20', '192.168.31.21', '192.168.43.1'],
+    );
+    // 系统没给（拿不到权限、旧系统）：按网卡名
+    expect(
+      rankLanAddresses(const [], [
+        ('ap0', '192.168.43.1'),
+        ('wlan0', '10.0.0.8'),
+      ]),
+      ['10.0.0.8', '192.168.43.1'],
+    );
+    expect(rankLanAddresses(const [], [('rmnet0', '10.2.3.4')]), isEmpty);
   });
 }

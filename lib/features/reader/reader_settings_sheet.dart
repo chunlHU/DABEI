@@ -7,6 +7,7 @@ import '../../app/builtin_labels.dart';
 import '../../app/sheet_parts.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
+import '../../app/toast.dart';
 import '../settings/app_color_mode.dart';
 import '../settings/app_font.dart';
 import '../settings/reader_fonts.dart';
@@ -58,6 +59,33 @@ class _QuickSettingsState extends ConsumerState<_QuickSettings> {
   void _change(ReaderSettings Function(ReaderSettings) edit) => unawaited(
     ref.read(bookSettingsProvider(widget.bookId).notifier).change(edit),
   );
+
+  /// 这本书的排版设为全局排版，所有书都用它（先确认，写明会影响几本单独调过的书）
+  Future<void> _applyToAll() async {
+    final ctl = ref.read(bookSettingsProvider(widget.bookId).notifier);
+    final others = await ctl.othersWithOwnLayout();
+    if (!mounted) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(S.layoutApplyAllTitle),
+        content: Text(S.layoutApplyAllBody(others)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(S.layoutApplyAllOk),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    await ctl.applyToAll();
+    if (mounted) unawaited(Toaster.of(context).show(S.layoutApplied));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -236,16 +264,17 @@ class _QuickSettingsState extends ConsumerState<_QuickSettings> {
                   ],
                 ),
               ),
+              if (own)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    S.layoutBookOnlyChanged,
+                    style: TextStyle(fontSize: 11.5, color: p.inkFaint),
+                  ),
+                ),
               Row(
                 children: [
-                  Expanded(
-                    child: Text(
-                      own ? S.layoutBookOnlyChanged : S.layoutBookOnly,
-                      maxLines: 2,
-                      style: TextStyle(fontSize: 11.5, color: p.inkFaint),
-                    ),
-                  ),
-                  if (own)
+                  if (own) ...[
                     TextButton(
                       onPressed: () => unawaited(
                         ref
@@ -257,6 +286,23 @@ class _QuickSettingsState extends ConsumerState<_QuickSettings> {
                         visualDensity: VisualDensity.compact,
                       ),
                       child: Text(S.layoutFollowSettings),
+                    ),
+                    TextButton(
+                      onPressed: () => unawaited(_applyToAll()),
+                      style: TextButton.styleFrom(
+                        foregroundColor: p.accent,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      child: Text(S.layoutApplyAll),
+                    ),
+                    const Spacer(),
+                  ] else
+                    Expanded(
+                      child: Text(
+                        S.layoutBookOnly,
+                        maxLines: 2,
+                        style: TextStyle(fontSize: 11.5, color: p.inkFaint),
+                      ),
                     ),
                   TextButton(
                     onPressed: () => unawaited(

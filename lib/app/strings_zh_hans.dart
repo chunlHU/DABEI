@@ -329,6 +329,13 @@ class StringsZhHans {
   String get layoutBookOnly => '字号、字体、间距只用于这本书';
   String get layoutBookOnlyChanged => '这本书的排版单独调过，不跟着"设置"走';
   String get layoutFollowSettings => '跟随设置';
+  String get layoutApplyAll => '应用到所有书';
+  String get layoutApplyAllTitle => '应用到所有书？';
+  String layoutApplyAllBody(int others) =>
+      '把这本书的字号、字体、间距等排版设为"设置"里的排版，所有书都用这一套。'
+      '${others > 0 ? '\n\n另外 $others 本单独调过排版的书也会改成跟随设置。' : ''}';
+  String get layoutApplyAllOk => '应用';
+  String get layoutApplied => '已应用到所有书';
   String get layoutAllBooks => '这里的排版对全部书籍生效；在书里单独调过排版的书，以书里的为准。';
   String get readerEncodingShort => '编码';
   String get readerBlockBroken => '（这一段显示不出来，已跳过）';
@@ -895,6 +902,16 @@ class StringsZhHans {
   String get wifiStep3 => '把书拖进网页，传完自动导入书架';
   String get wifiCopy => '复制地址';
   String get wifiCopied => '地址已复制';
+  String get wifiVisited => '电脑已经打开了传书网页';
+  String get wifiOthers => '打不开时，也可以试试这些地址：';
+  String get wifiHelpTitle => '电脑打不开这个地址？';
+  List<String> get wifiHelp => const [
+    '地址要完整输入，包括开头的 http:// 和最后的 :端口号；不要用搜索框搜索。',
+    '电脑和手机要连在同一个路由器上。电脑连的是"访客网络"、手机连的是另一个 Wi-Fi，或者电脑插网线接在另一台路由器上，都打不开。',
+    '有的路由器（公司、酒店、商场的 Wi-Fi 常见）不让同一网络里的设备互相访问。这时打开手机热点，让电脑连上手机热点，再回到这一页（地址会变）。',
+    '手机开着 VPN、加速器或代理时，先关掉再试。',
+    '小米、红米手机：在 手机管家 → 流量管理 → 联网控制 里，确认大备读书的 WLAN 是允许的。',
+  ];
   String get wifiKeepOpen => '传书时请停在这一页，屏幕会保持常亮。离开这一页或 10 分钟没有传书会自动关闭';
   String get wifiStopped => '已经 10 分钟没有传书，Wi-Fi 传书已关闭';
   String get wifiRestart => '重新开启';
@@ -1009,20 +1026,57 @@ class StringsZhHans {
   List<String> get aiGuideSteps => const [
     '用浏览器打开 platform.deepseek.com，注册并登录（手机号即可）。',
     '在"充值"里充一点钱（几块钱能问很久），然后打开"API keys"，点"创建 API key"，复制生成的 sk- 开头的一串字。',
-    '回到这里，服务商选"DeepSeek"（接口地址和模型会自动填好），把 Key 粘贴到"API Key"里。',
+    '回到这里，点"添加模型"，服务商选"DeepSeek"（接口地址和模型会自动填好），把 Key 粘贴到"API Key"里。',
     '点"测试连接"，看到"连接成功"后点"保存"。之后在阅读页底部菜单、"我的"页底部就能提问了。',
+    '可以再添加别的服务商或模型，都会列在"我的模型"里：点一下设为默认，聊天窗口顶上也能直接换。',
   ];
   String get aiGuideOthers =>
-      '其他服务商（通义千问、Kimi、智谱、硅基流动、OpenRouter、Claude）流程类似：在它们的开放平台申请 API Key，选对应的服务商、粘贴 Key 即可。模型名可以换成服务商提供的其他模型；不在列表里的服务选"其他"，填它的接口地址（兼容 OpenAI 格式）和模型名。';
+      '其他服务商（通义千问、豆包、Kimi、智谱、腾讯混元、硅基流动、OpenRouter、OpenAI、Gemini、Claude）流程类似：'
+      '在它们的开放平台注册、申请 API Key，添加模型时选对应的服务商、粘贴 Key 即可，接口地址会自动填好。'
+      '不在列表里的服务选"其他"，按页面上的说明填它的接口地址。';
   String get aiPrivacyTitle => '开启 AI 后会发生什么';
   String aiPrivacy(String host) =>
-      '· 只在你提问（或点"测试连接"）时联网，把内容发给你设置的服务商（${host.isEmpty ? '你填写的接口地址' : host}），不会在后台上传。\n'
+      '· 只在你提问、点"测试连接"或"获取模型列表"时联网，把内容发给你设置的服务商（${host.isEmpty ? '你填写的接口地址' : host}），不会在后台上传。\n'
       '· 阅读中提问：发送这本书的书名、作者、你已读部分的目录和正文片段（最多约两万字），不发送还没读到的部分。\n'
       '· 书房助手：发送书架上的书名、作者、标签、阅读状态和进度、书单、阅读时长，以及笔记（可在上面关掉全文）。\n'
       '· 你的问题和聊天记录会发给服务商；服务商如何保存和使用这些内容，以它的隐私政策为准。\n'
       '· API Key 和聊天记录只保存在这台手机上，不进备份、不跟着账号同步。\n'
       '· 费用由服务商按用量向你收取，与大备读书无关。';
   String get aiNeedUrl => '先填接口地址和模型';
+  String get aiSwitchModel => '换模型';
+  String get aiMyModels => '我的模型';
+  String get aiAddModel => '添加模型';
+  String get aiEditModel => '编辑模型';
+  String get aiNoModels => '还没有添加模型。按下面的教程申请一个 API Key，几分钟就能设置好。';
+  String get aiDefault => '默认';
+  String get aiEdit => '编辑';
+  String get aiDelete => '删除';
+  String aiDeleteConfirm(String name) => '删除"$name"？它的 API Key 也会从手机上删掉。';
+  String get aiResetUsage => '用量清零';
+  String get aiNoUsage => '还没用过 · 点一下设为默认';
+  String aiUsage(
+    int requests,
+    String total,
+    String input,
+    String output,
+    bool estimated,
+  ) =>
+      '提问 $requests 次 · ${estimated ? '约 ' : ''}$total tokens（输入 $input，输出 $output）';
+  String get aiModelIncomplete => '还没填好，点右边"编辑"补上';
+  String aiUrlAuto(String url) => '接口地址：$url（已自动填好）';
+  String get aiUrlChange => '修改';
+  String get aiCustomUrlHint =>
+      '接口地址在服务商的开发文档里，一般叫 base_url 或"API 地址"，形如 https://api.xxx.com/v1'
+      '（不要带最后的 /chat/completions）。大多数服务商兼容 OpenAI 格式；只支持 https。';
+  String aiKeyWhere(String site) => '在 $site 注册登录后创建 API Key。';
+  String get aiModelManual => '点上面的常用模型，或手动输入';
+  String get aiModelHint => '不知道选哪个就用第一个。想用服务商的其他模型，点"获取模型列表"从服务商那里取最新的清单。';
+  String get aiFetchModels => '获取模型列表';
+  String get aiFetchingModels => '正在获取…';
+  String aiFetchedModels(int n) => '服务商提供 $n 个模型，点这里选';
+  String get aiFetchedNone => '服务商没有返回模型，请手动填写模型名';
+  String get aiFetchNeedKey => '先填好 API Key 再获取';
+  String get aiModelSearch => '搜索模型';
 }
 
 /// 字数写成"32 万""8,600"（一万以上按万）；英文写成"320K""1.2M"

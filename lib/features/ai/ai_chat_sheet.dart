@@ -73,6 +73,11 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
   final _scroll = ScrollController();
   StreamSubscription<String>? _sub;
 
+  /// 正在回答的这一次：用哪个模型、发出去多少字（服务商没报用量时按字数估算）
+  AiClient? _client;
+  String _modelId = '';
+  int _sentChars = 0;
+
   /// 正在生成的回答
   String? _streaming;
   bool _preparing = false;
@@ -145,13 +150,18 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
     final client = (widget.client ?? AiChatPanel.debugClient ?? AiClient.new)(
       config,
     );
+    final history = _history();
+    _client = client;
+    _modelId = config.id;
+    _sentChars =
+        system.length + history.fold(0, (n, m) => n + m.content.length);
     final buf = StringBuffer();
     setState(() {
       _preparing = false;
       _streaming = '';
     });
     _sub = client
-        .chat(system: system, messages: _history())
+        .chat(system: system, messages: history)
         .listen(
           (t) {
             buf.write(t);
@@ -160,6 +170,7 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
             _toEnd();
           },
           onError: (Object e) {
+            _record(buf.length);
             if (!mounted) return;
             setState(() {
               if (buf.isNotEmpty) {
@@ -172,6 +183,7 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
             _toEnd();
           },
           onDone: () {
+            _record(buf.length);
             if (!mounted) return;
             _finish(buf.toString());
           },
@@ -190,9 +202,28 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
     });
   }
 
+  /// 记下这一次的用量（服务商报告的；没报告时按字数估算，约 0.7 个 token 一个字）
+  void _record(int answerChars) {
+    final client = _client;
+    if (client == null) return;
+    _client = null;
+    final u =
+        client.usage ??
+        AiUsage(
+          requests: 1,
+          input: (_sentChars * tokensPerChar).round(),
+          output: (answerChars * tokensPerChar).round(),
+          estimated: true,
+        );
+    ref.read(aiSettingsProvider.notifier).addUsage(_modelId, u);
+  }
+
+  static const tokensPerChar = 0.7;
+
   Future<void> _stop() async {
     final partial = _streaming ?? '';
     await _sub?.cancel();
+    _record(partial.length);
     if (!mounted) return;
     _finish(partial.isEmpty ? '' : '$partial\n${S.aiStopped}');
   }
@@ -295,6 +326,7 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
                       r.title,
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
+                    if (config.ready) _modelSwitch(config),
                     if (r.subtitle != null || config.ready)
                       Text(
                         [
@@ -327,6 +359,47 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
           ),
         ],
       ),
+    );
+  }
+
+  /// 当前用的模型；存了好几个时点一下就能换（换的是默认模型，下次打开还是它）
+  Widget _modelSwitch(AiConfig config) {
+    final pal = context.palette;
+    final all = ref.watch(aiSettingsProvider).models;
+    final label = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: Text(
+            config.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12, color: pal.accent),
+          ),
+        ),
+        if (all.length > 1)
+          Icon(Icons.arrow_drop_down_rounded, size: 18, color: pal.accent),
+      ],
+    );
+    if (all.length < 2 || _busy) return label;
+    return PopupMenuButton<String>(
+      tooltip: S.aiSwitchModel,
+      initialValue: config.id,
+      onSelected: (id) => ref.read(aiSettingsProvider.notifier).setDefault(id),
+      itemBuilder: (_) => [
+        for (final m in all)
+          if (m.ready)
+            CheckedPopupMenuItem(
+              value: m.id,
+              checked: m.id == config.id,
+              child: Text(
+                m.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+      ],
+      child: label,
     );
   }
 

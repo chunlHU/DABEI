@@ -1,4 +1,5 @@
 import 'package:dabeidushu/app/strings.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -59,6 +60,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('开发'), findsNothing);
 
+    await app.unmount(tester);
+  });
+
+  testWidgets('从微信"用其他应用打开"：系统交来的 content:// 地址不当成页面，留在书架', (tester) async {
+    await app.pump(tester);
+    final msg = const JSONMethodCodec().encodeMethodCall(
+      const MethodCall('pushRouteInformation', {
+        'location':
+            'content://0@com.tencent.mm.external.fileprovider/attachment/a.pdf',
+        'state': null,
+      }),
+    );
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      SystemChannels.navigation.name,
+      msg,
+      (_) {},
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Page Not Found'), findsNothing);
+    expect(find.text(S.bookshelfEmptyTitle), findsOneWidget);
     await app.unmount(tester);
   });
 }

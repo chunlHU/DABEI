@@ -189,9 +189,63 @@ class _Received {
   bool done = false;
 }
 
+/// "电脑打不开？"：常见原因和办法，点开才显示
+class _WifiHelp extends StatelessWidget {
+  const _WifiHelp({required this.open, required this.onToggle});
+
+  final bool open;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.palette;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextButton.icon(
+            onPressed: onToggle,
+            style: TextButton.styleFrom(
+              foregroundColor: pal.inkSoft,
+              padding: EdgeInsets.zero,
+              visualDensity: VisualDensity.compact,
+            ),
+            icon: Icon(
+              open ? Icons.expand_less_rounded : Icons.help_outline_rounded,
+              size: 18,
+            ),
+            label: Text(S.wifiHelpTitle),
+          ),
+          if (open)
+            for (final (i, tip) in S.wifiHelp.indexed)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(
+                  '${i + 1}. $tip',
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.55,
+                    color: pal.inkSoft,
+                  ),
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+}
+
 class _WifiTransferPageState extends ConsumerState<WifiTransferPage> {
   WifiTransferServer? _server;
   String? _address;
+
+  /// 其他可能打得开的地址（手机同时连着 Wi-Fi 和开着热点等）
+  List<String> _others = const [];
+
+  /// 打开过传书网页的电脑（地址）：显示"电脑已连上"
+  String? _visitor;
+  bool _showHelp = false;
   bool _starting = true;
   bool _noNetwork = false;
   bool _stopped = false;
@@ -224,8 +278,9 @@ class _WifiTransferPageState extends ConsumerState<WifiTransferPage> {
       _noNetwork = false;
       _stopped = false;
     });
-    final address = await localWifiAddress();
+    final all = await lanAddresses(system: await ImportChannel.wifiAddresses());
     if (!mounted) return;
+    final address = all.firstOrNull;
     if (address == null) {
       setState(() {
         _starting = false;
@@ -255,6 +310,9 @@ class _WifiTransferPageState extends ConsumerState<WifiTransferPage> {
         );
         if (mounted) setState(() => _files[name]?.done = true);
       },
+      onVisit: (client) {
+        if (mounted && _visitor == null) setState(() => _visitor = client);
+      },
       onIdle: () {
         if (mounted) setState(() => _stopped = true);
         unawaited(ReaderPlatform.setKeepScreenOn(false));
@@ -279,8 +337,15 @@ class _WifiTransferPageState extends ConsumerState<WifiTransferPage> {
     unawaited(ReaderPlatform.setKeepScreenOn(true));
     setState(() {
       _address = 'http://$address:${server.port}';
+      _others = [for (final a in all.skip(1)) 'http://$a:${server.port}'];
       _starting = false;
     });
+  }
+
+  Future<void> _copy(String text) async {
+    final toast = Toaster.of(context);
+    await Clipboard.setData(ClipboardData(text: text));
+    unawaited(toast.show(S.wifiCopied));
   }
 
   @override
@@ -371,19 +436,57 @@ class _WifiTransferPageState extends ConsumerState<WifiTransferPage> {
                       ),
                       const SizedBox(height: 8),
                       TextButton.icon(
-                        onPressed: () async {
-                          final toast = Toaster.of(context);
-                          await Clipboard.setData(
-                            ClipboardData(text: _address!),
-                          );
-                          unawaited(toast.show(S.wifiCopied));
-                        },
+                        onPressed: () => _copy(_address!),
                         icon: const Icon(Icons.copy_rounded, size: 18),
                         label: Text(S.wifiCopy),
                       ),
+                      if (_visitor != null)
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.check_circle_rounded,
+                              size: 16,
+                              color: pal.accent,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              S.wifiVisited,
+                              style: TextStyle(fontSize: 13, color: pal.accent),
+                            ),
+                          ],
+                        ),
+                      if (_others.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          S.wifiOthers,
+                          style: TextStyle(fontSize: 12.5, color: pal.inkSoft),
+                        ),
+                        for (final a in _others)
+                          GestureDetector(
+                            onTap: () => _copy(a),
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text(
+                                a,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: pal.ink,
+                                  decoration: TextDecoration.underline,
+                                  decorationColor: pal.hairline,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
                     ],
                   ),
           ),
+          if (!_starting && !_noNetwork && !_stopped)
+            _WifiHelp(
+              open: _showHelp,
+              onToggle: () => setState(() => _showHelp = !_showHelp),
+            ),
           const SizedBox(height: 14),
           step(3, S.wifiStep3),
           Text(

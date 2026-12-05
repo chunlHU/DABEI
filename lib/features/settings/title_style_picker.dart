@@ -8,7 +8,8 @@ import '../reader/render/page_painter.dart';
 import 'reader_settings.dart';
 
 /// 章节标题样式、章末样式的选择：一排小小的页面预览（用阅读页同样的排版和画法画出来，
-/// 颜色跟着当前的阅读背景），点一下选中。
+/// 颜色跟着当前的阅读背景），点一下选中。预览只放"标题""这里是正文"几个字，一眼看出样式区别，
+/// 五个并排放得下，不用左右滑。
 class TitleStylePicker extends StatelessWidget {
   const TitleStylePicker({
     super.key,
@@ -73,9 +74,12 @@ class TitleStylePicker extends StatelessWidget {
   ) {
     final th = settings.effectiveTheme(Theme.of(context).brightness);
     return ReaderTypography(
-      fontSize: 8,
-      lineHeight: 1.7,
-      paragraphSpacing: 0.3,
+      fontSize: 5.2,
+      lineHeight: 1.6,
+      paragraphSpacing: 0.4,
+      // 预览只有一指宽：不缩进、不两端对齐，"这里是正文"一行放得下
+      indent: 0,
+      justify: false,
       textColor: th.text,
       secondaryColor: th.secondary,
       background: th.background,
@@ -91,12 +95,12 @@ class TitleStylePicker extends StatelessWidget {
 const _titleSample = SectionContent(
   index: 0,
   start: 0,
-  end: 100,
+  end: 30,
   endsChapter: false,
   blocks: [
-    TextBlock(offset: 0, text: '第十四章 红岸之三', style: BlockStyle.title),
-    TextBlock(offset: 10, text: '红岸工程部分文件，这批文件的解密时间是三年之后。'),
-    TextBlock(offset: 40, text: '一、世界基础科学研究趋势中一个被忽略的重要问题。'),
+    TextBlock(offset: 0, text: '第一章 标题', style: BlockStyle.title),
+    TextBlock(offset: 6, text: '这里是正文'),
+    TextBlock(offset: 11, text: '这里是正文'),
   ],
 );
 
@@ -104,8 +108,11 @@ const _titleSample = SectionContent(
 const _endSample = SectionContent(
   index: 0,
   start: 0,
-  end: 100,
-  blocks: [TextBlock(offset: 0, text: '他抬起头，看见星星一颗一颗地亮起来。这一夜过得很慢。')],
+  end: 20,
+  blocks: [
+    TextBlock(offset: 0, text: '这里是正文'),
+    TextBlock(offset: 5, text: '这里是正文'),
+  ],
 );
 
 class _Label extends StatelessWidget {
@@ -126,15 +133,9 @@ class _Strip extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: _Preview.height + 26,
-    child: ListView.separated(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      itemCount: children.length,
-      separatorBuilder: (_, _) => const SizedBox(width: 10),
-      itemBuilder: (_, i) => children[i],
-    ),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 20),
+    child: Wrap(spacing: 12, runSpacing: 8, children: children),
   );
 }
 
@@ -153,8 +154,8 @@ class _Preview extends StatelessWidget {
   final ReaderTypography typography;
   final SectionContent content;
 
-  static const width = 86.0;
-  static const height = 104.0;
+  static const width = 48.0;
+  static const height = 58.0;
 
   @override
   Widget build(BuildContext context) {
@@ -173,24 +174,24 @@ class _Preview extends StatelessWidget {
               width: width,
               height: height,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(6),
                 border: Border.all(
                   color: selected ? p.accent : p.hairline,
                   width: selected ? 1.6 : 1,
                 ),
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(7),
+                borderRadius: BorderRadius.circular(5),
                 child: CustomPaint(
                   painter: _PagePreviewPainter(typography, content),
                 ),
               ),
             ),
-            const SizedBox(height: 5),
+            const SizedBox(height: 4),
             Text(
               label,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 11.5,
                 color: selected ? p.accent : p.inkSoft,
                 fontWeight: selected ? AppWeights.semibold : AppWeights.regular,
               ),
@@ -212,7 +213,7 @@ class _PagePreviewPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final g = PageGeometry(
       size: size,
-      body: Rect.fromLTWH(9, 8, size.width - 18, size.height - 14),
+      body: Rect.fromLTWH(5, 5, size.width - 10, size.height - 8),
     );
     final layout = layoutSection(content, t, g);
     PagePainter(

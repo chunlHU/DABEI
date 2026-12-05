@@ -924,6 +924,9 @@ SectionLayout _paginate(
   for (var k = 0; k < paras.length; k++) {
     final p = paras[k];
     if (p.lineCount == 0) continue;
+    // 文件中间的下一章：从新的一页开始
+    final b = k < content.blocks.length ? content.blocks[k] : null;
+    if (y > 0 && b is TextBlock && b.style.breakBefore) flush();
     final space = y > 0 ? max(gap, p.spacingBefore) : 0.0;
     // 标题不要孤零零地留在页底：放不下标题加正文第一行，就换到下一页
     if (p.isTitle && y > 0 && k + 1 < paras.length) {
@@ -1317,26 +1320,41 @@ typedef _Head = ({
   String? numeral,
 });
 
-/// 章节开头连着的几段标题（最多 3 段）怎么装饰；标题样式是默认、不在章节开头时为空。
+/// 章节开头连着的几段标题（最多 3 段）怎么装饰；标题样式是默认时为空。
+/// 章节开头 = 这一节的开头，或者目录指向的、文件中间的章节标题（[BlockStyle.chapterHead]）。
 /// 带行内图片、注释等的标题段落不改样式（按默认显示）。
 List<_Head?> _titleHead(SectionContent c, ReaderTypography t) {
   final out = List<_Head?>.filled(c.blocks.length, null);
   if (t.titleStyle == TitleStyle.classic) return out;
-  final idx = <int>[];
-  for (var i = 0; i < c.blocks.length && idx.length < 3; i++) {
+  _markHead(c.blocks, 0, out);
+  for (var i = 1; i < c.blocks.length; i++) {
     final b = c.blocks[i];
+    if (out[i] == null && b is TextBlock && b.style.chapterHead) {
+      _markHead(c.blocks, i, out);
+    }
+  }
+  return out;
+}
+
+/// 从 [from] 开始连着的标题段落（最多 3 段）记为一组章节标题
+void _markHead(List<ContentBlock> blocks, int from, List<_Head?> out) {
+  final idx = <int>[];
+  for (var i = from; i < blocks.length && idx.length < 3; i++) {
+    final b = blocks[i];
     if (b is! TextBlock || b.style.role != BlockRole.title) break;
     if (b.runs.any(
       (r) => r.image != null || r.note != null || r.hidden != null,
     )) {
       break;
     }
+    // 下一章的标题紧跟着时不并进来
+    if (idx.isNotEmpty && b.style.chapterHead) break;
     idx.add(i);
   }
-  if (idx.isEmpty) return out;
+  if (idx.isEmpty) return;
   String? numeral;
   for (var n = 0; n < idx.length; n++) {
-    final b = c.blocks[idx[n]] as TextBlock;
+    final b = blocks[idx[n]] as TextBlock;
     final parts = splitTitle(b.text);
     final numberOnly = parts != null && parts.nameStart >= b.text.length;
     final kind = parts == null
@@ -1363,7 +1381,6 @@ List<_Head?> _titleHead(SectionContent c, ReaderTypography t) {
     last: first.last,
     numeral: numeral,
   );
-  return out;
 }
 
 /// 排一段装饰过的标题：序号和名称分别用不同的字号、颜色，序号和名称中间的分隔换成换行。

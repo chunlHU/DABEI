@@ -660,7 +660,7 @@ class BookSettingsController extends AsyncNotifier<ReaderSettings> {
 
   final String bookId;
 
-  static String keyOf(String bookId) => 'reader.book.$bookId';
+  static String keyOf(String bookId) => '$_prefix$bookId';
 
   /// 这本书单独调过的项
   Map<String, dynamic> _own = const {};
@@ -738,6 +738,49 @@ class BookSettingsController extends AsyncNotifier<ReaderSettings> {
         ref.read(readerSettingsProvider).value ?? const ReaderSettings();
     state = AsyncData(global);
     await _saveOwn();
+  }
+
+  /// 除了这本书，还有几本书单独调过排版
+  Future<int> othersWithOwnLayout() async {
+    final all = await ref
+        .read(bookRepositoryProvider)
+        .settingsWithPrefix(_prefix);
+    return all.entries
+        .where((e) => e.key != keyOf(bookId) && _hasOwn(e.value))
+        .length;
+  }
+
+  /// 把这本书的排版设为"设置"里的全局排版，所有书都跟着走：
+  /// 各本书单独调过的排版一起清掉（包括这本书自己，它现在和全局一样了）。
+  Future<void> applyToAll() async {
+    final current = state.value ?? await future;
+    final repo = ref.read(bookRepositoryProvider);
+    final all = await repo.settingsWithPrefix(_prefix);
+    for (final e in all.entries) {
+      if (_hasOwn(e.value)) await repo.setSetting(e.key, '{}');
+    }
+    _own = const {};
+    final cur = current.toJson();
+    await ref
+        .read(readerSettingsProvider.notifier)
+        .change(
+          (g) => ReaderSettings.fromJson({
+            ...g.toJson(),
+            for (final k in bookLayoutKeys) k: cur[k],
+          }),
+        );
+    state = AsyncData(current);
+  }
+
+  static const _prefix = 'reader.book.';
+
+  static bool _hasOwn(String raw) {
+    try {
+      final m = jsonDecode(raw);
+      return m is Map && m.keys.any(bookLayoutKeys.contains);
+    } on FormatException {
+      return false;
+    }
   }
 
   Future<void> _saveOwn() => ref

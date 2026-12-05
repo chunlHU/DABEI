@@ -35,11 +35,17 @@ void main() {
     await app.close();
   });
 
-  void configure([AiConfig c = fakeAiConfig]) {
-    File(p.join(aiDir(app.paths), 'config.json'))
+  File configFile() => File(p.join(aiDir(app.paths), 'config.json'));
+
+  void configure([AiSettings? s]) {
+    configFile()
       ..createSync(recursive: true)
-      ..writeAsStringSync(jsonEncode(c.toJson()));
+      ..writeAsStringSync(jsonEncode((s ?? fakeAiSettings()).toJson()));
   }
+
+  AiSettings savedSettings() => AiSettings.fromJson(
+    (jsonDecode(configFile().readAsStringSync()) as Map).cast(),
+  );
 
   test('聊天记录：每份单独存，最多留 200 条，可以清空', () {
     final store = AiChatStore(app.paths);
@@ -126,7 +132,7 @@ void main() {
           )
           .first,
     );
-    expect(find.textContaining('api.deepseek.com'), findsWidgets);
+    expect(find.textContaining('你填写的接口地址'), findsOneWidget);
   });
 
   testWidgets('点快捷提问：逐段显示回答，记录存下来，下次接着问时带上之前的对话', (tester) async {
@@ -159,34 +165,147 @@ void main() {
       '**主题**：\n- 科幻\n- 历史',
       '再说说历史',
     ]);
+    // 用量：假的客户端不报用量，按字数估算
+    final u = savedSettings().active.usage;
+    expect(u.requests, 2);
+    expect(u.estimated, isTrue);
+    expect(u.input, greaterThan(0));
+    expect(u.output, greaterThan(0));
   });
 
-  testWidgets('设置页：选服务商自动填地址和模型，测试连接，保存后 Key 只在本机文件里', (tester) async {
+  testWidgets('存了两个模型：聊天窗口顶上点一下就能换，换的是默认模型', (tester) async {
+    const kimi = AiConfig(
+      id: 'm2',
+      preset: 'kimi',
+      baseUrl: 'https://api.moonshot.cn/v1',
+      model: 'moonshot-v1-32k',
+      apiKey: 'sk-kimi',
+    );
+    configure(const AiSettings(models: [fakeAiConfig, kimi], defaultId: 'm1'));
+    final used = <String>[];
+    AiChatPanel.debugClient = (c) {
+      used.add(c.model);
+      return FakeAiClient(c, log);
+    };
+    await pumpChat(tester, request());
+    expect(find.text('DeepSeek · deepseek-chat'), findsOneWidget);
+    await tester.tap(find.text('DeepSeek · deepseek-chat'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kimi · moonshot-v1-32k').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Kimi · moonshot-v1-32k'), findsOneWidget);
+    expect(savedSettings().defaultId, 'm2');
+    await tester.tap(find.text(S.aiShelfQuick.first));
+    await tester.pumpAndSettle();
+    expect(used, ['moonshot-v1-32k']);
+    expect(savedSettings().byId('m2')!.usage.requests, 1);
+    expect(savedSettings().byId('m1')!.usage.requests, 0);
+  });
+
+  testWidgets('设置页：添加模型（选服务商自动填地址，点选模型，测试连接，保存），列表里设默认、看用量、删除', (tester) async {
+    final fetched = <String>[];
     await tester.pumpWidget(
       ProviderScope(
         overrides: app.overrides,
         child: MaterialApp(
-          home: AiSettingsPage(client: (c) => FakeAiClient(c, log)),
+          home: AiSettingsPage(
+            client: (c) => FakeAiClient(
+              c,
+              log,
+              models: const ['claude-haiku-5-5', 'claude-opus-5-5', 'x-new'],
+              onList: () => fetched.add(c.apiKey),
+            ),
+          ),
         ),
       ),
     );
+    expect(find.text(S.aiNoModels), findsOneWidget);
+    await tester.tap(find.text(S.aiAddModel));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Claude'));
     await tester.pump();
-    expect(find.text('https://api.anthropic.com'), findsOneWidget);
+    // 接口地址自动填好、收起来；点选常用模型
+    expect(find.text(S.aiUrlAuto('https://api.anthropic.com')), findsOneWidget);
+    expect(find.widgetWithText(TextField, S.aiBaseUrl), findsNothing);
+    await tester.tap(find.text('claude-sonnet-5-5'));
+    await tester.pump();
+    // 没有 Key 时不去拿模型清单
+    await tester.tap(find.text(S.aiFetchModels));
+    await tester.pump();
+    expect(find.text(S.aiFetchNeedKey), findsOneWidget);
     await tester.enterText(find.widgetWithText(TextField, S.aiKey), 'sk-ant-1');
+    await tester.tap(find.text(S.aiFetchModels));
+    await tester.pumpAndSettle();
+    expect(fetched, ['sk-ant-1']);
+    await tester.tap(find.text('x-new'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, 'x-new'), findsOneWidget);
     await tester.tap(find.text(S.aiTest));
     await tester.pumpAndSettle();
     expect(find.text(S.aiTestOk('好的。')), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, S.aiSave));
     await tester.pumpAndSettle();
-    final saved = AiConfig.fromJson(
-      (jsonDecode(
-        File(p.join(aiDir(app.paths), 'config.json')).readAsStringSync(),
-      ) as Map).cast(),
+    var saved = savedSettings();
+    expect(saved.models, hasLength(1));
+    expect(saved.active.api, AiApi.anthropic);
+    expect(saved.active.model, 'x-new');
+    expect(saved.active.apiKey, 'sk-ant-1');
+    expect(saved.active.ready, isTrue);
+    expect(find.text('Claude · x-new'), findsOneWidget);
+    expect(find.text(S.aiDefault), findsOneWidget);
+
+    // 再加一个"其他"：要自己填地址，有说明
+    await tester.tap(find.text(S.aiAddModel));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('其他'));
+    await tester.pump();
+    expect(find.text(S.aiCustomUrlHint), findsOneWidget);
+    await tester.enterText(
+      find.widgetWithText(TextField, S.aiBaseUrl),
+      'https://llm.example.com/v1',
     );
-    expect(saved.api, AiApi.anthropic);
-    expect(saved.apiKey, 'sk-ant-1');
-    expect(saved.ready, isTrue);
+    await tester.enterText(
+      find.widgetWithText(TextField, S.aiModel),
+      'my-model',
+    );
+    await tester.tap(
+      find.descendant(of: find.byType(AppBar), matching: find.text(S.aiSave)),
+    );
+    await tester.pumpAndSettle();
+    saved = savedSettings();
+    expect(saved.models, hasLength(2));
+    expect(saved.active.label, 'llm.example.com · my-model', reason: '新加的设为默认');
+    // 点第一个设回默认；用量显示
+    await tester.tap(find.text('Claude · x-new'));
+    await tester.pumpAndSettle();
+    expect(savedSettings().active.model, 'x-new');
+    expect(find.text(S.aiNoUsage), findsNWidgets(2));
+    // 删除
+    await tester.tap(find.byIcon(Icons.more_vert_rounded).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(S.aiDelete));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, S.aiDelete));
+    await tester.pumpAndSettle();
+    expect(savedSettings().models.map((m) => m.model), ['x-new']);
+  });
+
+  test('旧版只存一个模型的设置文件：读成一个默认模型；没填好的不留', () {
+    final old = AiSettings.fromJson({
+      'preset': 'kimi',
+      'api': 'openai',
+      'baseUrl': 'https://api.moonshot.cn/v1',
+      'model': 'moonshot-v1-32k',
+      'apiKey': 'sk-old',
+      'includeNotes': false,
+    });
+    expect(old.models, hasLength(1));
+    expect(old.active.apiKey, 'sk-old');
+    expect(old.includeNotes, isFalse);
+    expect(
+      AiSettings.fromJson({'preset': 'deepseek', 'apiKey': ''}).models,
+      isEmpty,
+    );
   });
 
   testWidgets('阅读中提问：只带上读到当前页为止的内容（不剧透）', (tester) async {

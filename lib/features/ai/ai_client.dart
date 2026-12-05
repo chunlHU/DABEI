@@ -41,17 +41,43 @@ class AiClient {
   final AiConfig config;
   final HttpClient Function() _newClient;
 
+  /// 上一次 [chat] 服务商报告的用量（没报告时为 null，由调用方按字数估算）
+  AiUsage? get usage => _input == null && _output == null
+      ? null
+      : AiUsage(requests: 1, input: _input ?? 0, output: _output ?? 0);
+  int? _input;
+  int? _output;
+
   /// 两次收到数据之间最多等多久（模型思考得久，给宽一点）
   static const idleTimeout = Duration(seconds: 90);
 
   /// Claude 的回答上限；兼容 OpenAI 的接口不传，用各家自己的默认值（各家上限不同，传大了会报错）
   static const anthropicMaxTokens = 16000;
 
-  Uri _endpoint() {
+  String _base() {
     var base = config.baseUrl.trim();
     while (base.endsWith('/')) {
       base = base.substring(0, base.length - 1);
     }
+    return base;
+  }
+
+  void _auth(HttpClientRequest req) {
+    final key = config.apiKey.trim();
+    switch (config.api) {
+      case AiApi.openai:
+        if (key.isNotEmpty) {
+          req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $key');
+        }
+      case AiApi.anthropic:
+        req.headers
+          ..set('x-api-key', key)
+          ..set('anthropic-version', '2026-10-21');
+    }
+  }
+
+  Uri _endpoint() {
+    final base = _base();
     final path = switch (config.api) {
       AiApi.openai => '/chat/completions',
       AiApi.anthropic => base.endsWith('/v1') ? '/messages' : '/v1/messages',
@@ -68,6 +94,8 @@ class AiClient {
         AiApi.openai => {
           'model': config.model.trim(),
           'stream': true,
+          if (aiPresetById(config.preset).streamUsage)
+            'stream_options': {'include_usage': true},
           'messages': [
             {'role': 'system', 'content': system},
             for (final m in messages) m.toJson(),
@@ -102,6 +130,8 @@ class AiClient {
   }) async* {
     if (!config.ready) throw const AiError('还没有设置 AI：先在 设置 → AI 助手 里填好');
     final uri = _endpoint();
+    _input = null;
+    _output = null;
     final client = _newClient()
       ..connectionTimeout = const Duration(seconds: 20)
       ..idleTimeout = const Duration(seconds: 20);
@@ -111,22 +141,9 @@ class AiClient {
         final req = await client.postUrl(uri);
         req.headers.contentType = ContentType.json;
         req.headers.set(HttpHeaders.acceptHeader, 'text/event-stream');
-        final key = config.apiKey.trim();
-        switch (config.api) {
-          case AiApi.openai:
-            if (key.isNotEmpty) {
-              req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $key');
-            }
-          case AiApi.anthropic:
-            req.headers
-              ..set('x-api-key', key)
-              ..set('anthropic-version', '2026-10-21');
-            if (_supportsFallbacks) {
-              req.headers.set(
-                'anthropic-beta',
-                'server-side-fallback-2026-07-01',
-              );
-            }
+        _auth(req);
+        if (config.api == AiApi.anthropic && _supportsFallbacks) {
+          req.headers.set('anthropic-beta', 'server-side-fallback-2026-07-01');
         }
         req.add(utf8.encode(jsonEncode(_body(system, messages))));
         res = await req.close();
@@ -152,6 +169,11 @@ class AiClient {
           .timeout(idleTimeout);
       try {
         await for (final line in lines) {
+          if (line.contains('"usage"')) {
+            final u = parseSseUsage(config.api, line);
+            if (u.input != null) _input = u.input;
+            if (u.output != null) _output = u.output;
+          }
           final text = parseSseLine(config.api, line);
           if (text == null) continue;
           if (identical(text, sseDone)) break;
@@ -164,6 +186,53 @@ class AiClient {
       } on SocketException {
         throw const AiError('回答到一半断开了，请重试');
       }
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  /// 向服务商要它的模型清单（设置页"获取模型列表"）：兼容 OpenAI 的是 `GET /models`，
+  /// Claude 是 `GET /v1/models`。只在用户点按钮时请求，只发给用户填的接口地址。
+  Future<List<String>> listModels() async {
+    final base = _base();
+    final path = switch (config.api) {
+      AiApi.openai => '/models',
+      AiApi.anthropic => base.endsWith('/v1') ? '/models' : '/v1/models',
+    };
+    final uri = Uri.tryParse('$base$path');
+    if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
+      throw const AiError('接口地址不对，应该是 https:// 开头的网址');
+    }
+    final client = _newClient()
+      ..connectionTimeout = const Duration(seconds: 20);
+    try {
+      final HttpClientResponse res;
+      final String body;
+      try {
+        final req = await client.getUrl(uri);
+        _auth(req);
+        res = await req.close();
+        body = await res
+            .transform(utf8.decoder)
+            .join()
+            .timeout(const Duration(seconds: 30));
+      } on SocketException {
+        throw const AiError('连不上服务器，请检查网络和接口地址');
+      } on HandshakeException {
+        throw const AiError('安全连接失败，请检查接口地址');
+      } on HttpException {
+        throw const AiError('连不上服务器，请检查网络和接口地址');
+      } on TimeoutException {
+        throw const AiError('连接超时，请检查网络');
+      }
+      if (res.statusCode != 200) {
+        throw AiError(
+          res.statusCode == 404
+              ? '这家服务商不提供模型清单，请按它的文档手动填写模型名'
+              : describeHttpError(res.statusCode, body),
+        );
+      }
+      return parseModelList(body);
     } finally {
       client.close(force: true);
     }
@@ -232,6 +301,69 @@ String? parseSseLine(AiApi api, String line) {
       }
       return null;
   }
+}
+
+/// 一行 SSE 里的用量：兼容 OpenAI 的在 `usage`（有的服务商放在 `choices[0].usage`）里，
+/// Claude 的输入在 `message_start`、输出在 `message_delta`。都是累计值，后来的覆盖前面的
+({int? input, int? output}) parseSseUsage(AiApi api, String line) {
+  const none = (input: null, output: null);
+  if (!line.startsWith('data:')) return none;
+  Object? j;
+  try {
+    j = jsonDecode(line.substring(5).trim());
+  } on FormatException {
+    return none;
+  }
+  if (j is! Map) return none;
+  int? n(Object? v) => v is num ? v.toInt() : null;
+  switch (api) {
+    case AiApi.openai:
+      var u = j['usage'];
+      if (u is! Map) {
+        final c = j['choices'];
+        if (c is List && c.isNotEmpty && c.first is Map) {
+          u = (c.first as Map)['usage'];
+        }
+      }
+      if (u is! Map) return none;
+      return (input: n(u['prompt_tokens']), output: n(u['completion_tokens']));
+    case AiApi.anthropic:
+      final Object? u = switch (j['type']) {
+        'message_start' => (j['message'] as Map?)?['usage'],
+        'message_delta' => j['usage'],
+        _ => null,
+      };
+      if (u is! Map) return none;
+      final input = n(u['input_tokens']);
+      return (
+        input: input == null
+            ? null
+            : input +
+                  (n(u['cache_creation_input_tokens']) ?? 0) +
+                  (n(u['cache_read_input_tokens']) ?? 0),
+        output: n(u['output_tokens']),
+      );
+  }
+}
+
+/// 模型清单（`{"data": [{"id": ...}, ...]}`）里的模型名，按名字排好
+List<String> parseModelList(String body) {
+  Object? j;
+  try {
+    j = jsonDecode(body);
+  } on FormatException {
+    throw const AiError('服务商返回的模型清单看不懂，请手动填写模型名');
+  }
+  final data = j is Map ? j['data'] ?? j['models'] : j;
+  if (data is! List) throw const AiError('服务商返回的模型清单看不懂，请手动填写模型名');
+  final out = <String>{
+    for (final m in data)
+      if (m is Map && m['id'] is String && (m['id'] as String).isNotEmpty)
+        m['id'] as String
+      else if (m is String && m.isNotEmpty)
+        m,
+  }.toList()..sort();
+  return out;
 }
 
 /// HTTP 错误码翻成用户看得懂的话（附上服务商返回的原因）

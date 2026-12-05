@@ -184,6 +184,8 @@ class BlockStyle {
     this.left = 0,
     this.bold = false,
     this.italic = false,
+    this.chapterHead = false,
+    this.breakBefore = false,
   });
 
   static const body = BlockStyle();
@@ -213,6 +215,28 @@ class BlockStyle {
   final bool bold;
   final bool italic;
 
+  /// 目录里某一章的标题（一个文件里放了好几章时，章节标题在文件中间）：按章节标题样式装饰
+  final bool chapterHead;
+
+  /// 从新的一页开始（一个文件里的第二章、第三章……）
+  final bool breakBefore;
+
+  /// 改成标题段落（其他样式不变）
+  BlockStyle asTitle({bool chapterHead = false, bool breakBefore = false}) =>
+      BlockStyle(
+        role: BlockRole.title,
+        align: align,
+        indent: 0,
+        fontScale: fontScale,
+        before: before,
+        after: after,
+        left: left,
+        bold: bold,
+        italic: italic,
+        chapterHead: chapterHead,
+        breakBefore: breakBefore,
+      );
+
   @override
   bool operator ==(Object other) =>
       other is BlockStyle &&
@@ -224,7 +248,9 @@ class BlockStyle {
       other.after == after &&
       other.left == left &&
       other.bold == bold &&
-      other.italic == italic;
+      other.italic == italic &&
+      other.chapterHead == chapterHead &&
+      other.breakBefore == breakBefore;
 
   @override
   int get hashCode => Object.hash(
@@ -237,6 +263,8 @@ class BlockStyle {
     left,
     bold,
     italic,
+    chapterHead,
+    breakBefore,
   );
 }
 

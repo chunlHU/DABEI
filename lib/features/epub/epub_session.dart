@@ -15,6 +15,7 @@ import '../txt/codec/txt_encoding.dart';
 import 'css.dart';
 import 'epub_book.dart';
 import 'image_size.dart';
+import 'toc_heads.dart';
 import 'xhtml_converter.dart';
 import 'zip_reader.dart';
 
@@ -155,7 +156,10 @@ class EpubSession implements SectionSource {
           ? await Isolate.run(() => _convertJob(job))
           : _convertJob(job);
       _lengths[spine] = ch.length;
-      return _resolveImages(ch);
+      return markTocHeads(
+        _resolveImages(ch),
+        book.toc.where((e) => e.spine == spine),
+      );
     } catch (_) {
       // 某一章缺失或损坏：显示一句说明，不影响其他章节（也不让翻页卡在这里）
       final text = S.readerChapterBroken;

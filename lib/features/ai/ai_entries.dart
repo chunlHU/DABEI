@@ -22,7 +22,7 @@ Future<void> openShelfAi(BuildContext context, WidgetRef ref) => showAiChat(
       final info = await loadShelfAskInfo(
         ref.read(appDatabaseProvider),
         shelf,
-        includeNotes: ref.read(aiConfigProvider).includeNotes,
+        includeNotes: ref.read(aiSettingsProvider).includeNotes,
       );
       return shelfSystemPrompt(info);
     },

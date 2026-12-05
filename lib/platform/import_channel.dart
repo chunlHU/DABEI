@@ -87,6 +87,22 @@ abstract final class ImportChannel {
     return (granted: m?['granted'] == true, root: m?['root'] as String?);
   }
 
+  /// Wi-Fi（或网线）网络上的 IPv4 地址，由系统按网络类型给出（安卓）；拿不到时为空
+  static Future<List<String>> wifiAddresses() async {
+    if (!Platform.isAndroid) return const []; // TODO(iOS): 用 getifaddrs 找 en0
+    _init();
+    try {
+      final list =
+          await _ch.invokeListMethod<Map<dynamic, dynamic>>('lanAddresses') ??
+          const [];
+      return [for (final m in list) '${m['address']}'];
+    } on PlatformException {
+      return const [];
+    } on MissingPluginException {
+      return const [];
+    }
+  }
+
   /// 申请读手机存储（打开系统设置里的开关页，用户回来时返回结果）
   static Future<bool> requestStorageAccess() async {
     if (!scanSupported) return false;

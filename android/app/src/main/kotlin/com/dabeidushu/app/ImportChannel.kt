@@ -2,8 +2,11 @@ package com.dabeidushu.app
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -20,6 +23,7 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.net.Inet4Address
 import java.nio.ByteBuffer
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -79,6 +83,7 @@ class ImportChannel(private val activity: Activity, messenger: BinaryMessenger) 
                     call.argument<String>("taskId")!!,
                 )
             }
+            "lanAddresses" -> result.success(lanAddresses())
             "storageAccess" -> result.success(
                 mapOf(
                     "granted" to hasStorageAccess(),
@@ -498,5 +503,43 @@ class ImportChannel(private val activity: Activity, messenger: BinaryMessenger) 
         private const val REQUEST_BACKUP = 4103
         private const val REQUEST_FOLDER = 4104
         private const val REQUEST_STORAGE = 4105
+    }
+
+    /**
+     * Wi-Fi 传书用：手机连着的 Wi-Fi（或网线）网络上的 IPv4 地址。
+     * 由系统告诉我们哪个网络是 Wi-Fi，比按网卡名猜可靠（有的手机还有投屏、互联、双 WLAN 用的网卡，
+     * 地址也是 192.168 开头，但电脑连不上）。需要 ACCESS_NETWORK_STATE（普通权限，安装时自动授予）。
+     */
+    @Suppress("DEPRECATION")
+    private fun lanAddresses(): List<Map<String, String>> {
+        val out = mutableListOf<Map<String, String>>()
+        val cm = activity.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return out
+        try {
+            for (n in cm.allNetworks) {
+                val caps = cm.getNetworkCapabilities(n) ?: continue
+                val kind = when {
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "ethernet"
+                    else -> continue
+                }
+                val lp = cm.getLinkProperties(n) ?: continue
+                for (la in lp.linkAddresses) {
+                    val a = la.address
+                    if (a is Inet4Address && !a.isLoopbackAddress) {
+                        out.add(
+                            mapOf(
+                                "address" to (a.hostAddress ?: continue),
+                                "kind" to kind,
+                                "iface" to (lp.interfaceName ?: ""),
+                            ),
+                        )
+                    }
+                }
+            }
+        } catch (_: SecurityException) {
+            // 没有权限时交给 Dart 按网卡名找
+        }
+        return out
     }
 }
