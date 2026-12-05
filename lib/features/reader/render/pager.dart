@@ -331,6 +331,7 @@ class BookPager extends ChangeNotifier {
         index: i,
         start: 0,
         end: text.length,
+        endsChapter: false,
         blocks: [
           TextBlock(
             offset: 0,

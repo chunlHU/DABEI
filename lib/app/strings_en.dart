@@ -818,6 +818,29 @@ class StringsEn extends StringsZhHans {
   String get footnoteTitle => 'Note';
   @override
   String get footnoteMissing => 'This note has no text in the book';
+  @override
+  String get setTitleStyle => 'Chapter titles';
+  @override
+  String get setChapterEnd => 'Chapter endings';
+  @override
+  String get setTitleStyleHint =>
+      'Applies to TXT and EPUB; EPUB books shown in their own style keep their original titles. The ending mark is drawn when it fits under the last page of a chapter.';
+  @override
+  List<String> get titleStyleNames => const [
+    'Default',
+    'Bar',
+    'Centered',
+    'Numeral',
+    'Simple',
+  ];
+  @override
+  List<String> get chapterEndNames => const [
+    'None',
+    'Line',
+    'Dots',
+    'Ornament',
+    'Wave',
+  ];
 
   @override
   String get close => 'Close';

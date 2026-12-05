@@ -281,6 +281,11 @@ abstract final class S {
   static String get hiddenRestored => _t.hiddenRestored;
   static String get footnoteTitle => _t.footnoteTitle;
   static String get footnoteMissing => _t.footnoteMissing;
+  static String get setTitleStyle => _t.setTitleStyle;
+  static String get setChapterEnd => _t.setChapterEnd;
+  static String get setTitleStyleHint => _t.setTitleStyleHint;
+  static List<String> get titleStyleNames => _t.titleStyleNames;
+  static List<String> get chapterEndNames => _t.chapterEndNames;
   static String get close => _t.close;
   static String get purifyAllowed => _t.purifyAllowed;
   static String get builtinAdFeature => _t.builtinAdFeature;

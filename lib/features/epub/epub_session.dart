@@ -125,6 +125,7 @@ class EpubSession implements SectionSource {
       start: start,
       end: end,
       title: _spineTitle[sec.spine],
+      endsChapter: sec.part + 1 == sec.parts,
       blocks: [
         for (final b in ch.blocks)
           if (b.offset >= start && b.offset < end) b,

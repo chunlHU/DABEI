@@ -121,6 +121,7 @@ class TxtSession implements SectionSource {
           start: temp.start,
           end: temp.end,
           paragraphs: _records(paras),
+          endsChapter: false,
           // 临时首屏还没有目录：像章节标题的段落按标题显示
           titles: {
             for (var k = 0; k < paras.length; k++)
@@ -160,6 +161,8 @@ class TxtSession implements SectionSource {
       // 第一段就是标题行：按标题显示；原文没有标题行（兜底分出来的"第 N 节"）：补一个标题
       final firstIsTitle =
           !c.isBlock && paras.isNotEmpty && paras.first.text == c.title;
+      // 超长的一章拆成了几块：后面还有接着的块时，这一块不是章末
+      final endsChapter = i + 1 >= _count || !(await chapter(i + 1)).isBlock;
       return SectionContent.txt(
         index: i,
         start: c.start,
@@ -170,6 +173,7 @@ class TxtSession implements SectionSource {
             ? c.title
             : null,
         title: c.title,
+        endsChapter: endsChapter,
       );
     } catch (e) {
       _content.remove(i)?.ignore();

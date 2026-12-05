@@ -29,6 +29,7 @@ import 'my_profile.dart';
 import 'reader_fonts.dart';
 import 'reader_settings.dart';
 import 'system_weight.dart';
+import 'title_style_picker.dart';
 
 // "我的"页面和设置页：设置按类折叠，阅读时的快捷面板只放常调的几项。
 
@@ -330,6 +331,14 @@ List<SettingsCategory> settingsCategories(
             Navigator.of(
               context,
             ).push(MaterialPageRoute<void>(builder: (_) => const FontsPage())),
+          ),
+        ),
+        // 章节标题、章末的样式（带预览）
+        TitleStylePicker(
+          settings: s,
+          onChanged: (v) => change(
+            (s) =>
+                s.copyWith(titleStyle: v.titleStyle, chapterEnd: v.chapterEnd),
           ),
         ),
         _StepRow(

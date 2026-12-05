@@ -405,6 +405,9 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     return true;
   }
 
+  /// 正文按书籍自带的样式显示（EPUB 阅读页覆盖）：这时章节标题、章末不加装饰
+  bool usesBookStyle(ReaderSettings s) => false;
+
   /// 注释的内容（EPUB 阅读页覆盖：书末注释要去别的文件里读）
   String? footnoteText(FootnoteRef ref) => ref.text;
 
@@ -1290,6 +1293,7 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       uiFontFamily: uiFont,
       systemWeight: ref.watch(systemWeightProvider).effective,
       texture: paper,
+      bookStyle: usesBookStyle(s),
     );
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: overlayStyleFor(theme),

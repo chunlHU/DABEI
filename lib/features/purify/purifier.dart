@@ -189,6 +189,7 @@ class Purifier {
       end: c.end,
       title: c.title,
       blocks: r.blocks,
+      endsChapter: c.endsChapter,
     );
   }
 

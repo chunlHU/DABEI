@@ -118,7 +118,11 @@ void main() {
     await tester.scrollUntilVisible(
       option,
       200,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          )
+          .last,
     );
     await tester.ensureVisible(option);
     await tester.pumpAndSettle();

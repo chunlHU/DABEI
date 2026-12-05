@@ -193,6 +193,9 @@ class _EpubReaderViewState extends ConsumerState<EpubReaderView>
   int? spineOfSection(int section) => _session?.spineOf(section);
 
   @override
+  bool usesBookStyle(ReaderSettings s) => s.epubBookStyle;
+
+  @override
   String? footnoteText(FootnoteRef ref) =>
       _session?.footnoteText(ref) ?? ref.text;
 

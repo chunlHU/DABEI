@@ -46,6 +46,7 @@ class SectionContent {
     required this.end,
     required this.blocks,
     this.title,
+    this.endsChapter = true,
   });
 
   /// 由 TXT 段落构成的章节：[titles] 是按标题显示的段落下标，
@@ -58,11 +59,13 @@ class SectionContent {
     Set<int> titles = const {},
     String? heading,
     String? title,
+    bool endsChapter = true,
   }) => SectionContent(
     index: index,
     start: start,
     end: end,
     title: title,
+    endsChapter: endsChapter,
     blocks: [
       if (heading != null)
         TextBlock(
@@ -90,6 +93,9 @@ class SectionContent {
 
   /// 章节名（页眉显示用）；TXT 临时首屏没有
   final String? title;
+
+  /// 这一节是一章的结尾（画章末装饰）：超长章节拆开的前几节、TXT 的临时首屏、出错的说明页不是
+  final bool endsChapter;
 
   /// 全部文字块（位置、朗读、搜索用）
   Iterable<TextBlock> get textBlocks => blocks.whereType<TextBlock>();
@@ -301,6 +307,8 @@ class RunStyle {
     this.underline = false,
     this.scale = 1,
     this.script = 0,
+    this.color,
+    this.invisible = false,
   });
 
   final bool bold;
@@ -313,8 +321,20 @@ class RunStyle {
   /// 1 = 上标，-1 = 下标
   final int script;
 
+  /// 文字颜色（章节标题的序号、名称用强调色时）；null 用段落的颜色
+  final Color? color;
+
+  /// 照样排（下标对得上原文）但不显示、不占地方（标题拆成两行时，序号和名称中间多出来的分隔符）
+  final bool invisible;
+
   bool get isPlain =>
-      !bold && !italic && !underline && scale == 1 && script == 0;
+      !bold &&
+      !italic &&
+      !underline &&
+      scale == 1 &&
+      script == 0 &&
+      color == null &&
+      !invisible;
 
   @override
   bool operator ==(Object other) =>
@@ -323,8 +343,11 @@ class RunStyle {
       other.italic == italic &&
       other.underline == underline &&
       other.scale == scale &&
-      other.script == script;
+      other.script == script &&
+      other.color == color &&
+      other.invisible == invisible;
 
   @override
-  int get hashCode => Object.hash(bold, italic, underline, scale, script);
+  int get hashCode =>
+      Object.hash(bold, italic, underline, scale, script, color, invisible);
 }

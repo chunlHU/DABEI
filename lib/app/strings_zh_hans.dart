@@ -289,6 +289,12 @@ class StringsZhHans {
   String get hiddenRestored => '已恢复显示';
   String get footnoteTitle => '注释';
   String get footnoteMissing => '这条注释在书里找不到内容';
+  String get setTitleStyle => '章节标题';
+  String get setChapterEnd => '章末样式';
+  String get setTitleStyleHint =>
+      '对 TXT 和 EPUB 都生效；EPUB 选了"书籍自带样式"时按书里原来的样子显示。章末样式在章节最后一页正文下面放得下时才画。';
+  List<String> get titleStyleNames => const ['默认', '竖线', '居中', '大序号', '简约'];
+  List<String> get chapterEndNames => const ['无', '短线', '三点', '花饰', '波纹'];
   String get close => '关闭';
   String get purifyAllowed => '恢复显示的（不当作广告）';
   String get builtinAdFeature => '广告特征识别';
