@@ -1201,6 +1201,15 @@ void main() {
     await waitFor(tester, () async => log.systems.isNotEmpty);
     await tester.pumpAndSettle();
     await capture(tester, key, 'ai_chat_reply');
+    await tester.tap(find.byTooltip(S.aiSwitchChat));
+    await waitFor(
+      tester,
+      () async => find.text(S.aiChatsShelf).evaluate().isNotEmpty,
+    );
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'ai_chat_switch');
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip(S.aiSetTitle));
     await tester.pumpAndSettle();
     await capture(tester, key, 'ai_settings');

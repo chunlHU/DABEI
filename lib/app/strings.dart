@@ -871,7 +871,12 @@ abstract final class S {
   static String get aiCopied => _t.aiCopied;
   static String get aiPreparing => _t.aiPreparing;
   static String get aiThinking => _t.aiThinking;
-  static String aiSendsTo(String host) => _t.aiSendsTo(host);
+  static String get aiSwitchChat => _t.aiSwitchChat;
+  static String get aiNewChat => _t.aiNewChat;
+  static String get aiChatsShelf => _t.aiChatsShelf;
+  static String get aiChatsBooks => _t.aiChatsBooks;
+  static String get aiOpenBookToAsk => _t.aiOpenBookToAsk;
+  static String aiChatTime(DateTime t) => _t.aiChatTime(t);
   static String get aiStopped => _t.aiStopped;
   static String get aiBookEmpty => _t.aiBookEmpty;
   static String get aiShelfEmpty => _t.aiShelfEmpty;

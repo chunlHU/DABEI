@@ -23,23 +23,38 @@ mixin ReaderAi<T extends ConsumerStatefulWidget> on ReaderListen<T> {
   static const maxChars = 1500000;
   static const maxTime = Duration(seconds: 4);
 
+  /// 这本书的问答（在这本书的阅读页里，可以接着问）
+  AiChatRequest bookAskRequest() => AiChatRequest(
+    scope: AiChatStore.bookScope(bookId),
+    title: S.aiAskBook,
+    subtitle: '《$bookTitle》',
+    bookId: bookId,
+    emptyHint: S.aiBookEmpty,
+    quick: S.aiBookQuick,
+    quickPrompts: S.aiBookQuickPrompts,
+    system: (q) async => bookSystemPrompt(await collectBookAsk(), q),
+  );
+
+  void _openAsk() {
+    final r = bookAskRequest();
+    unawaited(showAiChat(context, r, book: r));
+  }
+
   VoidCallback askMenuAction() => () {
     setMenu(false);
-    unawaited(
-      showAiChat(
-        context,
-        AiChatRequest(
-          scope: AiChatStore.bookScope(bookId),
-          title: S.aiAskBook,
-          subtitle: '《$bookTitle》',
-          emptyHint: S.aiBookEmpty,
-          quick: S.aiBookQuick,
-          quickPrompts: S.aiBookQuickPrompts,
-          system: (q) async => bookSystemPrompt(await collectBookAsk(), q),
-        ),
-      ),
-    );
+    _openAsk();
   };
+
+  /// 从书架上的 AI 对话里点了"打开这本书接着问"：书打开后直接弹出这本书的对话
+  @override
+  void bookOpened() {
+    super.bookOpened();
+    if (AiChatPanel.pendingBookAsk != bookId) return;
+    AiChatPanel.pendingBookAsk = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _openAsk();
+    });
+  }
 
   /// 这本书到当前页为止读过的内容
   Future<BookAskInfo> collectBookAsk() async {

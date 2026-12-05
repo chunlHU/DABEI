@@ -13,7 +13,26 @@ import 'ai_client.dart';
 import 'ai_config.dart';
 import 'ai_context.dart';
 
-/// 聊天记录：每本书一份、书架一份，存成 `ai/chats/<scope>.json`（不在数据库里，不进备份、不同步）。
+/// 一段对话的概要（切换对话时列出来）
+class AiChatSession {
+  const AiChatSession({
+    required this.scope,
+    required this.updated,
+    required this.firstQuestion,
+  });
+
+  final String scope;
+  final DateTime updated;
+
+  /// 第一个问题（大备读书的对话用它当标题）
+  final String firstQuestion;
+
+  bool get isShelf => AiChatStore.isShelfScope(scope);
+  String? get bookId => AiChatStore.bookIdOf(scope);
+}
+
+/// 聊天记录：每本书一份；大备读书（书房助手）可以有好几段对话，每段一份。
+/// 存成 `ai/chats/<scope>.json`（不在数据库里，不进备份、不同步）。
 class AiChatStore {
   AiChatStore(AppPaths paths) : dir = p.join(aiDir(paths), 'chats');
 
@@ -22,9 +41,45 @@ class AiChatStore {
   /// 每份记录最多留多少条（太多了也没用，还拖慢打开）
   static const maxMessages = 200;
 
-  /// 书的记录：`book_<id>`；书架：`shelf`
+  /// 书的记录：`book_<id>`；大备读书的对话：`shelf_<创建时间>`（0.9.4 之前只有一段，叫 `shelf`）
   static String bookScope(String bookId) => 'book_$bookId';
   static const shelfScope = 'shelf';
+
+  /// 开始一段新的大备读书对话
+  static String newShelfScope() =>
+      'shelf_${DateTime.now().microsecondsSinceEpoch}';
+
+  static bool isShelfScope(String scope) =>
+      scope == shelfScope || scope.startsWith('shelf_');
+
+  static String? bookIdOf(String scope) =>
+      scope.startsWith('book_') ? scope.substring(5) : null;
+
+  /// 存过的对话，最近聊过的在前（没有消息的不算）
+  List<AiChatSession> sessions() {
+    final d = Directory(dir);
+    if (!d.existsSync()) return const [];
+    final out = <AiChatSession>[];
+    for (final f in d.listSync().whereType<File>()) {
+      if (!f.path.endsWith('.json')) continue;
+      final scope = p.basenameWithoutExtension(f.path);
+      final messages = load(scope);
+      if (messages.isEmpty) continue;
+      out.add(
+        AiChatSession(
+          scope: scope,
+          updated: f.lastModifiedSync(),
+          firstQuestion:
+              messages.where((m) => m.fromUser).firstOrNull?.content ?? '',
+        ),
+      );
+    }
+    return out..sort((a, b) => b.updated.compareTo(a.updated));
+  }
+
+  /// 上次聊的那段大备读书对话；还没有时开一段新的
+  String latestShelfScope() =>
+      sessions().where((s) => s.isShelf).firstOrNull?.scope ?? newShelfScope();
 
   File _file(String scope) => File(
     p.join(dir, '${scope.replaceAll(RegExp(r'[^A-Za-z0-9_\-]'), '_')}.json'),

@@ -908,7 +908,8 @@ class StringsZhHans {
   List<String> get wifiHelp => const [
     '地址要完整输入，包括开头的 http:// 和最后的 :端口号；不要用搜索框搜索。',
     '电脑和手机要连在同一个路由器上。电脑连的是"访客网络"、手机连的是另一个 Wi-Fi，或者电脑插网线接在另一台路由器上，都打不开。',
-    '有的路由器（公司、酒店、商场的 Wi-Fi 常见）不让同一网络里的设备互相访问。这时打开手机热点，让电脑连上手机热点，再回到这一页（地址会变）。',
+    '有的路由器开了"AP 隔离""无线隔离"（公司、酒店、商场的 Wi-Fi 和很多路由器的访客网络默认开着），同一网络里的设备互相访问不了。'
+        '用手机热点能打开、用同一个 Wi-Fi 打不开，就是这个原因：可以在路由器的管理页面里关掉，或者打开手机热点，让电脑连上手机热点，再回到这一页（地址会变）。',
     '手机开着 VPN、加速器或代理时，先关掉再试。',
     '小米、红米手机：在 手机管家 → 流量管理 → 联网控制 里，确认大备读书的 WLAN 是允许的。',
   ];
@@ -974,7 +975,13 @@ class StringsZhHans {
   String get aiCopied => '已复制';
   String get aiPreparing => '正在整理已读内容…';
   String get aiThinking => '思考中…';
-  String aiSendsTo(String host) => '提问时会把相关内容发给 $host';
+  String get aiSwitchChat => '切换对话';
+  String get aiNewChat => '新对话';
+  String get aiChatsShelf => '大备读书';
+  String get aiChatsBooks => '书';
+  String get aiOpenBookToAsk => '打开这本书接着问';
+  String aiChatTime(DateTime t) =>
+      '${t.month}月${t.day}日 ${t.hour}:${t.minute.toString().padLeft(2, '0')}';
   String get aiStopped => '（已停止）';
   String get aiBookEmpty => '问问情节、人物，或者让它梳理一下大纲。只根据你读过的部分回答，不剧透';
   String get aiShelfEmpty => '可以问问书架怎么整理、标签怎么分，或者让它分析你的笔记和阅读习惯';

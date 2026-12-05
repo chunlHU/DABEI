@@ -2,15 +2,19 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/router.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../../app/toast.dart';
 import '../../data/app_paths.dart';
+import '../../data/providers.dart';
 import 'ai_client.dart';
 import 'ai_config.dart';
 import 'ai_data.dart';
+import 'ai_entries.dart';
 import 'ai_settings_page.dart';
 
 /// 打开一个聊天窗口要的东西
@@ -23,7 +27,21 @@ class AiChatRequest {
     required this.quickPrompts,
     required this.system,
     this.subtitle,
+    this.bookId,
   });
+
+  /// 不在这本书的阅读页里时，书的对话只能看记录（要读到的内容得在阅读页里取）：
+  /// 输入框换成"打开这本书接着问"
+  const AiChatRequest.bookHistory({
+    required this.scope,
+    required String bookTitle,
+    required String this.bookId,
+  }) : title = '',
+       subtitle = '《$bookTitle》',
+       emptyHint = '',
+       quick = const [],
+       quickPrompts = const [],
+       system = null;
 
   /// 聊天记录存在哪一份里（[AiChatStore.bookScope] / [AiChatStore.shelfScope]）
   final String scope;
@@ -35,26 +53,40 @@ class AiChatRequest {
   final List<String> quick;
   final List<String> quickPrompts;
 
-  /// 按这次的问题准备系统提示（书的已读内容、书架资料）
-  final Future<String> Function(String question) system;
+  /// 按这次的问题准备系统提示（书的已读内容、书架资料）；只能看记录时为 null
+  final Future<String> Function(String question)? system;
+
+  /// 书的对话：哪本书
+  final String? bookId;
+
+  bool get isShelf => AiChatStore.isShelfScope(scope);
 }
 
 /// 底部弹出的聊天窗口，占屏幕约 3/4（不盖住整屏，上面还能看到书页 / 页面）。
-Future<void> showAiChat(BuildContext context, AiChatRequest request) {
+/// [book] 是正在读的这本书的对话（在阅读页里打开时）：切换到别的对话后还能切回来接着问。
+Future<void> showAiChat(
+  BuildContext context,
+  AiChatRequest request, {
+  AiChatRequest? book,
+}) {
   hideToast();
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useRootNavigator: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => AiChatPanel(request: request),
+    builder: (_) => AiChatPanel(request: request, book: book),
   );
 }
 
 class AiChatPanel extends ConsumerStatefulWidget {
-  const AiChatPanel({super.key, required this.request, this.client});
+  const AiChatPanel({super.key, required this.request, this.book, this.client});
 
   final AiChatRequest request;
+  final AiChatRequest? book;
+
+  /// 在书架等处点了"打开这本书接着问"：阅读页打开这本书后自动弹出它的聊天窗口
+  static String? pendingBookAsk;
 
   /// 测试里换成假的
   final AiClient Function(AiConfig config)? client;
@@ -68,7 +100,8 @@ class AiChatPanel extends ConsumerStatefulWidget {
 
 class _AiChatPanelState extends ConsumerState<AiChatPanel> {
   late final AiChatStore _store = AiChatStore(ref.read(appPathsProvider));
-  late List<AiMessage> _messages = _store.load(widget.request.scope);
+  late AiChatRequest _request = widget.request;
+  late List<AiMessage> _messages = _store.load(_request.scope);
   final _input = TextEditingController();
   final _scroll = ScrollController();
   StreamSubscription<String>? _sub;
@@ -133,11 +166,11 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
       _preparing = true;
       _error = null;
     });
-    _store.save(widget.request.scope, _messages);
+    _store.save(_request.scope, _messages);
     _toEnd();
     String system;
     try {
-      system = await widget.request.system(q);
+      system = await _request.system!(q);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -175,7 +208,7 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
             setState(() {
               if (buf.isNotEmpty) {
                 _messages = [..._messages, AiMessage('assistant', '$buf')];
-                _store.save(widget.request.scope, _messages);
+                _store.save(_request.scope, _messages);
               }
               _streaming = null;
               _error = e is AiError ? e.message : '$e';
@@ -195,7 +228,7 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
     setState(() {
       if (text.trim().isNotEmpty) {
         _messages = [..._messages, AiMessage('assistant', text.trim())];
-        _store.save(widget.request.scope, _messages);
+        _store.save(_request.scope, _messages);
       }
       _streaming = null;
       _sub = null;
@@ -255,7 +288,7 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
     );
     if (ok != true || !mounted) return;
     await _sub?.cancel();
-    _store.clear(widget.request.scope);
+    _store.clear(_request.scope);
     setState(() {
       _messages = const [];
       _streaming = null;
@@ -268,11 +301,147 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
         .push(MaterialPageRoute<void>(builder: (_) => const AiSettingsPage())),
   );
 
+  /// 换到另一段对话
+  void _switchTo(AiChatRequest r) {
+    if (_busy) return;
+    setState(() {
+      _request = r;
+      _messages = _store.load(r.scope);
+      _error = null;
+      _streaming = null;
+    });
+    _input.clear();
+    _toEnd();
+  }
+
+  /// 开一段新的大备读书对话（旧的留着，可以切回去）
+  void _newShelfChat() =>
+      _switchTo(shelfChatRequest(ref, AiChatStore.newShelfScope()));
+
+  /// 左上角的切换：大备读书的几段对话（含"新对话"）、各本书的对话
+  Future<void> _pickChat(BuildContext anchor) async {
+    final sessions = _store.sessions();
+    final shelf = [
+      for (final x in sessions)
+        if (x.isShelf) x,
+    ].take(8).toList();
+    final bookIds = <String>[
+      ?widget.book?.bookId,
+      for (final x in sessions)
+        if (x.bookId case final id? when id != widget.book?.bookId) id,
+    ].take(9).toList();
+    final db = ref.read(appDatabaseProvider);
+    final rows = await (db.select(
+      db.books,
+    )..where((b) => b.id.isIn(bookIds))).get();
+    if (!mounted || !anchor.mounted) return;
+    final titles = {for (final b in rows) b.id: b.title};
+    final box = anchor.findRenderObject()! as RenderBox;
+    final overlay =
+        Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
+    final at = box.localToGlobal(Offset(0, box.size.height), ancestor: overlay);
+    final pal = context.palette;
+    PopupMenuEntry<String> head(String t) => PopupMenuItem<String>(
+      enabled: false,
+      height: 32,
+      child: Text(
+        t,
+        style: TextStyle(
+          fontSize: 12,
+          color: pal.inkFaint,
+          fontWeight: AppWeights.semibold,
+        ),
+      ),
+    );
+    PopupMenuEntry<String> item(String value, String text, {String? sub}) =>
+        CheckedPopupMenuItem<String>(
+          value: value,
+          checked: value == _request.scope,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
+              if (sub != null)
+                Text(
+                  sub,
+                  style: TextStyle(fontSize: 11.5, color: pal.inkFaint),
+                ),
+            ],
+          ),
+        );
+    const newChat = '\u0000new';
+    final picked = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(
+        at.dx,
+        at.dy,
+        overlay.size.width - at.dx,
+        0,
+      ),
+      constraints: const BoxConstraints(minWidth: 240, maxWidth: 300),
+      items: [
+        head(S.aiChatsShelf),
+        PopupMenuItem<String>(
+          value: newChat,
+          child: Row(
+            children: [
+              Icon(Icons.add_comment_outlined, size: 18, color: pal.accent),
+              const SizedBox(width: 10),
+              Text(S.aiNewChat, style: TextStyle(color: pal.accent)),
+            ],
+          ),
+        ),
+        for (final x in shelf)
+          item(
+            x.scope,
+            x.firstQuestion.replaceAll('\n', ' '),
+            sub: S.aiChatTime(x.updated),
+          ),
+        if (bookIds.any(titles.containsKey)) ...[
+          const PopupMenuDivider(),
+          head(S.aiChatsBooks),
+          for (final id in bookIds)
+            if (titles[id] case final t?)
+              item(AiChatStore.bookScope(id), '《$t》'),
+        ],
+      ],
+    );
+    if (picked == null || !mounted) return;
+    if (picked == newChat) return _newShelfChat();
+    if (picked == _request.scope) return;
+    if (AiChatStore.isShelfScope(picked)) {
+      return _switchTo(shelfChatRequest(ref, picked));
+    }
+    final id = AiChatStore.bookIdOf(picked)!;
+    final live = widget.book;
+    _switchTo(
+      live != null && live.bookId == id
+          ? live
+          : AiChatRequest.bookHistory(
+              scope: picked,
+              bookTitle: titles[id] ?? '',
+              bookId: id,
+            ),
+    );
+  }
+
+  /// 不在这本书的阅读页里：打开这本书，打开后自动弹出它的聊天窗口
+  void _openBook() {
+    final id = _request.bookId;
+    if (id == null) return;
+    final router = GoRouter.of(context);
+    AiChatPanel.pendingBookAsk = id;
+    Navigator.of(context).pop();
+    unawaited(router.push(AppRoutes.reader(id)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final pal = context.palette;
     final mq = MediaQuery.of(context);
     final config = ref.watch(aiConfigProvider);
+    final r = _request;
     // 约 3/4 屏；弹出键盘时整体上移，顶上至少留出状态栏
     final height = (mq.size.height * 0.75).clamp(
       0.0,
@@ -290,8 +459,15 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
           children: [
             _header(config),
             Divider(height: hairlineWidth, color: pal.hairline),
-            Expanded(child: config.ready ? _conversation() : _notSet()),
-            if (config.ready) _inputBar(),
+            Expanded(
+              child: config.ready || r.system == null
+                  ? _conversation()
+                  : _notSet(),
+            ),
+            if (r.system == null)
+              _openBookBar()
+            else if (config.ready)
+              _inputBar(),
           ],
         ),
       ),
@@ -300,9 +476,10 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
 
   Widget _header(AiConfig config) {
     final pal = context.palette;
-    final r = widget.request;
+    final r = _request;
+    final title = r.isShelf ? S.aiShelfTitle : S.aiAskBook;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 8, 6),
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
       child: Column(
         children: [
           Container(
@@ -316,30 +493,39 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
           ),
           Row(
             children: [
-              Icon(Icons.auto_awesome_rounded, size: 18, color: pal.accent),
-              const SizedBox(width: 8),
+              // 左上角：切换对话
+              Builder(
+                builder: (anchor) => IconButton(
+                  tooltip: S.aiSwitchChat,
+                  onPressed: _busy ? null : () => unawaited(_pickChat(anchor)),
+                  icon: Icon(Icons.forum_outlined, color: pal.accent, size: 22),
+                ),
+              ),
+              const SizedBox(width: 2),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      r.title,
+                      r.subtitle == null ? title : '$title · ${r.subtitle}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
-                    if (config.ready) _modelSwitch(config),
-                    if (r.subtitle != null || config.ready)
-                      Text(
-                        [
-                          ?r.subtitle,
-                          if (config.ready) S.aiSendsTo(config.host),
-                        ].join(' · '),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 11.5, color: pal.inkFaint),
-                      ),
+                    if (config.ready && r.system != null) _modelSwitch(config),
                   ],
                 ),
               ),
+              if (r.isShelf && _messages.isNotEmpty)
+                IconButton(
+                  tooltip: S.aiNewChat,
+                  onPressed: _busy ? null : _newShelfChat,
+                  icon: Icon(
+                    Icons.add_comment_outlined,
+                    color: pal.inkSoft,
+                    size: 22,
+                  ),
+                ),
               if (_messages.isNotEmpty)
                 IconButton(
                   tooltip: S.aiClear,
@@ -361,6 +547,22 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
       ),
     );
   }
+
+  /// 只能看记录的书的对话：底下是"打开这本书接着问"
+  Widget _openBookBar() => SafeArea(
+    top: false,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      child: SizedBox(
+        width: double.infinity,
+        child: FilledButton.icon(
+          onPressed: _openBook,
+          icon: const Icon(Icons.menu_book_outlined, size: 18),
+          label: Text(S.aiOpenBookToAsk),
+        ),
+      ),
+    ),
+  );
 
   /// 当前用的模型；存了好几个时点一下就能换（换的是默认模型，下次打开还是它）
   Widget _modelSwitch(AiConfig config) {
@@ -435,7 +637,7 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
           child: Text(
-            widget.request.emptyHint,
+            _request.emptyHint,
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 13, height: 1.6, color: pal.inkFaint),
           ),
@@ -474,7 +676,7 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
 
   Widget _inputBar() {
     final pal = context.palette;
-    final r = widget.request;
+    final r = _request;
     return SafeArea(
       top: false,
       child: Column(

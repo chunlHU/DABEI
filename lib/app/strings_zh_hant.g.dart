@@ -2105,7 +2105,8 @@ class StringsZhHant extends StringsZhHans {
   List<String> get wifiHelp => const [
     '地址要完整輸入，包括開頭的 http:// 和最後的 :埠號；不要用搜尋框搜尋。',
     '電腦和手機要連在同一個路由器上。電腦連的是"訪客網路"、手機連的是另一個 Wi-Fi，或者電腦插網線接在另一臺路由器上，都打不開。',
-    '有的路由器（公司、酒店、商場的 Wi-Fi 常見）不讓同一網路裡的裝置互相訪問。這時開啟手機熱點，讓電腦連上手機熱點，再回到這一頁（地址會變）。',
+    '有的路由器開了"AP 隔離""無線隔離"（公司、酒店、商場的 Wi-Fi 和很多路由器的訪客網路預設開著），同一網路裡的裝置互相訪問不了。'
+        '用手機熱點能開啟、用同一個 Wi-Fi 打不開，就是這個原因：可以在路由器的管理頁面裡關掉，或者開啟手機熱點，讓電腦連上手機熱點，再回到這一頁（地址會變）。',
     '手機開著 VPN、加速器或代理時，先關掉再試。',
     '小米、紅米手機：在 手機管家 → 流量管理 → 聯網控制 裡，確認大備讀書的 WLAN 是允許的。',
   ];
@@ -2241,7 +2242,19 @@ class StringsZhHant extends StringsZhHans {
   String get aiPreparing => '正在整理已讀內容…';
 
   @override
-  String aiSendsTo(String host) => '提問時會把相關內容發給 $host';
+  String get aiSwitchChat => '切換對話';
+
+  @override
+  String get aiNewChat => '新對話';
+
+  @override
+  String get aiChatsShelf => '大備讀書';
+
+  @override
+  String get aiChatsBooks => '書';
+
+  @override
+  String get aiOpenBookToAsk => '開啟這本書接著問';
 
   @override
   String get aiBookEmpty => '問問情節、人物，或者讓它梳理一下大綱。只根據你讀過的部分回答，不劇透';

@@ -8,6 +8,7 @@ import 'package:dabeidushu/features/ai/ai_chat_sheet.dart';
 import 'package:dabeidushu/features/ai/ai_client.dart';
 import 'package:dabeidushu/features/ai/ai_config.dart';
 import 'package:dabeidushu/features/ai/ai_data.dart';
+import 'package:dabeidushu/features/ai/ai_entries.dart';
 import 'package:dabeidushu/features/ai/ai_settings_page.dart';
 import 'package:dabeidushu/features/notes/note_repository.dart';
 import 'package:dabeidushu/features/reader/render/content.dart';
@@ -122,6 +123,8 @@ void main() {
     await tester.tap(find.text(S.aiGoSettings));
     await tester.pumpAndSettle();
     expect(find.text(S.aiGuideTitle), findsOneWidget);
+    // 教程和权限说明默认折叠，点标题展开
+    expect(find.textContaining('你填写的接口地址'), findsNothing);
     await tester.scrollUntilVisible(
       find.text(S.aiPrivacyTitle),
       300,
@@ -132,7 +135,103 @@ void main() {
           )
           .first,
     );
+    await tester.tap(find.text(S.aiPrivacyTitle));
+    await tester.pumpAndSettle();
     expect(find.textContaining('你填写的接口地址'), findsOneWidget);
+  });
+
+  test('对话列表：最近聊过的在前，空的不算；书房助手默认接着上次那段', () {
+    final store = AiChatStore(app.paths);
+    expect(AiChatStore.isShelfScope(store.latestShelfScope()), isTrue);
+    const q = [AiMessage('user', '推荐一本'), AiMessage('assistant', '好')];
+    store
+      ..save('shelf_1', q)
+      ..save('shelf_2', const [AiMessage('user', '第二段')])
+      ..save(AiChatStore.bookScope('b1'), q)
+      ..save('shelf_3', const []);
+    void touch(String scope, int minutes) =>
+        File(p.join(store.dir, '$scope.json'))
+            .setLastModifiedSync(DateTime(2026, 1, 1, 0, minutes));
+    touch('shelf_1', 3);
+    touch('shelf_2', 1);
+    touch('book_b1', 2);
+    final list = store.sessions();
+    expect(list.map((x) => x.scope), ['shelf_1', 'book_b1', 'shelf_2']);
+    expect(list.first.firstQuestion, '推荐一本');
+    expect(list[1].bookId, 'b1');
+    expect(store.latestShelfScope(), 'shelf_1');
+  });
+
+  testWidgets('书架上的 AI 小圆按钮：打开上次的对话，可以开新对话、切换到书的对话', (tester) async {
+    configure();
+    AiChatPanel.debugClient = (c) => FakeAiClient(c, log, reply: const ['好的']);
+    await app.addBook('a', '三体');
+    final store = AiChatStore(app.paths)
+      ..save('shelf_1', const [
+        AiMessage('user', '上次的问题'),
+        AiMessage('assistant', '上次的回答'),
+      ])
+      ..save(AiChatStore.bookScope('a'), const [
+        AiMessage('user', '书里的问题'),
+        AiMessage('assistant', '书里的回答'),
+      ]);
+    File(p.join(store.dir, 'book_a.json')).setLastModifiedSync(DateTime(2026));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: app.overrides,
+        child: const MaterialApp(
+          home: Scaffold(body: SizedBox(), floatingActionButton: AiFab()),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(AiFab));
+    await tester.pumpAndSettle();
+    expect(find.text('上次的问题'), findsOneWidget);
+    // 不再显示"提问时会把相关内容发给……"
+    expect(find.textContaining('api.deepseek.com'), findsNothing);
+
+    // 新对话：旧的留着
+    await tester.tap(find.byTooltip(S.aiNewChat));
+    await tester.pumpAndSettle();
+    expect(find.text('上次的问题'), findsNothing);
+    await tester.tap(find.text(S.aiShelfQuick.first));
+    // 书房助手的资料要从数据库里取（真的异步）
+    await waitFor(tester, () async => log.systems.isNotEmpty);
+    await tester.pumpAndSettle();
+    final shelf = [
+      for (final x in store.sessions())
+        if (x.isShelf) x.scope,
+    ];
+    expect(shelf, hasLength(2));
+    expect(store.load('shelf_1'), hasLength(2));
+
+    // 切换：大备读书的两段对话和《三体》
+    await tester.tap(find.byTooltip(S.aiSwitchChat));
+    await waitFor(
+      tester,
+      () async => find.text(S.aiChatsShelf).evaluate().isNotEmpty,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(S.aiChatsShelf), findsOneWidget);
+    expect(find.text(S.aiChatsBooks), findsOneWidget);
+    expect(find.text(S.aiShelfQuickPrompts.first), findsWidgets);
+    await tester.tap(
+      find.widgetWithText(CheckedPopupMenuItem<String>, '上次的问题'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('上次的回答'), findsOneWidget);
+    await tester.tap(find.byTooltip(S.aiSwitchChat));
+    await waitFor(
+      tester,
+      () async => find.text(S.aiChatsShelf).evaluate().isNotEmpty,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(CheckedPopupMenuItem<String>, '《三体》'));
+    await tester.pumpAndSettle();
+    // 不在这本书的阅读页里：只能看记录，底下是"打开这本书接着问"
+    expect(find.text('书里的回答'), findsOneWidget);
+    expect(find.text(S.aiOpenBookToAsk), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
   });
 
   testWidgets('点快捷提问：逐段显示回答，记录存下来，下次接着问时带上之前的对话', (tester) async {

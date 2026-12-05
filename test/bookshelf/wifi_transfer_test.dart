@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:dabeidushu/features/bookshelf/import/wifi_transfer.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 
 void main() {
   late Directory dir;
@@ -60,6 +61,19 @@ void main() {
     expect(name, '书 #1.txt');
     expect(File(path).parent.path, dir.path);
     expect(File(path).readAsBytesSync(), bytes);
+  });
+
+  test('书名很长（文件名超过 255 字节）也能收下，导入时用原来的名字', () async {
+    final long = '${'二十四节气养生经，顺应天时调节身心，让你过上不衰老不生病的健康生活' * 4}.epub';
+    expect(utf8.encode(long).length, greaterThan(255));
+    final (status, _) = await upload(long, [1, 2, 3]);
+    expect(status, 200);
+    final (path, name) = received.single;
+    expect(name, long);
+    expect(utf8.encode(p.basename(path)).length, lessThan(160));
+    expect(path, endsWith('.epub'));
+    expect(File(path).readAsBytesSync(), [1, 2, 3]);
+    expect(shortFileName('短名.txt'), '短名.txt');
   });
 
   test('不支持的格式拒收，也不留文件', () async {

@@ -14,7 +14,6 @@ import '../../app/router.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../../platform/reader_platform.dart';
-import '../ai/ai_entries.dart';
 import '../ai/ai_settings_page.dart';
 import '../bookshelf/cover_sheet.dart' show CoverStyleRow;
 import '../bookshelf/library.dart' show booklistsProvider;
@@ -1047,18 +1046,6 @@ class _MePageState extends ConsumerState<MePage> {
                     applicationVersion: S.aboutVersionValue(appVersion),
                     useRootNavigator: true,
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            // AI 书房助手：用自己配置的模型整理书架、分析笔记和阅读记录（设置 → AI 助手里配置）
-            _MeGroup(
-              children: [
-                _MeRow(
-                  icon: Icons.auto_awesome_outlined,
-                  title: S.aiShelfTitle,
-                  value: '',
-                  onTap: () => openShelfAi(context, ref),
                 ),
               ],
             ),

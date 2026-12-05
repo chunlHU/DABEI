@@ -2511,7 +2511,8 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   List<String> get wifiHelp => const [
     'Type the whole address, including http:// at the start and the :port at the end, into the address bar (not a search box).',
     'The computer and the phone must be on the same router. A guest network, a different Wi-Fi, or a cable to another router will not work.',
-    'Some routers (common at offices, hotels and malls) stop devices on the same network from reaching each other. Turn on the phone\'s hotspot, connect the computer to it, and come back to this page (the address will change).',
+    'Some routers turn on "AP isolation" (common at offices, hotels, malls and on many guest networks), so devices on the same network cannot reach each other. '
+        'If it works over the phone\'s hotspot but not over the same Wi-Fi, this is why: turn it off in the router\'s settings, or connect the computer to the phone\'s hotspot and come back to this page (the address will change).',
     'Turn off any VPN, accelerator or proxy on the phone and try again.',
     'Xiaomi and Redmi phones: in Security → Data usage → Network access, make sure Wi-Fi is allowed for Dabei Reader.',
   ];
@@ -2634,7 +2635,18 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get aiThinking => 'Thinking…';
   @override
-  String aiSendsTo(String host) => 'Questions send related content to $host';
+  String get aiSwitchChat => 'Switch chat';
+  @override
+  String get aiNewChat => 'New chat';
+  @override
+  String get aiChatsShelf => 'DABEI';
+  @override
+  String get aiChatsBooks => 'Books';
+  @override
+  String get aiOpenBookToAsk => 'Open this book to keep asking';
+  @override
+  String aiChatTime(DateTime t) =>
+      '${t.month}/${t.day} ${t.hour}:${t.minute.toString().padLeft(2, '0')}';
   @override
   String get aiStopped => '(stopped)';
   @override

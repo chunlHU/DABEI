@@ -14,6 +14,7 @@ import '../../app/toast.dart';
 import '../../data/book_repository.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
+import '../ai/ai_entries.dart';
 import '../reader/reader_system.dart';
 import 'book_open.dart';
 import 'cover_sheet.dart';
@@ -132,6 +133,10 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
                 for (final i in all)
                   if (_selected!.contains(i.book.id)) i,
               ]),
+        // AI 书房助手的入口；选书和导入进度浮在底部时让开
+        floatingActionButton: _selected == null && !imports.busy
+            ? const AiFab()
+            : null,
         body: Stack(
           children: [
             Positioned.fill(

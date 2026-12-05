@@ -69,21 +69,27 @@ class AiSettingsPage extends ConsumerWidget {
             value: s.includeNotes,
             onChanged: notifier.setIncludeNotes,
           ),
-          label(S.aiGuideTitle),
-          const _Guide(),
-          const SizedBox(height: 24),
-          Text(
-            S.aiPrivacyTitle,
+          // 教程和说明默认折叠：设置好以后很少再看，不占地方
+          _Fold(
+            title: S.aiGuideTitle,
+            style: Theme.of(context).textTheme.titleSmall,
+            child: const _Guide(),
+          ),
+          _Fold(
+            title: S.aiPrivacyTitle,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: AppWeights.semibold,
               color: pal.inkSoft,
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            S.aiPrivacy(s.models.isEmpty ? '' : s.active.host),
-            style: TextStyle(fontSize: 11.5, height: 1.7, color: pal.inkFaint),
+            child: Text(
+              S.aiPrivacy(s.models.isEmpty ? '' : s.active.host),
+              style: TextStyle(
+                fontSize: 11.5,
+                height: 1.7,
+                color: pal.inkFaint,
+              ),
+            ),
           ),
         ],
       ),
@@ -237,6 +243,53 @@ class _ModelTile extends StatelessWidget {
 
 /// token 数：一万以下照写，以上按"万"（英文按 K / M）
 String formatTokens(int n) => formatWan(n);
+
+/// 点标题展开 / 收起的一段（默认收起）
+class _Fold extends StatefulWidget {
+  const _Fold({required this.title, required this.child, this.style});
+
+  final String title;
+  final TextStyle? style;
+  final Widget child;
+
+  @override
+  State<_Fold> createState() => _FoldState();
+}
+
+class _FoldState extends State<_Fold> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.palette;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InkWell(
+          onTap: () => setState(() => _open = !_open),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Row(
+              children: [
+                Expanded(child: Text(widget.title, style: widget.style)),
+                Icon(
+                  _open ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+                  size: 20,
+                  color: pal.inkSoft,
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_open)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: widget.child,
+          ),
+      ],
+    );
+  }
+}
 
 /// 设置教程：以 DeepSeek 为例，最后说明其他服务商流程类似
 class _Guide extends StatelessWidget {

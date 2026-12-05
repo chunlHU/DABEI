@@ -121,9 +121,11 @@ class WifiTransferServer {
       return reply(HttpStatus.requestEntityTooLarge, '文件太大（最大 1 GB）');
     }
     Directory(saveDir).createSync(recursive: true);
+    // 临时文件名截短：安卓的文件名最长 255 字节，一个汉字占 3 字节，
+    // 很长的书名（八九十个字）直接拿来当文件名会建不出来。原来的名字另外交给导入
     final path = p.join(
       saveDir,
-      '${DateTime.now().microsecondsSinceEpoch}_$name',
+      '${DateTime.now().microsecondsSinceEpoch}_${shortFileName(name)}',
     );
     final sink = File(path).openWrite();
     var received = 0;
@@ -144,7 +146,11 @@ class WifiTransferServer {
       }
       await sink.close();
     } catch (_) {
-      await sink.close();
+      try {
+        await sink.close();
+      } on FileSystemException {
+        // 文件没建出来，关的时候会再报一次同样的错
+      }
       _delete(path);
       if (received > ImportService.maxBytes) {
         return reply(HttpStatus.requestEntityTooLarge, '文件太大（最大 1 GB）');
@@ -167,6 +173,23 @@ class WifiTransferServer {
       // 已经没了
     }
   }
+}
+
+/// 截短文件名（保留扩展名），UTF-8 不超过 [maxBytes] 字节
+String shortFileName(String name, {int maxBytes = 120}) {
+  if (utf8.encode(name).length <= maxBytes) return name;
+  final ext = p.extension(name);
+  final extBytes = utf8.encode(ext).length;
+  final buf = StringBuffer();
+  var n = 0;
+  for (final r in p.basenameWithoutExtension(name).runes) {
+    final ch = String.fromCharCode(r);
+    final len = utf8.encode(ch).length;
+    if (n + len + extBytes > maxBytes) break;
+    buf.write(ch);
+    n += len;
+  }
+  return '$buf$ext';
 }
 
 /// 文件名里去掉路径和不能用的字符（浏览器传来的是原来的文件名）
@@ -331,7 +354,8 @@ pick.onchange = () => { add(pick.files); pick.value = ''; };
 ['dragleave','drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
 drop.addEventListener('drop', e => add(e.dataTransfer.files));
 document.addEventListener('dragover', e => e.preventDefault());
-document.addEventListener('drop', e => { e.preventDefault(); if (e.target !== drop) add(e.dataTransfer.files); });
+// 拖到虚线框外面也收；框里面（包括框里的文字）已经由上面那个处理，不能再收一遍，否则一个文件传两次
+document.addEventListener('drop', e => { e.preventDefault(); if (!drop.contains(e.target)) add(e.dataTransfer.files); });
 </script>
 </body>
 </html>
