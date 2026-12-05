@@ -172,6 +172,18 @@ enum BlockRole {
   heading,
 }
 
+/// 文字的颜色用途：跟着阅读主题取色（深色主题下自动换成浅一些的颜色），不写死颜色。
+enum TextTone {
+  /// 正文颜色
+  plain,
+
+  /// 强调色（和标题装饰同一个颜色）
+  accent,
+
+  /// 淡色（和页眉页脚同一个颜色）
+  faint,
+}
+
 /// 段落样式。为 null 的项按 [role] 取阅读设置里的默认值（统一排版时全部为 null）。
 class BlockStyle {
   const BlockStyle({
@@ -186,6 +198,11 @@ class BlockStyle {
     this.italic = false,
     this.chapterHead = false,
     this.breakBefore = false,
+    this.tone = TextTone.plain,
+    this.tracking = 0,
+    this.fixed = false,
+    this.centerPage = false,
+    this.imageWidth,
   });
 
   static const body = BlockStyle();
@@ -221,6 +238,23 @@ class BlockStyle {
   /// 从新的一页开始（一个文件里的第二章、第三章……）
   final bool breakBefore;
 
+  // 以下几项只有大备书库的书会用到（见 xhtml_converter.dart 的 dabeiBlockStyle）
+
+  /// 文字颜色
+  final TextTone tone;
+
+  /// 额外的字间距（字号的倍数）：篇名、扉页上疏朗的字
+  final double tracking;
+
+  /// 版式由书决定：不套阅读设置里的章节标题样式
+  final bool fixed;
+
+  /// 这一页只有这类段落时整页上下居中（扉页、结尾页）
+  final bool centerPage;
+
+  /// 图片显示的宽度、分隔线的长度（字号的倍数；印章这种小图按字号缩放，在高分辨率屏上也清楚）
+  final double? imageWidth;
+
   /// 改成标题段落（其他样式不变）
   BlockStyle asTitle({bool chapterHead = false, bool breakBefore = false}) =>
       BlockStyle(
@@ -235,6 +269,11 @@ class BlockStyle {
         italic: italic,
         chapterHead: chapterHead,
         breakBefore: breakBefore,
+        tone: tone,
+        tracking: tracking,
+        fixed: fixed,
+        centerPage: centerPage,
+        imageWidth: imageWidth,
       );
 
   @override
@@ -250,7 +289,12 @@ class BlockStyle {
       other.bold == bold &&
       other.italic == italic &&
       other.chapterHead == chapterHead &&
-      other.breakBefore == breakBefore;
+      other.breakBefore == breakBefore &&
+      other.tone == tone &&
+      other.tracking == tracking &&
+      other.fixed == fixed &&
+      other.centerPage == centerPage &&
+      other.imageWidth == imageWidth;
 
   @override
   int get hashCode => Object.hash(
@@ -265,6 +309,11 @@ class BlockStyle {
     italic,
     chapterHead,
     breakBefore,
+    tone,
+    tracking,
+    fixed,
+    centerPage,
+    imageWidth,
   );
 }
 
@@ -337,6 +386,7 @@ class RunStyle {
     this.script = 0,
     this.color,
     this.invisible = false,
+    this.tone = TextTone.plain,
   });
 
   final bool bold;
@@ -355,6 +405,9 @@ class RunStyle {
   /// 照样排（下标对得上原文）但不显示、不占地方（标题拆成两行时，序号和名称中间多出来的分隔符）
   final bool invisible;
 
+  /// 颜色用途（[color] 为 null 时用）
+  final TextTone tone;
+
   bool get isPlain =>
       !bold &&
       !italic &&
@@ -362,7 +415,8 @@ class RunStyle {
       scale == 1 &&
       script == 0 &&
       color == null &&
-      !invisible;
+      !invisible &&
+      tone == TextTone.plain;
 
   @override
   bool operator ==(Object other) =>
@@ -373,9 +427,18 @@ class RunStyle {
       other.scale == scale &&
       other.script == script &&
       other.color == color &&
-      other.invisible == invisible;
+      other.invisible == invisible &&
+      other.tone == tone;
 
   @override
-  int get hashCode =>
-      Object.hash(bold, italic, underline, scale, script, color, invisible);
+  int get hashCode => Object.hash(
+    bold,
+    italic,
+    underline,
+    scale,
+    script,
+    color,
+    invisible,
+    tone,
+  );
 }

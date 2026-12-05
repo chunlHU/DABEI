@@ -146,7 +146,7 @@ class PagePainter extends CustomPainter {
         final d = t.fontSize * markerEm;
         _paintMarker(canvas, Rect.fromLTWH(x, y, d, d));
       } else if (p.isRule) {
-        final w = p.width / 3;
+        final w = p.ruleLength ?? p.width / 3;
         final ry = y + (bottom - top) / 2;
         canvas.drawLine(
           Offset(x + (p.width - w) / 2, ry),

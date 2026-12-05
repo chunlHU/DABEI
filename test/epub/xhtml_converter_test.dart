@@ -268,4 +268,51 @@ void main() {
       expect(footnoteTextIn(doc, 'nope'), isNull);
     });
   });
+
+  test('大备书库的 db- 类：两种排版都照样显示（标题不再套标题样式，说话人用强调色）', () {
+    for (final mode in EpubStyleMode.values) {
+      final c = _conv(
+        '<h1 class="db-title">学而</h1><p class="db-cn">一之一</p>'
+        '<p class="c"><span class="db-spk">子曰</span>：“学而时习之。”</p>'
+        '<p class="db-motto">寄语</p>',
+        css: '.db-title { font-size: 3em; text-align: left; }',
+        mode: mode,
+      );
+      final t = _texts(c);
+      expect(t[0].style, dabeiBlockStyles['db-title'], reason: '$mode');
+      expect(t[0].style.align, TextAlign.center);
+      expect(t[0].style.fixed, isTrue);
+      expect(t[1].style.tone, TextTone.faint);
+      expect(t[3].style.tone, TextTone.accent);
+      final spk = t[2].runs.single;
+      expect(t[2].text.substring(spk.start, spk.end), '子曰');
+      expect(spk.style.tone, TextTone.accent);
+      expect(spk.style.scale, closeTo(0.9, 1e-9));
+    }
+  });
+
+  test('db-page：整页垂直居中；db-seal 里的印章按字号定宽，db-rule 是短分隔线', () {
+    final c = _conv(
+      '<p class="db-big">终</p><hr class="db-rule"/>'
+      '<p class="db-seal"><img src="../img/seal.png"/></p><hr/>',
+    );
+    // 用 <body class="db-page"> 包一层：测试辅助函数只给 body 内容
+    final page = convertXhtml(
+      '<html xmlns="http://www.w3.org/1999/xhtml"><body class="db-page">'
+      '<p class="db-big">终</p><hr class="db-rule"/>'
+      '<p class="db-seal"><img src="../img/seal.png"/></p></body></html>',
+      path: 'OEBPS/text/end.xhtml',
+      sheet: StyleSheet.parse(''),
+      mode: EpubStyleMode.unified,
+    );
+    expect(page.blocks.every((b) => b.style.centerPage), isTrue);
+    final rule = page.blocks.whereType<RuleBlock>().single;
+    expect(rule.style.imageWidth, 2.4);
+    final seal = page.blocks.whereType<ImageBlock>().single;
+    expect(seal.style.imageWidth, 3);
+
+    // 不在 db-page 里：不居中；没有 db-rule 的 hr 是普通分隔线
+    expect(c.blocks.any((b) => b.style.centerPage), isFalse);
+    expect(c.blocks.whereType<RuleBlock>().last.style.imageWidth, isNull);
+  });
 }

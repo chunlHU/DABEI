@@ -225,11 +225,19 @@ class ReaderTypography {
         };
     return base.copyWith(
       fontSize: fontSize * scale,
-      letterSpacing: fontSize * scale * letterSpacing,
+      letterSpacing: fontSize * scale * (letterSpacing + s.tracking),
       fontWeight: s.bold || s.role != BlockRole.body ? boldWeight : _bodyWeight,
       fontStyle: s.italic ? FontStyle.italic : FontStyle.normal,
+      color: toneColor(s.tone),
     );
   }
+
+  /// 文字颜色用途对应的颜色
+  Color toneColor(TextTone tone) => switch (tone) {
+    TextTone.plain => textColor,
+    TextTone.accent => accent,
+    TextTone.faint => secondaryColor,
+  };
 
   /// 段前、段后间距（像素）。
   (double, double) blockSpacing(BlockStyle s) {
@@ -302,6 +310,7 @@ class LaidOutParagraph {
     this.image,
     this.imageSize,
     this.isRule = false,
+    this.ruleLength,
     this.inlines = const [],
     this.hidden,
     this.decor,
@@ -345,6 +354,9 @@ class LaidOutParagraph {
   final ImageRef? image;
   final Size? imageSize;
   final bool isRule;
+
+  /// 分隔线的长度（像素）；null 时为段落宽度的三分之一
+  final double? ruleLength;
 
   /// 整段被净化隐藏（画一个"广"字标记）
   final HiddenText? hidden;
@@ -899,8 +911,22 @@ SectionLayout _paginate(
       final next = paras.indexWhere((p) => !p.generated);
       if (next >= 0) start = paras[next].offset;
     }
+    // 扉页、结尾页（大备书库）：整页上下居中
+    if (frags.isNotEmpty &&
+        frags.every((f) {
+          final b = f.para < content.blocks.length
+              ? content.blocks[f.para]
+              : null;
+          return b != null && b.style.centerPage;
+        })) {
+      final shift = max(0.0, (bodyH - y) / 2);
+      frags = [
+        for (final f in frags)
+          PageFragment(f.para, f.firstLine, f.lastLine, f.y + shift),
+      ];
+    }
     // 一页只有一张图（插图页、扉页）：上下居中
-    if (frags.length == 1 && paras[frags.first.para].image != null) {
+    else if (frags.length == 1 && paras[frags.first.para].image != null) {
       final f = frags.first;
       final h = paras[f.para].lineBottoms.last;
       frags = [
@@ -997,9 +1023,13 @@ LaidOutParagraph _layoutBlock(
 
   switch (b) {
     case ImageBlock(:final image):
-      // 图片按 1 个原始像素 = 1 个逻辑像素显示，太宽缩到页宽，太高缩到一页
+      // 图片按 1 个原始像素 = 1 个逻辑像素显示，太宽缩到页宽，太高缩到一页；
+      // 指定了宽度（印章这种小图，按字号缩放）时按指定的宽度
       final w = max(1.0, image.size.width), h = max(1.0, image.size.height);
-      final scale = min(1.0, min(width / w, g.body.height / h));
+      final fixed = s.imageWidth;
+      final scale = fixed != null
+          ? min(fixed * t.fontSize / w, min(width / w, g.body.height / h))
+          : min(1.0, min(width / w, g.body.height / h));
       final size = Size(w * scale, h * scale);
       return LaidOutParagraph(
         offset: b.offset,
@@ -1051,6 +1081,7 @@ LaidOutParagraph _layoutBlock(
         left: left,
         width: width,
         isRule: true,
+        ruleLength: s.imageWidth == null ? null : s.imageWidth! * t.fontSize,
       );
     case TextBlock():
       return _layoutText(b, t, left, width, before, after);
@@ -1208,9 +1239,17 @@ LaidOutParagraph _layoutText(
 
   /// 按宽度排版。行首、行尾的字不加额外的空：行首的字加了字距整行会往右错开半个空
   /// （Flutter 把行首那个字的字距分一半放在它前面），行尾的空没有意义、还让右边不齐
+  // 居中、靠右的段落占满给定的宽度：TextPainter 默认缩到最长一行那么宽，只有一行的字就不居中了
+  // （装饰过的标题自己按排出来的宽度放，不用占满）
+  final fill =
+      display == null &&
+      (align == TextAlign.center ||
+          align == TextAlign.right ||
+          align == TextAlign.end);
   TextPainter layoutAt(double maxWidth) {
     final skip = <int>{};
-    var painter = build(skip)..layout(maxWidth: maxWidth);
+    var painter = build(skip)
+      ..layout(minWidth: fill ? maxWidth : 0, maxWidth: maxWidth);
     for (var pass = 0; pass < 3 && extra.isNotEmpty; pass++) {
       final edges = _lineEdgeChars(painter, prefixLength, text.length);
       final more = edges.where(
@@ -1219,16 +1258,19 @@ LaidOutParagraph _layoutText(
       if (more.isEmpty) break;
       skip.addAll(more);
       painter.dispose();
-      painter = build(skip)..layout(maxWidth: maxWidth);
+      painter = build(skip)
+        ..layout(minWidth: fill ? maxWidth : 0, maxWidth: maxWidth);
     }
     return painter;
   }
 
   var painter = layoutAt(width);
 
-  // 标题折行时两行尽量一样长，不要最后一行孤零零一两个字（像网页的 text-wrap: balance）
+  // 标题、居中的段落折行时几行尽量一样长，不要最后一行孤零零一两个字（像网页的 text-wrap: balance）
   var paraLeft = left, paraWidth = width;
-  if (isTitle && display == null && painter.computeLineMetrics().length > 1) {
+  if ((isTitle || align == TextAlign.center) &&
+      display == null &&
+      painter.computeLineMetrics().length > 1) {
     final balanced = _balancedWidth(painter, width);
     if (balanced < width - 1) {
       paraLeft += switch (align) {
@@ -1349,6 +1391,8 @@ void _markHead(List<ContentBlock> blocks, int from, List<_Head?> out) {
     }
     // 下一章的标题紧跟着时不并进来
     if (idx.isNotEmpty && b.style.chapterHead) break;
+    // 书自己定了版式（大备书库）
+    if (b.style.fixed) break;
     idx.add(i);
   }
   if (idx.isEmpty) return;
@@ -1529,7 +1573,7 @@ TextStyle? _runStyle(RunStyle r, double fontPx, ReaderTypography t) {
     fontStyle: r.italic ? FontStyle.italic : null,
     decoration: r.underline ? TextDecoration.underline : null,
     fontSize: scale == 1 ? null : fontPx * scale,
-    color: r.color,
+    color: r.color ?? (r.tone == TextTone.plain ? null : t.toneColor(r.tone)),
   );
 }
 
