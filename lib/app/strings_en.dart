@@ -2244,6 +2244,15 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get mottoPickPhoto => 'Pick a picture as the background';
 
   @override
+  String get mottoShowText => 'Show the motto';
+  @override
+  String get mottoPhotoClearHint =>
+      'With the motto hidden, the photo fills the block as is';
+  @override
+  String get mottoAiTitle => 'AI repaint';
+  @override
+  String get mottoAiOriginal => 'Use original';
+  @override
   String get mottoPhotoHint =>
       'Your picture is laid underneath faintly, so the text stays easy to read';
 

@@ -1837,6 +1837,18 @@ class StringsZhHant extends StringsZhHans {
   String get mottoPickPhoto => '選一張圖片做背景';
 
   @override
+  String get mottoShowText => '顯示這句話';
+
+  @override
+  String get mottoPhotoClearHint => '不顯示語錄時，照片原樣鋪滿這一塊';
+
+  @override
+  String get mottoAiTitle => 'AI 重畫';
+
+  @override
+  String get mottoAiOriginal => '用原圖';
+
+  @override
   String get mottoPhotoHint => '自己選的圖片會淡淡地鋪在底下，不影響看字';
 
   @override

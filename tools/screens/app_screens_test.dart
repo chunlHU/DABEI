@@ -207,6 +207,55 @@ void main() {
     });
   }
 
+  testWidgets('书架语录：只放一张照片', (tester) async {
+    await fonts(tester);
+    // 照片：环境变量 AI_ART 给一张（截图自查用），没给时跳过
+    final art = Platform.environment['AI_ART'];
+    if (art == null) return;
+    await tester.runAsync(() async {
+      await books(tester);
+      File(app.paths.abs('profile/motto_shot'))
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(File(art).readAsBytesSync());
+      await app.db
+          .into(app.db.settings)
+          .insertOnConflictUpdate(
+            SettingsCompanion.insert(
+              key: ShelfMottoController.key,
+              value: jsonEncode({
+                'bg': 'photo',
+                'bgPhoto': 'profile/motto_shot',
+                'hideText': true,
+              }),
+            ),
+          );
+    });
+    final key = GlobalKey();
+    await shot(
+      tester,
+      'shelf_motto_photo',
+      RepaintBoundary(key: key, child: appWidget()),
+      settle: () async {
+        for (var i = 0; i < 5; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 100)),
+          );
+          await tester.pumpAndSettle();
+        }
+      },
+    );
+    await tester.tap(find.byType(MottoBlock));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 3; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+    }
+    await capture(tester, key, 'shelf_motto_photo_sheet');
+    await app.unmount(tester);
+  });
+
   testWidgets('书库：推荐、书目、详情', (tester) async {
     await fonts(tester);
     Future<void> settleImages() async {

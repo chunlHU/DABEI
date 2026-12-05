@@ -702,6 +702,10 @@ abstract final class S {
   static String get mottoBgMountain => _t.mottoBgMountain;
   static String get mottoBgPhoto => _t.mottoBgPhoto;
   static String get mottoPickPhoto => _t.mottoPickPhoto;
+  static String get mottoShowText => _t.mottoShowText;
+  static String get mottoPhotoClearHint => _t.mottoPhotoClearHint;
+  static String get mottoAiTitle => _t.mottoAiTitle;
+  static String get mottoAiOriginal => _t.mottoAiOriginal;
   static String get mottoPhotoHint => _t.mottoPhotoHint;
   static String get profilePet => _t.profilePet;
   static String get profilePetHint => _t.profilePetHint;

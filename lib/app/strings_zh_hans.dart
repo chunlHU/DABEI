@@ -773,6 +773,10 @@ class StringsZhHans {
   String get mottoBgMountain => '远山';
   String get mottoBgPhoto => '我的图片';
   String get mottoPickPhoto => '选一张图片做背景';
+  String get mottoShowText => '显示这句话';
+  String get mottoPhotoClearHint => '不显示语录时，照片原样铺满这一块';
+  String get mottoAiTitle => 'AI 重画';
+  String get mottoAiOriginal => '用原图';
   String get mottoPhotoHint => '自己选的图片会淡淡地铺在底下，不影响看字';
   String get profilePet => '书架小宠物';
   String get profilePetHint => '待在书架语录的右下角，隔一会儿动一动；点它也会动';
