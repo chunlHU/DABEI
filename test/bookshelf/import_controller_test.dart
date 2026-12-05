@@ -82,4 +82,20 @@ void main() {
     expect(notice()!.text, contains('《空的》${S.importErrorEmpty}'));
     expect(await app.db.select(app.db.books).get(), hasLength(1));
   });
+
+  test('Wi-Fi 传书收到的临时文件：导入后删掉，失败的也删', () async {
+    final dir = Directory(p.join(app.dir.path, 'import_tmp', 'wifi'))
+      ..createSync(recursive: true);
+    final good = p.join(dir.path, '1_好书.txt');
+    File('test/fixtures/txt/std_chinese_gbk.txt').copySync(good);
+    final bad = p.join(dir.path, '2_空的.txt');
+    File(bad).writeAsStringSync('');
+    await controller().importTempFiles([
+      (path: good, name: '好书.txt'),
+      (path: bad, name: '空的.txt'),
+    ]);
+    expect(await app.db.select(app.db.books).get(), hasLength(1));
+    expect(File(good).existsSync(), isFalse);
+    expect(File(bad).existsSync(), isFalse);
+  });
 }

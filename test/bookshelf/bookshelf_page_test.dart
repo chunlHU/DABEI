@@ -188,6 +188,16 @@ void main() {
     ]);
   });
 
+  testWidgets('点"+"弹出导入方式：从本机导入、Wi-Fi 传书（扫描只在安卓上有）', (tester) async {
+    await app.pump(tester);
+    await tester.tap(find.byTooltip(S.importBooks));
+    await tester.pumpAndSettle();
+    expect(find.text(S.importFromDevice), findsOneWidget);
+    expect(find.text(S.importWifi), findsOneWidget);
+    expect(find.text(S.importSmartScan), findsNothing);
+    await app.unmount(tester);
+  });
+
   testWidgets('右上角一个按钮切换网格、列表；重新打开 App 后保持；顶部只有一排按键', (tester) async {
     await app.addBook('a', '青石镇旧事', author: '林远');
     await app.pump(tester);

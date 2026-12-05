@@ -297,7 +297,11 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('净化'),
       200,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          )
+          .last,
     );
     await tester.ensureVisible(find.text('净化'));
     await tester.pumpAndSettle();
@@ -307,7 +311,11 @@ void main() {
     await tester.scrollUntilVisible(
       entry,
       200,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          )
+          .last,
     );
     await tester.ensureVisible(entry);
     await tester.pumpAndSettle();

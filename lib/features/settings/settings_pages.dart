@@ -14,6 +14,7 @@ import '../../app/router.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../../platform/reader_platform.dart';
+import '../ai/ai_settings_page.dart';
 import '../bookshelf/cover_sheet.dart' show CoverStyleRow;
 import '../bookshelf/library.dart' show booklistsProvider;
 import '../bookshelf/shelf_prefs.dart';
@@ -29,6 +30,7 @@ import 'my_profile.dart';
 import 'reader_fonts.dart';
 import 'reader_settings.dart';
 import 'system_weight.dart';
+import 'title_style_picker.dart';
 
 // "我的"页面和设置页：设置按类折叠，阅读时的快捷面板只放常调的几项。
 
@@ -332,6 +334,14 @@ List<SettingsCategory> settingsCategories(
             ).push(MaterialPageRoute<void>(builder: (_) => const FontsPage())),
           ),
         ),
+        // 章节标题、章末的样式（带预览）
+        TitleStylePicker(
+          settings: s,
+          onChanged: (v) => change(
+            (s) =>
+                s.copyWith(titleStyle: v.titleStyle, chapterEnd: v.chapterEnd),
+          ),
+        ),
         _StepRow(
           label: S.setLineHeight,
           value: s.lineHeight.toStringAsFixed(1),
@@ -479,6 +489,23 @@ List<SettingsCategory> settingsCategories(
               MaterialPageRoute<void>(
                 builder: (_) => PurifyRulesPage(bookId: bookId),
               ),
+            ),
+          ),
+        ),
+      ],
+    ),
+    (
+      title: S.aiTitle,
+      icon: Icons.auto_awesome_outlined,
+      summary: S.aiSettingsHint,
+      children: [
+        ListTile(
+          title: Text(S.aiSetTitle),
+          subtitle: Text(S.aiSettingsHint),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => unawaited(
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const AiSettingsPage()),
             ),
           ),
         ),

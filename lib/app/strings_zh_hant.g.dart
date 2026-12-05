@@ -706,6 +706,28 @@ class StringsZhHant extends StringsZhHans {
   String get hiddenRestored => '已恢復顯示';
 
   @override
+  String get footnoteTitle => '註釋';
+
+  @override
+  String get footnoteMissing => '這條註釋在書裡找不到內容';
+
+  @override
+  String get setTitleStyle => '章節標題';
+
+  @override
+  String get setChapterEnd => '章末樣式';
+
+  @override
+  String get setTitleStyleHint =>
+      '對 TXT 和 EPUB 都生效；EPUB 選了"書籍自帶樣式"時按書裡原來的樣子顯示。章末樣式在章節最後一頁正文下面放得下時才畫。';
+
+  @override
+  List<String> get titleStyleNames => const ['預設', '豎線', '居中', '大序號', '簡約'];
+
+  @override
+  List<String> get chapterEndNames => const ['無', '短線', '三點', '花飾', '波紋'];
+
+  @override
   String get close => '關閉';
 
   @override
@@ -796,6 +818,23 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get layoutFollowSettings => '跟隨設定';
+
+  @override
+  String get layoutApplyAll => '應用到所有書';
+
+  @override
+  String get layoutApplyAllTitle => '應用到所有書？';
+
+  @override
+  String layoutApplyAllBody(int others) =>
+      '把這本書的字號、字型、間距等排版設為"設定"裡的排版，所有書都用這一套。'
+      '${others > 0 ? '\n\n另外 $others 本單獨調過排版的書也會改成跟隨設定。' : ''}';
+
+  @override
+  String get layoutApplyAllOk => '應用';
+
+  @override
+  String get layoutApplied => '已應用到所有書';
 
   @override
   String get layoutAllBooks => '這裡的排版對全部書籍生效；在書裡單獨調過排版的書，以書裡的為準。';
@@ -2004,4 +2043,405 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get pdfCardsHint => '卡片閱讀：按閱讀順序把頁面切成一張張卡片，卡片就是原頁面的截圖。長按卡片看它在原頁的位置';
+
+  @override
+  String get importFromDevice => '從本機匯入';
+
+  @override
+  String get importFromDeviceHint => '用系統檔案選擇器選書，可以多選';
+
+  @override
+  String get importWifi => 'Wi-Fi 傳書';
+
+  @override
+  String get importWifiHint => '電腦瀏覽器開啟一個地址，把書拖進去';
+
+  @override
+  String get importScanFolder => '掃描資料夾';
+
+  @override
+  String get importScanFolderHint => '選一個資料夾，列出裡面所有的書，勾選匯入';
+
+  @override
+  String get importSmartScan => '智慧掃描';
+
+  @override
+  String get importSmartScanHint => '掃描整個手機儲存，按格式分好類';
+
+  @override
+  String get wifiStarting => '正在開啟…';
+
+  @override
+  String get wifiNoNetwork => '手機沒有連上 Wi-Fi。連上 Wi-Fi（或開啟手機熱點讓電腦連上）後再試';
+
+  @override
+  String get wifiRetry => '重試';
+
+  @override
+  String get wifiStep1 => '電腦和手機連同一個 Wi-Fi';
+
+  @override
+  String get wifiStep2 => '在電腦瀏覽器裡開啟下面的地址';
+
+  @override
+  String get wifiStep3 => '把書拖進網頁，傳完自動匯入書架';
+
+  @override
+  String get wifiCopy => '複製地址';
+
+  @override
+  String get wifiCopied => '地址已複製';
+
+  @override
+  String get wifiVisited => '電腦已經開啟了傳書網頁';
+
+  @override
+  String get wifiOthers => '打不開時，也可以試試這些地址：';
+
+  @override
+  String get wifiHelpTitle => '電腦打不開這個地址？';
+
+  @override
+  List<String> get wifiHelp => const [
+    '地址要完整輸入，包括開頭的 http:// 和最後的 :埠號；不要用搜尋框搜尋。',
+    '電腦和手機要連在同一個路由器上。電腦連的是"訪客網路"、手機連的是另一個 Wi-Fi，或者電腦插網線接在另一臺路由器上，都打不開。',
+    '有的路由器開了"AP 隔離""無線隔離"（公司、酒店、商場的 Wi-Fi 和很多路由器的訪客網路預設開著），同一網路裡的裝置互相訪問不了。'
+        '用手機熱點能開啟、用同一個 Wi-Fi 打不開，就是這個原因：可以在路由器的管理頁面裡關掉，或者開啟手機熱點，讓電腦連上手機熱點，再回到這一頁（地址會變）。',
+    '手機開著 VPN、加速器或代理時，先關掉再試。',
+    '小米、紅米手機：在 手機管家 → 流量管理 → 聯網控制 裡，確認大備讀書的 WLAN 是允許的。',
+  ];
+
+  @override
+  String get wifiKeepOpen => '傳書時請停在這一頁，螢幕會保持常亮。離開這一頁或 10 分鐘沒有傳書會自動關閉';
+
+  @override
+  String get wifiStopped => '已經 10 分鐘沒有傳書，Wi-Fi 傳書已關閉';
+
+  @override
+  String get wifiRestart => '重新開啟';
+
+  @override
+  String get wifiNone => '還沒有收到書';
+
+  @override
+  String get wifiFormats => '支援 TXT、EPUB、PDF、MOBI、AZW3，單個檔案最大 1 GB';
+
+  @override
+  String get scanTitle => '掃描結果';
+
+  @override
+  String get scanSmartTitle => '智慧掃描';
+
+  @override
+  String get scanScanning => '正在掃描…';
+
+  @override
+  String scanScanned(int n) => '找到 $n 個檔案';
+
+  @override
+  String get scanEmpty => '沒有找到可以匯入的書';
+
+  @override
+  String get scanFailed => '掃描失敗';
+
+  @override
+  String get scanOnShelf => '已在書架';
+
+  @override
+  String get scanHideOnShelf => '隱藏已在書架的';
+
+  @override
+  String get scanSelectAll => '全選';
+
+  @override
+  String scanImport(int n) => n == 0 ? '匯入' : '匯入 $n 本';
+
+  @override
+  String get scanSortName => '按名稱';
+
+  @override
+  String get scanSortTime => '按時間';
+
+  @override
+  String get scanSourceDownload => '下載';
+
+  @override
+  String scanLimited(int n) => '檔案太多，只列出了前 $n 個';
+
+  @override
+  String get scanSmallTxt => '小於 20 KB 的 TXT 預設不勾（多半是說明、日誌）';
+
+  @override
+  String get storageTitle => '允許讀取手機儲存';
+
+  @override
+  String get storageBody =>
+      '掃描需要"所有檔案訪問許可權"，才能看到下載、微信、QQ 等資料夾裡的書。\n\n'
+      '大備讀書只找書（TXT、EPUB、PDF、MOBI、AZW3），只看檔名和大小，不讀也不上傳別的檔案。'
+      '這個許可權隨時可以在系統設定裡關掉。';
+
+  @override
+  String get storageGo => '去開啟';
+
+  @override
+  String get storageDenied => '沒有開啟許可權，可以改用系統的資料夾選擇器選一個資料夾';
+
+  @override
+  String get storagePickInstead => '用系統選擇器選資料夾';
+
+  @override
+  String get folderPickTitle => '選擇要掃描的資料夾';
+
+  @override
+  String get folderScanHere => '掃描這個資料夾';
+
+  @override
+  String get folderEmpty => '沒有子資料夾';
+
+  @override
+  String get folderRoot => '手機儲存';
+
+  @override
+  String get aiAskBook => '問這本書';
+
+  @override
+  String get aiShelfTitle => 'AI 書房助手';
+
+  @override
+  String get aiShelfEntryHint => '整理書架、分類標籤，分析筆記和閱讀記錄';
+
+  @override
+  String get aiNotSet => '還沒有設定 AI';
+
+  @override
+  String get aiNotSetHint =>
+      '填上你自己申請的大模型 API Key 就能用。支援 DeepSeek、通義千問、Kimi、智譜、Claude 等';
+
+  @override
+  String get aiGoSettings => '去設定';
+
+  @override
+  String get aiInputHint => '問點什麼…';
+
+  @override
+  String get aiSend => '傳送';
+
+  @override
+  String get aiRetry => '重試';
+
+  @override
+  String get aiClear => '清空記錄';
+
+  @override
+  String get aiClearConfirm => '清空這裡的聊天記錄？';
+
+  @override
+  String get aiCopied => '已複製';
+
+  @override
+  String get aiPreparing => '正在整理已讀內容…';
+
+  @override
+  String get aiSwitchChat => '切換對話';
+
+  @override
+  String get aiNewChat => '新對話';
+
+  @override
+  String get aiChatsShelf => '大備讀書';
+
+  @override
+  String get aiChatsBooks => '書';
+
+  @override
+  String get aiOpenBookToAsk => '開啟這本書接著問';
+
+  @override
+  String get aiBookEmpty => '問問情節、人物，或者讓它梳理一下大綱。只根據你讀過的部分回答，不劇透';
+
+  @override
+  String get aiShelfEmpty => '可以問問書架怎麼整理、標籤怎麼分，或者讓它分析你的筆記和閱讀習慣';
+
+  @override
+  List<String> get aiBookQuick => const [
+    '前情提要',
+    '梳理目前的大綱',
+    '主要人物和關係',
+    '這一章講了什麼',
+    '有哪些伏筆',
+  ];
+
+  @override
+  List<String> get aiShelfQuick => const [
+    '幫我整理書架分類和標籤',
+    '分析我的閱讀偏好',
+    '總結我最近的筆記',
+    '書架裡下一本讀什麼',
+    '看看我的閱讀習慣',
+  ];
+
+  @override
+  List<String> get aiBookQuickPrompts => const [
+    '用幾段話概括一下到目前為止的主要情節，幫我回憶前情。',
+    '按章節梳理一下到目前為止的故事大綱。',
+    '列出到目前為止出場的主要人物，說明他們的身份和彼此的關係。',
+    '概括一下當前這一章的內容。',
+    '到目前為止有哪些值得注意的伏筆或懸念？（不要劇透後面的答案）',
+  ];
+
+  @override
+  List<String> get aiShelfQuickPrompts => const [
+    '看看我的書架，幫我設計一套更清楚的分類和標籤，具體說明哪些書該打什麼標籤。',
+    '根據我書架上的書、讀完的書和閱讀時長，分析一下我的閱讀偏好。',
+    '總結一下我最近的筆記，歸納出幾個主題，有哪些值得回顧的想法。',
+    '從我書架上還沒讀、或者讀了一半的書裡，推薦下一本該讀什麼，說明理由。',
+    '根據閱讀記錄，看看我最近的閱讀習慣（時長、節奏、在讀的書），給點建議。',
+  ];
+
+  @override
+  String get aiProvider => '服務商';
+
+  @override
+  String get aiBaseUrl => '介面地址';
+
+  @override
+  String get aiKeyHint => '貼上你的 API Key';
+
+  @override
+  String get aiKeySaved => '已儲存在本機';
+
+  @override
+  String get aiTest => '測試連線';
+
+  @override
+  String get aiTesting => '正在測試…';
+
+  @override
+  String aiTestOk(String reply) => '連線成功：$reply';
+
+  @override
+  String get aiSave => '儲存';
+
+  @override
+  String get aiSaved => '已儲存';
+
+  @override
+  String get aiIncludeNotes => '問答時附帶筆記全文';
+
+  @override
+  String get aiIncludeNotesHint => '關掉後，書房助手只知道每本書有幾條筆記，看不到內容';
+
+  @override
+  String get aiFormat => '介面格式';
+
+  @override
+  List<String> get aiFormatNames => const ['相容 OpenAI', 'Anthropic'];
+
+  @override
+  String get aiGuideTitle => '怎麼設定（以 DeepSeek 為例）';
+
+  @override
+  List<String> get aiGuideSteps => const [
+    '用瀏覽器開啟 platform.deepseek.com，註冊並登入（手機號即可）。',
+    '在"充值"裡充一點錢（幾塊錢能問很久），然後開啟"API keys"，點"建立 API key"，複製生成的 sk- 開頭的一串字。',
+    '回到這裡，點"新增模型"，服務商選"DeepSeek"（介面地址和模型會自動填好），把 Key 貼上到"API Key"裡。',
+    '點"測試連線"，看到"連線成功"後點"儲存"。之後在閱讀頁底部選單、"我的"頁底部就能提問了。',
+    '可以再新增別的服務商或模型，都會列在"我的模型"裡：點一下設為預設，聊天視窗頂上也能直接換。',
+  ];
+
+  @override
+  String get aiGuideOthers =>
+      '其他服務商（通義千問、豆包、Kimi、智譜、騰訊混元、矽基流動、OpenRouter、OpenAI、Gemini、Claude）流程類似：'
+      '在它們的開放平臺註冊、申請 API Key，新增模型時選對應的服務商、貼上 Key 即可，介面地址會自動填好。'
+      '不在列表裡的服務選"其他"，按頁面上的說明填它的介面地址。';
+
+  @override
+  String get aiPrivacyTitle => '開啟 AI 後會發生什麼';
+
+  @override
+  String aiPrivacy(String host) =>
+      '· 只在你提問、點"測試連線"或"獲取模型列表"時聯網，把內容發給你設定的服務商（${host.isEmpty ? '你填寫的介面地址' : host}），不會在後臺上傳。\n'
+      '· 閱讀中提問：傳送這本書的書名、作者、你已讀部分的目錄和正文片段（最多約兩萬字），不傳送還沒讀到的部分。\n'
+      '· 書房助手：傳送書架上的書名、作者、標籤、閱讀狀態和進度、書單、閱讀時長，以及筆記（可在上面關掉全文）。\n'
+      '· 你的問題和聊天記錄會發給服務商；服務商如何儲存和使用這些內容，以它的隱私政策為準。\n'
+      '· API Key 和聊天記錄只儲存在這臺手機上，不進備份、不跟著賬號同步。\n'
+      '· 費用由服務商按用量向你收取，與大備讀書無關。';
+
+  @override
+  String get aiNeedUrl => '先填介面地址和模型';
+
+  @override
+  String get aiSwitchModel => '換模型';
+
+  @override
+  String get aiAddModel => '新增模型';
+
+  @override
+  String get aiEditModel => '編輯模型';
+
+  @override
+  String get aiNoModels => '還沒有新增模型。按下面的教程申請一個 API Key，幾分鐘就能設定好。';
+
+  @override
+  String get aiDefault => '預設';
+
+  @override
+  String get aiEdit => '編輯';
+
+  @override
+  String get aiDelete => '刪除';
+
+  @override
+  String aiDeleteConfirm(String name) => '刪除"$name"？它的 API Key 也會從手機上刪掉。';
+
+  @override
+  String get aiNoUsage => '還沒用過 · 點一下設為預設';
+
+  @override
+  String aiUsage(
+    int requests,
+    String total,
+    String input,
+    String output,
+    bool estimated,
+  ) =>
+      '提問 $requests 次 · ${estimated ? '約 ' : ''}$total tokens（輸入 $input，輸出 $output）';
+
+  @override
+  String get aiModelIncomplete => '還沒填好，點右邊"編輯"補上';
+
+  @override
+  String aiUrlAuto(String url) => '介面地址：$url（已自動填好）';
+
+  @override
+  String get aiCustomUrlHint =>
+      '介面地址在服務商的開發文件裡，一般叫 base_url 或"API 地址"，形如 https://api.xxx.com/v1'
+      '（不要帶最後的 /chat/completions）。大多數服務商相容 OpenAI 格式；只支援 https。';
+
+  @override
+  String aiKeyWhere(String site) => '在 $site 註冊登入後建立 API Key。';
+
+  @override
+  String get aiModelManual => '點上面的常用模型，或手動輸入';
+
+  @override
+  String get aiModelHint => '不知道選哪個就用第一個。想用服務商的其他模型，點"獲取模型列表"從服務商那裡取最新的清單。';
+
+  @override
+  String get aiFetchModels => '獲取模型列表';
+
+  @override
+  String get aiFetchingModels => '正在獲取…';
+
+  @override
+  String aiFetchedModels(int n) => '服務商提供 $n 個模型，點這裡選';
+
+  @override
+  String get aiFetchedNone => '服務商沒有返回模型，請手動填寫模型名';
+
+  @override
+  String get aiFetchNeedKey => '先填好 API Key 再獲取';
+
+  @override
+  String get aiModelSearch => '搜尋模型';
 }

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/feature_flags.dart';
 import '../../app/sheet_parts.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
@@ -107,7 +108,9 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
         _pages = PageController(initialPage: _page);
       });
       // 上次用的是卡片阅读：接着用
-      if (await _repo.getSetting(_modeKey) == 'cards' && mounted) {
+      if (FeatureFlags.pdfCards &&
+          await _repo.getSetting(_modeKey) == 'cards' &&
+          mounted) {
         await _setCards(true, remember: false);
       }
       final stats = ref.read(readingStatsRepositoryProvider);
@@ -407,22 +410,23 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        SheetRow(
-                          label: S.pdfModeLabel,
-                          child: Row(
-                            children: [
-                              for (final (on, name) in [
-                                (false, S.pdfModePages),
-                                (true, S.pdfModeCards),
-                              ])
-                                SheetPill(
-                                  selected: _cards == on,
-                                  onTap: () => unawaited(_setCards(on)),
-                                  child: Text(name),
-                                ),
-                            ],
+                        if (FeatureFlags.pdfCards)
+                          SheetRow(
+                            label: S.pdfModeLabel,
+                            child: Row(
+                              children: [
+                                for (final (on, name) in [
+                                  (false, S.pdfModePages),
+                                  (true, S.pdfModeCards),
+                                ])
+                                  SheetPill(
+                                    selected: _cards == on,
+                                    onTap: () => unawaited(_setCards(on)),
+                                    child: Text(name),
+                                  ),
+                              ],
+                            ),
                           ),
-                        ),
                         Text(
                           S.pdfPageOf(
                             (_drag ?? _page.toDouble()).round() + 1,

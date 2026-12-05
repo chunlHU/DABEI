@@ -5,12 +5,20 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:dabeidushu/app/app.dart';
+import 'package:dabeidushu/app/feature_flags.dart';
 import 'package:dabeidushu/app/strings.dart';
 import 'package:dabeidushu/app/theme.dart';
 import 'package:dabeidushu/data/app_paths.dart';
 import 'package:dabeidushu/data/book_repository.dart';
 import 'package:dabeidushu/data/database.dart';
+import 'package:dabeidushu/features/ai/ai_chat_sheet.dart';
+import 'package:dabeidushu/features/ai/ai_client.dart';
+import 'package:dabeidushu/features/ai/ai_config.dart';
+import 'package:dabeidushu/features/ai/ai_data.dart';
+import 'package:dabeidushu/features/ai/ai_settings_page.dart';
 import 'package:dabeidushu/features/bookshelf/bookshelf_page.dart';
+import 'package:dabeidushu/features/bookshelf/import/book_scanner.dart';
+import 'package:dabeidushu/features/bookshelf/import/import_pages.dart';
 import 'package:dabeidushu/features/bookshelf/library.dart';
 import 'package:dabeidushu/features/bookshelf/motto_background.dart';
 import 'package:dabeidushu/features/bookshelf/reading_cards.dart';
@@ -30,6 +38,7 @@ import 'package:dabeidushu/features/notes/note_tiles.dart';
 import 'package:dabeidushu/features/notes/notes_book_card.dart';
 import 'package:dabeidushu/features/notes/notes_view.dart';
 import 'package:dabeidushu/features/pdf/pdf_reader_view.dart';
+import 'package:dabeidushu/features/reader/epub_reader_view.dart';
 import 'package:dabeidushu/features/reader/reader_auto_read.dart';
 import 'package:dabeidushu/features/reader/render/content.dart';
 import 'package:dabeidushu/features/reader/render/layout.dart';
@@ -37,10 +46,12 @@ import 'package:dabeidushu/features/reader/txt_reader_view.dart';
 import 'package:dabeidushu/features/settings/app_language.dart';
 import 'package:dabeidushu/features/settings/my_profile.dart';
 import 'package:dabeidushu/features/settings/reader_settings.dart';
+import 'package:dabeidushu/features/settings/title_style_picker.dart';
 import 'package:dabeidushu/features/stats/paper_books.dart';
 import 'package:dabeidushu/features/stats/reading_stats.dart';
 import 'package:dabeidushu/features/tts/listen_audio.dart';
 import 'package:dabeidushu/features/tts/tts_engine.dart';
+import 'package:dabeidushu/platform/import_channel.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -49,6 +60,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import '../../test/helpers/epub_builder.dart';
+import '../../test/helpers/fake_ai.dart';
 import '../../test/helpers/fake_tts.dart';
 import '../../test/helpers/fixtures.dart';
 import '../../test/helpers/reader_tester.dart';
@@ -919,6 +932,154 @@ void main() {
     );
   });
 
+  testWidgets('章节标题样式、章末样式、注释标记', (tester) async {
+    await fonts(tester);
+    await app.addBook(
+      'e1',
+      '三体',
+      format: 'epub',
+      content: buildEpub(
+        chapters: {
+          'c1.xhtml':
+              '<h1>第十四章 红岸之三</h1>'
+              '<p>红岸工程部分文件，这批文件的解密时间是叶文洁向汪淼讲述红岸内幕三年之后。</p>'
+              '<p>一、世界基础科学研究趋势中一个被忽略的重要问题'
+              '<a epub:type="noteref" href="#n1">[1]</a>（原载《内部参考》）</p>'
+              '<p>渐进型：基础理论成果被逐步转化为应用技术，技术逐渐积累，最后产生突破。</p>'
+              '<p>突变型：基础理论成果被迅速转化为实用技术，产生技术突变。</p>'
+              '<aside epub:type="footnote" id="n1"><p>内部参考：只在一定范围内发行的刊物。</p></aside>',
+        },
+      ),
+    );
+    final book = (await tester.runAsync(
+      () => app.db.select(app.db.books).getSingle(),
+    ))!;
+    tester.view.physicalSize = const Size(393, 852) * 3;
+    tester.view.devicePixelRatio = 3;
+    final key = GlobalKey();
+    final shots = [
+      (TitleStyle.bar, ChapterEnd.flower, ReaderTheme.white),
+      (TitleStyle.center, ChapterEnd.dots, ReaderTheme.rice),
+      (TitleStyle.numeral, ChapterEnd.wave, ReaderTheme.white),
+      (TitleStyle.minimal, ChapterEnd.line, ReaderTheme.night),
+    ];
+    for (final (title, end, theme) in shots) {
+      await tester.runAsync(
+        () => app.db
+            .into(app.db.settings)
+            .insertOnConflictUpdate(
+              SettingsCompanion.insert(
+                key: ReaderSettings.key,
+                value: jsonEncode(
+                  ReaderSettings(
+                    titleStyle: title,
+                    chapterEnd: end,
+                    theme: theme,
+                  ).toJson(),
+                ),
+              ),
+            ),
+      );
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: key,
+          child: ProviderScope(
+            overrides: app.overrides,
+            child: MaterialApp(
+              debugShowCheckedModeBanner: false,
+              home: EpubReaderView(book: book),
+            ),
+          ),
+        ),
+      );
+      await waitFor(tester, () async => currentPainter(tester) != null);
+      await tester.pump(const Duration(milliseconds: 300));
+      await capture(tester, key, 'reader_title_${title.name}', pixelRatio: 1);
+      await app.unmount(tester);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+    }
+  });
+
+  testWidgets('导入：+ 号菜单、扫描结果', (tester) async {
+    await fonts(tester);
+    await app.addBook('a', '三体');
+    ImportChannel.debugScanSupported = true;
+    addTearDown(() => ImportChannel.debugScanSupported = null);
+    tester.view.physicalSize = const Size(393, 852) * 3;
+    tester.view.devicePixelRatio = 3;
+    final key = GlobalKey();
+    await tester.pumpWidget(RepaintBoundary(key: key, child: appWidget()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(S.importBooks));
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'import_menu');
+    Navigator.of(tester.element(find.text(S.importWifi))).pop();
+    await tester.pumpAndSettle();
+
+    FoundBook f(String name, int kb, String folder, int day) => FoundBook(
+      name: name,
+      folder: folder,
+      size: kb * 1024,
+      modified: DateTime(2026, 11, day),
+      path: '/storage/emulated/0/$folder/$name',
+    );
+    unawaited(
+      Navigator.of(
+        tester.element(find.byType(BookshelfPage)),
+        rootNavigator: true,
+      ).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ScanResultsPage(
+            title: S.scanSmartTitle,
+            scan: () async => [
+              f('三体.epub', 1, 'Download', 3),
+              f('球状闪电.epub', 860, 'Download/WeiXin', 12),
+              f('乡村教师.epub', 412, 'Books', 20),
+              f('《青石镇旧事》作者：林远.txt', 1830, 'Download/QQ', 1),
+              f('明朝那些事儿.txt', 9620, 'Books/历史', 8),
+              f('readme.txt', 3, 'Download', 2),
+              f('人类简史.pdf', 15300, 'Documents', 15),
+              f('沙丘.azw3', 2100, 'Download/WeiXin', 22),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'import_scan_results');
+    await app.unmount(tester);
+  });
+
+  testWidgets('设置：章节标题、章末样式的预览', (tester) async {
+    await fonts(tester);
+    tester.view.physicalSize = const Size(393, 460) * 3;
+    tester.view.devicePixelRatio = 3;
+    final key = GlobalKey();
+    var s = const ReaderSettings(titleStyle: TitleStyle.bar);
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, set) => TitleStylePicker(
+                settings: s,
+                onChanged: (v) => set(() => s = v),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'settings_title_styles');
+  });
+
   testWidgets('阅读页 + 快捷设置面板', (tester) async {
     await fonts(tester);
     await app.addBook('b1', '测试书');
@@ -964,7 +1125,131 @@ void main() {
     );
   });
 
+  testWidgets('AI 问答：阅读页入口、聊天窗口、设置页', (tester) async {
+    await fonts(tester);
+    await app.addBook('b1', '青石镇旧事', author: '林远');
+    File(app.paths.abs(p.join(AppPaths.booksDir, 'b1.txt')))
+        .writeAsBytesSync(TxtFixtures.bytes('std_chinese_gbk'));
+    File(p.join(aiDir(app.paths), 'config.json'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync(
+        jsonEncode(
+          AiSettings(
+            models: [
+              fakeAiConfig.copyWith(
+                usage: const AiUsage(
+                  requests: 37,
+                  input: 412800,
+                  output: 26350,
+                ),
+              ),
+              const AiConfig(
+                id: 'm2',
+                preset: 'kimi',
+                baseUrl: 'https://api.moonshot.cn/v1',
+                model: 'moonshot-v1-32k',
+                apiKey: 'sk-kimi',
+              ),
+            ],
+            defaultId: 'm1',
+          ).toJson(),
+        ),
+      );
+    AiChatStore(app.paths).save(AiChatStore.bookScope('b1'), const [
+      AiMessage('user', '白露和孟川是什么关系？'),
+      AiMessage(
+        'assistant',
+        '到目前为止，书里还没有直接交代两人的关系，但有几处线索：\n\n'
+            '- **同在青石镇**：第一章里两人都在客栈附近出现。\n'
+            '- **都在等人**：白露推开旧书时，孟川正握紧马车的缰绳。\n\n'
+            '后面的情节可能会揭晓，我先不剧透。',
+      ),
+    ]);
+    final log = FakeAiLog();
+    AiChatPanel.debugClient = (c) =>
+        FakeAiClient(c, log, reply: const ['第一章里，白露在客栈推开旧书，', '许念、孟川陆续出场……']);
+    addTearDown(() => AiChatPanel.debugClient = null);
+    final book = (await tester.runAsync(
+      () => app.db.select(app.db.books).getSingle(),
+    ))!;
+    tester.view.physicalSize = const Size(393, 852) * 3;
+    tester.view.devicePixelRatio = 3;
+    final key = GlobalKey();
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: ProviderScope(
+          overrides: app.overrides,
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.light(),
+            home: TxtReaderView(book: book),
+          ),
+        ),
+      ),
+    );
+    await waitFor(tester, () async => currentPainter(tester) != null);
+    final size = tester.getSize(find.byType(TxtReaderView));
+    await tester.tapAt(Offset(size.width / 2, size.height / 2));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await capture(tester, key, 'ai_reader_menu');
+    await tester.tap(find.byTooltip(S.aiAskBook));
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'ai_chat');
+    await tester.tap(find.text(S.aiBookQuick.first));
+    await waitFor(tester, () async => log.systems.isNotEmpty);
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'ai_chat_reply');
+    await tester.tap(find.byTooltip(S.aiSwitchChat));
+    await waitFor(
+      tester,
+      () async => find.text(S.aiChatsShelf).evaluate().isNotEmpty,
+    );
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'ai_chat_switch');
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(S.aiSetTitle));
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'ai_settings');
+    await tester.drag(
+      find
+          .descendant(
+            of: find.byType(AiSettingsPage),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+      const Offset(0, -1400),
+    );
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'ai_settings_bottom');
+    await tester.drag(
+      find
+          .descendant(
+            of: find.byType(AiSettingsPage),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+      const Offset(0, 3000),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(S.aiAddModel));
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'ai_model_add');
+    await tester.tap(find.text('其他'));
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'ai_model_custom');
+    await app.unmount(tester);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+  });
+
   testWidgets('PDF 卡片阅读：卡片流、接上、小地图、长按看原页', (tester) async {
+    FeatureFlags.pdfCards = true;
+    addTearDown(() => FeatureFlags.pdfCards = false);
     await fonts(tester);
     // 假的原生渲染：用 test/fixtures/pdf 里真正渲染出来的两页
     final pages = <(int, int, Uint8List)>[];

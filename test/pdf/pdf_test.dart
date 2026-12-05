@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:dabeidushu/app/feature_flags.dart';
+import 'package:dabeidushu/app/strings.dart';
 import 'package:dabeidushu/data/app_paths.dart';
 import 'package:dabeidushu/data/book_repository.dart';
 import 'package:dabeidushu/data/database.dart';
@@ -184,12 +186,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('第 2 / 3 页'), findsOneWidget);
       expect(find.byType(Slider), findsOneWidget);
+      expect(find.text(S.pdfModeCards), findsNothing, reason: '卡片阅读暂不提供');
 
       await app.unmount(tester);
       expect(calls.last.method, 'close');
     });
 
     testWidgets('卡片阅读：菜单里换成"卡片"，页面切成卡片；卡片下面记笔记记在这张卡上；下次打开还是卡片', (tester) async {
+      FeatureFlags.pdfCards = true;
+      addTearDown(() => FeatureFlags.pdfCards = false);
       fakePdf();
       await open(tester);
       final size = tester.getSize(find.byType(PdfReaderView));

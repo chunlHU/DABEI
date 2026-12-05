@@ -814,6 +814,33 @@ class StringsEn extends StringsZhHans {
 
   @override
   String get hiddenRestored => 'Shown again';
+  @override
+  String get footnoteTitle => 'Note';
+  @override
+  String get footnoteMissing => 'This note has no text in the book';
+  @override
+  String get setTitleStyle => 'Chapter titles';
+  @override
+  String get setChapterEnd => 'Chapter endings';
+  @override
+  String get setTitleStyleHint =>
+      'Applies to TXT and EPUB; EPUB books shown in their own style keep their original titles. The ending mark is drawn when it fits under the last page of a chapter.';
+  @override
+  List<String> get titleStyleNames => const [
+    'Default',
+    'Bar',
+    'Centered',
+    'Numeral',
+    'Simple',
+  ];
+  @override
+  List<String> get chapterEndNames => const [
+    'None',
+    'Line',
+    'Dots',
+    'Ornament',
+    'Wave',
+  ];
 
   @override
   String get close => 'Close';
@@ -921,6 +948,18 @@ class StringsEn extends StringsZhHans {
 
   @override
   String get layoutFollowSettings => 'Follow Settings';
+  @override
+  String get layoutApplyAll => 'Apply to all books';
+  @override
+  String get layoutApplyAllTitle => 'Apply to all books?';
+  @override
+  String layoutApplyAllBody(int others) =>
+      'This book\'s font, size and spacing become the layout in Settings, used by every book.'
+      '${others > 0 ? '\n\n$others other ${others == 1 ? 'book' : 'books'} with their own layout will follow Settings too.' : ''}';
+  @override
+  String get layoutApplyAllOk => 'Apply';
+  @override
+  String get layoutApplied => 'Applied to all books';
 
   @override
   String get layoutAllBooks =>
@@ -2423,4 +2462,352 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get pdfCardsHint =>
       'Card reading splits pages into cards in reading order; each card is a crop of the original page. Long-press a card to see where it is.';
+
+  // ---------------- Import methods ----------------
+  @override
+  String get importFromDevice => 'Import from device';
+  @override
+  String get importFromDeviceHint => 'Pick books with the system file picker';
+  @override
+  String get importWifi => 'Wi-Fi transfer';
+  @override
+  String get importWifiHint =>
+      'Open an address on your computer and drop books in';
+  @override
+  String get importScanFolder => 'Scan a folder';
+  @override
+  String get importScanFolderHint =>
+      'List every book in a folder and choose which to import';
+  @override
+  String get importSmartScan => 'Smart scan';
+  @override
+  String get importSmartScanHint =>
+      'Scan the whole phone storage, grouped by format';
+  @override
+  String get wifiStarting => 'Starting…';
+  @override
+  String get wifiNoNetwork =>
+      'The phone is not on Wi-Fi. Connect to Wi-Fi (or turn on the hotspot for your computer) and try again';
+  @override
+  String get wifiRetry => 'Retry';
+  @override
+  String get wifiStep1 => 'Put the computer and phone on the same Wi-Fi';
+  @override
+  String get wifiStep2 => 'Open this address in the computer\'s browser';
+  @override
+  String get wifiStep3 =>
+      'Drop books onto the page; they are imported automatically';
+  @override
+  String get wifiCopy => 'Copy address';
+  @override
+  String get wifiCopied => 'Address copied';
+  @override
+  String get wifiVisited => 'A computer has opened the upload page';
+  @override
+  String get wifiOthers => 'If it does not open, try these addresses too:';
+  @override
+  String get wifiHelpTitle => 'The computer cannot open this address?';
+  @override
+  List<String> get wifiHelp => const [
+    'Type the whole address, including http:// at the start and the :port at the end, into the address bar (not a search box).',
+    'The computer and the phone must be on the same router. A guest network, a different Wi-Fi, or a cable to another router will not work.',
+    'Some routers turn on "AP isolation" (common at offices, hotels, malls and on many guest networks), so devices on the same network cannot reach each other. '
+        'If it works over the phone\'s hotspot but not over the same Wi-Fi, this is why: turn it off in the router\'s settings, or connect the computer to the phone\'s hotspot and come back to this page (the address will change).',
+    'Turn off any VPN, accelerator or proxy on the phone and try again.',
+    'Xiaomi and Redmi phones: in Security → Data usage → Network access, make sure Wi-Fi is allowed for Dabei Reader.',
+  ];
+  @override
+  String get wifiKeepOpen =>
+      'Stay on this page while transferring; the screen stays on. It turns off when you leave or after 10 idle minutes';
+  @override
+  String get wifiStopped =>
+      'No transfers for 10 minutes, so Wi-Fi transfer was turned off';
+  @override
+  String get wifiRestart => 'Turn on again';
+  @override
+  String get wifiReceived => 'Received';
+  @override
+  String get wifiNone => 'Nothing received yet';
+  @override
+  String get wifiFormats => 'TXT, EPUB, PDF, MOBI and AZW3, up to 1 GB each';
+  @override
+  String get scanTitle => 'Scan results';
+  @override
+  String get scanSmartTitle => 'Smart scan';
+  @override
+  String get scanScanning => 'Scanning…';
+  @override
+  String scanScanned(int n) => '$n files found';
+  @override
+  String get scanEmpty => 'No books found';
+  @override
+  String get scanFailed => 'Scan failed';
+  @override
+  String get scanOnShelf => 'On shelf';
+  @override
+  String get scanHideOnShelf => 'Hide books already on the shelf';
+  @override
+  String get scanSelectAll => 'Select all';
+  @override
+  String scanImport(int n) => n == 0 ? 'Import' : 'Import $n';
+  @override
+  String get scanSortName => 'Name';
+  @override
+  String get scanSortSize => 'Size';
+  @override
+  String get scanSortTime => 'Date';
+  @override
+  List<String> get scanGroupNames => const [
+    'EPUB',
+    'TXT',
+    'PDF',
+    'MOBI / AZW3',
+  ];
+  @override
+  String get scanSourceWechat => 'WeChat';
+  @override
+  String get scanSourceQq => 'QQ';
+  @override
+  String get scanSourceDownload => 'Download';
+  @override
+  String scanLimited(int n) => 'Too many files; only the first $n are listed';
+  @override
+  String get scanSmallTxt =>
+      'TXT files under 20 KB are unchecked (usually readmes or logs)';
+  @override
+  String get storageTitle => 'Allow reading phone storage';
+  @override
+  String get storageBody =>
+      'Scanning needs "All files access" to see books in Download, WeChat, QQ and other folders.\n\n'
+      'The app only looks for books (TXT, EPUB, PDF, MOBI, AZW3), reads only names and sizes, and never uploads anything. '
+      'You can turn this off in system settings at any time.';
+  @override
+  String get storageGo => 'Turn on';
+  @override
+  String get storageDenied =>
+      'Permission not granted. You can pick a folder with the system picker instead';
+  @override
+  String get storagePickInstead => 'Pick a folder';
+  @override
+  String get folderPickTitle => 'Choose a folder to scan';
+  @override
+  String get folderScanHere => 'Scan this folder';
+  @override
+  String get folderEmpty => 'No subfolders';
+  @override
+  String get folderRoot => 'Phone storage';
+
+  // ---------------- AI assistant ----------------
+  @override
+  String get aiTitle => 'AI assistant';
+  @override
+  String get aiAskBook => 'Ask this book';
+  @override
+  String get aiShelfTitle => 'AI library assistant';
+  @override
+  String get aiShelfEntryHint =>
+      'Organise the shelf and tags, analyse notes and reading';
+  @override
+  String get aiSettingsHint => 'Connect your own model API';
+  @override
+  String get aiNotSet => 'AI is not set up';
+  @override
+  String get aiNotSetHint =>
+      'Add an API key from your own model provider. DeepSeek, Qwen, Kimi, GLM, Claude and others are supported';
+  @override
+  String get aiGoSettings => 'Set up';
+  @override
+  String get aiInputHint => 'Ask something…';
+  @override
+  String get aiSend => 'Send';
+  @override
+  String get aiStop => 'Stop';
+  @override
+  String get aiRetry => 'Retry';
+  @override
+  String get aiClear => 'Clear history';
+  @override
+  String get aiClearConfirm => 'Clear this chat history?';
+  @override
+  String get aiCopied => 'Copied';
+  @override
+  String get aiPreparing => 'Gathering what you have read…';
+  @override
+  String get aiThinking => 'Thinking…';
+  @override
+  String get aiSwitchChat => 'Switch chat';
+  @override
+  String get aiNewChat => 'New chat';
+  @override
+  String get aiChatsShelf => 'DABEI';
+  @override
+  String get aiChatsBooks => 'Books';
+  @override
+  String get aiOpenBookToAsk => 'Open this book to keep asking';
+  @override
+  String aiChatTime(DateTime t) =>
+      '${t.month}/${t.day} ${t.hour}:${t.minute.toString().padLeft(2, '0')}';
+  @override
+  String get aiStopped => '(stopped)';
+  @override
+  String get aiBookEmpty =>
+      'Ask about the plot or characters, or get an outline. Answers use only what you have read, no spoilers';
+  @override
+  String get aiShelfEmpty =>
+      'Ask how to organise your shelf and tags, or get an analysis of your notes and reading habits';
+  @override
+  List<String> get aiBookQuick => const [
+    'Story so far',
+    'Outline so far',
+    'Main characters',
+    'This chapter',
+    'Foreshadowing',
+  ];
+  @override
+  List<String> get aiShelfQuick => const [
+    'Organise my shelf',
+    'My reading taste',
+    'Sum up my notes',
+    'What to read next',
+    'My reading habits',
+  ];
+  @override
+  List<String> get aiBookQuickPrompts => const [
+    'Summarise the main plot so far in a few paragraphs to refresh my memory.',
+    'Outline the story so far, chapter by chapter.',
+    'List the main characters so far, who they are and how they relate.',
+    'Summarise the current chapter.',
+    'What foreshadowing or open questions are there so far? (No spoilers.)',
+  ];
+  @override
+  List<String> get aiShelfQuickPrompts => const [
+    'Look at my shelf and design clearer categories and tags, saying which books get which tags.',
+    'Based on my shelf, finished books and reading time, analyse my reading taste.',
+    'Summarise my recent notes into a few themes and point out ideas worth revisiting.',
+    'From the unread or half-read books on my shelf, recommend what to read next and why.',
+    'Based on my reading records, describe my recent reading habits and give some suggestions.',
+  ];
+  @override
+  String get aiSetTitle => 'AI assistant';
+  @override
+  String get aiProvider => 'Provider';
+  @override
+  String get aiBaseUrl => 'API address';
+  @override
+  String get aiModel => 'Model';
+  @override
+  String get aiKey => 'API key';
+  @override
+  String get aiKeyHint => 'Paste your API key';
+  @override
+  String get aiKeySaved => 'Saved on this phone';
+  @override
+  String get aiTest => 'Test connection';
+  @override
+  String get aiTesting => 'Testing…';
+  @override
+  String aiTestOk(String reply) => 'Connected: $reply';
+  @override
+  String get aiSave => 'Save';
+  @override
+  String get aiSaved => 'Saved';
+  @override
+  String get aiIncludeNotes => 'Include full notes';
+  @override
+  String get aiIncludeNotesHint =>
+      'When off, the library assistant only sees how many notes each book has';
+  @override
+  String get aiFormat => 'API format';
+  @override
+  List<String> get aiFormatNames => const ['OpenAI-compatible', 'Anthropic'];
+  @override
+  String get aiGuideTitle => 'How to set up (DeepSeek example)';
+  @override
+  List<String> get aiGuideSteps => const [
+    'Open platform.deepseek.com in a browser, sign up and log in.',
+    'Top up a small amount, open "API keys", tap "Create API key" and copy the key starting with sk-.',
+    'Come back, tap "Add model", choose "DeepSeek" as the provider (address and model are filled in) and paste the key.',
+    'Tap "Test connection"; once it says connected, tap "Save". Then ask from the reader menu or the bottom of the Me page.',
+    'You can add more providers or models; they are listed under "My models". Tap one to make it the default, or switch at the top of the chat window.',
+  ];
+  @override
+  String get aiGuideOthers =>
+      'Other providers (Qwen, Doubao, Kimi, GLM, Hunyuan, SiliconFlow, OpenRouter, OpenAI, Gemini, Claude) work the same way: '
+      'sign up on their developer platform, get an API key, then add a model, pick the provider and paste the key. The address is filled in for you. '
+      'For a service not listed, choose "Other" and follow the notes on that page.';
+  @override
+  String get aiPrivacyTitle => 'What turning on AI means';
+  @override
+  String aiPrivacy(String host) =>
+      '· The app goes online only when you ask, test the connection or fetch the model list, sending content to your provider (${host.isEmpty ? 'the address you entered' : host}). Nothing is uploaded in the background.\n'
+      '· In the reader: the book title, author, the contents and text of the part you have read (about 20,000 characters at most). Unread parts are never sent.\n'
+      '· Library assistant: titles, authors, tags, reading status and progress, booklists, reading time, and notes (full text can be turned off above).\n'
+      '· Your questions and chat history go to the provider; how it stores and uses them is governed by its privacy policy.\n'
+      '· The API key and chat history stay on this phone only: not in backups, not synced.\n'
+      '· The provider bills you for usage; Dabei Reading is not involved.';
+  @override
+  String get aiNeedUrl => 'Enter the address and model first';
+  @override
+  String get aiSwitchModel => 'Switch model';
+  @override
+  String get aiMyModels => 'My models';
+  @override
+  String get aiAddModel => 'Add model';
+  @override
+  String get aiEditModel => 'Edit model';
+  @override
+  String get aiNoModels =>
+      'No models yet. Follow the guide below to get an API key; it takes a few minutes.';
+  @override
+  String get aiDefault => 'Default';
+  @override
+  String get aiEdit => 'Edit';
+  @override
+  String get aiDelete => 'Delete';
+  @override
+  String aiDeleteConfirm(String name) =>
+      'Delete "$name"? Its API key will be removed from this phone too.';
+  @override
+  String get aiResetUsage => 'Reset usage';
+  @override
+  String get aiNoUsage => 'Not used yet · tap to make it the default';
+  @override
+  String aiUsage(
+    int requests,
+    String total,
+    String input,
+    String output,
+    bool estimated,
+  ) =>
+      '$requests ${requests == 1 ? 'question' : 'questions'} · ${estimated ? 'about ' : ''}$total tokens (in $input, out $output)';
+  @override
+  String get aiModelIncomplete => 'Not finished; tap Edit on the right';
+  @override
+  String aiUrlAuto(String url) => 'API address: $url (filled in for you)';
+  @override
+  String get aiUrlChange => 'Change';
+  @override
+  String get aiCustomUrlHint =>
+      'Find the API address in the provider\'s developer docs, usually called base_url, like https://api.example.com/v1 '
+      '(without /chat/completions at the end). Most providers use the OpenAI format. Only https is supported.';
+  @override
+  String aiKeyWhere(String site) => 'Sign in at $site and create an API key.';
+  @override
+  String get aiModelManual => 'Tap a common model above, or type one';
+  @override
+  String get aiModelHint =>
+      'Not sure? Use the first one. For other models, tap "Get model list" to fetch the provider\'s latest list.';
+  @override
+  String get aiFetchModels => 'Get model list';
+  @override
+  String get aiFetchingModels => 'Fetching…';
+  @override
+  String aiFetchedModels(int n) => '$n models from the provider; tap to choose';
+  @override
+  String get aiFetchedNone =>
+      'The provider returned no models; type the model name';
+  @override
+  String get aiFetchNeedKey => 'Enter the API key first';
+  @override
+  String get aiModelSearch => 'Search models';
 }

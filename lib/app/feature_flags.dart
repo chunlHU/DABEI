@@ -8,4 +8,8 @@ abstract final class FeatureFlags {
   /// "我的"里只保留登录 / 注册的界面。同步引擎、服务器代码和测试都留着，以后打开这个开关即可。
   /// 不是常量：同步的测试里打开。
   static bool sync = false;
+
+  /// PDF 卡片阅读（按阅读顺序切成卡片）：还在打磨，这一阶段只提供原页阅读。
+  /// 代码和测试都留着；打开后 PDF 底部菜单会出现"原页 / 卡片"切换。不是常量：测试里打开。
+  static bool pdfCards = false;
 }

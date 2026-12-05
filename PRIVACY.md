@@ -1,9 +1,10 @@
 # 隐私说明
 
-适用于：大备读书（Dabei Reader）安卓版 v0.9.0 测试版
-更新日期：2026-11-26
+适用于：大备读书（Dabei Reader）安卓版 v0.9.4 测试版
+更新日期：2026-12-05
 
 一句话：**大备读书不收集你的任何个人信息。你的书、笔记和阅读记录只存在你自己的手机上。**
+只有你自己开启并使用"AI 问答"时，提问用到的内容才会发给**你自己选的** AI 服务商（见第四节）。
 
 English summary at the end.
 
@@ -14,7 +15,7 @@ English summary at the end.
 - 不需要注册、登录，没有账号。
 - 不接入任何统计、广告、推送、崩溃上报或其他第三方数据 SDK。
 - 不读取设备标识（IMEI、Android ID、广告 ID、MAC 地址等），不读取通讯录、位置、短信、相册。
-- 书的文件和正文**从不上传**到任何服务器。
+- 书的文件和正文不会上传到我们的服务器（我们也没有这样的服务器）。只有你使用"AI 问答"提问时，相关的正文片段会发给你自己设置的 AI 服务商（见第四节）。
 - 我们没有收集用户数据的服务器。
 
 ## 二、存在你手机上的东西
@@ -27,6 +28,7 @@ English summary at the end.
 | 阅读进度、书架、书单、标签、设置 | 存在 App 的本地数据库里 |
 | 笔记、划线、语音笔记的录音 | 本地数据库和 App 文件夹里 |
 | 头像、书架语录背景图 | 你自己选的图片，复制一份到 App 文件夹 |
+| AI 设置和聊天记录 | 你存下的 AI 模型（服务商、接口地址、模型、API Key、累计用量），以及每本书和书房助手的聊天记录；只存在 App 文件夹里，不进 App 的备份文件 |
 | 安装编号 | 第一次打开时随机生成的一串字符，只存在本机，为以后的多设备同步预留；它不是设备标识，卸载重装就换一个 |
 
 App 关闭了系统的自动备份和换机迁移（安卓的云备份、iOS 的 iCloud 备份），以上数据不会被系统传到云端。
@@ -36,15 +38,17 @@ App 关闭了系统的自动备份和换机迁移（安卓的云备份、iOS 的
 
 | 权限 | 用途 | 什么时候申请 |
 |---|---|---|
-| 网络 | 只用于下载正文字体和检查新版本（见第四节） | 安装时（安卓的网络权限不需要询问） |
+| 网络 | 下载正文字体、检查新版本、AI 问答、Wi-Fi 传书（见第四节） | 安装时（安卓的网络权限不需要询问） |
+| 网络状态 | Wi-Fi 传书时问系统哪个网络是 Wi-Fi，好显示电脑能打开的地址；不读取任何标识 | 安装时（不需要询问） |
+| 所有文件访问（可选） | "扫描文件夹""智能扫描"时列出手机存储里的书（只看文件名、大小和修改时间，不读其他文件的内容）；只有你勾选导入的书才会被复制进 App | 第一次扫描时，先说明用途再跳到系统设置由你开启；不开也能用系统的文件夹选择器扫描单个文件夹 |
 | 麦克风 | 录语音笔记；录音只存在手机上 | 第一次录语音笔记时，先说明用途再询问；拒绝不影响其他功能 |
 | 前台服务、唤醒锁 | 听书时在后台继续朗读，通知栏和锁屏显示播放控制 | 安装时（不需要询问） |
 
-选择书籍文件、备份文件、头像图片用的是系统自带的文件选择器和照片选择器，只能拿到你选中的那一个文件，不需要存储或相册权限。
+"从本机导入"、选择备份文件和头像图片用的是系统自带的文件选择器和照片选择器，只能拿到你选中的文件，不需要存储或相册权限。
 
 ## 四、联网
 
-这一版只有两种联网，都不发送你的书、笔记或任何个人信息：
+这一版有四种联网。前两种不发送你的书、笔记或任何个人信息；后两种只在你主动使用时发生：
 
 1. **检查新版本**（安卓）：打开 App 时，最多每 12 小时一次，读取官网上的版本清单 `https://dabeidushu.com/version.json`
    （里面只有最新的版本号、更新说明和下载地址）。有新版本时提示你，点"去下载"才会用浏览器打开下载地址。
@@ -52,7 +56,18 @@ App 关闭了系统的自动备份和换机迁移（安卓的云备份、iOS 的
 2. **下载正文字体**：你在设置里选用某种正文字体（宋体、楷体、仿宋）并确认下载时，App 会从公开的字体镜像下载字体文件，
    依次尝试 registry.npmmirror.com、unpkg.com、cdn.jsdelivr.net。下载完会核对文件的校验值。
 
-和访问任何网站一样，这些服务器能看到你的网络地址（IP）。除此之外，App 不会主动联网。
+3. **AI 问答**（可选，默认关闭）：只有你在"设置 → AI 助手"里填好自己的服务商和 API Key 后才能用；
+   只在你提问、点"测试连接"或"获取模型列表"时联网，把下面的内容通过 HTTPS 发给**你设置的**服务商（比如 api.deepseek.com），不会在后台上传
+   （"测试连接"只发一句"你好"，"获取模型列表"只带上你的 API Key）：
+   - 阅读中提问：这本书的书名、作者、你已读部分的目录和正文片段（最多约两万字），不发送还没读到的部分；
+   - 书房助手（书架、笔记页右下角的 AI 小圆按钮）：书架上的书名、作者、标签、阅读状态和进度、书单、读完的纸质书、阅读时长，以及笔记全文（可在设置里关掉，关掉后只发每本书的笔记条数）；
+   - 你的问题和同一窗口里最近的几轮对话。
+
+   服务商如何保存和使用这些内容，以它自己的隐私政策为准；费用由服务商按用量向你收取。API Key 只存在手机上，只发给你设置的那个地址。
+4. **Wi-Fi 传书**：打开"导入 → Wi-Fi 传书"那一页时，App 在手机上开一个只在局域网里能访问的网页，让同一 Wi-Fi 下的电脑把书传到手机。
+   它不连接互联网；离开这一页或 10 分钟没有传书会自动关闭。开着时同一网络里的其他设备也能打开这个网页上传文件，所以请在自己信任的网络里使用。
+
+和访问任何网站一样，前三种联网的服务器能看到你的网络地址（IP）。除此之外，App 不会主动联网。
 
 ## 五、交给其他 App 的情况（都由你主动发起）
 
@@ -76,4 +91,4 @@ App 不收集任何人的个人信息，也包括儿童。
 
 ## English summary
 
-Dabei Reader collects **no personal data**. There is no account, no analytics, no ads and no third-party data SDK, and device identifiers are never read. Books, notes, reading progress and recordings are stored only in the app's private folder on your phone; system cloud backup is turned off for this data, and the in-app backup writes a file to your phone's Download folder for you to keep. The microphone is used only to record voice notes, after you are asked. The only network access is checking the official site for a new version (at most every 12 hours on Android; can be turned off) and downloading a reading font from public mirrors (registry.npmmirror.com, unpkg.com, cdn.jsdelivr.net) when you choose to; neither sends anything about you. Sharing, translation and text-to-speech hand data to apps or engines you choose. Questions: open an issue on GitHub or email dabeidushu@gmail.com.
+Dabei Reader collects **no personal data**. There is no account, no analytics, no ads and no third-party data SDK, and device identifiers are never read. Books, notes, reading progress, recordings and AI settings (including your API key and chat history) are stored only in the app's private folder on your phone; system cloud backup is turned off for this data, and the in-app backup writes a file to your phone's Download folder for you to keep. The microphone is used only to record voice notes, after you are asked. Optional all-files access is used only to list book files (names, sizes, dates) when you scan a folder. Network access: checking the official site for a new version (at most every 12 hours on Android; can be turned off) and downloading a reading font from public mirrors (registry.npmmirror.com, unpkg.com, cdn.jsdelivr.net) when you choose to, neither of which sends anything about you; the optional AI Q&A, which only when you ask a question sends the book's title, the part you have already read (or your shelf, reading records and notes) and your question to the AI provider you configured yourself; and Wi-Fi transfer, a local web page served on your Wi-Fi network only while that screen is open. Sharing, translation and text-to-speech hand data to apps or engines you choose. Questions: open an issue on GitHub or email dabeidushu@gmail.com.

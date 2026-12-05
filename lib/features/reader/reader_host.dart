@@ -34,6 +34,7 @@ import '../settings/system_weight.dart';
 import '../stats/reading_stats.dart';
 import '../sync/account_controller.dart';
 import '../sync/sync_store.dart';
+import 'footnote_bubble.dart';
 import 'page_turn_view.dart';
 import 'reader_selection.dart';
 import 'reader_system.dart';
@@ -381,6 +382,11 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   /// 点页面：点在笔记标记上时打开笔记；
   /// 点在"广"字标记上时弹出原文，可以"这不是广告，恢复显示"。
   bool tapContent(PageRef page, Offset point) {
+    final note = page.layout.footnoteAt(page.page, point);
+    if (note != null) {
+      _showFootnote(page, note.$1, note.$2);
+      return true;
+    }
     final hits = [
       for (final (n, r) in _notesOn(page))
         if (r.inflate(16).contains(point)) n,
@@ -397,6 +403,36 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     if (hidden == null) return false;
     unawaited(_showHidden(hidden));
     return true;
+  }
+
+  /// 正文按书籍自带的样式显示（EPUB 阅读页覆盖）：这时章节标题、章末不加装饰
+  bool usesBookStyle(ReaderSettings s) => false;
+
+  /// 注释的内容（EPUB 阅读页覆盖：书末注释要去别的文件里读）
+  String? footnoteText(FootnoteRef ref) => ref.text;
+
+  /// 点了注释标记：在它旁边浮出注释（[rect] 是标记在页面上的位置）
+  void _showFootnote(PageRef page, FootnoteRef ref, Rect rect) {
+    final view = turnKey.currentState;
+    final box = turnKey.currentContext?.findRenderObject() as RenderBox?;
+    final a = view?.layerPointOf(page, rect.topLeft);
+    final b = view?.layerPointOf(page, rect.bottomRight);
+    final anchor = box != null && a != null && b != null
+        ? Rect.fromPoints(box.localToGlobal(a), box.localToGlobal(b))
+        : rect;
+    String? text;
+    try {
+      text = footnoteText(ref);
+    } on Object {
+      text = null;
+    }
+    unawaited(
+      showFootnoteBubble(
+        context,
+        anchor: anchor,
+        text: text ?? S.footnoteMissing,
+      ),
+    );
   }
 
   Future<void> _showHidden(HiddenText hidden) async {
@@ -1257,6 +1293,7 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       uiFontFamily: uiFont,
       systemWeight: ref.watch(systemWeightProvider).effective,
       texture: paper,
+      bookStyle: usesBookStyle(s),
     );
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: overlayStyleFor(theme),

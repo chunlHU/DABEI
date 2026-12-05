@@ -189,6 +189,7 @@ class Purifier {
       end: c.end,
       title: c.title,
       blocks: r.blocks,
+      endsChapter: c.endsChapter,
     );
   }
 
@@ -413,6 +414,7 @@ class Purifier {
               r.style,
               image: r.image,
               hidden: r.hidden,
+              note: r.note,
             ),
           );
         }
@@ -426,6 +428,7 @@ class Purifier {
             r.style,
             image: r.image,
             hidden: r.hidden,
+            note: r.note,
           ),
         );
       }

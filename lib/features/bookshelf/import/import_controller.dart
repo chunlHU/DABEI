@@ -77,7 +77,8 @@ class ImportState {
 class ImportController extends Notifier<ImportState> {
   int _seq = 0;
   int _noticeSerial = 0;
-  final _queue = <({int id, Future<ImportSource> Function() open})>[];
+  final _queue =
+      <({int id, Future<ImportSource> Function() open, String? temp})>[];
   final _outcomes = <ImportOutcome>[];
   final _failures = <String>[];
   bool _running = false;
@@ -109,10 +110,24 @@ class ImportController extends Notifier<ImportState> {
           ),
       ], openWhenDone: openWhenDone);
 
-  /// 测试也直接用这个入口。
+  /// 导入 App 自己临时存的文件（Wi-Fi 传书收到的）：导入完（成功或失败）就删掉
+  Future<void> importTempFiles(List<({String path, String name})> files) =>
+      importSources(
+        [
+          for (final f in files)
+            (
+              name: f.name,
+              open: () async => FileImportSource(f.path, name: f.name),
+            ),
+        ],
+        temps: [for (final f in files) f.path],
+      );
+
+  /// 测试也直接用这个入口。[temps] 和 [sources] 一一对应：导入后要删掉的临时文件。
   Future<void> importSources(
     List<({String name, Future<ImportSource> Function() open})> sources, {
     bool openWhenDone = false,
+    List<String?>? temps,
   }) async {
     if (sources.isEmpty) return;
     if (!_running) {
@@ -123,9 +138,9 @@ class ImportController extends Notifier<ImportState> {
     }
     _batchSize += sources.length;
     final added = <ImportTask>[];
-    for (final s in sources) {
+    for (final (i, s) in sources.indexed) {
       final id = ++_seq;
-      _queue.add((id: id, open: s.open));
+      _queue.add((id: id, open: s.open, temp: temps?[i]));
       added.add(ImportTask(id: id, name: s.name));
     }
     state = ImportState(
@@ -176,9 +191,10 @@ class ImportController extends Notifier<ImportState> {
         );
         _update(job.id, (t) => t.copyWith(status: ImportTaskStatus.failed));
       } finally {
-        if (tmp != null) {
+        for (final t in [tmp, job.temp]) {
+          if (t == null) continue;
           try {
-            File(tmp).deleteSync();
+            File(t).deleteSync();
           } catch (_) {}
         }
       }

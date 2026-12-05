@@ -274,4 +274,83 @@ void main() {
     expect(imageSizeOf(webp), const Size(640, 480));
     expect(imageSizeOf(Uint8List.fromList(utf8.encode('<svg/>'))), isNull);
   });
+
+  group('按目录识别章节标题', () {
+    final long = '爱丽丝坐在姐姐身边，无事可做，开始觉得有点厌倦了。' * 8;
+    Future<EpubSession> open() => _openBytes(
+      buildEpub(
+        chapters: {
+          // 书名、简介，然后两章都在同一个文件里，章节名用 <p class>，不是 <h1>–<h3>
+          'all.xhtml':
+              '<h1>爱丽丝梦游仙境</h1><p>$long</p>'
+              '<p class="t" id="c1">第一章 掉进兔子洞</p><p>$long</p>'
+              '<div id="c2"><p class="t">第二章</p><p class="t">泪水之潭</p></div>'
+              '<p>$long</p>',
+          // 文件开头先是书名一行，再是章节名
+          'c3.xhtml': '<p>爱丽丝梦游仙境</p><h2>第三章 无谓的竞赛</h2><p>$long</p>',
+        },
+        toc: [
+          ('爱丽丝梦游仙境', 'text/all.xhtml'),
+          ('第一章 掉进兔子洞', 'text/all.xhtml#c1'),
+          ('第二章 泪水之潭', 'text/all.xhtml#c2'),
+          ('第三章 无谓的竞赛', 'text/c3.xhtml'),
+        ],
+      ),
+    );
+
+    test('文件中间的章节名、分成两段的章节名、前面有书名的章节名都认出来', () async {
+      final s = await open();
+      final a = await s.sectionContent(0);
+      final texts = [for (final b in a.blocks) (b as TextBlock)];
+      final c1 = texts.firstWhere((b) => b.text == '第一章 掉进兔子洞');
+      expect(c1.style.role, BlockRole.title);
+      expect(c1.style.chapterHead, isTrue);
+      expect(c1.style.breakBefore, isTrue, reason: '文件中间的一章从新的一页开始');
+      final c2 = texts.firstWhere((b) => b.text == '第二章');
+      final c2b = texts.firstWhere((b) => b.text == '泪水之潭');
+      expect(c2.style.chapterHead && c2.style.breakBefore, isTrue);
+      expect(c2b.style.role, BlockRole.title);
+      expect(c2b.style.chapterHead, isFalse);
+      // 文件开头的书名本来就是标题：不改
+      expect(texts.first.style.chapterHead, isFalse);
+      expect(texts.where((b) => b.text == long).map((b) => b.style.role), [
+        for (var i = 0; i < 3; i++) BlockRole.body,
+      ]);
+
+      final c = await s.sectionContent(1);
+      final h = c.blocks[1] as TextBlock;
+      expect(h.text, '第三章 无谓的竞赛');
+      expect(h.style.chapterHead, isTrue);
+      expect(h.style.breakBefore, isFalse, reason: '目录指向文件开头：不另起一页');
+    });
+
+    test('标题样式：文件中间的章节标题也加装饰、另起一页', () async {
+      final s = await open();
+      final a = await s.sectionContent(0);
+      const t = ReaderTypography(titleStyle: TitleStyle.bar);
+      final layout = layoutSection(a, t, _geometry);
+      addTearDown(layout.dispose);
+      final decorated = [
+        for (final p in layout.paragraphs)
+          if (p.decor != null) p.text,
+      ];
+      expect(decorated, ['爱丽丝梦游仙境', '第一章 掉进兔子洞', '第二章', '泪水之潭']);
+      // 每一章的标题都在页首
+      for (final title in ['第一章 掉进兔子洞', '第二章']) {
+        final at = layout.paragraphs.indexWhere((p) => p.text == title);
+        expect(
+          layout.pages.any(
+            (pg) => pg.fragments.isNotEmpty && pg.fragments.first.para == at,
+          ),
+          isTrue,
+          reason: title,
+        );
+      }
+      // 默认样式：只另起一页，不加装饰
+      final plain = layoutSection(a, const ReaderTypography(), _geometry);
+      addTearDown(plain.dispose);
+      expect(plain.paragraphs.where((p) => p.decor != null), isEmpty);
+      expect(plain.pages.length, layout.pages.length);
+    });
+  });
 }

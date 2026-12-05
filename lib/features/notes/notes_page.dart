@@ -11,6 +11,7 @@ import '../../app/selection_bar.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../../app/toast.dart';
+import '../ai/ai_entries.dart';
 import 'note_export.dart';
 import 'note_link_views.dart';
 import 'note_links.dart';
@@ -127,6 +128,8 @@ class _AllNotesPageState extends ConsumerState<AllNotesPage> {
             }
           },
           child: Scaffold(
+            // AI 书房助手的入口（可以问笔记相关的问题）；多选时让开
+            floatingActionButton: _selected == null ? const AiFab() : null,
             appBar: _selected != null
                 ? _selectionBar(shown)
                 : _searching

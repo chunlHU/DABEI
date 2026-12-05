@@ -43,6 +43,99 @@ ConvertedChapter convertXhtml(
   EpubStyleMode mode = EpubStyleMode.unified,
 }) => _Converter(path, sheet ?? StyleSheet.empty, mode).run(source);
 
+/// 解析一章 XHTML（先把 HTML 解析规则下会出错的自闭合标签改写好）
+dom.Document parseXhtml(String source) =>
+    html.parse(_Converter._fixSelfClosing(source));
+
+/// 注释号："[1]""（2）""①""注1""*"这类短短的标记
+final _noteMark = RegExp(
+  r'^[\[(（〔［【〈<]?\s*(?:\d{1,4}|[a-zA-Z*†‡]|[①-⑳㉑-㉟㊱-㊿❶-❿➀-➓]|注\s*\d{0,4}|[一二三四五六七八九十百]{1,4})\s*[\])）〕］】〉>]?$',
+);
+
+/// 注释内容开头的编号（"[1]""1.""①"），显示时去掉
+final _noteLead = RegExp(
+  r'^\s*(?:[\[(（〔［【]\s*\d{1,4}\s*[\])）〕］】]|\d{1,4}\s*[.、．:：]|[①-⑳㉑-㉟㊱-㊿❶-❿➀-➓])\s*',
+);
+
+String _epubType(dom.Element e) {
+  for (final a in e.attributes.entries) {
+    final k = a.key.toString().toLowerCase();
+    if (k == 'epub:type' || k == 'role' || k.endsWith(':type')) {
+      return a.value.toLowerCase();
+    }
+  }
+  return '';
+}
+
+/// [a] 是注释链接时返回注释的位置（zip 里的路径#锚点），否则 null。认这几种：
+/// EPUB 3 的 `epub:type="noteref"`、多看等书的 `class="...footnote..."`，
+/// 以及指向锚点、文字是"[1]""①""注"这类短标记或者只有一个小图标的链接。
+String? noteLinkTarget(dom.Element a, String path) {
+  final href = a.attributes['href'];
+  if (href == null) return null;
+  final hash = href.indexOf('#');
+  if (hash < 0 || hash == href.length - 1) return null;
+  final file = href.substring(0, hash);
+  if (file.contains(':')) return null; // http:、mailto: 之类
+  final text = a.text.trim();
+  if (text.length > 12) return null;
+  final type = _epubType(a);
+  final classes = a.className.toLowerCase().split(RegExp(r'\s+'));
+  final strong =
+      type.contains('noteref') ||
+      classes.any(
+        (c) =>
+            c.contains('footnote') ||
+            c.contains('noteref') ||
+            c == 'note' ||
+            c.startsWith('note-') ||
+            c.startsWith('note_'),
+      );
+  final icon =
+      text.isEmpty &&
+      (a.querySelector('img') != null || a.querySelector('image') != null);
+  final weak = icon || (text.isNotEmpty && _noteMark.hasMatch(text));
+  if (!strong && !weak) return null;
+  if (!weak && text.length > 6) return null;
+  final target = file.isEmpty
+      ? path
+      : p.posix.normalize(
+          p.posix.join(p.posix.dirname(path), Uri.decodeFull(file)),
+        );
+  return '$target#${Uri.decodeFull(href.substring(hash + 1))}';
+}
+
+/// 文档里锚点 [id] 处的注释内容：锚点在行内（`<a id>`、`<span id>`）时取它所在的那一段；
+/// 去掉开头的编号；找不到时返回 null。
+String? footnoteTextIn(dom.Document doc, String id) {
+  var t = doc.getElementById(id);
+  if (t == null) {
+    for (final a in doc.querySelectorAll('a')) {
+      if (a.attributes['name'] == id) {
+        t = a;
+        break;
+      }
+    }
+  }
+  if (t == null) return null;
+  var e = t;
+  while ((!_blocks.contains(e.localName) || e.text.trim().isEmpty) &&
+      e.parent != null &&
+      e.parent!.localName != 'body' &&
+      e.parent!.localName != 'html') {
+    e = e.parent!;
+  }
+  var text = e.text
+      .replaceAll(_cjkGap, '')
+      .replaceAll(_spaces, ' ')
+      .trim()
+      .replaceFirst(_noteLead, '')
+      .trim();
+  if (text.isEmpty) return null;
+  if (text.length > 3000) text = '${text.substring(0, 3000)}…';
+  return text;
+}
+
 const _skip = {
   'head', 'script', 'style', 'template', 'noscript', 'title', 'rt', 'rp', //
   'button', 'input', 'select', 'textarea', 'object', 'iframe', 'audio', 'video',
@@ -197,8 +290,12 @@ class _Converter {
 
   bool get _book => mode == EpubStyleMode.book;
 
+  /// 注释链接（`<a>` → 注释），转换前先找好
+  final _notes = Map<dom.Element, FootnoteRef>.identity();
+
   ConvertedChapter run(String source) {
     final doc = html.parse(_fixSelfClosing(source));
+    _findNotes(doc);
     // 文件里的 <style>
     for (final s in doc.querySelectorAll('style')) {
       sheet = sheet.merge(StyleSheet.parse(s.text, orderBase: 100000));
@@ -211,6 +308,71 @@ class _Converter {
     }
     _markTitle();
     return ConvertedChapter(blocks, anchors, _offset);
+  }
+
+  /// 找出这一章里的注释链接。注释本身（章末、书末注释列表里指回正文的"[1]"）不算：
+  /// 它在注释的锚点里面，或者在一段的开头（正文里的注释号不会出现在段首）。
+  void _findNotes(dom.Document doc) {
+    final found = <dom.Element, String>{};
+    for (final a in doc.querySelectorAll('a')) {
+      final target = noteLinkTarget(a, path);
+      if (target != null && !_leadsBlock(a)) found[a] = target;
+    }
+    if (found.isEmpty) return;
+    final here = '$path#';
+    final ids = {
+      for (final t in found.values)
+        if (t.startsWith(here)) t.substring(here.length),
+    };
+    for (final MapEntry(key: a, value: target) in found.entries) {
+      if (_inNoteBody(a, ids)) continue;
+      final text = target.startsWith(here)
+          ? footnoteTextIn(doc, target.substring(here.length))
+          : null;
+      _notes[a] = FootnoteRef(target, text);
+    }
+  }
+
+  static bool _inNoteBody(dom.Element a, Set<String> ids) {
+    for (dom.Element? e = a; e != null; e = e.parent) {
+      if (e.id.isNotEmpty && ids.contains(e.id)) return true;
+      final name = e.attributes['name'];
+      if (name != null && ids.contains(name)) return true;
+      final type = _epubType(e);
+      if (type.contains('footnote') ||
+          type.contains('endnote') ||
+          type.contains('rearnote')) {
+        return true;
+      }
+      final cls = e.className.toLowerCase();
+      if (cls.contains('footnote-item') || cls.contains('footnote-content')) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// [a] 是不是它所在那一段的第一样东西（前面没有字、没有图）
+  static bool _leadsBlock(dom.Element a) {
+    var block = a.parent;
+    while (block != null && !_blocks.contains(block.localName)) {
+      block = block.parent;
+    }
+    if (block == null) return false;
+    bool? first(dom.Node n) {
+      if (identical(n, a)) return true;
+      if (n is dom.Text) return n.data.trim().isEmpty ? null : false;
+      if (n is dom.Element) {
+        if (n.localName == 'img') return false;
+        for (final c in n.nodes) {
+          final r = first(c);
+          if (r != null) return r;
+        }
+      }
+      return null;
+    }
+
+    return first(block) ?? false;
   }
 
   /// XHTML 里的 `<a id="x"/>`、`<div/>` 在 HTML 解析规则下会被当成没闭合的标签，把后面的内容都包进去，
@@ -287,6 +449,15 @@ class _Converter {
     }
 
     final c = _derive(tag, e, decls, ctx);
+    final note = tag == 'a' ? _notes[e] : null;
+    if (note != null) {
+      final start = _text.length;
+      for (final child in e.nodes) {
+        _node(child, c);
+      }
+      if (_text.length > start) _markNote(start, note);
+      return;
+    }
     if (_blocks.contains(tag)) {
       _flush();
       final saved = _block;
@@ -450,12 +621,44 @@ class _Converter {
     if (image == null &&
         last != null &&
         last.image == null &&
+        last.note == null &&
         last.end == start &&
         last.style == style) {
       _runs[_runs.length - 1] = StyledRun(last.start, _text.length, style);
     } else {
       _runs.add(StyledRun(start, _text.length, style, image: image));
     }
+  }
+
+  /// 段内 [start] 到现在的文字（注释号、注释小图标）标成注释：原来的样式片段去掉，换成一个注释片段
+  void _markNote(int start, FootnoteRef note) {
+    final t = _text.toString();
+    var a = start, b = t.length;
+    while (a < b && _isSpace(t.codeUnitAt(a))) {
+      a++;
+    }
+    while (b > a && _isSpace(t.codeUnitAt(b - 1))) {
+      b--;
+    }
+    if (a >= b) return;
+    final kept = <StyledRun>[];
+    for (final r in _runs) {
+      if (r.end <= a || r.start >= b) {
+        kept.add(r);
+        continue;
+      }
+      // 和注释号部分重叠的（外面包着的上标、粗体）：只留注释号前后的部分
+      if (r.start < a) {
+        kept.add(StyledRun(r.start, a, r.style, image: r.image));
+      }
+      if (r.end > b) kept.add(StyledRun(b, r.end, r.style, image: r.image));
+    }
+    kept
+      ..add(StyledRun(a, b, const RunStyle(), note: note))
+      ..sort((x, y) => x.start.compareTo(y.start));
+    _runs
+      ..clear()
+      ..addAll(kept);
   }
 
   void _image(String src, _Ctx ctx) {
@@ -494,6 +697,7 @@ class _Converter {
             r.end.clamp(a, b) - a,
             r.style,
             image: r.image,
+            note: r.note,
           ),
     ];
     // 只有图片的段落：图片独占一块

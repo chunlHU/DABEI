@@ -211,4 +211,61 @@ void main() {
     expect(cssLengthEm('200%'), 2);
     expect(cssFontScale('large'), 1.2);
   });
+
+  group('注释', () {
+    List<StyledRun> notes(ConvertedChapter c) => [
+      for (final b in _texts(c))
+        for (final r in b.runs)
+          if (r.note != null) r,
+    ];
+
+    test('EPUB 3 的 noteref：注释号标成注释，注释内容在同一个文件里时直接取出来（去掉开头的编号）', () {
+      final c = _conv(
+        '<p>他走进城门<a epub:type="noteref" href="#n1"><sup>[1]</sup></a>，天黑了。</p>'
+        '<aside epub:type="footnote" id="n1"><p><a href="#r1">[1]</a> 城门：旧时的北门。</p></aside>',
+      );
+      final b = _texts(c).first;
+      // 原文的字不变（位置、笔记都按原文算）
+      expect(b.text, '他走进城门[1]，天黑了。');
+      final n = notes(c);
+      expect(n, hasLength(1));
+      expect((n.single.start, n.single.end), (5, 8));
+      expect(n.single.note!.target, 'OEBPS/text/ch1.xhtml#n1');
+      expect(n.single.note!.text, '城门：旧时的北门。');
+      // 外面包着的上标样式让给注释
+      expect(b.runs.where((r) => r.style.script != 0), isEmpty);
+    });
+
+    test('多看格式：注释是一个小图标，注释在书末的文件里（内容点开时再读）', () {
+      final c = _conv(
+        '<p>正文<a class="duokan-footnote" href="../text/notes.xhtml#note_3">'
+        '<img src="../images/note.png"/></a>继续。</p>',
+      );
+      final b = _texts(c).single;
+      expect(b.text, '正文￼继续。');
+      final n = notes(c).single;
+      expect(n.image, isNull);
+      expect(n.note!.target, 'OEBPS/text/notes.xhtml#note_3');
+      expect(n.note!.text, isNull);
+    });
+
+    test('只有短标记文字的锚点链接也算；普通链接、章末注释列表里指回正文的编号不算', () {
+      final c = _conv(
+        '<p>甲<a href="#a1" id="r1">①</a>乙<a href="#sec2">见第二节</a>'
+        '<a href="http://x.org/#a">[2]</a></p>'
+        '<p id="a1"><a href="#r1">①</a>注释一</p>',
+      );
+      final n = notes(c);
+      expect(n, hasLength(1));
+      expect(n.single.note!.text, '注释一');
+    });
+
+    test('footnoteTextIn：锚点在行内时取它所在的那一段；找不到返回 null', () {
+      final doc = parseXhtml(
+        '<html><body><div><p><span id="x"></span>[3] 第三条注释。</p></div></body></html>',
+      );
+      expect(footnoteTextIn(doc, 'x'), '第三条注释。');
+      expect(footnoteTextIn(doc, 'nope'), isNull);
+    });
+  });
 }

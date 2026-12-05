@@ -287,6 +287,14 @@ class StringsZhHans {
   String get hiddenHint => '下面是被隐藏的原文。如果不是广告，可以恢复显示，以后这本书里同样的文字不再隐藏。';
   String get hiddenRestore => '这不是广告，恢复显示';
   String get hiddenRestored => '已恢复显示';
+  String get footnoteTitle => '注释';
+  String get footnoteMissing => '这条注释在书里找不到内容';
+  String get setTitleStyle => '章节标题';
+  String get setChapterEnd => '章末样式';
+  String get setTitleStyleHint =>
+      '对 TXT 和 EPUB 都生效；EPUB 选了"书籍自带样式"时按书里原来的样子显示。章末样式在章节最后一页正文下面放得下时才画。';
+  List<String> get titleStyleNames => const ['默认', '竖线', '居中', '大序号', '简约'];
+  List<String> get chapterEndNames => const ['无', '短线', '三点', '花饰', '波纹'];
   String get close => '关闭';
   String get purifyAllowed => '恢复显示的（不当作广告）';
   String get builtinAdFeature => '广告特征识别';
@@ -321,6 +329,13 @@ class StringsZhHans {
   String get layoutBookOnly => '字号、字体、间距只用于这本书';
   String get layoutBookOnlyChanged => '这本书的排版单独调过，不跟着"设置"走';
   String get layoutFollowSettings => '跟随设置';
+  String get layoutApplyAll => '应用到所有书';
+  String get layoutApplyAllTitle => '应用到所有书？';
+  String layoutApplyAllBody(int others) =>
+      '把这本书的字号、字体、间距等排版设为"设置"里的排版，所有书都用这一套。'
+      '${others > 0 ? '\n\n另外 $others 本单独调过排版的书也会改成跟随设置。' : ''}';
+  String get layoutApplyAllOk => '应用';
+  String get layoutApplied => '已应用到所有书';
   String get layoutAllBooks => '这里的排版对全部书籍生效；在书里单独调过排版的书，以书里的为准。';
   String get readerEncodingShort => '编码';
   String get readerBlockBroken => '（这一段显示不出来，已跳过）';
@@ -869,6 +884,206 @@ class StringsZhHans {
   String get pdfMinimap => '这一页的全貌：框出的是现在读到的卡片';
   String get pdfAnalyzing => '正在切分这一页…';
   String get pdfCardsHint => '卡片阅读：按阅读顺序把页面切成一张张卡片，卡片就是原页面的截图。长按卡片看它在原页的位置';
+
+  // ---------------- 导入方式 ----------------
+  String get importFromDevice => '从本机导入';
+  String get importFromDeviceHint => '用系统文件选择器选书，可以多选';
+  String get importWifi => 'Wi-Fi 传书';
+  String get importWifiHint => '电脑浏览器打开一个地址，把书拖进去';
+  String get importScanFolder => '扫描文件夹';
+  String get importScanFolderHint => '选一个文件夹，列出里面所有的书，勾选导入';
+  String get importSmartScan => '智能扫描';
+  String get importSmartScanHint => '扫描整个手机存储，按格式分好类';
+  String get wifiStarting => '正在开启…';
+  String get wifiNoNetwork => '手机没有连上 Wi-Fi。连上 Wi-Fi（或打开手机热点让电脑连上）后再试';
+  String get wifiRetry => '重试';
+  String get wifiStep1 => '电脑和手机连同一个 Wi-Fi';
+  String get wifiStep2 => '在电脑浏览器里打开下面的地址';
+  String get wifiStep3 => '把书拖进网页，传完自动导入书架';
+  String get wifiCopy => '复制地址';
+  String get wifiCopied => '地址已复制';
+  String get wifiVisited => '电脑已经打开了传书网页';
+  String get wifiOthers => '打不开时，也可以试试这些地址：';
+  String get wifiHelpTitle => '电脑打不开这个地址？';
+  List<String> get wifiHelp => const [
+    '地址要完整输入，包括开头的 http:// 和最后的 :端口号；不要用搜索框搜索。',
+    '电脑和手机要连在同一个路由器上。电脑连的是"访客网络"、手机连的是另一个 Wi-Fi，或者电脑插网线接在另一台路由器上，都打不开。',
+    '有的路由器开了"AP 隔离""无线隔离"（公司、酒店、商场的 Wi-Fi 和很多路由器的访客网络默认开着），同一网络里的设备互相访问不了。'
+        '用手机热点能打开、用同一个 Wi-Fi 打不开，就是这个原因：可以在路由器的管理页面里关掉，或者打开手机热点，让电脑连上手机热点，再回到这一页（地址会变）。',
+    '手机开着 VPN、加速器或代理时，先关掉再试。',
+    '小米、红米手机：在 手机管家 → 流量管理 → 联网控制 里，确认大备读书的 WLAN 是允许的。',
+  ];
+  String get wifiKeepOpen => '传书时请停在这一页，屏幕会保持常亮。离开这一页或 10 分钟没有传书会自动关闭';
+  String get wifiStopped => '已经 10 分钟没有传书，Wi-Fi 传书已关闭';
+  String get wifiRestart => '重新开启';
+  String get wifiReceived => '已收到';
+  String get wifiNone => '还没有收到书';
+  String get wifiFormats => '支持 TXT、EPUB、PDF、MOBI、AZW3，单个文件最大 1 GB';
+  String get scanTitle => '扫描结果';
+  String get scanSmartTitle => '智能扫描';
+  String get scanScanning => '正在扫描…';
+  String scanScanned(int n) => '找到 $n 个文件';
+  String get scanEmpty => '没有找到可以导入的书';
+  String get scanFailed => '扫描失败';
+  String get scanOnShelf => '已在书架';
+  String get scanHideOnShelf => '隐藏已在书架的';
+  String get scanSelectAll => '全选';
+  String scanImport(int n) => n == 0 ? '导入' : '导入 $n 本';
+  String get scanSortName => '按名称';
+  String get scanSortSize => '按大小';
+  String get scanSortTime => '按时间';
+  List<String> get scanGroupNames => const [
+    'EPUB',
+    'TXT',
+    'PDF',
+    'MOBI / AZW3',
+  ];
+  String get scanSourceWechat => '微信';
+  String get scanSourceQq => 'QQ';
+  String get scanSourceDownload => '下载';
+  String scanLimited(int n) => '文件太多，只列出了前 $n 个';
+  String get scanSmallTxt => '小于 20 KB 的 TXT 默认不勾（多半是说明、日志）';
+  String get storageTitle => '允许读取手机存储';
+  String get storageBody =>
+      '扫描需要"所有文件访问权限"，才能看到下载、微信、QQ 等文件夹里的书。\n\n'
+      '大备读书只找书（TXT、EPUB、PDF、MOBI、AZW3），只看文件名和大小，不读也不上传别的文件。'
+      '这个权限随时可以在系统设置里关掉。';
+  String get storageGo => '去开启';
+  String get storageDenied => '没有开启权限，可以改用系统的文件夹选择器选一个文件夹';
+  String get storagePickInstead => '用系统选择器选文件夹';
+  String get folderPickTitle => '选择要扫描的文件夹';
+  String get folderScanHere => '扫描这个文件夹';
+  String get folderEmpty => '没有子文件夹';
+  String get folderRoot => '手机存储';
+
+  // ---------------- AI 助手 ----------------
+  String get aiTitle => 'AI 助手';
+  String get aiAskBook => '问这本书';
+  String get aiShelfTitle => 'AI 书房助手';
+  String get aiShelfEntryHint => '整理书架、分类标签，分析笔记和阅读记录';
+  String get aiSettingsHint => '接入自己的大模型 API';
+  String get aiNotSet => '还没有设置 AI';
+  String get aiNotSetHint =>
+      '填上你自己申请的大模型 API Key 就能用。支持 DeepSeek、通义千问、Kimi、智谱、Claude 等';
+  String get aiGoSettings => '去设置';
+  String get aiInputHint => '问点什么…';
+  String get aiSend => '发送';
+  String get aiStop => '停止';
+  String get aiRetry => '重试';
+  String get aiClear => '清空记录';
+  String get aiClearConfirm => '清空这里的聊天记录？';
+  String get aiCopied => '已复制';
+  String get aiPreparing => '正在整理已读内容…';
+  String get aiThinking => '思考中…';
+  String get aiSwitchChat => '切换对话';
+  String get aiNewChat => '新对话';
+  String get aiChatsShelf => '大备读书';
+  String get aiChatsBooks => '书';
+  String get aiOpenBookToAsk => '打开这本书接着问';
+  String aiChatTime(DateTime t) =>
+      '${t.month}月${t.day}日 ${t.hour}:${t.minute.toString().padLeft(2, '0')}';
+  String get aiStopped => '（已停止）';
+  String get aiBookEmpty => '问问情节、人物，或者让它梳理一下大纲。只根据你读过的部分回答，不剧透';
+  String get aiShelfEmpty => '可以问问书架怎么整理、标签怎么分，或者让它分析你的笔记和阅读习惯';
+  List<String> get aiBookQuick => const [
+    '前情提要',
+    '梳理目前的大纲',
+    '主要人物和关系',
+    '这一章讲了什么',
+    '有哪些伏笔',
+  ];
+  List<String> get aiShelfQuick => const [
+    '帮我整理书架分类和标签',
+    '分析我的阅读偏好',
+    '总结我最近的笔记',
+    '书架里下一本读什么',
+    '看看我的阅读习惯',
+  ];
+  List<String> get aiBookQuickPrompts => const [
+    '用几段话概括一下到目前为止的主要情节，帮我回忆前情。',
+    '按章节梳理一下到目前为止的故事大纲。',
+    '列出到目前为止出场的主要人物，说明他们的身份和彼此的关系。',
+    '概括一下当前这一章的内容。',
+    '到目前为止有哪些值得注意的伏笔或悬念？（不要剧透后面的答案）',
+  ];
+  List<String> get aiShelfQuickPrompts => const [
+    '看看我的书架，帮我设计一套更清楚的分类和标签，具体说明哪些书该打什么标签。',
+    '根据我书架上的书、读完的书和阅读时长，分析一下我的阅读偏好。',
+    '总结一下我最近的笔记，归纳出几个主题，有哪些值得回顾的想法。',
+    '从我书架上还没读、或者读了一半的书里，推荐下一本该读什么，说明理由。',
+    '根据阅读记录，看看我最近的阅读习惯（时长、节奏、在读的书），给点建议。',
+  ];
+  String get aiSetTitle => 'AI 助手';
+  String get aiProvider => '服务商';
+  String get aiBaseUrl => '接口地址';
+  String get aiModel => '模型';
+  String get aiKey => 'API Key';
+  String get aiKeyHint => '粘贴你的 API Key';
+  String get aiKeySaved => '已保存在本机';
+  String get aiTest => '测试连接';
+  String get aiTesting => '正在测试…';
+  String aiTestOk(String reply) => '连接成功：$reply';
+  String get aiSave => '保存';
+  String get aiSaved => '已保存';
+  String get aiIncludeNotes => '问答时附带笔记全文';
+  String get aiIncludeNotesHint => '关掉后，书房助手只知道每本书有几条笔记，看不到内容';
+  String get aiFormat => '接口格式';
+  List<String> get aiFormatNames => const ['兼容 OpenAI', 'Anthropic'];
+  String get aiGuideTitle => '怎么设置（以 DeepSeek 为例）';
+  List<String> get aiGuideSteps => const [
+    '用浏览器打开 platform.deepseek.com，注册并登录（手机号即可）。',
+    '在"充值"里充一点钱（几块钱能问很久），然后打开"API keys"，点"创建 API key"，复制生成的 sk- 开头的一串字。',
+    '回到这里，点"添加模型"，服务商选"DeepSeek"（接口地址和模型会自动填好），把 Key 粘贴到"API Key"里。',
+    '点"测试连接"，看到"连接成功"后点"保存"。之后在阅读页底部菜单、"我的"页底部就能提问了。',
+    '可以再添加别的服务商或模型，都会列在"我的模型"里：点一下设为默认，聊天窗口顶上也能直接换。',
+  ];
+  String get aiGuideOthers =>
+      '其他服务商（通义千问、豆包、Kimi、智谱、腾讯混元、硅基流动、OpenRouter、OpenAI、Gemini、Claude）流程类似：'
+      '在它们的开放平台注册、申请 API Key，添加模型时选对应的服务商、粘贴 Key 即可，接口地址会自动填好。'
+      '不在列表里的服务选"其他"，按页面上的说明填它的接口地址。';
+  String get aiPrivacyTitle => '开启 AI 后会发生什么';
+  String aiPrivacy(String host) =>
+      '· 只在你提问、点"测试连接"或"获取模型列表"时联网，把内容发给你设置的服务商（${host.isEmpty ? '你填写的接口地址' : host}），不会在后台上传。\n'
+      '· 阅读中提问：发送这本书的书名、作者、你已读部分的目录和正文片段（最多约两万字），不发送还没读到的部分。\n'
+      '· 书房助手：发送书架上的书名、作者、标签、阅读状态和进度、书单、阅读时长，以及笔记（可在上面关掉全文）。\n'
+      '· 你的问题和聊天记录会发给服务商；服务商如何保存和使用这些内容，以它的隐私政策为准。\n'
+      '· API Key 和聊天记录只保存在这台手机上，不进备份、不跟着账号同步。\n'
+      '· 费用由服务商按用量向你收取，与大备读书无关。';
+  String get aiNeedUrl => '先填接口地址和模型';
+  String get aiSwitchModel => '换模型';
+  String get aiMyModels => '我的模型';
+  String get aiAddModel => '添加模型';
+  String get aiEditModel => '编辑模型';
+  String get aiNoModels => '还没有添加模型。按下面的教程申请一个 API Key，几分钟就能设置好。';
+  String get aiDefault => '默认';
+  String get aiEdit => '编辑';
+  String get aiDelete => '删除';
+  String aiDeleteConfirm(String name) => '删除"$name"？它的 API Key 也会从手机上删掉。';
+  String get aiResetUsage => '用量清零';
+  String get aiNoUsage => '还没用过 · 点一下设为默认';
+  String aiUsage(
+    int requests,
+    String total,
+    String input,
+    String output,
+    bool estimated,
+  ) =>
+      '提问 $requests 次 · ${estimated ? '约 ' : ''}$total tokens（输入 $input，输出 $output）';
+  String get aiModelIncomplete => '还没填好，点右边"编辑"补上';
+  String aiUrlAuto(String url) => '接口地址：$url（已自动填好）';
+  String get aiUrlChange => '修改';
+  String get aiCustomUrlHint =>
+      '接口地址在服务商的开发文档里，一般叫 base_url 或"API 地址"，形如 https://api.xxx.com/v1'
+      '（不要带最后的 /chat/completions）。大多数服务商兼容 OpenAI 格式；只支持 https。';
+  String aiKeyWhere(String site) => '在 $site 注册登录后创建 API Key。';
+  String get aiModelManual => '点上面的常用模型，或手动输入';
+  String get aiModelHint => '不知道选哪个就用第一个。想用服务商的其他模型，点"获取模型列表"从服务商那里取最新的清单。';
+  String get aiFetchModels => '获取模型列表';
+  String get aiFetchingModels => '正在获取…';
+  String aiFetchedModels(int n) => '服务商提供 $n 个模型，点这里选';
+  String get aiFetchedNone => '服务商没有返回模型，请手动填写模型名';
+  String get aiFetchNeedKey => '先填好 API Key 再获取';
+  String get aiModelSearch => '搜索模型';
 }
 
 /// 字数写成"32 万""8,600"（一万以上按万）；英文写成"320K""1.2M"

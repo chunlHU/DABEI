@@ -46,6 +46,7 @@ class SectionContent {
     required this.end,
     required this.blocks,
     this.title,
+    this.endsChapter = true,
   });
 
   /// 由 TXT 段落构成的章节：[titles] 是按标题显示的段落下标，
@@ -58,11 +59,13 @@ class SectionContent {
     Set<int> titles = const {},
     String? heading,
     String? title,
+    bool endsChapter = true,
   }) => SectionContent(
     index: index,
     start: start,
     end: end,
     title: title,
+    endsChapter: endsChapter,
     blocks: [
       if (heading != null)
         TextBlock(
@@ -90,6 +93,9 @@ class SectionContent {
 
   /// 章节名（页眉显示用）；TXT 临时首屏没有
   final String? title;
+
+  /// 这一节是一章的结尾（画章末装饰）：超长章节拆开的前几节、TXT 的临时首屏、出错的说明页不是
+  final bool endsChapter;
 
   /// 全部文字块（位置、朗读、搜索用）
   Iterable<TextBlock> get textBlocks => blocks.whereType<TextBlock>();
@@ -178,6 +184,8 @@ class BlockStyle {
     this.left = 0,
     this.bold = false,
     this.italic = false,
+    this.chapterHead = false,
+    this.breakBefore = false,
   });
 
   static const body = BlockStyle();
@@ -207,6 +215,28 @@ class BlockStyle {
   final bool bold;
   final bool italic;
 
+  /// 目录里某一章的标题（一个文件里放了好几章时，章节标题在文件中间）：按章节标题样式装饰
+  final bool chapterHead;
+
+  /// 从新的一页开始（一个文件里的第二章、第三章……）
+  final bool breakBefore;
+
+  /// 改成标题段落（其他样式不变）
+  BlockStyle asTitle({bool chapterHead = false, bool breakBefore = false}) =>
+      BlockStyle(
+        role: BlockRole.title,
+        align: align,
+        indent: 0,
+        fontScale: fontScale,
+        before: before,
+        after: after,
+        left: left,
+        bold: bold,
+        italic: italic,
+        chapterHead: chapterHead,
+        breakBefore: breakBefore,
+      );
+
   @override
   bool operator ==(Object other) =>
       other is BlockStyle &&
@@ -218,7 +248,9 @@ class BlockStyle {
       other.after == after &&
       other.left == left &&
       other.bold == bold &&
-      other.italic == italic;
+      other.italic == italic &&
+      other.chapterHead == chapterHead &&
+      other.breakBefore == breakBefore;
 
   @override
   int get hashCode => Object.hash(
@@ -231,12 +263,21 @@ class BlockStyle {
     left,
     bold,
     italic,
+    chapterHead,
+    breakBefore,
   );
 }
 
 /// 段落里带样式的一段文字，或者一张行内图片（生僻字图片、表情等），或者段内被净化隐藏的一截。
 class StyledRun {
-  const StyledRun(this.start, this.end, this.style, {this.image, this.hidden});
+  const StyledRun(
+    this.start,
+    this.end,
+    this.style, {
+    this.image,
+    this.hidden,
+    this.note,
+  });
 
   final int start;
   final int end;
@@ -247,6 +288,26 @@ class StyledRun {
 
   /// 段内被净化隐藏的文字，显示成一个"广"字标记（这时 [start]..[end] 是一个 U+FFFC）
   final HiddenText? hidden;
+
+  /// 注释标记：这一截（原文的"[1]""①"或注释小图标）显示成一个彩色的"注"字小圆圈，点开看注释。
+  /// 原文的字不删（位置、笔记都按原文算），只是画的时候第一个字换成圆圈、其余的字不占地方
+  final FootnoteRef? note;
+}
+
+/// 注释：[target] 是注释所在的位置（zip 里的路径#锚点），[text] 是注释内容——
+/// 注释和正文在同一个文件里时转换时就取出来了；在别的文件里（书末注释）时为 null，点开时再去读。
+class FootnoteRef {
+  const FootnoteRef(this.target, [this.text]);
+
+  final String target;
+  final String? text;
+
+  @override
+  bool operator ==(Object other) =>
+      other is FootnoteRef && other.target == target && other.text == text;
+
+  @override
+  int get hashCode => Object.hash(target, text);
 }
 
 /// 被净化隐藏的文字：显示成灰色"广"字小圆圈，点开可以看原文、恢复显示。
@@ -274,6 +335,8 @@ class RunStyle {
     this.underline = false,
     this.scale = 1,
     this.script = 0,
+    this.color,
+    this.invisible = false,
   });
 
   final bool bold;
@@ -286,8 +349,20 @@ class RunStyle {
   /// 1 = 上标，-1 = 下标
   final int script;
 
+  /// 文字颜色（章节标题的序号、名称用强调色时）；null 用段落的颜色
+  final Color? color;
+
+  /// 照样排（下标对得上原文）但不显示、不占地方（标题拆成两行时，序号和名称中间多出来的分隔符）
+  final bool invisible;
+
   bool get isPlain =>
-      !bold && !italic && !underline && scale == 1 && script == 0;
+      !bold &&
+      !italic &&
+      !underline &&
+      scale == 1 &&
+      script == 0 &&
+      color == null &&
+      !invisible;
 
   @override
   bool operator ==(Object other) =>
@@ -296,8 +371,11 @@ class RunStyle {
       other.italic == italic &&
       other.underline == underline &&
       other.scale == scale &&
-      other.script == script;
+      other.script == script &&
+      other.color == color &&
+      other.invisible == invisible;
 
   @override
-  int get hashCode => Object.hash(bold, italic, underline, scale, script);
+  int get hashCode =>
+      Object.hash(bold, italic, underline, scale, script, color, invisible);
 }

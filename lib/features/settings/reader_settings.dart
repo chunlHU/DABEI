@@ -212,6 +212,8 @@ class ReaderSettings {
     this.purifyMarker = true,
     this.noteBall = true,
     this.selectMode = SelectMode.tap,
+    this.titleStyle = TitleStyle.classic,
+    this.chapterEnd = ChapterEnd.none,
     this.ttsRate = 1.0,
     this.ttsVoice,
     this.ttsVoiceLocale,
@@ -313,6 +315,10 @@ class ReaderSettings {
   /// 选文字的方式（见 [SelectMode]）
   final SelectMode selectMode;
 
+  /// 章节标题的样式、章节结束时的装饰（EPUB 用书籍自带样式时不生效）
+  final TitleStyle titleStyle;
+  final ChapterEnd chapterEnd;
+
   /// 听书语速（1.0 = 正常，0.5–3.0）
   final double ttsRate;
 
@@ -359,6 +365,7 @@ class ReaderSettings {
     String? uiFontFamily,
     int systemWeight = 330,
     ui.Image? texture,
+    bool bookStyle = false,
   }) {
     final th = effectiveTheme(platform);
     return ReaderTypography(
@@ -376,6 +383,9 @@ class ReaderSettings {
       dimImages: th.dark,
       fontWeight: systemWeight + weightOffsets[fontWeight.clamp(0, 2)],
       letterSpacing: letterSpacing,
+      // EPUB 用书籍自带样式时，标题照书里的样子
+      titleStyle: bookStyle ? TitleStyle.classic : titleStyle,
+      chapterEnd: bookStyle ? ChapterEnd.none : chapterEnd,
     );
   }
 
@@ -399,6 +409,8 @@ class ReaderSettings {
     bool? purifyMarker,
     bool? noteBall,
     SelectMode? selectMode,
+    TitleStyle? titleStyle,
+    ChapterEnd? chapterEnd,
     double? ttsRate,
     (String, String)? ttsVoice,
     bool clearTtsVoice = false,
@@ -434,6 +446,8 @@ class ReaderSettings {
     purifyMarker: purifyMarker ?? this.purifyMarker,
     noteBall: noteBall ?? this.noteBall,
     selectMode: selectMode ?? this.selectMode,
+    titleStyle: titleStyle ?? this.titleStyle,
+    chapterEnd: chapterEnd ?? this.chapterEnd,
     ttsRate: _clamp(ttsRate ?? this.ttsRate, ttsRates),
     ttsVoice: clearTtsVoice ? null : (ttsVoice?.$1 ?? this.ttsVoice),
     ttsVoiceLocale: clearTtsVoice ? null : (ttsVoice?.$2 ?? ttsVoiceLocale),
@@ -504,6 +518,8 @@ class ReaderSettings {
     'selectMode': selectMode.name,
     // 旧版只认这个开关：退回旧版时"长按拖选"当成"长按"，不会变回右下角小笔
     'longPressSelect': selectMode != SelectMode.tap,
+    'titleStyle': titleStyle.name,
+    'chapterEnd': chapterEnd.name,
     'ttsRate': ttsRate,
     'ttsVoice': ttsVoice,
     'ttsVoiceLocale': ttsVoiceLocale,
@@ -551,6 +567,8 @@ class ReaderSettings {
           (flag('longPressSelect', false)
               ? SelectMode.longPress
               : d.selectMode),
+      titleStyle: pick(TitleStyle.values, 'titleStyle', d.titleStyle),
+      chapterEnd: pick(ChapterEnd.values, 'chapterEnd', d.chapterEnd),
       ttsRate: number('ttsRate', d.ttsRate),
       ttsVoice: m['ttsVoice'] is String && m['ttsVoiceLocale'] is String
           ? (m['ttsVoice'] as String, m['ttsVoiceLocale'] as String)
@@ -642,7 +660,7 @@ class BookSettingsController extends AsyncNotifier<ReaderSettings> {
 
   final String bookId;
 
-  static String keyOf(String bookId) => 'reader.book.$bookId';
+  static String keyOf(String bookId) => '$_prefix$bookId';
 
   /// 这本书单独调过的项
   Map<String, dynamic> _own = const {};
@@ -720,6 +738,49 @@ class BookSettingsController extends AsyncNotifier<ReaderSettings> {
         ref.read(readerSettingsProvider).value ?? const ReaderSettings();
     state = AsyncData(global);
     await _saveOwn();
+  }
+
+  /// 除了这本书，还有几本书单独调过排版
+  Future<int> othersWithOwnLayout() async {
+    final all = await ref
+        .read(bookRepositoryProvider)
+        .settingsWithPrefix(_prefix);
+    return all.entries
+        .where((e) => e.key != keyOf(bookId) && _hasOwn(e.value))
+        .length;
+  }
+
+  /// 把这本书的排版设为"设置"里的全局排版，所有书都跟着走：
+  /// 各本书单独调过的排版一起清掉（包括这本书自己，它现在和全局一样了）。
+  Future<void> applyToAll() async {
+    final current = state.value ?? await future;
+    final repo = ref.read(bookRepositoryProvider);
+    final all = await repo.settingsWithPrefix(_prefix);
+    for (final e in all.entries) {
+      if (_hasOwn(e.value)) await repo.setSetting(e.key, '{}');
+    }
+    _own = const {};
+    final cur = current.toJson();
+    await ref
+        .read(readerSettingsProvider.notifier)
+        .change(
+          (g) => ReaderSettings.fromJson({
+            ...g.toJson(),
+            for (final k in bookLayoutKeys) k: cur[k],
+          }),
+        );
+    state = AsyncData(current);
+  }
+
+  static const _prefix = 'reader.book.';
+
+  static bool _hasOwn(String raw) {
+    try {
+      final m = jsonDecode(raw);
+      return m is Map && m.keys.any(bookLayoutKeys.contains);
+    } on FormatException {
+      return false;
+    }
   }
 
   Future<void> _saveOwn() => ref

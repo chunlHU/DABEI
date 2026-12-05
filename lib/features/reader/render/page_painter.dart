@@ -158,6 +158,17 @@ class PagePainter extends CustomPainter {
       }
     }
 
+    _paintTitleDecor(canvas, body);
+    final endMark = page.endMark;
+    if (endMark != null) {
+      paintChapterEnd(
+        canvas,
+        Offset(body.center.dx, body.top + endMark),
+        t,
+        t.chapterEnd,
+      );
+    }
+
     // 直线、波浪线：画在文字下边
     for (final d in decorations) {
       if (d.kind != DecorationKind.line && d.kind != DecorationKind.wave) {
@@ -236,8 +247,187 @@ class PagePainter extends CustomPainter {
           _paintImage(canvas, ref, rect);
         case HiddenText():
           _paintMarker(canvas, rect);
+        case FootnoteRef():
+          paintNoteMark(canvas, rect, layout.typography);
       }
     }
+  }
+
+  /// 章节开头标题的装饰：竖线、居中的细线、大序号、简约的短线
+  void _paintTitleDecor(Canvas canvas, Rect body) {
+    final t = layout.typography;
+    final em = t.fontSize;
+    for (final f in page.fragments) {
+      final p = layout.paragraphs[f.para];
+      final d = p.decor;
+      if (d == null) continue;
+      final x = body.left + p.left;
+      final y = body.top + f.y;
+      final h = p.lineBottoms[f.lastLine] - p.lineTops[f.firstLine];
+      final endsHere = f.lastLine == p.lineCount - 1;
+      final bottom = y + h;
+      switch (d.style) {
+        case TitleStyle.bar:
+          // 一段一段的色条连起来：不是最后一段时往下补上段间的空
+          final extra = endsHere && !d.last ? p.spacingAfter : 0.0;
+          final bx = x - em * titleBarPadEm;
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromLTWH(
+                bx,
+                y + (d.first && f.firstLine == 0 ? em * 0.12 : 0),
+                em * titleBarWidthEm,
+                h + extra - (d.last && endsHere ? em * 0.12 : 0),
+              ),
+              Radius.circular(em * 0.06),
+            ),
+            Paint()..color = t.accent,
+          );
+        case TitleStyle.center:
+          if (!d.last || !endsHere) break;
+          final cy = bottom + em * 1.0;
+          final cx = body.center.dx;
+          final paint = Paint()
+            ..color = t.accent.withValues(alpha: 0.7)
+            ..strokeWidth = 1;
+          canvas
+            ..drawLine(
+              Offset(cx - em * 3, cy),
+              Offset(cx - em * 0.55, cy),
+              paint,
+            )
+            ..drawLine(
+              Offset(cx + em * 0.55, cy),
+              Offset(cx + em * 3, cy),
+              paint,
+            );
+          final r = em * 0.2;
+          canvas.drawPath(
+            Path()
+              ..moveTo(cx, cy - r)
+              ..lineTo(cx + r, cy)
+              ..lineTo(cx, cy + r)
+              ..lineTo(cx - r, cy)
+              ..close(),
+            Paint()..color = t.accent.withValues(alpha: 0.8),
+          );
+        case TitleStyle.numeral:
+          final n = d.numeral;
+          if (n == null || !d.first || f.firstLine != 0) break;
+          final tp = TextPainter(
+            text: TextSpan(
+              text: n,
+              style: TextStyle(
+                fontSize: em * 4.4,
+                height: 1,
+                fontWeight: FontWeight.w700,
+                fontFamily: t.fontFamily ?? ReaderTypography.debugFontFamily,
+                color: t.textColor.withValues(alpha: t.dimImages ? 0.1 : 0.07),
+              ),
+            ),
+            textDirection: TextDirection.ltr,
+          )..layout();
+          tp.paint(canvas, Offset(body.right - tp.width, y - em * 0.6));
+          tp.dispose();
+        case TitleStyle.minimal:
+          if (!d.last || !endsHere) break;
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromLTWH(x, bottom + em * 0.75, em * 1.8, em * 0.14),
+              Radius.circular(em * 0.07),
+            ),
+            Paint()..color = t.accent,
+          );
+        case TitleStyle.classic:
+          break;
+      }
+    }
+  }
+
+  /// 章末装饰：以 [c] 为中心画一小段图形（不加字）
+  static void paintChapterEnd(
+    Canvas canvas,
+    Offset c,
+    ReaderTypography t,
+    ChapterEnd style,
+  ) {
+    final em = t.fontSize;
+    final color = t.secondaryColor.withValues(alpha: 0.6);
+    final stroke = Paint()
+      ..color = color
+      ..strokeWidth = 1.1
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    final fill = Paint()..color = color;
+    switch (style) {
+      case ChapterEnd.none:
+        break;
+      case ChapterEnd.line:
+        canvas.drawLine(
+          c - Offset(em * 1.4, 0),
+          c + Offset(em * 1.4, 0),
+          stroke,
+        );
+      case ChapterEnd.dots:
+        for (final dx in [-0.7, 0.0, 0.7]) {
+          canvas.drawCircle(c + Offset(em * dx, 0), em * 0.09, fill);
+        }
+      case ChapterEnd.flower:
+        canvas
+          ..drawLine(c - Offset(em * 2.6, 0), c - Offset(em * 0.6, 0), stroke)
+          ..drawLine(c + Offset(em * 0.6, 0), c + Offset(em * 2.6, 0), stroke);
+        final r = em * 0.26;
+        canvas
+          ..drawPath(
+            Path()
+              ..moveTo(c.dx, c.dy - r)
+              ..lineTo(c.dx + r, c.dy)
+              ..lineTo(c.dx, c.dy + r)
+              ..lineTo(c.dx - r, c.dy)
+              ..close(),
+            stroke,
+          )
+          ..drawCircle(c, em * 0.07, fill)
+          ..drawCircle(c - Offset(em * 0.42, 0), em * 0.05, fill)
+          ..drawCircle(c + Offset(em * 0.42, 0), em * 0.05, fill);
+      case ChapterEnd.wave:
+        final w = em * 1.6;
+        final path = Path()..moveTo(c.dx - w, c.dy);
+        const steps = 32;
+        for (var i = 1; i <= steps; i++) {
+          final x = c.dx - w + 2 * w * i / steps;
+          final y = c.dy - sin(i / steps * pi * 4) * em * 0.13;
+          path.lineTo(x, y);
+        }
+        canvas.drawPath(path, stroke);
+    }
+  }
+
+  /// 注释标记：橙色小圆圈里一个白色的"注"字（深色主题暗一些，不刺眼）
+  static void paintNoteMark(Canvas canvas, Rect rect, ReaderTypography t) {
+    final d = min(rect.height, rect.width / 1.2);
+    final c = rect.center;
+    final dark = t.background.computeLuminance() < 0.25;
+    canvas.drawCircle(
+      c,
+      d / 2,
+      Paint()..color = dark ? const Color(0xFFB7652E) : const Color(0xFFE0782F),
+    );
+    final tp = TextPainter(
+      text: TextSpan(
+        text: '注',
+        style: TextStyle(
+          fontSize: d * 0.62,
+          height: 1,
+          color: dark ? const Color(0xFFF3E4D6) : const Color(0xFFFFFFFF),
+          fontFamily: t.fontFamily ?? ReaderTypography.debugFontFamily,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, c - Offset(tp.width / 2, tp.height / 2));
+    tp.dispose();
   }
 
   /// 被净化隐藏的地方：灰色小圆圈里一个"广"字，点它可以看原文
