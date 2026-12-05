@@ -31,7 +31,8 @@
 - **Formats**: TXT, EPUB, MOBI / AZW3 (converted to EPUB on import), PDF (basic: original pages, paging, zoom).
 - **Clean-up**: hides ads, URLs and repeated promotional lines mixed into the text of some files; you can always reveal the original, mark "not an ad", or add your own rules.
 - **Listen**: reads aloud with the phone's text-to-speech engine, after normalising numbers and symbols for Chinese speech; highlights the current sentence, turns pages, works with the lock screen and headphones, has a sleep timer.
-- **Notes**: text or voice notes on selected text; underline, wavy line, highlight; categories and colours; links between notes; export as a Markdown folder that Obsidian opens directly, or as image cards.
+- **Notes**: text or voice notes on selected text; underline, wavy line, highlight; categories and colours; links between notes; export as a Markdown folder that Obsidian opens directly, or as image cards (optionally with an illustration painted from your own photo by an image model you set up yourself).
+- **Classics**: public-domain books typeset by Dabei Reader, added to your shelf in one tap; the first is the *Analects* (论语).
 - **Library**: tags, booklists, filters, "reading now", reading statistics and a log of paper books you've finished.
 - **Interface**: light / dark / follow system; Simplified Chinese, Traditional Chinese, English.
 - **Your data, your copy**: back up everything in one tap and restore it later. Notes inside a backup are plain Markdown files, readable without this app.

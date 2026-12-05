@@ -131,6 +131,13 @@ This list is generated with `python3 tools/check_licenses.py --markdown` plus th
 | 内容 | 来源 |
 |---|---|
 | 阅读背景图（`assets/paper/*.jpg`，15 张纸纹） | 本项目维护者用豆包 AI 生成后裁切、缩小；每张图片的 JPEG 注释里标明了 AI 生成 |
+| 书库的封面和印章（`library/*/cover.jpg`、`library/common/seal.png`、`assets/library/covers/`） | 用 `tools/library/make_cover.py`（Pillow）画的，书名用思源宋体（SIL OFL 1.1，只渲染成图片、不打包字体）；归大备读书，见 NOTICE |
+
+## 书库的书
+
+| 内容 | 来源 |
+|---|---|
+| 《论语》原文（`library/lunyu/text.txt`） | 维基文库《论语》，公有领域；寄语、注释和排版由大备读书制作，保留权利（见 NOTICE） |
 
 ## 数据和工具
 
