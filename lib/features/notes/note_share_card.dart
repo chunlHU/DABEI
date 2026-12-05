@@ -1389,40 +1389,41 @@ class _FitText extends StatelessWidget {
     builder: (context, c) {
       final base = DefaultTextStyle.of(context).style;
       var size = maxSize;
-      while (size > minSize && _height(base, size, c.maxWidth) > c.maxHeight) {
+      final room = c.maxHeight - 2;
+      while (size > minSize && _height(base, size, c.maxWidth) > room) {
         size -= 0.5;
       }
-      return ClipRect(
+      // 最小字号还放不下（极长的笔记）：不放原文，大字按放得下的行数截断。
+      // 注意 Text 的省略号只在给了 maxLines 时才对：不给 maxLines 时会只剩一行
+      final fits = _height(base, size, c.maxWidth) <= room;
+      final showQuote = quote != null && fits;
+      final lineH = size * 1.75;
+      final voiceH = voice == null ? 0.0 : 26.0;
+      final mainLines = fits ? null : max(1, ((room - voiceH) / lineH).floor());
+      // 量出来的高度和实际排出来的可能差一两个像素：放在不能滚的滚动区里，多出来的裁掉，不报溢出
+      return SingleChildScrollView(
+        physics: const NeverScrollableScrollPhysics(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Flexible(
-              child: Text(
-                main,
-                overflow: TextOverflow.ellipsis,
-                maxLines: quote == null ? null : 12,
-                style: _main(base, size),
-              ),
+            Text(
+              main,
+              maxLines: mainLines,
+              overflow: fits ? TextOverflow.clip : TextOverflow.ellipsis,
+              style: _main(base, size),
             ),
             if (voice != null) ...[
               const SizedBox(height: 8),
               _voiceLine(voice!, soft),
             ],
-            if (quote != null) ...[
+            if (showQuote) ...[
               SizedBox(height: size * 0.6),
-              Flexible(
-                child: Container(
-                  padding: const EdgeInsets.only(left: 10),
-                  decoration: BoxDecoration(
-                    border: Border(left: BorderSide(color: bar, width: 2)),
-                  ),
-                  child: Text(
-                    quote!,
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: 8,
-                    style: _quote(base, size),
-                  ),
+              Container(
+                padding: const EdgeInsets.only(left: 10),
+                decoration: BoxDecoration(
+                  border: Border(left: BorderSide(color: bar, width: 2)),
                 ),
+                child: Text(quote!, style: _quote(base, size)),
               ),
             ],
           ],
