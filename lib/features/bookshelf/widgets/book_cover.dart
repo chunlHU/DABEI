@@ -77,7 +77,7 @@ class BookCover extends StatelessWidget {
     this.format,
     this.missing = false,
     this.shadow = true,
-    this.style = CoverStyle.classic,
+    this.style,
     this.seed,
   });
 
@@ -90,8 +90,8 @@ class BookCover extends StatelessWidget {
   /// 底下一点点影子（翻书动画里不要）
   final bool shadow;
 
-  /// 没有图片时用哪种内置封面
-  final CoverStyle style;
+  /// 没有图片时用哪种内置封面；null 时按 [seed]（没有时按书名）随机选一种
+  final CoverStyle? style;
 
   /// 内置封面的配色、随机细节按它选（书的 id）；没给时按书名
   final String? seed;
@@ -99,7 +99,7 @@ class BookCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget art() => CoverArt(
-      style: style,
+      style: style ?? randomCoverStyle(seed ?? title),
       title: title,
       author: author,
       format: format,
@@ -171,97 +171,6 @@ class BookCover extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// 文字封面：沉静的底色，书名（界面字体）、一道细线、作者，右下角小小的格式。
-class TextCover extends StatelessWidget {
-  const TextCover({super.key, required this.title, this.author, this.format});
-
-  final String title;
-  final String? author;
-  final String? format;
-
-  /// 兼容旧代码：书皮颜色
-  static Color colorFor(String title) => BookTones.of(title);
-
-  @override
-  Widget build(BuildContext context) {
-    final base = BookTones.of(title);
-    return LayoutBuilder(
-      builder: (context, c) {
-        final w = c.maxWidth.isFinite ? c.maxWidth : 100.0;
-        final tiny = w < 60;
-        return DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color.lerp(base, Colors.white, 0.06)!,
-                Color.lerp(base, Colors.black, 0.08)!,
-              ],
-            ),
-          ),
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(w * 0.16, w * 0.17, w * 0.1, w * 0.1),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Flexible(
-                  child: Text(
-                    title,
-                    maxLines: tiny ? 3 : 5,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: context.titleFont,
-                      color: BookTones.ink,
-                      fontSize: (w * 0.135).clamp(8, 19),
-                      fontWeight: AppWeights.semibold,
-                      height: 1.35,
-                      letterSpacing: tiny ? 0 : w * 0.006,
-                    ),
-                  ),
-                ),
-                if (!tiny) ...[
-                  SizedBox(height: w * 0.07),
-                  Container(
-                    width: w * 0.16,
-                    height: 1,
-                    color: BookTones.ink.withValues(alpha: 0.5),
-                  ),
-                  SizedBox(height: w * 0.06),
-                  if (author != null)
-                    Text(
-                      author!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: BookTones.ink.withValues(alpha: 0.78),
-                        fontSize: (w * 0.085).clamp(7, 12),
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  const Spacer(),
-                  if (format != null)
-                    Align(
-                      alignment: Alignment.bottomRight,
-                      child: Text(
-                        format!.toUpperCase(),
-                        style: TextStyle(
-                          color: BookTones.ink.withValues(alpha: 0.45),
-                          fontSize: (w * 0.065).clamp(6, 9),
-                          letterSpacing: 1.5,
-                        ),
-                      ),
-                    ),
-                ],
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 }

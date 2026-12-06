@@ -34,14 +34,14 @@ void main() {
     expect(randomCoverStyle('abc'), randomCoverStyle('abc'));
     final used = {for (var i = 0; i < 300; i++) randomCoverStyle('book-$i')};
     expect(used, CoverStyle.values.toSet());
-    // 只差一个字母的 id 也不扎堆：13 本书里同一种风格不超过 4 本
+    // 只差一个字母的 id 也不扎堆：13 本书、4 种风格，同一种不超过 5 本
     final shelf = [
       for (final c in 'abcdefghijklm'.split('')) randomCoverStyle(c),
     ];
     for (final s in CoverStyle.values) {
       expect(
         shelf.where((x) => x == s).length,
-        lessThanOrEqualTo(4),
+        lessThanOrEqualTo(5),
         reason: '$s',
       );
     }
@@ -56,20 +56,24 @@ void main() {
     expect(resolveCover(plain, paths: paths).style, randomCoverStyle('a'));
     // 设置里统一成一种：没封面的书都用它，有封面的书不变
     expect(
-      resolveCover(plain, defaultStyle: CoverStyle.ink, paths: paths).style,
-      CoverStyle.ink,
+      resolveCover(plain, defaultStyle: CoverStyle.purple, paths: paths).style,
+      CoverStyle.purple,
     );
     expect(
-      resolveCover(withCover, defaultStyle: CoverStyle.ink, paths: paths).file,
+      resolveCover(
+        withCover,
+        defaultStyle: CoverStyle.purple,
+        paths: paths,
+      ).file,
       '/data/covers/b.jpg',
     );
     // 单独选了风格：连自带的封面也换掉
     final styled = resolveCover(
       withCover,
-      choice: const CoverChoice(style: CoverStyle.cloth),
+      choice: const CoverChoice(style: CoverStyle.jade),
       paths: paths,
     );
-    expect((styled.file, styled.style), (null, CoverStyle.cloth));
+    expect((styled.file, styled.style), (null, CoverStyle.jade));
     // 单独选了图片
     expect(
       resolveCover(
@@ -87,16 +91,14 @@ void main() {
     final c = ProviderContainer(overrides: app.overrides);
     addTearDown(c.dispose);
     c.read(coverChoicesProvider);
-    await c
-        .read(coverChoicesProvider.notifier)
-        .setStyle('b1', CoverStyle.kraft);
-    expect(c.read(coverChoicesProvider)['b1']?.style, CoverStyle.kraft);
+    await c.read(coverChoicesProvider.notifier).setStyle('b1', CoverStyle.red);
+    expect(c.read(coverChoicesProvider)['b1']?.style, CoverStyle.red);
 
     final again = ProviderContainer(overrides: app.overrides);
     addTearDown(again.dispose);
     again.read(coverChoicesProvider);
     await Future<void>.delayed(const Duration(milliseconds: 50));
-    expect(again.read(coverChoicesProvider)['b1']?.style, CoverStyle.kraft);
+    expect(again.read(coverChoicesProvider)['b1']?.style, CoverStyle.red);
 
     await c.read(coverChoicesProvider.notifier).reset('b1');
     final repo = c.read(bookRepositoryProvider);
@@ -113,10 +115,13 @@ void main() {
   });
 
   test('书架设置：没有封面时的风格（随机 = null）能存能读', () {
-    const p = ShelfPrefs(coverStyle: CoverStyle.landscape);
-    expect(ShelfPrefs.fromJson(p.toJson()).coverStyle, CoverStyle.landscape);
+    const p = ShelfPrefs(coverStyle: CoverStyle.jade);
+    expect(ShelfPrefs.fromJson(p.toJson()).coverStyle, CoverStyle.jade);
     expect(p.copyWith(randomCover: true).coverStyle, isNull);
     expect(ShelfPrefs.fromJson({'coverStyle': '不认识'}).coverStyle, isNull);
+    // 以前的风格（墨夜等）已经去掉：当作没选，按书随机
+    expect(ShelfPrefs.fromJson({'coverStyle': 'ink'}).coverStyle, isNull);
+    expect(CoverChoice.fromJson({'style': 'ink'}), isNull);
   });
 
   testWidgets('每种内置封面在大小两种尺寸下都画得出来，没有溢出', (tester) async {

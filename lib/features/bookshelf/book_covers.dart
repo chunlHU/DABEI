@@ -190,10 +190,8 @@ class ShelfSpine extends ConsumerWidget {
       missing: item.missingFile,
       scale: scale,
       selected: selected,
-      // 经典的文字封面按书名取色（和原来一样），其他风格取这种风格的颜色
-      tone: c.file == null && c.style != CoverStyle.classic
-          ? coverSpineColor(c.style, item.book.id)
-          : null,
+      // 内置封面取这种风格的颜色；有图片时书脊取封面上的一竖条
+      tone: c.file == null ? coverSpineColor(c.style, item.book.id) : null,
     );
   }
 }
