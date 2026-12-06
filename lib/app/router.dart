@@ -14,7 +14,6 @@ import '../features/reader/reader_page.dart';
 import '../features/settings/data_storage/data_storage_page.dart';
 import '../features/settings/settings_pages.dart';
 import '../features/stats/stats_page.dart';
-import '../features/sync/account_page.dart';
 import 'selection_bar.dart';
 import 'strings.dart';
 import 'theme.dart';
@@ -24,7 +23,6 @@ abstract final class AppRoutes {
   static const bookshelf = '/';
   static const notes = '/notes';
   static const me = '/me';
-  static const account = '/account';
 
   static const settings = '/settings';
   static const booklists = '/booklists';
@@ -98,11 +96,6 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
-      ),
-      GoRoute(
-        path: AppRoutes.account,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const AccountPage(),
       ),
       GoRoute(
         path: AppRoutes.settings,

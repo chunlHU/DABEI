@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/feature_flags.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../../app/toast.dart';
@@ -32,7 +31,6 @@ import '../settings/reader_fonts.dart';
 import '../settings/reader_settings.dart';
 import '../settings/system_weight.dart';
 import '../stats/reading_stats.dart';
-import '../sync/account_controller.dart';
 import '../sync/sync_store.dart';
 import 'footnote_bubble.dart';
 import 'page_turn_view.dart';
@@ -1086,7 +1084,6 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   RemoteProgress? _remote;
   int? _remoteShown;
   SyncStore? _syncStore;
-  AccountController? _account;
 
   // ---------------- 阅读计时（阅读统计） ----------------
 
@@ -1136,11 +1133,10 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       _timedPager?.removeListener(_touchTimer);
       _timedPager = p?..addListener(_touchTimer);
     }
-    // 其他设备的进度：只有开着同步时才有（单机版不看）
-    if (_remoteSub == null && FeatureFlags.sync) {
+    // 其他设备的进度：只有开着同步时才会有（没开同步时这里一直是空的）
+    if (_remoteSub == null) {
       final store = ref.read(syncStoreProvider);
       _syncStore = store;
-      _account = ref.read(accountProvider);
       _remoteSub = store.watchRemoteProgress(bookId).listen((r) {
         _remote = r;
         unawaited(_promptRemote());
@@ -1230,8 +1226,6 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     readerSystem.exit();
     clock.dispose();
     unawaited(_remoteSub?.cancel());
-    // 离开阅读页：把刚才的进度、笔记传上去（等进度先存好）
-    _account?.syncSoon();
   }
 
   /// 阅读页外框：主题背景、状态栏图标颜色、菜单配色；[children] 是叠在一起的各层。

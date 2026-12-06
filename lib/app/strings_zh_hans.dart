@@ -362,64 +362,11 @@ class StringsZhHans {
   String get txtPreamble => '开头';
   String txtSection(int n) => '第 $n 节';
 
-  // ---------------- 技术验证（开发用，上线前隐藏） ----------------
-
-  // 账号与同步
-  String get account => '我的账号';
-  String get accountLoginTitle => '登录';
-  String get accountLoginIntro => '登录后，书单、阅读进度、笔记和净化规则会在你的手机之间同步。书籍文件和正文不会上传。';
-  String get accountLoginIntroOffline =>
-      '这一版是单机版：书、笔记和设置都只保存在这台手机上。账号和多设备同步会在后续版本开放。';
-  String get accountComingSoon => '账号功能将在后续版本开放，现在所有数据都保存在这台手机上';
-  String get accountPhone => '手机号';
-  String get accountCode => '验证码';
-  String get accountSendCode => '获取验证码';
-  String accountResendIn(int s) => '$s 秒后重新获取';
-  String get accountCodeSent => '验证码已发送';
-  String get accountDevCodeHint => '开发模式：不发真短信，验证码看服务器窗口';
-  String get accountLogin => '登录';
-  String get accountLoggingIn => '正在登录…';
-  String get accountNewUserHint => '未注册的手机号验证后自动创建账号';
-  String get accountBadPhone => '请输入 11 位手机号';
-  String get accountBadCode => '请输入 6 位验证码';
-  String accountWelcome(bool isNew) => isNew ? '注册成功，已开始同步' : '登录成功，已开始同步';
-  String get accountServer => '服务器地址（开发用）';
-  String get accountServerHint => '例如 http://192.168.x.x:8080';
-  String get accountServerHelp => '填电脑上服务器窗口里显示的地址；手机和电脑要连同一个 Wi-Fi';
-  String get accountTestServer => '测试连接';
-  String get accountServerOk => '连接正常';
-  String get accountServerOkDev => '连接正常（开发模式，验证码看服务器窗口）';
-  String get accountSync => '同步';
-  String get accountSyncDesc => '书单、阅读进度、笔记、净化规则';
-  String get accountSyncNow => '立即同步';
-  String get accountSyncing => '正在同步…';
-  String get accountNeverSynced => '还没有同步过';
-  String accountLastSync(String when) => '上次同步：$when';
-  String get accountSyncOff => '同步已关闭，本机的改动不会上传';
-  String get accountSyncDone => '同步完成';
-  String get accountPrivacy =>
-      '只同步书名、作者、阅读进度、笔记文字和净化规则；书籍文件和正文永远不上传；语音笔记的录音只保存在录音的那台手机上。';
-  String get accountLogout => '退出登录';
-  String get accountLogoutConfirm => '退出登录后不再同步。这台手机上的书、进度和笔记都会保留。';
-  String get accountDelete => '注销账号';
-  String get accountDeleteTitle => '注销账号？';
-  String get accountDeleteConfirm =>
-      '注销后，云端的账号和全部同步数据（书单、阅读进度、笔记、净化规则）会被永久删除，无法恢复。\n\n这台手机上的书、进度和笔记会保留。';
-  String get accountDeleteAction => '注销';
-  String get accountDeleted => '账号已注销，云端数据已全部删除';
-  String get accountLoggedOut => '已退出登录';
+  // 相对时间（上次同步）
   String get justNow => '刚刚';
   String minutesAgo(int m) => '$m 分钟前';
   String todayAt(String hm) => '今天 $hm';
   String dateAt(int month, int day, String hm) => '$month月$day日 $hm';
-
-  String get syncErrorNetwork => '连不上服务器：检查网络，以及服务器是否开着、地址是否正确';
-  String get syncNoServer => '还没有填服务器地址';
-  String get syncBadServer => '服务器地址格式不对';
-  String get syncNotOurServer => '这个地址不是大备读书的服务器';
-  String get syncLoginExpired => '登录已过期，请重新登录';
-  String syncErrorServer(int status) => '服务器出错了（$status），请稍后再试';
-  String syncErrorUnknown(String e) => '同步失败：$e';
 
   // 其他设备的进度
   String remoteProgress(String where) => '其他设备读到了$where，要跳过去吗？';
@@ -549,9 +496,6 @@ class StringsZhHans {
   String get restoreTooNew => '这个备份来自更新版本的大备读书，请先升级 App';
   String get restoreCorrupt => '备份文件损坏了（可能没下载完），换一个试试';
   String get restoreUnsupported => '这台手机暂时不能从备份恢复';
-  String get accountLoginOrRegister => '登录 / 注册';
-  String get accountPitch => '在多台手机之间同步书单、阅读进度和笔记';
-  String get accountPitchOffline => '单机版：数据只保存在这台手机上（账号功能后续开放）';
   String get fontSystem => '系统';
   String get fontSystemFull => '系统字体';
   String get fontSystemMeta => '手机自带的字体，不用下载';

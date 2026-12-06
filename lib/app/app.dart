@@ -9,7 +9,6 @@ import '../features/settings/app_color_mode.dart';
 import '../features/settings/app_font.dart';
 import '../features/settings/app_language.dart';
 import '../features/settings/system_weight.dart';
-import '../features/sync/account_controller.dart';
 import '../features/update/update_checker.dart';
 import '../features/update/update_ui.dart';
 import '../platform/import_channel.dart';
@@ -28,16 +27,11 @@ class DabeiApp extends ConsumerStatefulWidget {
 class _DabeiAppState extends ConsumerState<DabeiApp>
     with WidgetsBindingObserver {
   StreamSubscription<List<String>>? _incoming;
-  late final AccountController _account = ref.read(accountProvider);
 
   @override
   void initState() {
     super.initState();
-    // 账号与同步：登录着就在 App 打开、回到前台、退到后台时同步
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => unawaited(_account.load()),
-    );
     // 手机系统的字重（HyperOS"字体粗细"）：界面和正文跟着走
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => unawaited(ref.read(systemWeightProvider.notifier).refresh()),
@@ -71,7 +65,6 @@ class _DabeiAppState extends ConsumerState<DabeiApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    _account.onLifecycle(state);
     // 回到前台时再测一次系统字重：在系统设置里改了字体粗细，回来就跟上
     if (state == AppLifecycleState.resumed) {
       unawaited(ref.read(systemWeightProvider.notifier).refresh());

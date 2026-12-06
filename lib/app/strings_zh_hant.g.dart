@@ -898,136 +898,10 @@ class StringsZhHant extends StringsZhHans {
   String txtSection(int n) => '第 $n 節';
 
   @override
-  String get account => '我的賬號';
-
-  @override
-  String get accountLoginTitle => '登入';
-
-  @override
-  String get accountLoginIntro => '登入後，書單、閱讀進度、筆記和淨化規則會在你的手機之間同步。書籍檔案和正文不會上傳。';
-
-  @override
-  String get accountLoginIntroOffline =>
-      '這一版是單機版：書、筆記和設定都只儲存在這臺手機上。賬號和多裝置同步會在後續版本開放。';
-
-  @override
-  String get accountComingSoon => '賬號功能將在後續版本開放，現在所有資料都儲存在這臺手機上';
-
-  @override
-  String get accountPhone => '手機號';
-
-  @override
-  String get accountCode => '驗證碼';
-
-  @override
-  String get accountSendCode => '獲取驗證碼';
-
-  @override
-  String accountResendIn(int s) => '$s 秒後重新獲取';
-
-  @override
-  String get accountCodeSent => '驗證碼已傳送';
-
-  @override
-  String get accountDevCodeHint => '開發模式：不發真簡訊，驗證碼看伺服器視窗';
-
-  @override
-  String get accountLogin => '登入';
-
-  @override
-  String get accountLoggingIn => '正在登入…';
-
-  @override
-  String get accountNewUserHint => '未註冊的手機號驗證後自動建立賬號';
-
-  @override
-  String get accountBadPhone => '請輸入 11 位手機號';
-
-  @override
-  String get accountBadCode => '請輸入 6 位驗證碼';
-
-  @override
-  String accountWelcome(bool isNew) => isNew ? '註冊成功，已開始同步' : '登入成功，已開始同步';
-
-  @override
-  String get accountServer => '伺服器地址（開發用）';
-
-  @override
-  String get accountServerHelp => '填電腦上伺服器視窗裡顯示的地址；手機和電腦要連同一個 Wi-Fi';
-
-  @override
-  String get accountTestServer => '測試連線';
-
-  @override
-  String get accountServerOk => '連線正常';
-
-  @override
-  String get accountServerOkDev => '連線正常（開發模式，驗證碼看伺服器視窗）';
-
-  @override
-  String get accountSyncDesc => '書單、閱讀進度、筆記、淨化規則';
-
-  @override
-  String get accountNeverSynced => '還沒有同步過';
-
-  @override
-  String get accountSyncOff => '同步已關閉，本機的改動不會上傳';
-
-  @override
-  String get accountPrivacy =>
-      '只同步書名、作者、閱讀進度、筆記文字和淨化規則；書籍檔案和正文永遠不上傳；語音筆記的錄音只儲存在錄音的那臺手機上。';
-
-  @override
-  String get accountLogout => '退出登入';
-
-  @override
-  String get accountLogoutConfirm => '退出登入後不再同步。這臺手機上的書、進度和筆記都會保留。';
-
-  @override
-  String get accountDelete => '登出賬號';
-
-  @override
-  String get accountDeleteTitle => '登出賬號？';
-
-  @override
-  String get accountDeleteConfirm =>
-      '登出後，雲端的賬號和全部同步資料（書單、閱讀進度、筆記、淨化規則）會被永久刪除，無法恢復。\n\n這臺手機上的書、進度和筆記會保留。';
-
-  @override
-  String get accountDeleteAction => '登出';
-
-  @override
-  String get accountDeleted => '賬號已登出，雲端資料已全部刪除';
-
-  @override
-  String get accountLoggedOut => '已退出登入';
-
-  @override
   String get justNow => '剛剛';
 
   @override
   String minutesAgo(int m) => '$m 分鐘前';
-
-  @override
-  String get syncErrorNetwork => '連不上伺服器：檢查網路，以及伺服器是否開著、地址是否正確';
-
-  @override
-  String get syncNoServer => '還沒有填伺服器地址';
-
-  @override
-  String get syncBadServer => '伺服器地址格式不對';
-
-  @override
-  String get syncNotOurServer => '這個地址不是大備讀書的伺服器';
-
-  @override
-  String get syncLoginExpired => '登入已過期，請重新登入';
-
-  @override
-  String syncErrorServer(int status) => '伺服器出錯了（$status），請稍後再試';
-
-  @override
-  String syncErrorUnknown(String e) => '同步失敗：$e';
 
   @override
   String remoteProgress(String where) => '其他裝置讀到了$where，要跳過去嗎？';
@@ -1318,15 +1192,6 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get restoreUnsupported => '這臺手機暫時不能從備份恢復';
-
-  @override
-  String get accountLoginOrRegister => '登入 / 註冊';
-
-  @override
-  String get accountPitch => '在多臺手機之間同步書單、閱讀進度和筆記';
-
-  @override
-  String get accountPitchOffline => '單機版：資料只儲存在這臺手機上（賬號功能後續開放）';
 
   @override
   String get fontSystem => '系統';

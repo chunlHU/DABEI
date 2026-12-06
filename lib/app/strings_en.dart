@@ -1035,139 +1035,6 @@ class StringsEn extends StringsZhHans {
   String txtSection(int n) => 'Section $n';
 
   @override
-  String get account => 'My account';
-
-  @override
-  String get accountLoginTitle => 'Sign in';
-
-  @override
-  String get accountLoginIntro =>
-      'After signing in, booklists, reading progress, notes and cleanup rules sync between your phones. Book files and their text are never uploaded.';
-
-  @override
-  String get accountLoginIntroOffline =>
-      'This is the offline edition: books, notes and settings are kept on this phone only. Accounts and syncing will come in a later version.';
-
-  @override
-  String get accountComingSoon =>
-      'Accounts will come in a later version; for now everything stays on this phone';
-
-  @override
-  String get accountPhone => 'Phone number';
-
-  @override
-  String get accountCode => 'Verification code';
-
-  @override
-  String get accountSendCode => 'Get code';
-
-  @override
-  String accountResendIn(int s) => 'Resend in $s s';
-
-  @override
-  String get accountCodeSent => 'Code sent';
-
-  @override
-  String get accountDevCodeHint =>
-      'Dev mode: no real SMS; see the server window for the code';
-
-  @override
-  String get accountLogin => 'Sign in';
-
-  @override
-  String get accountLoggingIn => 'Signing in…';
-
-  @override
-  String get accountNewUserHint =>
-      'New numbers get an account automatically after verification';
-
-  @override
-  String get accountBadPhone => 'Please enter an 11-digit phone number';
-
-  @override
-  String get accountBadCode => 'Please enter the 6-digit code';
-
-  @override
-  String accountWelcome(bool isNew) =>
-      isNew ? 'Signed up, syncing started' : 'Signed in, syncing started';
-
-  @override
-  String get accountServer => 'Server address (dev)';
-
-  @override
-  String get accountServerHint => 'e.g. http://192.168.x.x:8080';
-
-  @override
-  String get accountServerHelp =>
-      'Enter the address shown in the server window on your computer; the phone and computer must be on the same Wi-Fi';
-
-  @override
-  String get accountTestServer => 'Test connection';
-
-  @override
-  String get accountServerOk => 'Connection OK';
-
-  @override
-  String get accountServerOkDev =>
-      'Connection OK (dev mode, see the server window for the code)';
-
-  @override
-  String get accountSync => 'Sync';
-
-  @override
-  String get accountSyncDesc =>
-      'Booklists, reading progress, notes, cleanup rules';
-
-  @override
-  String get accountSyncNow => 'Sync now';
-
-  @override
-  String get accountSyncing => 'Syncing…';
-
-  @override
-  String get accountNeverSynced => 'Never synced';
-
-  @override
-  String accountLastSync(String when) => 'Last synced: $when';
-
-  @override
-  String get accountSyncOff =>
-      'Sync is off; changes on this phone are not uploaded';
-
-  @override
-  String get accountSyncDone => 'Sync complete';
-
-  @override
-  String get accountPrivacy =>
-      'Only titles, authors, reading progress, note text and cleanup rules are synced; book files and text are never uploaded; voice note recordings stay on the phone that recorded them.';
-
-  @override
-  String get accountLogout => 'Sign out';
-
-  @override
-  String get accountLogoutConfirm =>
-      'After signing out, nothing syncs. Books, progress and notes on this phone are kept.';
-
-  @override
-  String get accountDelete => 'Delete account';
-
-  @override
-  String get accountDeleteTitle => 'Delete account?';
-
-  @override
-  String get accountDeleteConfirm =>
-      'Your account and all synced data in the cloud (booklists, reading progress, notes, cleanup rules) will be permanently deleted and can’t be recovered.\n\nBooks, progress and notes on this phone are kept.';
-
-  @override
-  String get accountDeleteAction => 'Delete';
-
-  @override
-  String get accountDeleted => 'Account deleted; all cloud data removed';
-
-  @override
-  String get accountLoggedOut => 'Signed out';
-
-  @override
   String get justNow => 'Just now';
 
   @override
@@ -1179,29 +1046,6 @@ class StringsEn extends StringsZhHans {
   @override
   String dateAt(int month, int day, String hm) =>
       '${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][month - 1]} $day $hm';
-
-  @override
-  String get syncErrorNetwork =>
-      'Can’t reach the server: check the network, and that the server is running at the right address';
-
-  @override
-  String get syncNoServer => 'No server address yet';
-
-  @override
-  String get syncBadServer => 'The server address isn’t valid';
-
-  @override
-  String get syncNotOurServer => 'This address isn’t a Dabei Reader server';
-
-  @override
-  String get syncLoginExpired => 'Your sign-in expired, please sign in again';
-
-  @override
-  String syncErrorServer(int status) =>
-      'Server error ($status), please try again later';
-
-  @override
-  String syncErrorUnknown(String e) => 'Sync failed: $e';
 
   @override
   String remoteProgress(String where) =>
@@ -1460,17 +1304,6 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get restoreUnsupported =>
       'Restoring from a backup isn’t available on this phone yet';
-
-  @override
-  String get accountLoginOrRegister => 'Sign in / Sign up';
-
-  @override
-  String get accountPitch =>
-      'Sync booklists, reading progress and notes across phones';
-
-  @override
-  String get accountPitchOffline =>
-      'Offline edition: data stays on this phone (accounts later)';
 
   @override
   String get fontSystem => 'System';
