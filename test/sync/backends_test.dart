@@ -3,10 +3,15 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:dabeidushu/data/app_paths.dart';
+import 'package:dabeidushu/features/sync/cloud_sync.dart';
 import 'package:dabeidushu/features/sync/s3_backend.dart';
 import 'package:dabeidushu/features/sync/sync_backend.dart';
+import 'package:dabeidushu/features/sync/sync_store.dart';
 import 'package:dabeidushu/features/sync/webdav_backend.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/test_db.dart';
 
 void main() {
   group('S3 签名（AWS 文档里的例子）', () {
@@ -131,7 +136,7 @@ void main() {
               : dirs.contains(parent(path))
               ? 201
               : 409;
-          dirs.add(path);
+          if (res.statusCode != 409) dirs.add(path);
         } else if (req.method == 'PUT') {
           if (!dirs.contains(parent(path))) {
             res.statusCode = 409;
@@ -139,6 +144,9 @@ void main() {
             store[path] = body.takeBytes();
             res.statusCode = 201;
           }
+        } else if (req.method != 'PUT' && !dirs.contains(parent(path))) {
+          // 和坚果云一样：上级目录不存在时回 409（AncestorsNotFound），不是 404
+          res.statusCode = 409;
         } else if (req.method == 'GET') {
           final b = store[path];
           if (b == null) {
@@ -195,6 +203,48 @@ void main() {
       await d.delete('devices/abc/changes/1.json.gz');
       expect(await d.list('devices/abc/changes'), isEmpty);
       expect(d.serverTime, DateTime.utc(2030));
+    });
+
+    test('坚果云式的 409：第一次连接（文件夹还没建）能完整同步一次', () async {
+      final d = dav();
+      addTearDown(d.close);
+      expect(await d.get('sync.json'), isNull);
+      expect(await d.list('devices'), isEmpty);
+      await d.delete('devices/x/info.json');
+      final db = createTestDatabase();
+      final tmp = Directory.systemTemp.createTempSync('dav_sync_');
+      addTearDown(() async {
+        await db.close();
+        tmp.deleteSync(recursive: true);
+      });
+      final local = SyncStore(db, AppPaths(tmp.path));
+      await local.start();
+      await CloudSync(local, d).checkRoot();
+      final r = await CloudSync(local, d).run();
+      expect(r.pushed, 0);
+      expect(dirs, contains('/dav/大备读书'));
+      expect(store.keys, containsAll(['/dav/大备读书/sync.json']));
+      expect(store.keys.where((k) => k.endsWith('/info.json')), hasLength(1));
+    });
+
+    test('地址本身不存在：报找不到', () async {
+      final d = WebDavBackend(
+        url: Uri.parse('http://127.0.0.1:${server.port}/dav/no/such'),
+        user: 'me',
+        password: 'pw',
+        root: '大备读书',
+      );
+      addTearDown(d.close);
+      await expectLater(
+        d.put('sync.json', Uint8List.fromList([1])),
+        throwsA(
+          isA<SyncFailure>().having(
+            (f) => f.problem,
+            'p',
+            SyncProblem.notFound,
+          ),
+        ),
+      );
     });
 
     test('WebDAV：传文件、下载到文件', () async {

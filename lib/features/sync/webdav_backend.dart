@@ -7,7 +7,8 @@ import 'sync_backend.dart';
 /// WebDAV（坚果云、Nextcloud、群晖 / 威联通等 NAS）。
 ///
 /// 各家实现不完全一样，这里只用最基本的几样：PROPFIND（Depth: 1）、GET、PUT、DELETE、MKCOL；
-/// 不用锁、不用 MOVE / COPY。PUT 时上级目录不存在，有的返回 409、有的返回 404，都按"先建目录再写"处理。
+/// 不用锁、不用 MOVE / COPY。上级目录不存在时，有的返回 404、有的返回 409（坚果云读文件、列目录也是 409）：
+/// 读、列、删时都当作"没有"，写时先建目录再写。
 class WebDavBackend extends HttpSyncBackend {
   WebDavBackend({
     required Uri url,
@@ -64,7 +65,7 @@ class WebDavBackend extends HttpSyncBackend {
         '</d:prop></d:propfind>',
       ),
     );
-    if (r.status == 404) return const [];
+    if (_missing(r.status)) return const [];
     if (r.status != 207 && !r.ok) throw failureForStatus(r.status);
     return parsePropfind(utf8.decode(r.body, allowMalformed: true), uri.path);
   }
@@ -115,7 +116,7 @@ class WebDavBackend extends HttpSyncBackend {
   @override
   Future<Uint8List?> get(String path) async {
     final r = await send('GET', _uri(path), headers: _auth);
-    if (r.status == 404) return null;
+    if (_missing(r.status)) return null;
     if (!r.ok) throw failureForStatus(r.status);
     return r.body;
   }
@@ -133,7 +134,7 @@ class WebDavBackend extends HttpSyncBackend {
       saveTo: to,
       onBytes: onBytes,
     );
-    if (r.status == 404) return false;
+    if (_missing(r.status)) return false;
     if (!r.ok) throw failureForStatus(r.status);
     return true;
   }
@@ -174,6 +175,9 @@ class WebDavBackend extends HttpSyncBackend {
     if (!r.ok) throw failureForStatus(r.status);
   }
 
+  /// 不存在：404；坚果云对上级目录不存在的路径回 409（AncestorsNotFound）
+  static bool _missing(int status) => status == 404 || status == 409;
+
   static String _parent(String path) {
     final segs = pathSegments(path);
     return segs.length <= 1 ? '' : segs.sublist(0, segs.length - 1).join('/');
@@ -186,11 +190,13 @@ class WebDavBackend extends HttpSyncBackend {
       final d = segs.sublist(1, i + 1).join('/');
       if (_dirs.contains(d)) continue;
       final r = await send('MKCOL', _uri(d, dir: true), headers: _auth);
-      // 201 新建；405 已经有了；有的服务器对已存在的返回 301 / 409
-      if (r.ok || r.status == 405 || r.status == 301 || r.status == 409) {
+      // 201 新建；405 已经有了；有的服务器对已存在的返回 301
+      if (r.ok || r.status == 405 || r.status == 301) {
         _dirs.add(d);
         continue;
       }
+      // 从根目录起一层层建，还说上级不存在：填的地址本身不对
+      if (r.status == 409) throw const SyncFailure(SyncProblem.notFound, '409');
       throw failureForStatus(r.status);
     }
   }
@@ -198,7 +204,7 @@ class WebDavBackend extends HttpSyncBackend {
   @override
   Future<void> delete(String path) async {
     final r = await send('DELETE', _uri(path), headers: _auth);
-    if (r.ok || r.status == 404) return;
+    if (r.ok || _missing(r.status)) return;
     throw failureForStatus(r.status);
   }
 }
