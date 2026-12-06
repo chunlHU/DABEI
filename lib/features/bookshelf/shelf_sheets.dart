@@ -18,7 +18,7 @@ import 'shelf_grouping.dart';
 
 // 书架上的弹出面板：筛选、标签、书单、重命名、书籍信息、删除确认、导入后问要不要用自带标签。
 
-/// 筛选：分类方式 + 只看哪一类。返回 null 表示没改。
+/// 筛选：分类方式 + 怎么排 + 只看哪一类。返回 null 表示没改。
 Future<ShelfFilter?> showShelfFilterSheet(
   BuildContext context, {
   required ShelfFilter current,
@@ -48,6 +48,8 @@ class _FilterSheet extends StatefulWidget {
 class _FilterSheetState extends State<_FilterSheet> {
   late ShelfGroupBy _by = widget.current.by;
   late String? _only = widget.current.only;
+  late ShelfSort _sort = widget.current.sort;
+  late bool _desc = widget.current.desc;
 
   @override
   Widget build(BuildContext context) {
@@ -73,8 +75,10 @@ class _FilterSheetState extends State<_FilterSheet> {
         ),
         const SizedBox(width: 8),
         FilledButton(
-          onPressed: () =>
-              Navigator.pop(context, ShelfFilter(_by, only: _only)),
+          onPressed: () => Navigator.pop(
+            context,
+            ShelfFilter(_by, only: _only, sort: _sort, desc: _desc),
+          ),
           child: Text(S.confirm),
         ),
       ],
@@ -92,9 +96,58 @@ class _FilterSheetState extends State<_FilterSheet> {
                     label: S.groupByNames[g.index],
                     selected: g == _by,
                     onTap: () => setState(() {
+                      // 换分类方式：排法还是默认的时，跟着换成这种分类默认的排法
+                      final wasDefault =
+                          ShelfFilter.defaultFor(_by) ==
+                          ShelfFilter(_by, sort: _sort, desc: _desc);
                       _by = g;
                       _only = null;
+                      if (wasDefault) {
+                        final d = ShelfFilter.defaultFor(g);
+                        _sort = d.sort;
+                        _desc = d.desc;
+                      }
                     }),
+                  ),
+              ],
+            ),
+            // 排序：每组里的书怎么排，再选方向（从高到低 / 从低到高……）
+            const SizedBox(height: 18),
+            label(S.filterSort),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final x in ShelfSort.values)
+                  SelectPill(
+                    label: S.sortNames[x.index],
+                    selected: x == _sort,
+                    // 书名默认从前往后，其他默认从大到小
+                    onTap: () => setState(() {
+                      _sort = x;
+                      _desc = x != ShelfSort.title;
+                    }),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final d in [true, false])
+                  SelectPill(
+                    label: S.sortDirNames[_sort.index * 2 + (d ? 0 : 1)],
+                    selected: d == _desc,
+                    dense: true,
+                    leading: Icon(
+                      d
+                          ? Icons.arrow_downward_rounded
+                          : Icons.arrow_upward_rounded,
+                      size: 14,
+                      color: d == _desc ? p.accent : p.inkSoft,
+                    ),
+                    onTap: () => setState(() => _desc = d),
                   ),
               ],
             ),

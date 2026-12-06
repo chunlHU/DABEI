@@ -6,19 +6,71 @@ import 'library.dart';
 /// 书架怎么分类（筛选）：按标签、作者、状态、字数、书单；或者不分类。
 enum ShelfGroupBy { none, tag, author, status, size, booklist }
 
-/// 书架的筛选：分类方式 + 只看哪一类（null = 全部）
+/// 每组里的书怎么排：加入时间、最近阅读、进度、书名、字数
+enum ShelfSort { added, recent, progress, title, size }
+
+/// 书架的筛选：分类方式 + 只看哪一类（null = 全部）+ 每组里怎么排（[desc] 从高到低 / 新到旧 / Z 到 A）
 class ShelfFilter {
-  const ShelfFilter(this.by, {this.only});
+  const ShelfFilter(
+    this.by, {
+    this.only,
+    this.sort = ShelfSort.added,
+    this.desc = true,
+  });
 
   final ShelfGroupBy by;
   final String? only;
+  final ShelfSort sort;
+  final bool desc;
+
+  /// 按这种分类方式时默认怎么排：按状态分时按进度从高到低，其他按加入时间从新到旧
+  static ShelfFilter defaultFor(ShelfGroupBy by, {String? only}) => ShelfFilter(
+    by,
+    only: only,
+    sort: by == ShelfGroupBy.status ? ShelfSort.progress : ShelfSort.added,
+  );
+
+  ShelfFilter copyWith({String? only, bool clearOnly = false}) => ShelfFilter(
+    by,
+    only: clearOnly ? null : (only ?? this.only),
+    sort: sort,
+    desc: desc,
+  );
 
   @override
   bool operator ==(Object other) =>
-      other is ShelfFilter && other.by == by && other.only == only;
+      other is ShelfFilter &&
+      other.by == by &&
+      other.only == only &&
+      other.sort == sort &&
+      other.desc == desc;
 
   @override
-  int get hashCode => Object.hash(by, only);
+  int get hashCode => Object.hash(by, only, sort, desc);
+}
+
+/// 按 [sort] 排书（[desc] 时从大到小）。一样的按加入时间新的在前，再按 id，结果是确定的。
+/// 没读过的书进度算最低、最近阅读算最早。
+List<ShelfItem> sortShelf(
+  List<ShelfItem> items,
+  ShelfSort sort, {
+  bool desc = true,
+}) {
+  int key(ShelfItem a, ShelfItem b) => switch (sort) {
+    ShelfSort.added => a.book.addedAt.compareTo(b.book.addedAt),
+    ShelfSort.recent => (a.book.lastReadAt ?? 0).compareTo(
+      b.book.lastReadAt ?? 0,
+    ),
+    ShelfSort.progress => (a.percent ?? -1).compareTo(b.percent ?? -1),
+    ShelfSort.title => a.book.title.compareTo(b.book.title),
+    ShelfSort.size => estimateChars(a.book).compareTo(estimateChars(b.book)),
+  };
+  return [...items]..sort((a, b) {
+    final c = key(a, b);
+    if (c != 0) return desc ? -c : c;
+    final t = b.book.addedAt.compareTo(a.book.addedAt);
+    return t != 0 ? t : a.book.id.compareTo(b.book.id);
+  });
 }
 
 /// 一组书
@@ -166,7 +218,7 @@ List<ShelfSection> shelfFilterChoices(
     ? const []
     : groupShelf(items, by, booklists: booklists, allTags: true);
 
-/// 按筛选分组：全部时按 [ShelfFilter.by] 分组（按标签分时只放主标签下）；
+/// 按筛选排序、分组：全部时按 [ShelfFilter.by] 分组（按标签分时只放主标签下）；
 /// "只看"某一类时只显示这一组——只看某个标签时，有这个标签的书都显示（不管是不是主标签）。
 List<ShelfSection> applyShelfFilter(
   List<ShelfItem> items,
@@ -174,6 +226,8 @@ List<ShelfSection> applyShelfFilter(
   List<Booklist> booklists = const [],
 }) {
   final only = filter.only;
+  // 先排好再分组：分组不改变书的先后，每组里就是排好的顺序
+  items = sortShelf(items, filter.sort, desc: filter.desc);
   if (only == null) {
     return groupShelf(items, filter.by, booklists: booklists);
   }
