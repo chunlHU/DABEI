@@ -117,9 +117,12 @@ class CloudSyncController extends Notifier<CloudSyncState> {
     return const CloudSyncState();
   }
 
-  /// App 打开时：读出设置，开着同步就同步一次
-  Future<void> load() async {
-    if (state.loaded) return;
+  Future<void>? _loading;
+
+  /// App 打开时：读出设置，开着同步就同步一次（App 和同步页都会调，只读一次）
+  Future<void> load() => _loading ??= _load();
+
+  Future<void> _load() async {
     final config = await _file.load();
     final last = int.tryParse(await _store.meta(_lastKey) ?? '');
     if (!ref.mounted) return;
