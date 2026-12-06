@@ -48,6 +48,8 @@ class ImportChannel(private val activity: Activity, messenger: BinaryMessenger) 
     private var pickResult: MethodChannel.Result? = null
     /** 选头像图片（我的形象） */
     private var imageResult: MethodChannel.Result? = null
+    /** 一次选几张图片（书架语录的轮播背景） */
+    private var imagesResult: MethodChannel.Result? = null
     /** 选备份文件（数据与存储 → 从备份恢复） */
     private var backupResult: MethodChannel.Result? = null
     /** 选一个文件夹扫描书籍 */
@@ -63,6 +65,7 @@ class ImportChannel(private val activity: Activity, messenger: BinaryMessenger) 
         when (call.method) {
             "pickFiles" -> pickFiles(result)
             "pickImage" -> pickImage(result)
+            "pickImages" -> pickImages(call.argument<Int>("max") ?: 9, result)
             "pickBackup" -> pickBackup(result)
             "takePendingUris" -> {
                 result.success(pending.toList())
@@ -174,6 +177,38 @@ class ImportChannel(private val activity: Activity, messenger: BinaryMessenger) 
             activity.startActivityForResult(intent, REQUEST_IMAGE)
         } catch (e: Exception) {
             imageResult = null
+            result.error("no_picker", e.message, null)
+        }
+    }
+
+    /**
+     * 一次选几张图片（最多 [max] 张）：安卓 13 起用系统照片选择器，以前的版本用文件选择器多选，都不需要权限。
+     * 返回 content:// 地址的列表（取消时是空列表）；Dart 侧马上复制到 App 私有目录。
+     */
+    private fun pickImages(max: Int, result: MethodChannel.Result) {
+        if (imagesResult != null) {
+            result.error("busy", "图片选择器已经打开", null)
+            return
+        }
+        imagesResult = result
+        val intent = if (Build.VERSION.SDK_INT >= 33) {
+            Intent(MediaStore.ACTION_PICK_IMAGES).apply {
+                type = "image/*"
+                // 只能填 2 到系统上限之间的数：填 1 时选择器会报错（一张就是单选）
+                val limit = minOf(max, MediaStore.getPickImagesMaxLimit())
+                if (limit > 1) putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, limit)
+            }
+        } else {
+            Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "image/*"
+                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, max > 1)
+            }
+        }
+        try {
+            activity.startActivityForResult(intent, REQUEST_IMAGES)
+        } catch (e: Exception) {
+            imagesResult = null
             result.error("no_picker", e.message, null)
         }
     }
@@ -351,6 +386,19 @@ class ImportChannel(private val activity: Activity, messenger: BinaryMessenger) 
             r.success(if (resultCode == Activity.RESULT_OK) data?.data?.toString() else null)
             return true
         }
+        if (requestCode == REQUEST_IMAGES) {
+            val r = imagesResult ?: return true
+            imagesResult = null
+            val uris = mutableListOf<String>()
+            if (resultCode == Activity.RESULT_OK && data != null) {
+                data.clipData?.let { clip ->
+                    for (i in 0 until clip.itemCount) uris.add(clip.getItemAt(i).uri.toString())
+                }
+                if (uris.isEmpty()) data.data?.let { uris.add(it.toString()) }
+            }
+            r.success(uris)
+            return true
+        }
         if (requestCode != REQUEST_PICK) return false
         val result = pickResult ?: return true
         pickResult = null
@@ -504,6 +552,7 @@ class ImportChannel(private val activity: Activity, messenger: BinaryMessenger) 
         private const val REQUEST_BACKUP = 4103
         private const val REQUEST_FOLDER = 4104
         private const val REQUEST_STORAGE = 4105
+        private const val REQUEST_IMAGES = 4106
     }
 
     /**

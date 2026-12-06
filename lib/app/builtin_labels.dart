@@ -56,6 +56,7 @@ const _en = {
   '摘录': 'Excerpt',
   '划线': 'Marked',
   '灵感': 'Idea',
+  '想法': 'Thought',
   '松石': 'Teal',
   '橘红': 'Orange',
   '明黄': 'Yellow',

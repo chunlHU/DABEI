@@ -14,7 +14,8 @@ import '../../app/router.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../../platform/reader_platform.dart';
-import '../ai/ai_entries.dart' show AiMark;
+import '../ai/ai_config.dart';
+import '../ai/ai_entries.dart' show AiMark, openShelfAi;
 import '../ai/ai_settings_page.dart';
 import '../bookshelf/cover_sheet.dart' show CoverStyleRow;
 import '../bookshelf/library.dart' show booklistsProvider;
@@ -557,10 +558,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                         title: c.title,
                         icon: c.icon,
                         mark: c.icon == aiCategoryIcon
-                            ? AiMark(
-                                color: context.palette.accent,
-                                fontSize: 14,
-                              )
+                            ? AiMark(color: context.palette.ink, fontSize: 17)
                             : null,
                         summary: c.summary,
                         open: open.contains(i),
@@ -952,6 +950,8 @@ class _MePageState extends ConsumerState<MePage> {
     final stats = ref.watch(readingSummaryProvider).value;
     final update = ref.watch(updateControllerProvider);
     final cloud = ref.watch(cloudSyncProvider);
+    // 书库、书架、笔记页的 AI 小按钮关掉了：这里放一个入口
+    final aiHere = !ref.watch(aiSettingsProvider.select((s) => s.showFab));
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -993,6 +993,14 @@ class _MePageState extends ConsumerState<MePage> {
                       : S.meStatsToday(formatReadingTime(stats.todayMs)),
                   onTap: () => context.push(AppRoutes.stats),
                 ),
+                if (aiHere)
+                  _MeRow(
+                    icon: Icons.forum_outlined,
+                    mark: AiMark(color: context.palette.ink, fontSize: 16),
+                    title: S.aiShelfTitle,
+                    value: '',
+                    onTap: () => unawaited(openShelfAi(context, ref)),
+                  ),
                 _MeRow(
                   icon: Icons.tune_rounded,
                   title: S.settingsTitle,
@@ -1084,6 +1092,7 @@ class _MeGroup extends StatelessWidget {
 class _MeRow extends StatelessWidget {
   const _MeRow({
     required this.icon,
+    this.mark,
     required this.title,
     required this.value,
     this.onTap,
@@ -1091,6 +1100,9 @@ class _MeRow extends StatelessWidget {
   });
 
   final IconData icon;
+
+  /// 放在图标位置上的自己画的标志（AI 助手的"Ai"）；有它时不画 [icon]
+  final Widget? mark;
   final String title;
   final String value;
   final VoidCallback? onTap;
@@ -1107,7 +1119,12 @@ class _MeRow extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
         child: Row(
           children: [
-            Icon(icon, size: 20, color: p.accent),
+            SizedBox.square(
+              dimension: 20,
+              child: Center(
+                child: mark ?? Icon(icon, size: 20, color: p.accent),
+              ),
+            ),
             const SizedBox(width: 16),
             Expanded(
               child: Text(title, style: TextStyle(fontSize: 15, color: p.ink)),

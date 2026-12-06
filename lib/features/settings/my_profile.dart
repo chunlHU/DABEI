@@ -12,7 +12,6 @@ import '../../app/toast.dart';
 import '../../data/app_paths.dart';
 import '../../data/providers.dart';
 import '../../platform/import_channel.dart';
-import '../bookshelf/shelf_pet.dart';
 import '../bookshelf/shelf_prefs.dart';
 import '../bookshelf/shelf_views.dart' show AvatarDot;
 
@@ -24,7 +23,6 @@ class MyProfile {
     this.photo,
     this.nickname = '',
     this.signature = '',
-    this.pet = ShelfPet.dog,
   });
 
   /// 预设头像（[photo] 为空时用）
@@ -35,9 +33,6 @@ class MyProfile {
   final String nickname;
   final String signature;
 
-  /// 书架小宠物
-  final ShelfPet pet;
-
   static const maxNickname = 16;
   static const maxSignature = 40;
 
@@ -47,13 +42,11 @@ class MyProfile {
     bool clearPhoto = false,
     String? nickname,
     String? signature,
-    ShelfPet? pet,
   }) => MyProfile(
     avatar: avatar ?? this.avatar,
     photo: clearPhoto ? null : (photo ?? this.photo),
     nickname: nickname ?? this.nickname,
     signature: signature ?? this.signature,
-    pet: pet ?? this.pet,
   );
 
   Map<String, dynamic> toJson() => {
@@ -61,7 +54,6 @@ class MyProfile {
     'photo': photo,
     'nickname': nickname,
     'signature': signature,
-    'pet': pet.name,
   };
 
   factory MyProfile.fromJson(Map<String, dynamic> m) => MyProfile(
@@ -69,7 +61,6 @@ class MyProfile {
     photo: m['photo'] is String ? m['photo'] as String : null,
     nickname: m['nickname'] is String ? m['nickname'] as String : '',
     signature: m['signature'] is String ? m['signature'] as String : '',
-    pet: ShelfPetX.of(m['pet'] as String?),
   );
 }
 
@@ -364,64 +355,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           const SizedBox(height: 6),
           Text(
             S.profilePhotoHint,
-            style: TextStyle(fontSize: 11.5, color: p.inkFaint),
-          ),
-          // 书架小宠物：头像下面、昵称上面
-          label(S.profilePet),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              for (final pet in ShelfPet.values)
-                Semantics(
-                  button: true,
-                  selected: me.pet == pet,
-                  label: pet.label,
-                  excludeSemantics: true,
-                  child: GestureDetector(
-                    onTap: () => unawaited(_ctl.set(me.copyWith(pet: pet))),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      width: 58,
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: me.pet == pet ? p.accentWash : p.surface,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: me.pet == pet ? p.accentSoft : p.hairline,
-                          width: me.pet == pet ? 1.2 : hairlineWidth * 1.5,
-                        ),
-                      ),
-                      child: Column(
-                        children: [
-                          IgnorePointer(
-                            child: pet == ShelfPet.none
-                                ? SizedBox(
-                                    width: 40,
-                                    height: 40,
-                                    child: Icon(
-                                      Icons.block_rounded,
-                                      size: 18,
-                                      color: p.inkFaint,
-                                    ),
-                                  )
-                                : ShelfPetView(
-                                    pet: pet,
-                                    size: 40,
-                                    // 选中的那只在这里也动一动
-                                    idle: me.pet == pet,
-                                  ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            S.profilePetHint,
             style: TextStyle(fontSize: 11.5, color: p.inkFaint),
           ),
           label(S.profileNickname),

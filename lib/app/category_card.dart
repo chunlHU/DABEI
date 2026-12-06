@@ -62,6 +62,8 @@ class CategoryCard extends StatelessWidget {
                           color: p.accentWash,
                           borderRadius: BorderRadius.circular(10),
                         ),
+                        // 自己画的标志不一定是方的：放在正中（不然会贴在左上角）
+                        alignment: Alignment.center,
                         child: mark ?? Icon(icon, size: 18, color: p.accent),
                       ),
                       const SizedBox(width: 12),

@@ -274,7 +274,7 @@ class _AskChip extends StatelessWidget {
         style: IconButton.styleFrom(
           side: BorderSide(color: p.hairline, width: hairlineWidth * 2),
         ),
-        icon: AiMark(color: p.inkSoft, fontSize: 15),
+        icon: AiMark(color: p.ink, fontSize: 15),
       ),
     );
   }

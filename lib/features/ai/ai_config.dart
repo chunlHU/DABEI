@@ -288,6 +288,14 @@ class AiConfig {
     return model.isEmpty ? who : '$who · $model';
   }
 
+  /// 聊天窗口顶上显示的短名字：只要模型名，去掉"组织/"前缀；没填模型时用服务商名
+  String get shortLabel {
+    final m = model.trim();
+    if (m.isEmpty) return label;
+    final i = m.lastIndexOf('/');
+    return i >= 0 && i < m.length - 1 ? m.substring(i + 1) : m;
+  }
+
   AiConfig copyWith({
     String? id,
     String? preset,
@@ -349,7 +357,19 @@ class AiSettings {
     this.defaultId,
     this.imageDefaultId,
     this.includeNotes = true,
+    this.showFab = true,
+    this.fabLeft = false,
+    this.fabY = 1,
   });
+
+  /// 书库、书架、笔记页上浮着的 AI 小按钮；关掉时"我的"页里多一行入口
+  final bool showFab;
+
+  /// 小按钮贴在左边还是右边（拖动后松手贴到近的一边）
+  final bool fabLeft;
+
+  /// 小按钮的高低：0 在最上，1 在最下（按可放的范围算，换手机、横竖屏都在差不多的位置）
+  final double fabY;
 
   /// 全部模型：问答的和画图的放在一起，各有各的默认
   final List<AiConfig> models;
@@ -391,11 +411,17 @@ class AiSettings {
     String? defaultId,
     String? imageDefaultId,
     bool? includeNotes,
+    bool? showFab,
+    bool? fabLeft,
+    double? fabY,
   }) => AiSettings(
     models: models ?? this.models,
     defaultId: defaultId ?? this.defaultId,
     imageDefaultId: imageDefaultId ?? this.imageDefaultId,
     includeNotes: includeNotes ?? this.includeNotes,
+    showFab: showFab ?? this.showFab,
+    fabLeft: fabLeft ?? this.fabLeft,
+    fabY: fabY ?? this.fabY,
   );
 
   Map<String, Object?> toJson() => {
@@ -404,11 +430,17 @@ class AiSettings {
     'defaultId': ?defaultId,
     'imageDefaultId': ?imageDefaultId,
     'includeNotes': includeNotes,
+    'showFab': showFab,
+    'fabLeft': fabLeft,
+    'fabY': fabY,
   };
 
   /// 也认得 0.9.4 之前只存一个模型的格式（整个文件就是一个 [AiConfig]）
   factory AiSettings.fromJson(Map<String, Object?> j) {
     final includeNotes = j['includeNotes'] as bool? ?? true;
+    final showFab = j['showFab'] as bool? ?? true;
+    final fabLeft = j['fabLeft'] as bool? ?? false;
+    final fabY = ((j['fabY'] as num?)?.toDouble() ?? 1).clamp(0.0, 1.0);
     final list = j['models'];
     if (list is! List) {
       final old = AiConfig.fromJson(j);
@@ -417,6 +449,9 @@ class AiSettings {
         models: keep ? [old.copyWith(id: 'm1')] : const [],
         defaultId: keep ? 'm1' : null,
         includeNotes: includeNotes,
+        showFab: showFab,
+        fabLeft: fabLeft,
+        fabY: fabY,
       );
     }
     final models = <AiConfig>[];
@@ -434,6 +469,9 @@ class AiSettings {
       defaultId: j['defaultId'] as String?,
       imageDefaultId: j['imageDefaultId'] as String?,
       includeNotes: includeNotes,
+      showFab: showFab,
+      fabLeft: fabLeft,
+      fabY: fabY,
     );
   }
 }
@@ -498,6 +536,9 @@ class AiSettingsNotifier extends Notifier<AiSettings> {
         defaultId: image ? s.defaultId : def,
         imageDefaultId: image ? def : s.imageDefaultId,
         includeNotes: s.includeNotes,
+        showFab: s.showFab,
+        fabLeft: s.fabLeft,
+        fabY: s.fabY,
       ),
     );
     return saved;
@@ -520,6 +561,9 @@ class AiSettingsNotifier extends Notifier<AiSettings> {
             ? next.imageModels.firstOrNull?.id
             : s.imageDefaultId,
         includeNotes: s.includeNotes,
+        showFab: s.showFab,
+        fabLeft: s.fabLeft,
+        fabY: s.fabY,
       ),
     );
   }
@@ -537,6 +581,12 @@ class AiSettingsNotifier extends Notifier<AiSettings> {
   }
 
   void setIncludeNotes(bool v) => _save(state.copyWith(includeNotes: v));
+
+  void setShowFab(bool v) => _save(state.copyWith(showFab: v));
+
+  /// 拖完小按钮：记下贴在哪一边、多高
+  void setFabPosition({required bool left, required double y}) =>
+      _save(state.copyWith(fabLeft: left, fabY: y.clamp(0.0, 1.0)));
 
   /// 记一次提问的用量
   void addUsage(String id, AiUsage u) {

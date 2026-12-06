@@ -87,15 +87,14 @@ class _CoverSheet extends ConsumerWidget {
       ),
     );
 
-    BookCover cover({String? file, CoverStyle style = CoverStyle.classic}) =>
-        BookCover(
-          title: item.book.title,
-          author: item.book.author,
-          format: item.book.format,
-          coverFile: file,
-          style: style,
-          seed: id,
-        );
+    BookCover cover({String? file, CoverStyle? style}) => BookCover(
+      title: item.book.title,
+      author: item.book.author,
+      format: item.book.format,
+      coverFile: file,
+      style: style,
+      seed: id,
+    );
 
     return SafeArea(
       child: Padding(

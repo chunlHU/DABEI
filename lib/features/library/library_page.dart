@@ -397,7 +397,7 @@ class _SectionLabel extends StatelessWidget {
   );
 }
 
-/// 书的封面：圆一点的角、左边一道书脊的高光、淡淡的投影
+/// 书的封面：圆一点的角、左边看得出书脊（暗边、高光、折痕）、淡淡的投影
 class LibraryCover extends StatelessWidget {
   const LibraryCover({super.key, required this.book, this.width});
 
@@ -426,16 +426,21 @@ class LibraryCover extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               Image.asset(book.coverAsset, fit: BoxFit.cover),
+              // 书脊：最左边一道暗边，接着一道亮光，再是压出来的折痕（暗）和折痕旁的反光，
+              // 像精装书封面和书脊之间的那道沟
               const DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
+                      Color(0x47000000),
                       Color(0x33FFFFFF),
-                      Color(0x00FFFFFF),
-                      Color(0x14000000),
+                      Color(0x0AFFFFFF),
+                      Color(0x4D000000),
                       Color(0x00000000),
+                      Color(0x1FFFFFFF),
+                      Color(0x00FFFFFF),
                     ],
-                    stops: [0, 0.035, 0.06, 0.12],
+                    stops: [0, 0.018, 0.05, 0.072, 0.088, 0.1, 0.16],
                   ),
                 ),
               ),
@@ -449,6 +454,8 @@ class LibraryCover extends StatelessWidget {
 
 class _FeaturedCard extends ConsumerWidget {
   const _FeaturedCard({required this.book});
+
+  static const coverWidth = 104.0;
 
   final LibraryBook book;
 
@@ -467,65 +474,72 @@ class _FeaturedCard extends ConsumerWidget {
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: pal.hairline, width: hairlineWidth),
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              LibraryCover(book: book, width: 104),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // 按钮在右上角，和书名一行：下面的简介能排满到封面底边，左右两边一样高
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Text(
-                              book.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 21,
-                                letterSpacing: 2,
-                                fontWeight: AppWeights.semibold,
+          // 右边的字和封面一样高：简介能放几行按剩下的高度算，不超出封面的下边
+          child: SizedBox(
+            height: _FeaturedCard.coverWidth * 3 / 2,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                LibraryCover(book: book, width: _FeaturedCard.coverWidth),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // 按钮在右上角，和书名一行
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Text(
+                                book.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 21,
+                                  letterSpacing: 2,
+                                  fontWeight: AppWeights.semibold,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        LibraryBookButton(book: book, compact: true),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      [book.author, ?book.era].join(' · '),
-                      style: TextStyle(fontSize: 13, color: pal.inkSoft),
-                    ),
-                    if (book.extent != null) ...[
+                          const SizedBox(width: 8),
+                          LibraryBookButton(book: book, compact: true),
+                        ],
+                      ),
                       const SizedBox(height: 2),
                       Text(
-                        book.extent!,
-                        style: TextStyle(fontSize: 12, color: pal.inkFaint),
+                        [book.author, ?book.era].join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 13, color: pal.inkSoft),
+                      ),
+                      const SizedBox(height: 8),
+                      Expanded(
+                        child: LayoutBuilder(
+                          builder: (context, c) {
+                            const style = TextStyle(fontSize: 13, height: 1.55);
+                            final line =
+                                MediaQuery.textScalerOf(context).scale(13) *
+                                1.55;
+                            final lines = (c.maxHeight / line).floor();
+                            if (lines < 1) return const SizedBox.shrink();
+                            return Text(
+                              book.intro,
+                              maxLines: lines,
+                              overflow: TextOverflow.ellipsis,
+                              style: style.copyWith(color: pal.inkSoft),
+                            );
+                          },
+                        ),
                       ),
                     ],
-                    const SizedBox(height: 10),
-                    Text(
-                      book.intro,
-                      maxLines: 4,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        height: 1.55,
-                        color: pal.inkSoft,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

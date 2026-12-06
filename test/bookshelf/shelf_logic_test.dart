@@ -17,17 +17,21 @@ ShelfItem item(
   int size = 1000,
   String format = 'txt',
   String? encoding,
+  int added = 1,
+  int? lastRead,
+  String? title,
 }) => ShelfItem(
   book: Book(
     id: id,
     fingerprint: 'fp-$id',
     format: format,
-    title: '书$id',
+    title: title ?? '书$id',
     author: author,
     fileSize: size,
     encoding: encoding,
     tags: jsonEncode(tags),
-    addedAt: 1,
+    addedAt: added,
+    lastReadAt: lastRead,
     updatedAt: 1,
   ),
   percent: percent,
@@ -171,6 +175,53 @@ void main() {
     test('不分类：一组，顺序不变', () {
       final s = groupShelf([item('b'), item('a')], ShelfGroupBy.none);
       expect([for (final i in s.single.items) i.book.id], ['b', 'a']);
+    });
+  });
+
+  group('书架排序', () {
+    final books = [
+      item('a', percent: 0.5, added: 3, lastRead: 10, title: '丙', size: 300),
+      item('b', added: 1, title: '甲', size: 900),
+      item('c', percent: 0.9, added: 2, lastRead: 30, title: '乙', size: 100),
+    ];
+    List<String> ids(ShelfSort s, {bool desc = true}) => [
+      for (final i in sortShelf(books, s, desc: desc)) i.book.id,
+    ];
+
+    test('按进度：从高到低时没读过的在最后，从低到高时在最前', () {
+      expect(ids(ShelfSort.progress), ['c', 'a', 'b']);
+      expect(ids(ShelfSort.progress, desc: false), ['b', 'a', 'c']);
+    });
+
+    test('按加入时间、最近阅读、书名、字数', () {
+      expect(ids(ShelfSort.added), ['a', 'c', 'b']);
+      expect(ids(ShelfSort.recent), ['c', 'a', 'b']);
+      expect(ids(ShelfSort.title, desc: false), [
+        for (final i in [
+          ...books,
+        ]..sort((x, y) => x.book.title.compareTo(y.book.title)))
+          i.book.id,
+      ]);
+      expect(ids(ShelfSort.size, desc: false), ['c', 'a', 'b']);
+    });
+
+    test('一样的按加入时间新的在前（结果确定）', () {
+      final same = [item('x', added: 1), item('y', added: 2)];
+      expect(
+        [for (final i in sortShelf(same, ShelfSort.progress)) i.book.id],
+        ['y', 'x'],
+      );
+    });
+
+    test('分组以后每组里按排好的顺序', () {
+      final f = ShelfFilter.defaultFor(ShelfGroupBy.status);
+      expect(f.sort, ShelfSort.progress);
+      expect(f.desc, isTrue);
+      final reading = applyShelfFilter(
+        books,
+        f,
+      ).firstWhere((s) => s.label == ReadState.reading);
+      expect([for (final i in reading.items) i.book.id], ['c', 'a']);
     });
   });
 

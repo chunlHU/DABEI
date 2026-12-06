@@ -42,7 +42,7 @@ final shelfViewProvider = NotifierProvider<ShelfViewController, ShelfView>(
   ShelfViewController.new,
 );
 
-/// 每种视图各自的筛选（分类方式、只看哪一类），默认不分类。
+/// 每种视图各自的筛选（分类方式、只看哪一类、怎么排），默认不分类、按加入时间从新到旧。
 class ShelfFilters extends Notifier<Map<ShelfView, ShelfFilter>> {
   static const key = 'shelf.filters';
 
@@ -65,13 +65,8 @@ class ShelfFilters extends Notifier<Map<ShelfView, ShelfFilter>> {
       state = {
         for (final v in ShelfView.values)
           v: switch (m[v.name]) {
-            {'by': final String by, 'only': final String? only} => ShelfFilter(
-              ShelfGroupBy.values.firstWhere(
-                (g) => g.name == by,
-                orElse: () => defaults[v]!.by,
-              ),
-              only: only,
-            ),
+            {'by': final String by, 'only': final String? only} && final f =>
+              _read(f, by, only, defaults[v]!),
             _ => defaults[v]!,
           },
       };
@@ -80,12 +75,39 @@ class ShelfFilters extends Notifier<Map<ShelfView, ShelfFilter>> {
     }
   }
 
+  /// 0.9.7 以前没有排序：没存排序时用这种分类方式默认的排法
+  static ShelfFilter _read(
+    Map<dynamic, dynamic> f,
+    String by,
+    String? only,
+    ShelfFilter fallback,
+  ) {
+    final group = ShelfGroupBy.values.firstWhere(
+      (g) => g.name == by,
+      orElse: () => fallback.by,
+    );
+    final def = ShelfFilter.defaultFor(group, only: only);
+    return ShelfFilter(
+      group,
+      only: only,
+      sort:
+          ShelfSort.values.where((x) => x.name == f['sort']).firstOrNull ??
+          def.sort,
+      desc: f['desc'] is bool ? f['desc'] as bool : def.desc,
+    );
+  }
+
   /// 书单改名 / 删除后，"只看"这个书单的筛选跟着改（[to] 为 null 时改回"全部"）。
   /// 不然筛选还停在旧名字上，书架上什么都不显示。
   Future<void> booklistRenamed(String from, String? to) async {
     for (final e in state.entries) {
       if (e.value.by == ShelfGroupBy.booklist && e.value.only == from) {
-        await set(e.key, ShelfFilter(ShelfGroupBy.booklist, only: to));
+        await set(
+          e.key,
+          to == null
+              ? e.value.copyWith(clearOnly: true)
+              : e.value.copyWith(only: to),
+        );
       }
     }
   }
@@ -98,7 +120,12 @@ class ShelfFilters extends Notifier<Map<ShelfView, ShelfFilter>> {
           key,
           jsonEncode({
             for (final e in state.entries)
-              e.key.name: {'by': e.value.by.name, 'only': e.value.only},
+              e.key.name: {
+                'by': e.value.by.name,
+                'only': e.value.only,
+                'sort': e.value.sort.name,
+                'desc': e.value.desc,
+              },
           }),
         );
   }

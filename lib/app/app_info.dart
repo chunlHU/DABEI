@@ -1,9 +1,9 @@
 /// 版本号，和 pubspec.yaml 的 `version` 一致（`test/app/app_info_test.dart` 会核对）。
-const appVersion = '0.9.6';
+const appVersion = '0.9.7';
 
 /// 构建号（安卓的 versionCode，pubspec.yaml 里 `+` 后面的数）。
 /// 每发一版都必须变大：安卓不允许用构建号更小的安装包覆盖安装。
-const appBuild = 906;
+const appBuild = 907;
 
 /// 版本清单：检查更新时读取。里面只有最新版本号、更新说明和下载地址，App 不会往这里发送任何信息。
 const updateManifestUrl = 'https://dabeidushu.com/version.json';

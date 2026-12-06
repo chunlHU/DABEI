@@ -84,7 +84,9 @@ CardPalette cardPaletteOf(String? id) =>
     cardPalettes.where((x) => x.id == id).firstOrNull ?? cardPalettes.first;
 
 /// 用户选的卡片样式：版式、配色、字体（null = 跟界面的标题字体）、背景图片（App 里的相对路径）；
-/// AI 定制另有：原照片、画好的图（都是相对路径）、风格、改过的提示词（null = 用风格自带的）
+/// AI 定制另有：风格、改过的提示词（null = 用风格自带的），和这次的原照片、画好的图（都是相对路径）。
+/// 照片和画好的图只在这次生成卡片时用（不存下来）：下次打开先看示例效果，照片那里是空的，
+/// 不会把上次的照片、上次画的图又带出来。
 class NoteCardStyle {
   const NoteCardStyle({
     this.template = CardTemplate.classic,
@@ -114,7 +116,9 @@ class NoteCardStyle {
     String? photo,
     bool clearPhoto = false,
     String? aiPhoto,
+    bool clearAiPhoto = false,
     String? aiImage,
+    bool clearAiImage = false,
     String? aiPreset,
     String? aiPrompt,
     bool clearAiPrompt = false,
@@ -123,8 +127,8 @@ class NoteCardStyle {
     palette: palette ?? this.palette,
     fontId: clearFont ? null : (fontId ?? this.fontId),
     photo: clearPhoto ? null : (photo ?? this.photo),
-    aiPhoto: aiPhoto ?? this.aiPhoto,
-    aiImage: aiImage ?? this.aiImage,
+    aiPhoto: clearAiPhoto ? null : (aiPhoto ?? this.aiPhoto),
+    aiImage: clearAiImage ? null : (aiImage ?? this.aiImage),
     aiPreset: aiPreset ?? this.aiPreset,
     aiPrompt: clearAiPrompt ? null : (aiPrompt ?? this.aiPrompt),
   );
@@ -137,8 +141,6 @@ class NoteCardStyle {
     'palette': palette,
     'font': fontId,
     'photo': photo,
-    'aiPhoto': aiPhoto,
-    'aiImage': aiImage,
     'aiPreset': aiPreset,
     'aiPrompt': aiPrompt,
   };
@@ -151,8 +153,6 @@ class NoteCardStyle {
       palette: cardPaletteOf(str('palette')).id,
       fontId: str('font'),
       photo: str('photo'),
-      aiPhoto: str('aiPhoto'),
-      aiImage: str('aiImage'),
       aiPreset: aiCardPresetOf(str('aiPreset')).id,
       aiPrompt: str('aiPrompt'),
     );
@@ -223,10 +223,35 @@ class NoteCardStyleController extends Notifier<NoteCardStyle> {
     final raw = await ref.read(bookRepositoryProvider).getSetting(key);
     if (raw == null) return;
     try {
-      state = NoteCardStyle.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      final m = jsonDecode(raw) as Map<String, dynamic>;
+      state = NoteCardStyle.fromJson(m);
+      // 0.9.7 以前存下了上次的照片和画好的图：现在不留了，文件删掉
+      final old = [
+        for (final k in ['aiPhoto', 'aiImage'])
+          if (m[k] case final String rel) rel,
+      ];
+      if (old.isNotEmpty) {
+        old.forEach(_delete);
+        await set(state);
+      }
     } on Object {
       // 读不懂就用默认的
     }
+  }
+
+  void _delete(String rel) {
+    try {
+      final f = File(ref.read(appPathsProvider).abs(rel));
+      if (f.existsSync()) f.deleteSync();
+    } on FileSystemException {
+      // 删不掉也没关系
+    }
+  }
+
+  /// 这次的照片、画好的图都不要了（打开、关掉生成卡片时）：文件删掉，照片那里回到空的
+  Future<void> clearAi() async {
+    if (state.aiPhoto == null && state.aiImage == null) return;
+    await set(state.copyWith(clearAiPhoto: true, clearAiImage: true));
   }
 
   Future<void> set(NoteCardStyle s) async {
@@ -239,12 +264,7 @@ class NoteCardStyleController extends Notifier<NoteCardStyle> {
       (old.aiImage, s.aiImage),
     ]) {
       if (was == null || was == now) continue;
-      try {
-        final f = File(ref.read(appPathsProvider).abs(was));
-        if (f.existsSync()) f.deleteSync();
-      } on FileSystemException {
-        // 删不掉也没关系
-      }
+      _delete(was);
     }
     await ref
         .read(bookRepositoryProvider)
@@ -261,8 +281,9 @@ class NoteCardStyleController extends Notifier<NoteCardStyle> {
     return await ImportChannel.pickImageTo(paths.abs(rel)) ? rel : null;
   }
 
-  /// 画好了：换上新图（旧的删掉）
-  Future<void> setAiImage(String rel) => set(state.copyWith(aiImage: rel));
+  /// 画好了：换上新图（旧的删掉）；照片那里回到空的（原照片删掉），想再画一张重新选
+  Future<void> setAiImage(String rel) =>
+      set(state.copyWith(aiImage: rel, clearAiPhoto: true));
 
   /// 存下画好的图，返回相对路径（换成新的时 [set] 会删掉旧的）
   Future<String> saveAiImage(List<int> bytes, String extension) async {

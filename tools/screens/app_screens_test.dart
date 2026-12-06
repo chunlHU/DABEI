@@ -22,7 +22,6 @@ import 'package:dabeidushu/features/bookshelf/import/import_pages.dart';
 import 'package:dabeidushu/features/bookshelf/library.dart';
 import 'package:dabeidushu/features/bookshelf/motto_background.dart';
 import 'package:dabeidushu/features/bookshelf/reading_cards.dart';
-import 'package:dabeidushu/features/bookshelf/shelf_pet.dart';
 import 'package:dabeidushu/features/bookshelf/shelf_prefs.dart';
 import 'package:dabeidushu/features/bookshelf/shelf_view.dart';
 import 'package:dabeidushu/features/bookshelf/shelf_views.dart';
@@ -227,7 +226,7 @@ void main() {
               key: ShelfMottoController.key,
               value: jsonEncode({
                 'bg': 'photo',
-                'bgPhoto': 'profile/motto_shot',
+                'photos': ['profile/motto_shot'],
                 'hideText': true,
               }),
             ),
@@ -584,19 +583,6 @@ void main() {
     await fonts(tester);
     await tester.runAsync(() async {
       await notes(tester);
-      // 有 AI_ART 时先放一张"画好的图"，看 AI 定制卡片在预览里的样子
-      final art = Platform.environment['AI_ART'];
-      if (art != null) {
-        final f = File(app.paths.abs('profile/card_ai_1.png'))
-          ..createSync(recursive: true);
-        File(art).copySync(f.path);
-        await BookRepository(app.db, app.paths).setSetting(
-          NoteCardStyleController.key,
-          jsonEncode(
-            const NoteCardStyle(aiImage: 'profile/card_ai_1.png').toJson(),
-          ),
-        );
-      }
     });
     final key = GlobalKey();
     await shot(
@@ -1065,49 +1051,8 @@ void main() {
     await app.unmount(tester);
   });
 
-  testWidgets('书架小宠物（动作分解）和语录背景', (tester) async {
+  testWidgets('语录背景', (tester) async {
     await fonts(tester);
-    const phases = [0.0, 0.12, 0.25, 0.4, 0.55, 0.75];
-    Widget grid(bool dark) => MaterialApp(
-      theme: dark ? AppTheme.dark() : AppTheme.light(),
-      home: Builder(
-        builder: (context) {
-          final p = context.palette;
-          return Scaffold(
-            body: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                children: [
-                  for (final pet in ShelfPet.values.take(5))
-                    Row(
-                      children: [
-                        for (final t in phases)
-                          CustomPaint(
-                            size: const Size(62, 62),
-                            painter: PetPainter(
-                              pet,
-                              t: t,
-                              line: p.inkSoft.withValues(alpha: 0.7),
-                              dark: dark,
-                            ),
-                          ),
-                      ],
-                    ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-    await shot(tester, 'pets_frames', grid(false), size: const Size(400, 340));
-    await shot(
-      tester,
-      'pets_frames_dark',
-      grid(true),
-      size: const Size(400, 340),
-    );
-
     Widget backs(bool dark) => ProviderScope(
       overrides: app.overrides,
       child: MaterialApp(

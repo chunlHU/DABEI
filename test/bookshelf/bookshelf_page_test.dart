@@ -5,7 +5,6 @@ import 'package:dabeidushu/data/book_repository.dart';
 import 'package:dabeidushu/data/database.dart';
 import 'package:dabeidushu/features/bookshelf/book_open.dart';
 import 'package:dabeidushu/features/bookshelf/motto_background.dart';
-import 'package:dabeidushu/features/bookshelf/shelf_pet.dart';
 import 'package:dabeidushu/features/bookshelf/shelf_prefs.dart';
 import 'package:dabeidushu/features/bookshelf/shelf_view.dart';
 import 'package:dabeidushu/features/bookshelf/shelf_views.dart';
@@ -75,7 +74,6 @@ void main() {
       tester.widget<MottoBackdrop>(find.byType(MottoBackdrop)).background,
       MottoBackground.burgundy,
     );
-    expect(find.byType(ShelfPetView), findsOneWidget, reason: '右下角小宠物');
     await app.unmount(tester);
 
     // 重新打开 App 还在

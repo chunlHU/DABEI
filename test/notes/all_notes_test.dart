@@ -170,7 +170,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('我的随笔'), findsOneWidget);
     expect(find.text('青石镇旧事  ·  林远', findRichText: true), findsOneWidget);
-    await tester.tap(find.text('心得'));
+    await tester.tap(find.text('想法'));
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 30)),
     );
@@ -181,7 +181,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     final saved = (await tester.runAsync(() => repo.watchSearch('伏笔').first))!;
-    expect(saved.single.note.tagList, ['心得']);
+    expect(saved.single.note.tagList, ['想法']);
     expect(saved.single.note.color, 'clay');
 
     // 跳到原文：打开这本书，第一页就是笔记所在的段落

@@ -1548,6 +1548,32 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   ];
 
   @override
+  String get filterSort => 'Sort';
+
+  @override
+  List<String> get sortNames => const [
+    'Date added',
+    'Last read',
+    'Progress',
+    'Title',
+    'Length',
+  ];
+
+  @override
+  List<String> get sortDirNames => const [
+    'Newest first',
+    'Oldest first',
+    'Most recent first',
+    'Least recent first',
+    'High to low',
+    'Low to high',
+    'Z → A',
+    'A → Z',
+    'Longest first',
+    'Shortest first',
+  ];
+
+  @override
   String selectedCount(int n) => '$n selected';
 
   @override
@@ -2180,6 +2206,29 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get statsFinishedUnit => 'books';
 
   @override
+  List<String> get finishedViewNames => const ['Spines', 'Stack', 'Wall'];
+  @override
+  String finishedStackHeight(String h) => 'Stacked up, about $h tall';
+  @override
+  String finishedHeightCm(int cm) => '$cm cm';
+  @override
+  String finishedHeightM(String m) => '$m m';
+  @override
+  String finishedMonth(int m) => const [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ][m - 1];
+  @override
   String get statsFinishedEmpty =>
       'No finished books yet.\nFinish one and it will stand here.';
 
@@ -2244,7 +2293,7 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get mottoBgPhoto => 'My photo';
 
   @override
-  String get mottoPickPhoto => 'Pick a picture as the background';
+  String get mottoPickPhoto => 'Pick pictures as the background';
 
   @override
   String get mottoShowText => 'Show the motto';
@@ -2252,20 +2301,22 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get mottoPhotoClearHint =>
       'With the motto hidden, the photo fills the block as is';
   @override
-  String get mottoAiTitle => 'AI repaint';
-  @override
-  String get mottoAiOriginal => 'Use original';
-  @override
   String get mottoPhotoHint =>
-      'Your picture is laid underneath faintly, so the text stays easy to read';
+      'Your photos are laid underneath faintly, so the text stays easy to read. Pick several to rotate them.';
 
   @override
-  String get profilePet => 'SHELF PET';
-
+  String get mottoPhotoAdd => 'Add photos';
   @override
-  String get profilePetHint =>
-      'Sits at the bottom right of the shelf motto and moves now and then; tap it too';
-
+  String get mottoPhotoRemove => 'Remove this photo';
+  @override
+  String mottoPhotosFull(int n) => 'Up to $n photos';
+  @override
+  String get mottoInterval => 'Change every';
+  @override
+  String mottoIntervalName(int seconds) =>
+      seconds < 60 ? '${seconds}s' : '${seconds ~/ 60} min';
+  @override
+  String get mottoOpacity => 'Photo opacity';
   @override
   String get paperAdd => 'Add a paper book';
 
@@ -2316,15 +2367,6 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get readStateHint =>
       'If none is chosen, the status follows your progress (never opened = unread, reached the end = finished). Tap the chosen one again to clear it.';
-
-  @override
-  List<String> get petNames => const [
-    'Puppy',
-    'Kitten',
-    'Bird',
-    'Bunny',
-    'None',
-  ];
 
   @override
   String get themeRice => 'Rice paper';
@@ -2425,16 +2467,14 @@ Contents: reading progress, booklists and settings for $books books; $notes note
 
   @override
   List<String> get coverStyleNames => const [
-    'Classic',
-    'Weave',
-    'Kraft',
-    'Cloth',
-    'Geometric',
-    'Ink',
-    'Initial',
-    'Landscape',
-    'Cubes',
+    'Peacock',
+    'China red',
+    'Jade',
+    'Purple',
   ];
+
+  @override
+  String get coverLibraryLabel => 'DABEI READING';
 
   @override
   String get coverChange => 'Cover';
@@ -2777,17 +2817,24 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get aiIncludeNotesHint =>
       'When off, the library assistant only sees how many notes each book has';
   @override
+  String get aiShowFab => 'Show the AI button';
+  @override
+  String get aiShowFabHint =>
+      'Floats over Library, Shelf and Notes; drag it anywhere. When off, open it from the Me tab.';
+  @override
   String get aiFormat => 'API format';
   @override
   List<String> get aiFormatNames => const ['OpenAI-compatible', 'Anthropic'];
   @override
-  String get aiGuideTitle => 'How to set up (DeepSeek example)';
+  String get aiGuideTitle => 'How to set up a language model';
+  @override
+  String get aiGuideExample => 'Using DeepSeek as an example';
   @override
   List<String> get aiGuideSteps => const [
     'Open platform.deepseek.com in a browser, sign up and log in.',
     'Top up a small amount, open "API keys", tap "Create API key" and copy the key starting with sk-.',
     'Come back, tap "Add model", choose "DeepSeek" as the provider (address and model are filled in) and paste the key.',
-    'Tap "Test connection"; once it says connected, tap "Save". Then ask from the reader menu or the bottom of the Me page.',
+    'Tap "Test connection"; once it says connected, tap "Save". Then ask from the reader menu or the Ai button on Library, Shelf and Notes (the Me tab when the button is off).',
     'You can add more providers or models; they are listed under "Language models". Tap one to make it the default, or switch at the top of the chat window.',
   ];
   @override
@@ -2938,14 +2985,15 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get cardAiGenerate => 'Create';
   @override
-  String get cardAiRegenerate => 'Create again';
-  @override
   String get cardAiGenerating =>
       'Painting… this takes about half a minute to a minute';
   @override
-  String get cardAiEmpty => 'Choose a photo and a style, then tap “Create”';
-  @override
   String get cardAiNeedPhoto => 'Choose a photo first';
+  @override
+  String get cardAiNeedArt =>
+      'This is just an example: pick a photo and tap "Generate" first';
+  @override
+  String get cardAiExample => 'Example';
   @override
   String get cardAiNoModel => 'No vision model yet. Set one up first';
   @override

@@ -13,7 +13,7 @@ import 'ai_config.dart';
 import 'ai_image_client.dart';
 import 'ai_settings_page.dart';
 
-/// 用默认的视觉模型把一张照片按 [prompt] 重画（笔记卡片的"AI 定制"、书架语录的背景都用它）。
+/// 用默认的视觉模型把一张照片按 [prompt] 重画（笔记卡片的"AI 定制"用它）。
 ///
 /// 一次走完：没设置视觉模型时提示去设置；第一次发给某个服务商前问一句；记用量；
 /// 用户照控制台填的模型名被换成了真正的 Model ID 时存回设置；失败时弹窗把原因给用户看全。

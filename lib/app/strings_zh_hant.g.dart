@@ -1420,6 +1420,23 @@ class StringsZhHant extends StringsZhHans {
   List<String> get groupByNames => const ['不分類', '標籤', '作者', '狀態', '字數', '書單'];
 
   @override
+  List<String> get sortNames => const ['加入時間', '最近閱讀', '進度', '書名', '字數'];
+
+  @override
+  List<String> get sortDirNames => const [
+    '新的在前',
+    '舊的在前',
+    '最近的在前',
+    '最早的在前',
+    '從高到低',
+    '從低到高',
+    '倒序',
+    '順序',
+    '從多到少',
+    '從少到多',
+  ];
+
+  @override
   String selectedCount(int n) => '已選 $n 本';
 
   @override
@@ -1876,7 +1893,7 @@ class StringsZhHant extends StringsZhHans {
   String get mottoBgPhoto => '我的圖片';
 
   @override
-  String get mottoPickPhoto => '選一張圖片做背景';
+  String get mottoPickPhoto => '選幾張圖片做背景';
 
   @override
   String get mottoShowText => '顯示這句話';
@@ -1885,19 +1902,23 @@ class StringsZhHant extends StringsZhHans {
   String get mottoPhotoClearHint => '不顯示語錄時，照片原樣鋪滿這一塊';
 
   @override
-  String get mottoAiTitle => 'AI 重畫';
+  String get mottoPhotoHint => '照片淡淡地鋪在底下，不影響看字；可以選幾張，輪流換';
 
   @override
-  String get mottoAiOriginal => '用原圖';
+  String get mottoPhotoAdd => '新增照片';
 
   @override
-  String get mottoPhotoHint => '自己選的圖片會淡淡地鋪在底下，不影響看字';
+  String get mottoPhotoRemove => '去掉這張';
 
   @override
-  String get profilePet => '書架小寵物';
+  String mottoPhotosFull(int n) => '最多放 $n 張';
 
   @override
-  String get profilePetHint => '待在書架語錄的右下角，隔一會兒動一動；點它也會動';
+  String get mottoInterval => '換一張';
+
+  @override
+  String mottoIntervalName(int seconds) =>
+      seconds < 60 ? '$seconds 秒' : '${seconds ~/ 60} 分鐘';
 
   @override
   String get paperAdd => '錄入紙質書';
@@ -1943,9 +1964,6 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get readStateHint => '不選時按閱讀進度算（沒開啟過是未讀，讀到最後是讀完）；再點一下選中的就取消';
-
-  @override
-  List<String> get petNames => const ['小狗', '小貓', '小鳥', '兔子', '不要'];
 
   @override
   String get statsOverview => '總覽';
@@ -2006,6 +2024,15 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get statsFinishedUnit => '本書';
+
+  @override
+  List<String> get finishedViewNames => const ['書脊', '書堆', '書牆'];
+
+  @override
+  String finishedStackHeight(String h) => '疊起來約 $h 高';
+
+  @override
+  String finishedHeightCm(int cm) => '$cm 釐米';
 
   @override
   String get statsFinishedEmpty => '還沒有讀完的書。\n讀完一本，它就會立在這裡。';
@@ -2095,17 +2122,10 @@ class StringsZhHant extends StringsZhHans {
   String get setReadingStyleHint => '卡片堆疊：左右滑動切換最近在讀的書，卡片上有封面、作者、進度和筆記數';
 
   @override
-  List<String> get coverStyleNames => const [
-    '經典',
-    '編織',
-    '牛皮紙',
-    '布面',
-    '幾何',
-    '墨夜',
-    '大字',
-    '山水',
-    '立方',
-  ];
+  List<String> get coverStyleNames => const ['孔雀藍', '中國紅', '松石綠', '青蓮紫'];
+
+  @override
+  String get coverLibraryLabel => '大備讀書';
 
   @override
   String get coverChangeHint => '選一種內建封面，或者用相簿裡的圖片；隨時可以換回來';
@@ -2456,20 +2476,29 @@ class StringsZhHant extends StringsZhHans {
   String get aiIncludeNotesHint => '關掉後，書房助手只知道每本書有幾條筆記，看不到內容';
 
   @override
+  String get aiShowFab => '顯示 AI 助手按鈕';
+
+  @override
+  String get aiShowFabHint => '浮在書庫、書架、筆記頁上，按住可以拖到別處；關掉後從"我的"頁進入';
+
+  @override
   String get aiFormat => '介面格式';
 
   @override
   List<String> get aiFormatNames => const ['相容 OpenAI', 'Anthropic'];
 
   @override
-  String get aiGuideTitle => '怎麼設定（以 DeepSeek 為例）';
+  String get aiGuideTitle => '語言模型怎麼設定';
+
+  @override
+  String get aiGuideExample => '以 DeepSeek 為例';
 
   @override
   List<String> get aiGuideSteps => const [
     '用瀏覽器開啟 platform.deepseek.com，註冊並登入（手機號即可）。',
     '在"充值"裡充一點錢（幾塊錢能問很久），然後開啟"API keys"，點"建立 API key"，複製生成的 sk- 開頭的一串字。',
     '回到這裡，點"新增模型"，服務商選"DeepSeek"（介面地址和模型會自動填好），把 Key 貼上到"API Key"裡。',
-    '點"測試連線"，看到"連線成功"後點"儲存"。之後在閱讀頁底部選單、"我的"頁底部就能提問了。',
+    '點"測試連線"，看到"連線成功"後點"儲存"。之後在閱讀頁的選單裡、書庫 / 書架 / 筆記頁的 Ai 小按鈕（關掉按鈕時在"我的"頁）就能提問了。',
     '可以再新增別的服務商或模型，都會列在"語言模型"裡：點一下設為預設，聊天視窗頂上也能直接換。',
   ];
 
@@ -2646,10 +2675,10 @@ class StringsZhHant extends StringsZhHans {
   String get cardAiGenerating => '正在畫，約一分鐘…';
 
   @override
-  String get cardAiEmpty => '選一張照片和風格，點"生成"';
+  String get cardAiNeedPhoto => '先選一張照片';
 
   @override
-  String get cardAiNeedPhoto => '先選一張照片';
+  String get cardAiNeedArt => '現在是示例效果：先選一張照片，點"生成"';
 
   @override
   String get cardAiNoModel => '還沒有視覺模型，先去設定一個';

@@ -140,16 +140,14 @@ List<ShelfItem> readingNowItems(
 
 // ---------------- 书架语录 ----------------
 
-/// 书架语录左上角的小头像（预设几种，可以不要）
+/// 预设的小头像（我的形象；书架语录左下角也显示它，可以不要）。
+/// 以前还有书本、花、山三种，选过的人换成默认的叶子
 enum ShelfAvatar {
   leaf(Icons.spa_outlined, Color(0xFF7E9479)),
   cat(Icons.pets_outlined, Color(0xFFA8775E)),
   moon(Icons.nightlight_outlined, Color(0xFF45556A)),
   sun(Icons.wb_sunny_outlined, Color(0xFFAE8F57)),
-  coffee(Icons.local_cafe_outlined, Color(0xFF6F5B4B)),
-  book(Icons.auto_stories_outlined, Color(0xFF5D7C7A)),
-  flower(Icons.local_florist_outlined, Color(0xFF7A6170)),
-  mountain(Icons.landscape_outlined, Color(0xFF5E6E7E));
+  coffee(Icons.local_cafe_outlined, Color(0xFF6F5B4B));
 
   const ShelfAvatar(this.icon, this.color);
 
@@ -161,16 +159,16 @@ enum ShelfAvatar {
 }
 
 /// 书架语录：小头像（null = 不显示）和一句话（没写过时是默认的那句，跟着界面语言变；
-/// 也可以不要这句话，只放一张照片）
+/// 也可以不要这句话，只放照片）
 class ShelfMotto {
   const ShelfMotto({
     this.avatar = ShelfAvatar.leaf,
     this._text,
     this.hideText = false,
     this.background = MottoBackground.mountain,
-    this.photo,
-    this.aiImage,
-    this.aiPreset,
+    this.photos = const [],
+    this.interval = defaultInterval,
+    this.photoOpacity = mottoPhotoOpacity,
   });
 
   final ShelfAvatar? avatar;
@@ -179,30 +177,42 @@ class ShelfMotto {
   /// 不显示这句话（只看背景，比如一张合照）
   final bool hideText;
 
-  /// 背景；选"我的图片"时 [photo] 是图片在 App 里的相对路径
+  /// 背景；选"我的图片"时 [photos] 是图片在 App 里的相对路径（几张时轮流显示）
   final MottoBackground background;
-  final String? photo;
+  final List<String> photos;
 
-  /// 视觉模型照 [photo] 重画的图（相对路径）；有它时背景用它，原图留着可以换风格重画
-  final String? aiImage;
+  /// 几张照片时多久换一张（秒）
+  final int interval;
 
-  /// 重画用的风格（笔记卡片 AI 定制的那几种）
-  final String? aiPreset;
+  /// 显示这句话时照片的不透明度（不显示这句话时照片原样铺满）
+  final double photoOpacity;
+
+  /// 最多放几张照片
+  static const maxPhotos = 9;
+
+  /// 换照片的间隔可选：5 秒、15 秒、30 秒、1 分钟、5 分钟
+  static const intervals = [5, 15, 30, 60, 300];
+  static const defaultInterval = 15;
+
+  /// 透明度滑杆的范围（太淡就看不出照片了）
+  static const minOpacity = 0.1;
 
   ShelfMotto copyWith({
     ShelfAvatar? avatar,
     bool hideAvatar = false,
     String? text,
     MottoBackground? background,
-    String? photo,
+    List<String>? photos,
+    int? interval,
+    double? photoOpacity,
   }) => ShelfMotto(
     avatar: hideAvatar ? null : (avatar ?? this.avatar),
     text: text ?? _text,
     hideText: hideText,
     background: background ?? this.background,
-    photo: photo ?? this.photo,
-    aiImage: aiImage,
-    aiPreset: aiPreset,
+    photos: photos ?? this.photos,
+    interval: interval ?? this.interval,
+    photoOpacity: photoOpacity ?? this.photoOpacity,
   );
 
   /// 显示的那句话；不显示时是空串
@@ -211,8 +221,9 @@ class ShelfMotto {
   /// 写下的那句话（藏起来了也留着，再打开显示时还是它）
   String get draft => _text ?? S.mottoDefault;
 
-  /// 背景上实际铺的图：重画过的优先
-  String? get shownPhoto => aiImage ?? photo;
+  /// 背景上实际铺的照片（不是"我的图片"时为空）
+  List<String> get shownPhotos =>
+      background == MottoBackground.photo ? photos : const [];
 
   /// 自己写过（不是默认的那句）
   bool get custom => _text != null;
@@ -236,14 +247,29 @@ class ShelfMottoController extends Notifier<ShelfMotto> {
       final m = jsonDecode(raw) as Map<String, dynamic>;
       final text = (m['text'] as String?)?.trim() ?? '';
       String? str(String k) => m[k] is String ? m[k] as String : null;
+      final photos = [
+        for (final x in m['photos'] as List? ?? const [])
+          if (x is String) x,
+      ];
+      // 0.9.7 以前只有一张照片（可能还有 AI 重画的一张，那时铺的是重画的）：
+      // 留下铺着的那张，另一张删掉
+      if (photos.isEmpty) {
+        final ai = str('bgAi'), photo = str('bgPhoto');
+        if (ai ?? photo case final shown?) photos.add(shown);
+        if (ai != null && photo != null) _delete(photo);
+      }
+      final interval = (m['interval'] as num?)?.toInt();
       state = ShelfMotto(
         avatar: ShelfAvatar.of(m['avatar'] as String?),
         text: _isDefault(text) ? null : text,
         hideText: m['hideText'] == true,
         background: MottoBackgroundX.of(m['bg'] as String?),
-        photo: str('bgPhoto'),
-        aiImage: str('bgAi'),
-        aiPreset: str('aiPreset'),
+        photos: photos,
+        interval: ShelfMotto.intervals.contains(interval)
+            ? interval!
+            : ShelfMotto.defaultInterval,
+        photoOpacity: ((m['opacity'] as num?)?.toDouble() ?? mottoPhotoOpacity)
+            .clamp(ShelfMotto.minOpacity, 1.0),
       );
     } on Object {
       // 读不懂就用默认的
@@ -258,16 +284,13 @@ class ShelfMottoController extends Notifier<ShelfMotto> {
       text: _isDefault(t) ? null : t,
       hideText: m.hideText,
       background: m.background,
-      photo: m.photo,
-      aiImage: m.photo == null ? null : m.aiImage,
-      aiPreset: m.aiPreset,
+      photos: m.photos,
+      interval: m.interval,
+      photoOpacity: m.photoOpacity,
     );
-    // 换了图片、重画了：旧的删掉
-    for (final (was, now) in [
-      (old.photo, state.photo),
-      (old.aiImage, state.aiImage),
-    ]) {
-      if (was != null && was != now) _delete(was);
+    // 去掉了的照片：文件删掉
+    for (final was in old.photos) {
+      if (!state.photos.contains(was)) _delete(was);
     }
     await ref
         .read(bookRepositoryProvider)
@@ -278,9 +301,9 @@ class ShelfMottoController extends Notifier<ShelfMotto> {
             'text': state._text ?? '',
             'hideText': state.hideText,
             'bg': m.background.name,
-            'bgPhoto': state.photo,
-            'bgAi': state.aiImage,
-            'aiPreset': state.aiPreset,
+            'photos': state.photos,
+            'interval': state.interval,
+            'opacity': state.photoOpacity,
           }),
         );
   }
@@ -290,26 +313,24 @@ class ShelfMottoController extends Notifier<ShelfMotto> {
     if (f.existsSync()) f.deleteSync();
   }
 
-  /// 把视觉模型画好的图存进 App（还没用上；确定后由 [set] 记下，取消时调用方删掉）
-  Future<String> saveAiImage(List<int> bytes, String ext) async {
-    final rel = p.join(
-      'profile',
-      'motto_ai_${DateTime.now().millisecondsSinceEpoch}.$ext',
-    );
-    final f = File(ref.read(appPathsProvider).abs(rel));
-    await f.parent.create(recursive: true);
-    await f.writeAsBytes(bytes, flush: true);
-    return rel;
+  /// 从相册选几张图片做背景（复制到 App 里，最多 [max] 张）；返回相对路径，取消时为空
+  Future<List<String>> pickPhotos({int max = ShelfMotto.maxPhotos}) async {
+    final paths = ref.read(appPathsProvider);
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    final rels = <String, String>{};
+    final got = await ImportChannel.pickImagesTo((i) {
+      final rel = p.join('profile', 'motto_${stamp}_$i');
+      rels[paths.abs(rel)] = rel;
+      return paths.abs(rel);
+    }, max: max);
+    return [for (final a in got) ?rels[a]];
   }
 
-  /// 从相册选一张图片做背景（复制到 App 里）；返回相对路径，取消返回 null
-  Future<String?> pickPhoto() async {
-    final paths = ref.read(appPathsProvider);
-    final rel = p.join(
-      'profile',
-      'motto_${DateTime.now().millisecondsSinceEpoch}',
-    );
-    return await ImportChannel.pickImageTo(paths.abs(rel)) ? rel : null;
+  /// 这次选了、但没用上的照片删掉（取消、又去掉了）
+  void dropUnsaved(Iterable<String> rels) {
+    for (final r in rels) {
+      if (!state.photos.contains(r)) _delete(r);
+    }
   }
 
   /// 空的、或者是任何一种语言里默认的那句：当成没写过（换语言后跟着变）

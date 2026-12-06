@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 import 'dart:ui' as ui;
@@ -54,7 +55,7 @@ extension MottoBackgroundX on MottoBackground {
       MottoBackground.mountain;
 }
 
-/// 自选图片铺在底下时的不透明度（看得出是什么，但不抢字）
+/// 自选图片铺在底下时默认的不透明度（看得出是什么，但不抢字）；书架语录里可以调
 const mottoPhotoOpacity = 0.32;
 
 /// 素色、远山的底色和山的颜色
@@ -86,25 +87,33 @@ class MottoBackdrop extends ConsumerWidget {
   const MottoBackdrop({
     super.key,
     required this.background,
-    this.photo,
+    this.photos = const [],
     this.clear = false,
+    this.opacity = mottoPhotoOpacity,
+    this.interval,
   });
 
   final MottoBackground background;
 
-  /// 自选图片（App 私有目录里的相对路径）
-  final String? photo;
+  /// 自选图片（App 私有目录里的相对路径）；几张时每 [interval] 秒换一张（null 只显示第一张）
+  final List<String> photos;
+  final int? interval;
 
-  /// 图片原样显示（不显示语录、只放一张照片时）；否则淡淡地铺在底下，不抢字
+  /// 图片原样显示（不显示语录、只放照片时）；否则按 [opacity] 淡淡地铺在底下，不抢字
   final bool clear;
+  final double opacity;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final base = mottoBaseColor(context, background);
-    final file = background == MottoBackground.photo && photo != null
-        ? File(ref.watch(appPathsProvider).abs(photo!))
-        : null;
+    final paths = ref.watch(appPathsProvider);
+    final files = background == MottoBackground.photo
+        ? [
+            for (final rel in photos)
+              if (File(paths.abs(rel)) case final f when f.existsSync()) f,
+          ]
+        : const <File>[];
     if (background.palette case final c?) {
       return RepaintBoundary(
         child: CustomPaint(
@@ -118,27 +127,12 @@ class MottoBackdrop extends ConsumerWidget {
         fit: StackFit.expand,
         children: [
           ColoredBox(color: base),
-          if (file != null && file.existsSync() && clear)
-            Image.file(
-              file,
-              fit: BoxFit.cover,
-              cacheWidth: 900,
-              frameBuilder: fadeInFrame,
-              errorBuilder: (_, _, _) => const SizedBox.shrink(),
-            )
-          else if (file != null && file.existsSync())
-            Opacity(
-              opacity: dark ? mottoPhotoOpacity * 0.7 : mottoPhotoOpacity,
-              child: ImageFiltered(
-                imageFilter: ui.ImageFilter.blur(sigmaX: 1.2, sigmaY: 1.2),
-                child: Image.file(
-                  file,
-                  fit: BoxFit.cover,
-                  cacheWidth: 600,
-                  frameBuilder: fadeInFrame,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                ),
-              ),
+          if (files.isNotEmpty)
+            _Slides(
+              files: files,
+              interval: interval,
+              clear: clear,
+              opacity: opacity,
             )
           else if (background == MottoBackground.mountain)
             CustomPaint(
@@ -148,6 +142,100 @@ class MottoBackdrop extends ConsumerWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// 自己的照片：一张时就铺着；几张时按间隔淡入淡出地轮流换
+class _Slides extends StatefulWidget {
+  const _Slides({
+    required this.files,
+    required this.interval,
+    required this.clear,
+    required this.opacity,
+  });
+
+  final List<File> files;
+  final int? interval;
+  final bool clear;
+  final double opacity;
+
+  @override
+  State<_Slides> createState() => _SlidesState();
+}
+
+class _SlidesState extends State<_Slides> {
+  var _index = 0;
+  Timer? _timer;
+
+  /// 在前台（build 时从 TickerMode 读）
+  var _active = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _restart();
+  }
+
+  @override
+  void didUpdateWidget(_Slides old) {
+    super.didUpdateWidget(old);
+    if (old.interval != widget.interval ||
+        old.files.length != widget.files.length) {
+      _restart();
+    }
+  }
+
+  void _restart() {
+    _timer?.cancel();
+    _timer = null;
+    if (_index >= widget.files.length) _index = 0;
+    final s = widget.interval;
+    if (s == null || widget.files.length < 2) return;
+    _timer = Timer.periodic(Duration(seconds: s), (_) {
+      if (!mounted) return;
+      // 书架不在眼前（切到了别的页）时不换，回来时接着换
+      if (!_active) return;
+      setState(() => _index = (_index + 1) % widget.files.length);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _active = TickerMode.valuesOf(context).enabled;
+    final file = widget.files[_index % widget.files.length];
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final Widget image = Image.file(
+      file,
+      key: ValueKey(file.path),
+      fit: BoxFit.cover,
+      width: double.infinity,
+      height: double.infinity,
+      cacheWidth: widget.clear ? 900 : 600,
+      frameBuilder: fadeInFrame,
+      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+    );
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 800),
+      layoutBuilder: (current, previous) =>
+          Stack(fit: StackFit.expand, children: [...previous, ?current]),
+      child: widget.clear
+          ? image
+          : Opacity(
+              key: ValueKey(file.path),
+              // 夜晚底色深，同样的不透明度看着更亮：压一点
+              opacity: dark ? widget.opacity * 0.8 : widget.opacity,
+              child: ImageFiltered(
+                imageFilter: ui.ImageFilter.blur(sigmaX: 1.2, sigmaY: 1.2),
+                child: image,
+              ),
+            ),
     );
   }
 }

@@ -103,7 +103,7 @@ void main() {
 
     // 类别默认展开，最后有"自定义"
     expect(find.text('自定义'), findsOneWidget);
-    await tester.tap(find.text('心得'));
+    await tester.tap(find.text('想法'));
     await tester.pumpAndSettle();
     expect(find.text('标签 1'), findsOneWidget);
 
@@ -147,7 +147,7 @@ void main() {
     final n = (await (app.db.select(
       app.db.notes,
     )..where((x) => x.body.equals('和开头呼应'))).get()).single;
-    expect(n.tagList, ['心得']);
+    expect(n.tagList, ['想法']);
     expect(n.color, 'sage');
     final rel = (await tester.runAsync(
       () => links.watchRelations(n.id).first,
