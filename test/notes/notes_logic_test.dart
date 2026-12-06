@@ -9,6 +9,7 @@ import 'package:dabeidushu/features/notes/notes_grouping.dart';
 import 'package:dabeidushu/features/notes/obsidian_export.dart';
 import 'package:dabeidushu/features/reader/render/content.dart'
     show ParaPosition;
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 
 Book book(
@@ -86,10 +87,27 @@ void main() {
       );
     });
 
-    test('按书：书删掉了显示"这本书已经删除"', () {
+    test('按书：找不到书的记录时显示"这本书已经删除"', () {
       final s = groupNotes([note(null, bookId: 'x')], NoteGroupBy.book);
       expect(s.single.label, '这本书已经删除');
       expect(s.single.sub, isNull);
+      expect(s.single.gone, isTrue);
+    });
+
+    test('按书：从书架删掉的书照样显示书名和作者，排在最后', () {
+      final gone = book(
+        'c',
+        '旧梦',
+        author: '沈溪',
+      ).copyWith(deletedAt: const Value(5));
+      final s = groupNotes([
+        note(gone),
+        note(xinghai),
+        note(jiucheng),
+      ], NoteGroupBy.book);
+      expect([for (final x in s) x.label], ['星海', '旧城', '旧梦']);
+      expect(s.last.sub, '沈溪');
+      expect([for (final x in s) x.gone], [false, false, true]);
     });
 
     test('按类别：按主类别（第一个）分组，一条只在一组；预设在前、自定义按名字、未分类最后', () {

@@ -226,7 +226,7 @@ void main() {
   group('合并拉下来的改动', () {
     test('本机没有的书加到书架上，显示"本机未导入"；合并时不记成本机改动', () async {
       await store.start();
-      final n = await store.apply([remoteBook('fpX', 50)], cursor: 7);
+      final n = await store.apply([remoteBook('fpX', 50)], cursors: {'k': '7'});
       expect(n, 1);
       final b = (await books.byFingerprint('fpX'))!;
       expect(b.title, '云端的书');
@@ -234,7 +234,7 @@ void main() {
       expect(b.updatedAt, 50);
       final shelf = await books.watchShelf().first;
       expect(shelf.single.missingFile, isTrue);
-      expect(await store.cursor(), 7);
+      expect(await store.meta('k'), '7');
       expect(await outbox(), isEmpty);
     });
 

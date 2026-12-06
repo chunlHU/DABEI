@@ -6,12 +6,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/builtin_labels.dart';
+import '../../app/pills.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../../app/toast.dart';
 import '../../data/app_paths.dart';
 import '../../data/book_repository.dart';
 import '../../platform/import_channel.dart';
+import '../ai/ai_restyle.dart';
+import '../notes/card_styles.dart' show aiCardPresetOf, aiCardPresets;
 import '../settings/my_profile.dart';
 import 'book_covers.dart';
 import 'book_open.dart';
@@ -269,30 +272,33 @@ class MottoBlock extends ConsumerWidget {
             Positioned.fill(
               child: MottoBackdrop(
                 background: motto.background,
-                photo: motto.photo,
+                photo: motto.shownPhoto,
+                clear: motto.hideText,
               ),
             ),
             Positioned.fill(
               child: InkWell(
                 onTap: onTap,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 11, 12, 10),
-                  child: Align(
-                    alignment: Alignment.topLeft,
-                    child: Text(
-                      motto.text,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: context.titleFont,
-                        fontSize: 13,
-                        height: 1.55,
-                        letterSpacing: 0.4,
-                        color: mottoInk(context, motto.background),
+                child: motto.text.isEmpty
+                    ? const SizedBox.expand()
+                    : Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 11, 12, 10),
+                        child: Align(
+                          alignment: Alignment.topLeft,
+                          child: Text(
+                            motto.text,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: context.titleFont,
+                              fontSize: 13,
+                              height: 1.55,
+                              letterSpacing: 0.4,
+                              color: mottoInk(context, motto.background),
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                ),
               ),
             ),
             // 左下角小头像
@@ -834,11 +840,56 @@ class _MottoSheet extends ConsumerStatefulWidget {
   ConsumerState<_MottoSheet> createState() => _MottoSheetState();
 }
 
+/// 重画语录背景时每种风格都加上的要求：铺满整块，不要字（和笔记卡片不同，不用淡出到纸面）
+const mottoAiPromptTail =
+    '保留照片里的主体和构图。画面铺满，不要留白。'
+    '画面里不要出现任何文字、字母、签名、水印或边框。';
+
 class _MottoSheetState extends ConsumerState<_MottoSheet> {
   late ShelfAvatar? _avatar = widget.current.avatar;
-  late final _text = TextEditingController(text: widget.current.text);
+  late final _text = TextEditingController(text: widget.current.draft);
+  late var _hideText = widget.current.hideText;
   late MottoBackground _bg = widget.current.background;
   late String? _photo = widget.current.photo;
+
+  /// 视觉模型重画的图；null 时用原图
+  late String? _ai = widget.current.aiImage;
+  late String _preset = aiCardPresetOf(widget.current.aiPreset).id;
+  var _drawing = false;
+
+  Future<void> _draw() async {
+    final photo = _photo;
+    if (photo == null || _drawing) return;
+    final motto = ref.read(shelfMottoProvider.notifier);
+    setState(() => _drawing = true);
+    try {
+      final pic = await restyleWithAi(
+        context,
+        ref,
+        photo: File(ref.read(appPathsProvider).abs(photo)),
+        prompt: '${aiCardPresetOf(_preset).prompt}$mottoAiPromptTail',
+      );
+      if (pic == null || !mounted) return;
+      final rel = await motto.saveAiImage(pic.bytes, pic.extension);
+      if (!mounted) return;
+      _dropUnsaved(ai: true);
+      setState(() => _ai = rel);
+    } finally {
+      if (mounted) setState(() => _drawing = false);
+    }
+  }
+
+  /// 这次新弄出来、但不打算用的文件删掉（[photo] 选的照片、[ai] 重画的图）
+  void _dropUnsaved({bool photo = false, bool ai = false}) {
+    for (final (drop, rel, saved) in [
+      (photo, _photo, widget.current.photo),
+      (ai, _ai, widget.current.aiImage),
+    ]) {
+      if (!drop || rel == null || rel == saved) continue;
+      final f = File(ref.read(appPathsProvider).abs(rel));
+      if (f.existsSync()) f.deleteSync();
+    }
+  }
 
   Future<void> _pickPhoto() async {
     final toast = Toaster.of(context);
@@ -849,22 +900,16 @@ class _MottoSheetState extends ConsumerState<_MottoSheet> {
     try {
       final rel = await ref.read(shelfMottoProvider.notifier).pickPhoto();
       if (rel == null || !mounted) return;
-      _dropPicked();
+      // 换了照片：之前重画的图对不上了
+      _dropUnsaved(photo: true, ai: true);
       setState(() {
         _photo = rel;
+        _ai = null;
         _bg = MottoBackground.photo;
       });
     } on Object {
       unawaited(toast.show(S.profilePhotoFailed));
     }
-  }
-
-  /// 这次新选、但没用上的图片删掉
-  void _dropPicked() {
-    final ph = _photo;
-    if (ph == null || ph == widget.current.photo) return;
-    final f = File(ref.read(appPathsProvider).abs(ph));
-    if (f.existsSync()) f.deleteSync();
   }
 
   Widget _swatch(MottoBackground b) {
@@ -907,7 +952,11 @@ class _MottoSheetState extends ConsumerState<_MottoSheet> {
                           size: 18,
                           color: p.inkSoft,
                         )
-                      : MottoBackdrop(background: b, photo: _photo),
+                      : MottoBackdrop(
+                          background: b,
+                          photo: _ai ?? _photo,
+                          clear: _hideText,
+                        ),
                 ),
               ),
               const SizedBox(height: 3),
@@ -927,6 +976,53 @@ class _MottoSheetState extends ConsumerState<_MottoSheet> {
     );
   }
 
+  /// AI 重画：几种风格、生成；画过的可以退回原图
+  Widget _aiRow() {
+    final p = context.palette;
+    return Wrap(
+      spacing: 6,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(S.mottoAiTitle, style: TextStyle(fontSize: 13, color: p.inkSoft)),
+        for (final x in aiCardPresets)
+          SelectPill(
+            label: x.label,
+            selected: _preset == x.id,
+            dense: true,
+            onTap: () => setState(() => _preset = x.id),
+          ),
+        FilledButton.tonalIcon(
+          onPressed: _drawing ? null : () => unawaited(_draw()),
+          style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
+          icon: _drawing
+              ? const SizedBox.square(
+                  dimension: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.brush_outlined, size: 16),
+          label: Text(
+            _drawing
+                ? S.cardAiGenerating
+                : _ai == null
+                ? S.cardAiGenerate
+                : S.cardAiRegenerate,
+          ),
+        ),
+        if (_ai != null && !_drawing)
+          SelectPill(
+            label: S.mottoAiOriginal,
+            selected: false,
+            dense: true,
+            onTap: () => setState(() {
+              _dropUnsaved(ai: true);
+              _ai = null;
+            }),
+          ),
+      ],
+    );
+  }
+
   @override
   void dispose() {
     _text.dispose();
@@ -936,9 +1032,10 @@ class _MottoSheetState extends ConsumerState<_MottoSheet> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    // 选了照片、展开 AI 重画以后内容变多：屏幕矮时可以滚动
     return SafeArea(
       top: false,
-      child: Padding(
+      child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
           20,
           16,
@@ -990,18 +1087,35 @@ class _MottoSheetState extends ConsumerState<_MottoSheet> {
             if (_bg == MottoBackground.photo) ...[
               const SizedBox(height: 6),
               Text(
-                S.mottoPhotoHint,
+                _hideText ? S.mottoPhotoClearHint : S.mottoPhotoHint,
                 style: TextStyle(fontSize: 11.5, color: p.inkFaint),
               ),
+              if (_photo != null) ...[const SizedBox(height: 10), _aiRow()],
             ],
-            const SizedBox(height: 14),
-            TextField(
-              controller: _text,
-              maxLength: ShelfMotto.maxLength,
-              maxLines: 2,
-              minLines: 1,
-              decoration: InputDecoration(hintText: S.mottoDefault),
+            const SizedBox(height: 10),
+            // 这句话可以不要：只放一张照片（比如和家人的合照），照片原样显示
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    S.mottoShowText,
+                    style: TextStyle(fontSize: 14, color: p.ink),
+                  ),
+                ),
+                Switch(
+                  value: !_hideText,
+                  onChanged: (v) => setState(() => _hideText = !v),
+                ),
+              ],
             ),
+            if (!_hideText)
+              TextField(
+                controller: _text,
+                maxLength: ShelfMotto.maxLength,
+                maxLines: 2,
+                minLines: 1,
+                decoration: InputDecoration(hintText: S.mottoDefault),
+              ),
             const SizedBox(height: 8),
             Row(
               children: [
@@ -1009,6 +1123,7 @@ class _MottoSheetState extends ConsumerState<_MottoSheet> {
                   onPressed: () => setState(() {
                     _avatar = ShelfAvatar.leaf;
                     _text.text = S.mottoDefault;
+                    _hideText = false;
                     _bg = MottoBackground.mountain;
                   }),
                   child: Text(S.mottoReset),
@@ -1016,23 +1131,33 @@ class _MottoSheetState extends ConsumerState<_MottoSheet> {
                 const Spacer(),
                 TextButton(
                   onPressed: () {
-                    _dropPicked();
+                    _dropUnsaved(photo: true, ai: true);
                     Navigator.pop(context);
                   },
                   child: Text(S.cancel),
                 ),
                 const SizedBox(width: 8),
                 FilledButton(
-                  onPressed: () => Navigator.pop(
-                    context,
-                    ShelfMotto(
-                      avatar: _avatar,
-                      text: _text.text,
-                      background: _bg,
-                      // 不用图片了：图片也不留
-                      photo: _bg == MottoBackground.photo ? _photo : null,
-                    ),
-                  ),
+                  onPressed: _drawing
+                      ? null
+                      : () {
+                          final usePhoto = _bg == MottoBackground.photo;
+                          // 不用图片了：这次新选的、新画的也不留（存过的由 set 删）
+                          if (!usePhoto) _dropUnsaved(photo: true, ai: true);
+                          Navigator.pop(
+                            context,
+                            ShelfMotto(
+                              avatar: _avatar,
+                              text: _text.text,
+                              // 把字删空了也当成不要这句话
+                              hideText: _hideText || _text.text.trim().isEmpty,
+                              background: _bg,
+                              photo: usePhoto ? _photo : null,
+                              aiImage: usePhoto ? _ai : null,
+                              aiPreset: _preset,
+                            ),
+                          );
+                        },
                   child: Text(S.confirm),
                 ),
               ],

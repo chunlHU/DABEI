@@ -36,8 +36,8 @@ class _Parts {
   final NoteWithBook item;
 
   String get bookTitle {
-    final b = item.book;
-    return b == null || b.deletedAt != null ? S.notesBookMissing : b.title;
+    // 从书架删掉的书还留着书名（只是软删除），照样显示
+    return item.book?.title ?? S.notesBookMissing;
   }
 
   String? get voice {

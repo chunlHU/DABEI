@@ -2,9 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/ai/ai_entries.dart';
 import '../features/bookshelf/book_open.dart';
 import '../features/bookshelf/booklists_page.dart';
 import '../features/bookshelf/bookshelf_page.dart';
+import '../features/bookshelf/import/import_controller.dart';
 import '../features/library/library_page.dart';
 import '../features/notes/note_detail.dart';
 import '../features/notes/notes_page.dart';
@@ -12,7 +14,7 @@ import '../features/reader/reader_page.dart';
 import '../features/settings/data_storage/data_storage_page.dart';
 import '../features/settings/settings_pages.dart';
 import '../features/stats/stats_page.dart';
-import '../features/sync/account_page.dart';
+import '../features/sync/cloud_sync_page.dart';
 import 'selection_bar.dart';
 import 'strings.dart';
 import 'theme.dart';
@@ -22,7 +24,6 @@ abstract final class AppRoutes {
   static const bookshelf = '/';
   static const notes = '/notes';
   static const me = '/me';
-  static const account = '/account';
 
   static const settings = '/settings';
   static const booklists = '/booklists';
@@ -30,6 +31,7 @@ abstract final class AppRoutes {
 
   /// 我的 → 数据与存储
   static const dataStorage = '/data';
+  static const sync = '/sync';
   static String booklist(String id) => '/booklist/${Uri.encodeComponent(id)}';
 
   /// 一条笔记的详情
@@ -98,11 +100,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(
-        path: AppRoutes.account,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const AccountPage(),
-      ),
-      GoRoute(
         path: AppRoutes.settings,
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const SettingsPage(),
@@ -122,6 +119,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.stats,
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const StatsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.sync,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const CloudSyncPage(),
       ),
       GoRoute(
         path: AppRoutes.dataStorage,
@@ -163,8 +165,14 @@ class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.palette;
     final hidden = ref.watch(shellNavHiddenProvider);
+    final importing = ref.watch(importControllerProvider.select((s) => s.busy));
     return Scaffold(
       body: shell,
+      // AI 书房助手：书库、书架、笔记三页共用一个，放在外层，左右切页时它不跟着动。
+      // "我的"页不放；多选时（底部换成操作栏）和导入进度浮在底部时让开
+      floatingActionButton: shell.currentIndex < 3 && !hidden && !importing
+          ? const AiFab()
+          : null,
       bottomNavigationBar: hidden
           ? null
           : DecoratedBox(

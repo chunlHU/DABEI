@@ -11,7 +11,6 @@ import '../../app/selection_bar.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../../app/toast.dart';
-import '../ai/ai_entries.dart';
 import 'note_export.dart';
 import 'note_link_views.dart';
 import 'note_links.dart';
@@ -47,6 +46,9 @@ class _AllNotesPageState extends ConsumerState<AllNotesPage> {
   /// 搜索、只看一本书时默认展开，[_bookClosed] 是点了收起的书（两种情况分开记，互不影响）
   final _bookOpen = <String>{};
   final _bookClosed = <String>{};
+
+  /// 底部"已删除的书"那一组点过展开 / 收起（默认收起；搜索、只看一本书时默认展开）
+  var _goneToggled = false;
 
   Stream<List<NoteWithBook>> _watch() =>
       ref.read(noteRepositoryProvider).watchSearch(_query);
@@ -128,8 +130,6 @@ class _AllNotesPageState extends ConsumerState<AllNotesPage> {
             }
           },
           child: Scaffold(
-            // AI 书房助手的入口（可以问笔记相关的问题）；多选时让开
-            floatingActionButton: _selected == null ? const AiFab() : null,
             appBar: _selected != null
                 ? _selectionBar(shown)
                 : _searching
@@ -323,120 +323,140 @@ class _AllNotesPageState extends ConsumerState<AllNotesPage> {
         _query.trim().isNotEmpty ||
         state.filter.only != null ||
         sections.length == 1;
+    Widget bookSliver(NoteSection s) {
+      final toggled = openByDefault ? _bookClosed : _bookOpen;
+      final open = openByDefault != toggled.contains(s.key);
+      const radius = Radius.circular(14);
+      final header = Material(
+        type: MaterialType.transparency,
+        borderRadius: open
+            ? const BorderRadius.vertical(top: radius)
+            : const BorderRadius.all(radius),
+        clipBehavior: Clip.antiAlias,
+        child: NotesBookHeader(
+          key: ValueKey('book:${s.key}'),
+          section: s,
+          open: open,
+          onToggle: () => setState(() {
+            if (!toggled.remove(s.key)) toggled.add(s.key);
+          }),
+          selecting: sel != null,
+          allSelected:
+              sel != null && s.items.every((i) => sel.contains(i.note.id)),
+          onSelectAll: () => setState(() {
+            final ids = [for (final i in s.items) i.note.id];
+            if (ids.every(sel!.contains)) {
+              sel.removeAll(ids);
+            } else {
+              sel.addAll(ids);
+            }
+          }),
+          onExport: () =>
+              unawaited(showExportBooksSheet(context, ref, bookId: s.key)),
+        ),
+      );
+      return SliverPadding(
+        padding: const EdgeInsets.fromLTRB(16, 3, 16, 3),
+        // 和设置页的折叠卡片一样：白底、细边，展开时边框换成淡绿
+        sliver: DecoratedSliver(
+          decoration: BoxDecoration(
+            color: p.surface,
+            borderRadius: const BorderRadius.all(radius),
+            border: Border.all(
+              color: open ? p.accentSoft : p.hairline,
+              width: open ? 1 : hairlineWidth * 1.5,
+            ),
+          ),
+          sliver: SliverMainAxisGroup(
+            slivers: [
+              SliverToBoxAdapter(child: header),
+              if (open) ...[
+                SliverToBoxAdapter(
+                  child: Container(
+                    height: hairlineWidth,
+                    margin: const EdgeInsets.symmetric(horizontal: 14),
+                    color: p.hairline,
+                  ),
+                ),
+                if (grid)
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
+                    sliver: SliverGrid.builder(
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 3,
+                            mainAxisSpacing: 8,
+                            crossAxisSpacing: 8,
+                            childAspectRatio: 0.95,
+                          ),
+                      itemCount: s.items.length,
+                      itemBuilder: (context, i) {
+                        final item = s.items[i];
+                        return NoteGridTile(
+                          key: ValueKey(item.note.id),
+                          item: item,
+                          showBook: false,
+                          selecting: sel != null,
+                          selected: sel?.contains(item.note.id) ?? false,
+                          onTap: () => _open(item),
+                          onLongPress: () => _longPress(item),
+                        );
+                      },
+                    ),
+                  )
+                else
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(0, 6, 0, 8),
+                    sliver: SliverList.builder(
+                      itemCount: s.items.length,
+                      itemBuilder: (context, i) {
+                        final item = s.items[i];
+                        return NoteListTile(
+                          key: ValueKey(item.note.id),
+                          item: item,
+                          showBook: false,
+                          margin: const EdgeInsets.fromLTRB(10, 4, 10, 4),
+                          selecting: sel != null,
+                          selected: sel?.contains(item.note.id) ?? false,
+                          onTap: () => _open(item),
+                          onLongPress: () => _longPress(item),
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+
+    final live = [
+      for (final s in sections)
+        if (!s.gone) s,
+    ];
+    final gone = [
+      for (final s in sections)
+        if (s.gone) s,
+    ];
+    final goneOpen = _goneToggled != openByDefault;
     return CustomScrollView(
       key: ValueKey((state.view, NoteGroupBy.book)),
       slivers: [
         const SliverToBoxAdapter(child: SizedBox(height: 4)),
-        for (final s in sections)
-          () {
-            final toggled = openByDefault ? _bookClosed : _bookOpen;
-            final open = openByDefault != toggled.contains(s.key);
-            const radius = Radius.circular(14);
-            final header = Material(
-              type: MaterialType.transparency,
-              borderRadius: open
-                  ? const BorderRadius.vertical(top: radius)
-                  : const BorderRadius.all(radius),
-              clipBehavior: Clip.antiAlias,
-              child: NotesBookHeader(
-                key: ValueKey('book:${s.key}'),
-                section: s,
-                open: open,
-                onToggle: () => setState(() {
-                  if (!toggled.remove(s.key)) toggled.add(s.key);
-                }),
-                selecting: sel != null,
-                allSelected:
-                    sel != null &&
-                    s.items.every((i) => sel.contains(i.note.id)),
-                onSelectAll: () => setState(() {
-                  final ids = [for (final i in s.items) i.note.id];
-                  if (ids.every(sel!.contains)) {
-                    sel.removeAll(ids);
-                  } else {
-                    sel.addAll(ids);
-                  }
-                }),
-                onExport: () => unawaited(
-                  showExportBooksSheet(context, ref, bookId: s.key),
-                ),
-              ),
-            );
-            return SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 5, 16, 5),
-              // 和设置页的折叠卡片一样：白底、细边，展开时边框换成淡绿
-              sliver: DecoratedSliver(
-                decoration: BoxDecoration(
-                  color: p.surface,
-                  borderRadius: const BorderRadius.all(radius),
-                  border: Border.all(
-                    color: open ? p.accentSoft : p.hairline,
-                    width: open ? 1 : hairlineWidth * 1.5,
-                  ),
-                ),
-                sliver: SliverMainAxisGroup(
-                  slivers: [
-                    SliverToBoxAdapter(child: header),
-                    if (open) ...[
-                      SliverToBoxAdapter(
-                        child: Container(
-                          height: hairlineWidth,
-                          margin: const EdgeInsets.symmetric(horizontal: 14),
-                          color: p.hairline,
-                        ),
-                      ),
-                      if (grid)
-                        SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
-                          sliver: SliverGrid.builder(
-                            gridDelegate:
-                                const SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: 3,
-                                  mainAxisSpacing: 8,
-                                  crossAxisSpacing: 8,
-                                  childAspectRatio: 0.95,
-                                ),
-                            itemCount: s.items.length,
-                            itemBuilder: (context, i) {
-                              final item = s.items[i];
-                              return NoteGridTile(
-                                key: ValueKey(item.note.id),
-                                item: item,
-                                showBook: false,
-                                selecting: sel != null,
-                                selected: sel?.contains(item.note.id) ?? false,
-                                onTap: () => _open(item),
-                                onLongPress: () => _longPress(item),
-                              );
-                            },
-                          ),
-                        )
-                      else
-                        SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(0, 6, 0, 8),
-                          sliver: SliverList.builder(
-                            itemCount: s.items.length,
-                            itemBuilder: (context, i) {
-                              final item = s.items[i];
-                              return NoteListTile(
-                                key: ValueKey(item.note.id),
-                                item: item,
-                                showBook: false,
-                                margin: const EdgeInsets.fromLTRB(10, 4, 10, 4),
-                                selecting: sel != null,
-                                selected: sel?.contains(item.note.id) ?? false,
-                                onTap: () => _open(item),
-                                onLongPress: () => _longPress(item),
-                              );
-                            },
-                          ),
-                        ),
-                    ],
-                  ],
-                ),
-              ),
-            );
-          }(),
+        for (final s in live) bookSliver(s),
+        // 从书架删掉的书：笔记都还在，书名照样显示，整体收在最下面
+        if (gone.isNotEmpty)
+          SliverToBoxAdapter(
+            child: _GoneHeader(
+              count: gone.length,
+              notes: gone.fold(0, (n, s) => n + s.items.length),
+              open: goneOpen,
+              onToggle: () => setState(() => _goneToggled = !_goneToggled),
+            ),
+          ),
+        if (goneOpen)
+          for (final s in gone) bookSliver(s),
         const SliverToBoxAdapter(child: SizedBox(height: 28)),
       ],
     );
@@ -745,6 +765,72 @@ class _FilterSheetState extends State<_FilterSheet> {
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 按书分组时最下面的"已删除的书"：点一下展开 / 收起这些书（每本书还是一张能展开的卡片）
+class _GoneHeader extends StatelessWidget {
+  const _GoneHeader({
+    required this.count,
+    required this.notes,
+    required this.open,
+    required this.onToggle,
+  });
+
+  final int count;
+  final int notes;
+  final bool open;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Semantics(
+        button: true,
+        expanded: open,
+        child: InkWell(
+          onTap: onToggle,
+          borderRadius: BorderRadius.circular(10),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(6, 8, 8, 8),
+            child: Row(
+              children: [
+                Icon(Icons.inventory_2_outlined, size: 17, color: p.inkFaint),
+                const SizedBox(width: 8),
+                Text(
+                  S.notesGoneBooks(count),
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: AppWeights.semibold,
+                    color: p.inkSoft,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    S.notesGoneBooksHint(notes),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11.5, color: p.inkFaint),
+                  ),
+                ),
+                AnimatedRotation(
+                  turns: open ? 0.5 : 0,
+                  duration: const Duration(milliseconds: 180),
+                  child: Icon(
+                    Icons.expand_more_rounded,
+                    size: 20,
+                    color: p.inkFaint,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

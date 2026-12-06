@@ -53,7 +53,7 @@ class AiImageClient {
     required String mime,
     required String prompt,
   }) async {
-    if (!config.ready) throw const AiError('还没有设置画图模型：先在 设置 → AI 助手 里添加');
+    if (!config.ready) throw const AiError('还没有设置视觉模型：先在 设置 → AI 助手 里添加');
     final image = 'data:$mime;base64,${base64Encode(photo)}';
     final preset = aiPresetById(config.preset).id;
     final base = _base();
@@ -103,11 +103,11 @@ class AiImageClient {
   String _noModelMessage(String model, List<String> available, bool ark) =>
       '模型"$model"用不了：可能还没开通、已经下线，或者填的不是 Model ID。'
       '${available.isNotEmpty
-          ? '你的账号可用的画图模型有：${available.join('、')}。请'
+          ? '你的账号可用的图片模型有：${available.join('、')}。请'
           : ark
           ? '请在火山方舟控制台点开已开通的模型，复制它的 Model ID（形如 ${aiImagePresets.first.model}），'
           : '请在服务商控制台确认开通的模型名，'}'
-      '到 设置 → AI 助手 → 画图模型 里改成它。';
+      '到 设置 → AI 助手 → 视觉模型 里改成它。';
 
   /// 火山方舟的模型清单里 Seedream 的 Model ID（拿不到时为空，不报错）
   Future<List<String>> _seedreamModels() async {

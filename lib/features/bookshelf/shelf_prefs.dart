@@ -160,21 +160,34 @@ enum ShelfAvatar {
       ShelfAvatar.values.where((a) => a.name == name).firstOrNull;
 }
 
-/// 书架语录：小头像（null = 不显示）和一句话（没写过时是默认的那句，跟着界面语言变）
+/// 书架语录：小头像（null = 不显示）和一句话（没写过时是默认的那句，跟着界面语言变；
+/// 也可以不要这句话，只放一张照片）
 class ShelfMotto {
   const ShelfMotto({
     this.avatar = ShelfAvatar.leaf,
     this._text,
+    this.hideText = false,
     this.background = MottoBackground.mountain,
     this.photo,
+    this.aiImage,
+    this.aiPreset,
   });
 
   final ShelfAvatar? avatar;
   final String? _text;
 
+  /// 不显示这句话（只看背景，比如一张合照）
+  final bool hideText;
+
   /// 背景；选"我的图片"时 [photo] 是图片在 App 里的相对路径
   final MottoBackground background;
   final String? photo;
+
+  /// 视觉模型照 [photo] 重画的图（相对路径）；有它时背景用它，原图留着可以换风格重画
+  final String? aiImage;
+
+  /// 重画用的风格（笔记卡片 AI 定制的那几种）
+  final String? aiPreset;
 
   ShelfMotto copyWith({
     ShelfAvatar? avatar,
@@ -185,11 +198,21 @@ class ShelfMotto {
   }) => ShelfMotto(
     avatar: hideAvatar ? null : (avatar ?? this.avatar),
     text: text ?? _text,
+    hideText: hideText,
     background: background ?? this.background,
     photo: photo ?? this.photo,
+    aiImage: aiImage,
+    aiPreset: aiPreset,
   );
 
-  String get text => _text ?? S.mottoDefault;
+  /// 显示的那句话；不显示时是空串
+  String get text => hideText ? '' : draft;
+
+  /// 写下的那句话（藏起来了也留着，再打开显示时还是它）
+  String get draft => _text ?? S.mottoDefault;
+
+  /// 背景上实际铺的图：重画过的优先
+  String? get shownPhoto => aiImage ?? photo;
 
   /// 自己写过（不是默认的那句）
   bool get custom => _text != null;
@@ -212,11 +235,15 @@ class ShelfMottoController extends Notifier<ShelfMotto> {
     try {
       final m = jsonDecode(raw) as Map<String, dynamic>;
       final text = (m['text'] as String?)?.trim() ?? '';
+      String? str(String k) => m[k] is String ? m[k] as String : null;
       state = ShelfMotto(
         avatar: ShelfAvatar.of(m['avatar'] as String?),
         text: _isDefault(text) ? null : text,
+        hideText: m['hideText'] == true,
         background: MottoBackgroundX.of(m['bg'] as String?),
-        photo: m['bgPhoto'] is String ? m['bgPhoto'] as String : null,
+        photo: str('bgPhoto'),
+        aiImage: str('bgAi'),
+        aiPreset: str('aiPreset'),
       );
     } on Object {
       // 读不懂就用默认的
@@ -224,18 +251,23 @@ class ShelfMottoController extends Notifier<ShelfMotto> {
   }
 
   Future<void> set(ShelfMotto m) async {
-    final t = m.text.trim();
-    final old = state.photo;
+    final t = (m._text ?? '').trim();
+    final old = state;
     state = ShelfMotto(
       avatar: m.avatar,
       text: _isDefault(t) ? null : t,
+      hideText: m.hideText,
       background: m.background,
       photo: m.photo,
+      aiImage: m.photo == null ? null : m.aiImage,
+      aiPreset: m.aiPreset,
     );
-    // 换了图片：旧的那张删掉
-    if (old != null && old != m.photo) {
-      final f = File(ref.read(appPathsProvider).abs(old));
-      if (f.existsSync()) f.deleteSync();
+    // 换了图片、重画了：旧的删掉
+    for (final (was, now) in [
+      (old.photo, state.photo),
+      (old.aiImage, state.aiImage),
+    ]) {
+      if (was != null && was != now) _delete(was);
     }
     await ref
         .read(bookRepositoryProvider)
@@ -244,10 +276,30 @@ class ShelfMottoController extends Notifier<ShelfMotto> {
           jsonEncode({
             'avatar': m.avatar?.name,
             'text': state._text ?? '',
+            'hideText': state.hideText,
             'bg': m.background.name,
-            'bgPhoto': m.photo,
+            'bgPhoto': state.photo,
+            'bgAi': state.aiImage,
+            'aiPreset': state.aiPreset,
           }),
         );
+  }
+
+  void _delete(String rel) {
+    final f = File(ref.read(appPathsProvider).abs(rel));
+    if (f.existsSync()) f.deleteSync();
+  }
+
+  /// 把视觉模型画好的图存进 App（还没用上；确定后由 [set] 记下，取消时调用方删掉）
+  Future<String> saveAiImage(List<int> bytes, String ext) async {
+    final rel = p.join(
+      'profile',
+      'motto_ai_${DateTime.now().millisecondsSinceEpoch}.$ext',
+    );
+    final f = File(ref.read(appPathsProvider).abs(rel));
+    await f.parent.create(recursive: true);
+    await f.writeAsBytes(bytes, flush: true);
+    return rel;
   }
 
   /// 从相册选一张图片做背景（复制到 App 里）；返回相对路径，取消返回 null

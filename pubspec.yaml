@@ -2,7 +2,7 @@ name: dabeidushu
 description: "大备读书：本地电子书阅读器"
 publish_to: 'none'
 
-version: 0.9.5+905
+version: 0.9.6+906
 
 environment:
   sdk: ^3.14.0

@@ -14,6 +14,7 @@ import '../../app/router.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../../platform/reader_platform.dart';
+import '../ai/ai_entries.dart' show AiMark;
 import '../ai/ai_settings_page.dart';
 import '../bookshelf/cover_sheet.dart' show CoverStyleRow;
 import '../bookshelf/library.dart' show booklistsProvider;
@@ -21,6 +22,8 @@ import '../bookshelf/shelf_prefs.dart';
 import '../purify/purify_rules_page.dart';
 import '../reader/reader_settings_sheet.dart' show themeName;
 import '../stats/reading_stats.dart';
+import '../sync/cloud_sync_controller.dart';
+import '../sync/cloud_sync_page.dart';
 import '../update/update_checker.dart';
 import '../update/update_ui.dart';
 import 'app_color_mode.dart';
@@ -192,6 +195,9 @@ class _ChoiceRow<T> extends StatelessWidget {
 }
 
 /// 设置的一类（设置页里默认折叠，点开再改）
+/// AI 助手这一类的图标位置画"Ai"标志（[AiMark]），不用这个图标；只拿它认出是哪一类
+const aiCategoryIcon = Icons.smart_toy_outlined;
+
 typedef SettingsCategory = ({
   String title,
   IconData icon,
@@ -496,38 +502,12 @@ List<SettingsCategory> settingsCategories(
     ),
     (
       title: S.aiTitle,
-      icon: Icons.auto_awesome_outlined,
+      icon: aiCategoryIcon,
       summary: S.aiSettingsHint,
-      children: [
-        ListTile(
-          title: Text(S.aiSetTitle),
-          subtitle: Text(S.aiSettingsHint),
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => unawaited(
-            Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const AiSettingsPage()),
-            ),
-          ),
-        ),
-      ],
-    ),
-    (
-      title: S.catListen,
-      icon: Icons.headphones_outlined,
-      summary: S.catListenSummary,
-      children: [
-        _StepRow(
-          label: S.listenRate,
-          value:
-              '${s.ttsRate.toStringAsFixed(s.ttsRate == s.ttsRate.roundToDouble() ? 1 : 2)}×',
-          onMinus: () => change(
-            (s) =>
-                s.copyWith(ttsRate: s.ttsRate - ReaderSettings.ttsRates.step),
-          ),
-          onPlus: () => change(
-            (s) =>
-                s.copyWith(ttsRate: s.ttsRate + ReaderSettings.ttsRates.step),
-          ),
+      children: const [
+        Padding(
+          padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: AiSettingsBody(),
         ),
       ],
     ),
@@ -576,6 +556,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       CategoryCard(
                         title: c.title,
                         icon: c.icon,
+                        mark: c.icon == aiCategoryIcon
+                            ? AiMark(
+                                color: context.palette.accent,
+                                fontSize: 14,
+                              )
+                            : null,
                         summary: c.summary,
                         open: open.contains(i),
                         onToggle: () => setState(() {
@@ -965,6 +951,7 @@ class _MePageState extends ConsumerState<MePage> {
     final lists = ref.watch(booklistsProvider).value;
     final stats = ref.watch(readingSummaryProvider).value;
     final update = ref.watch(updateControllerProvider);
+    final cloud = ref.watch(cloudSyncProvider);
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -1011,6 +998,13 @@ class _MePageState extends ConsumerState<MePage> {
                   title: S.settingsTitle,
                   value: '',
                   onTap: () => context.push(AppRoutes.settings),
+                ),
+                // 多端同步：用自己的网盘（WebDAV / S3）在几台手机之间同步
+                _MeRow(
+                  icon: Icons.sync_rounded,
+                  title: S.cloudTitle,
+                  value: cloudStatusShort(cloud),
+                  onTap: () => context.push(AppRoutes.sync),
                 ),
                 // 数据与存储：占用空间、导出全部笔记、备份、恢复
                 _MeRow(

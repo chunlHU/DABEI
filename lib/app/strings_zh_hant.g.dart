@@ -898,136 +898,187 @@ class StringsZhHant extends StringsZhHans {
   String txtSection(int n) => '第 $n 節';
 
   @override
-  String get account => '我的賬號';
+  String get cloudOff => '未開啟';
 
   @override
-  String get accountLoginTitle => '登入';
+  String get cloudOn => '已開啟';
 
   @override
-  String get accountLoginIntro => '登入後，書單、閱讀進度、筆記和淨化規則會在你的手機之間同步。書籍檔案和正文不會上傳。';
+  String get cloudErrorShort => '同步出錯';
 
   @override
-  String get accountLoginIntroOffline =>
-      '這一版是單機版：書、筆記和設定都只儲存在這臺手機上。賬號和多裝置同步會在後續版本開放。';
+  String get cloudIntro => '用你自己的網盤在多臺手機之間同步書架、閱讀進度和筆記。資料直接存進你的網盤，不經過大備讀書的伺服器。';
 
   @override
-  String get accountComingSoon => '賬號功能將在後續版本開放，現在所有資料都儲存在這臺手機上';
+  String get cloudKindS3 => 'S3 相容儲存';
 
   @override
-  String get accountPhone => '手機號';
+  String get cloudWebdavHint => '堅果雲、Nextcloud、群暉 / 威聯通等 NAS';
 
   @override
-  String get accountCode => '驗證碼';
+  String get cloudS3Hint => 'AWS S3、Cloudflare R2、阿里雲 OSS、騰訊雲 COS、MinIO';
 
   @override
-  String get accountSendCode => '獲取驗證碼';
+  String get cloudUrl => '伺服器地址';
 
   @override
-  String accountResendIn(int s) => '$s 秒後重新獲取';
+  String get cloudUser => '使用者名稱';
 
   @override
-  String get accountCodeSent => '驗證碼已傳送';
+  String get cloudPassword => '密碼';
 
   @override
-  String get accountDevCodeHint => '開發模式：不發真簡訊，驗證碼看伺服器視窗';
+  String get cloudPasswordHint => '堅果雲要填"應用密碼"，不是登入密碼';
 
   @override
-  String get accountLogin => '登入';
+  String get cloudEndpoint => '服務地址（Endpoint）';
 
   @override
-  String get accountLoggingIn => '正在登入…';
+  String get cloudRegion => '區域（Region）';
 
   @override
-  String get accountNewUserHint => '未註冊的手機號驗證後自動建立賬號';
+  String get cloudBucket => '儲存桶（Bucket）';
 
   @override
-  String get accountBadPhone => '請輸入 11 位手機號';
+  String get cloudPathStyle => '使用路徑風格地址';
 
   @override
-  String get accountBadCode => '請輸入 6 位驗證碼';
+  String get cloudPathStyleHint => 'MinIO 和用 IP 地址的自建儲存一般要開啟；阿里雲、騰訊雲、AWS 關著';
 
   @override
-  String accountWelcome(bool isNew) => isNew ? '註冊成功，已開始同步' : '登入成功，已開始同步';
+  String get cloudTrustCert => '信任這臺伺服器的自簽名證書';
 
   @override
-  String get accountServer => '伺服器地址（開發用）';
+  String get cloudTrustCertHint => '只給家裡的 NAS 用；公網上的服務不要開啟';
 
   @override
-  String get accountServerHelp => '填電腦上伺服器視窗裡顯示的地址；手機和電腦要連同一個 Wi-Fi';
+  String get cloudPlainHttp => '這是 http 地址：密碼和資料不加密，只建議在家裡的區域網用';
 
   @override
-  String get accountTestServer => '測試連線';
+  String get cloudConnect => '連線並開始同步';
 
   @override
-  String get accountServerOk => '連線正常';
+  String get cloudConnecting => '正在連線…';
 
   @override
-  String get accountServerOkDev => '連線正常（開發模式，驗證碼看伺服器視窗）';
+  String get cloudSave => '儲存';
 
   @override
-  String get accountSyncDesc => '書單、閱讀進度、筆記、淨化規則';
+  String get cloudConnected => '已連線，開始同步';
 
   @override
-  String get accountNeverSynced => '還沒有同步過';
+  String get cloudHelpWebdavTitle => '堅果雲、NAS 怎麼設定';
 
   @override
-  String get accountSyncOff => '同步已關閉，本機的改動不會上傳';
+  List<String> get cloudHelpWebdav => const [
+    '堅果雲：在網頁版登入，點右上角賬戶名 → 賬戶資訊 → 安全選項 → 第三方應用管理 → 新增應用，生成一個應用密碼',
+    '伺服器地址填 https://dav.jianguoyun.com/dav/，使用者名稱填堅果雲賬號，密碼填剛才生成的應用密碼',
+    'NAS：在 NAS 上開啟 WebDAV 服務（群暉是"WebDAV Server"套件），地址填 NAS 的 https 地址和埠',
+  ];
 
   @override
-  String get accountPrivacy =>
-      '只同步書名、作者、閱讀進度、筆記文字和淨化規則；書籍檔案和正文永遠不上傳；語音筆記的錄音只儲存在錄音的那臺手機上。';
+  String get cloudHelpS3Title => '物件儲存怎麼設定';
 
   @override
-  String get accountLogout => '退出登入';
+  List<String> get cloudHelpS3 => const [
+    '先在服務商的控制檯建一個儲存桶（私有讀寫）',
+    '新建一個只能訪問這個儲存桶的金鑰（子賬號或 API 令牌），不要用主賬號的金鑰',
+    '服務地址、區域在服務商的文件裡查；Cloudflare R2 的服務地址是 https://<賬戶 ID>.r2.cloudflarestorage.com，區域填 auto',
+  ];
 
   @override
-  String get accountLogoutConfirm => '退出登入後不再同步。這臺手機上的書、進度和筆記都會保留。';
+  String get cloudFolderNote => '同步資料放在網盤的"大備讀書"資料夾裡，請不要手動改裡面的檔案。';
 
   @override
-  String get accountDelete => '登出賬號';
+  String get cloudNeverSynced => '還沒有同步過';
 
   @override
-  String get accountDeleteTitle => '登出賬號？';
+  String cloudFileUp(int done, int total, String title) =>
+      '正在上傳書籍檔案 ${done + 1}/$total：$title';
 
   @override
-  String get accountDeleteConfirm =>
-      '登出後，雲端的賬號和全部同步資料（書單、閱讀進度、筆記、淨化規則）會被永久刪除，無法恢復。\n\n這臺手機上的書、進度和筆記會保留。';
+  String cloudFileDown(int done, int total, String title) =>
+      '正在下載書籍檔案 ${done + 1}/$total：$title';
 
   @override
-  String get accountDeleteAction => '登出';
+  String get cloudSyncFiles => '同步書籍檔案';
 
   @override
-  String get accountDeleted => '賬號已登出，雲端資料已全部刪除';
+  String get cloudSyncFilesHint =>
+      '只在 Wi-Fi 下傳。書多時會佔用不少網盤空間；關著時只同步書名、進度和筆記，另一臺手機上顯示"本機未匯入"';
 
   @override
-  String get accountLoggedOut => '已退出登入';
+  String get cloudWaitingWifi => '有書籍檔案要傳，連上 Wi-Fi 後再傳';
+
+  @override
+  String get cloudWhat =>
+      '同步的內容：書架（書名、作者、分組、標籤）、閱讀進度、筆記和劃線、書單、淨化規則、讀完的紙質書。語音筆記的錄音只留在錄音的那臺手機上。';
+
+  @override
+  String get cloudDevices => '網盤裡的裝置';
+
+  @override
+  String get cloudThisDevice => '這臺手機';
+
+  @override
+  String cloudOtherDevice(String platform) =>
+      platform.isEmpty ? '另一臺裝置' : '另一臺 $platform 裝置';
+
+  @override
+  String get cloudDevicesNone => '還沒有裝置同步過';
+
+  @override
+  String get cloudEdit => '修改設定';
+
+  @override
+  String get cloudStopBody =>
+      '這臺手機不再同步。手機上的書、進度和筆記都保留；網盤裡的同步資料也保留，以後重新連線可以接著用。';
+
+  @override
+  String cloudClockOff(int minutes) =>
+      '手機時間和伺服器差了約 $minutes 分鐘。同步按修改時間決定誰覆蓋誰，請在系統設定裡開啟"自動設定時間"';
+
+  @override
+  String get cloudErrNetwork => '連不上：檢查網路和伺服器地址';
+
+  @override
+  String get cloudErrAuth => '使用者名稱或密碼（金鑰）不對；堅果雲要用應用密碼';
+
+  @override
+  String get cloudErrForbidden => '沒有許可權：檢查這個賬號（金鑰）能不能讀寫';
+
+  @override
+  String get cloudErrNotFound => '找不到：檢查伺服器地址或儲存桶名';
+
+  @override
+  String get cloudErrQuota => '網盤空間滿了';
+
+  @override
+  String get cloudErrBusy => '請求太頻繁，被網盤限制了，過一會兒再同步';
+
+  @override
+  String get cloudErrCertificate => '證書不受信任：自簽名證書的 NAS 請開啟"信任這臺伺服器的自簽名證書"';
+
+  @override
+  String get cloudErrClock => '手機時間不準，請在系統設定裡開啟"自動設定時間"';
+
+  @override
+  String get cloudErrRegion => '區域（Region）填得不對';
+
+  @override
+  String get cloudErrServer => '伺服器出錯了，稍後再試';
+
+  @override
+  String get cloudErrTooNew => '網盤裡的同步資料來自更新版本的大備讀書，請先更新 App';
+
+  @override
+  String get cloudErrBadConfig => '請填完整；地址要以 https:// 或 http:// 開頭';
 
   @override
   String get justNow => '剛剛';
 
   @override
   String minutesAgo(int m) => '$m 分鐘前';
-
-  @override
-  String get syncErrorNetwork => '連不上伺服器：檢查網路，以及伺服器是否開著、地址是否正確';
-
-  @override
-  String get syncNoServer => '還沒有填伺服器地址';
-
-  @override
-  String get syncBadServer => '伺服器地址格式不對';
-
-  @override
-  String get syncNotOurServer => '這個地址不是大備讀書的伺服器';
-
-  @override
-  String get syncLoginExpired => '登入已過期，請重新登入';
-
-  @override
-  String syncErrorServer(int status) => '伺服器出錯了（$status），請稍後再試';
-
-  @override
-  String syncErrorUnknown(String e) => '同步失敗：$e';
 
   @override
   String remoteProgress(String where) => '其他裝置讀到了$where，要跳過去嗎？';
@@ -1051,11 +1102,7 @@ class StringsZhHant extends StringsZhHans {
   String get libraryTitle => '書庫';
 
   @override
-  String get librarySubtitle => '大備讀書 · 公版書庫';
-
-  @override
-  String get libraryIntro =>
-      '大備讀書親手精排的公版好書：字號、間距、章節都調好了，有的還帶大備的寄語和註釋。加入書架就能讀，不用聯網。';
+  String get librarySubtitle => '公版書庫';
 
   @override
   String get libraryFeatured => '精排推薦';
@@ -1065,6 +1112,27 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get libraryMore => '更多好書正在精排，陸續上架';
+
+  @override
+  String get librarySearch => '搜尋書名、作者、分類';
+
+  @override
+  String get libraryNoMatch => '沒有找到符合的書';
+
+  @override
+  String get libraryFilterLang => '語言';
+
+  @override
+  String get libraryFilterStatus => '狀態';
+
+  @override
+  String get libraryStatusAvailable => '可以讀';
+
+  @override
+  String get libraryFilterTag => '分類';
+
+  @override
+  String get libraryFilterReset => '清除篩選';
 
   @override
   String get libraryEdition => '這一版';
@@ -1303,15 +1371,6 @@ class StringsZhHant extends StringsZhHans {
   String get restoreUnsupported => '這臺手機暫時不能從備份恢復';
 
   @override
-  String get accountLoginOrRegister => '登入 / 註冊';
-
-  @override
-  String get accountPitch => '在多臺手機之間同步書單、閱讀進度和筆記';
-
-  @override
-  String get accountPitchOffline => '單機版：資料只儲存在這臺手機上（賬號功能後續開放）';
-
-  @override
   String get fontSystem => '系統';
 
   @override
@@ -1446,6 +1505,15 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get notesUnselectBook => '取消本書';
+
+  @override
+  String notesGoneBooks(int n) => '已刪除的書 · $n 本';
+
+  @override
+  String notesGoneBooksHint(int n) => '書已從書架刪除，$n 條筆記還在';
+
+  @override
+  String get notesBookRemoved => '已從書架刪除';
 
   @override
   String notesBookTotal(int n) => '共 $n 條筆記';
@@ -1639,12 +1707,6 @@ class StringsZhHant extends StringsZhHans {
   String get catPurifySummary => '淨化開關、隱藏方式、淨化規則';
 
   @override
-  String get catListen => '聽書';
-
-  @override
-  String get catListenSummary => '語速、朗讀聲音';
-
-  @override
   String get appFont => '介面字型';
 
   @override
@@ -1815,6 +1877,18 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get mottoPickPhoto => '選一張圖片做背景';
+
+  @override
+  String get mottoShowText => '顯示這句話';
+
+  @override
+  String get mottoPhotoClearHint => '不顯示語錄時，照片原樣鋪滿這一塊';
+
+  @override
+  String get mottoAiTitle => 'AI 重畫';
+
+  @override
+  String get mottoAiOriginal => '用原圖';
 
   @override
   String get mottoPhotoHint => '自己選的圖片會淡淡地鋪在底下，不影響看字';
@@ -2396,7 +2470,7 @@ class StringsZhHant extends StringsZhHans {
     '在"充值"裡充一點錢（幾塊錢能問很久），然後開啟"API keys"，點"建立 API key"，複製生成的 sk- 開頭的一串字。',
     '回到這裡，點"新增模型"，服務商選"DeepSeek"（介面地址和模型會自動填好），把 Key 貼上到"API Key"裡。',
     '點"測試連線"，看到"連線成功"後點"儲存"。之後在閱讀頁底部選單、"我的"頁底部就能提問了。',
-    '可以再新增別的服務商或模型，都會列在"我的模型"裡：點一下設為預設，聊天視窗頂上也能直接換。',
+    '可以再新增別的服務商或模型，都會列在"語言模型"裡：點一下設為預設，聊天視窗頂上也能直接換。',
   ];
 
   @override
@@ -2422,6 +2496,9 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get aiSwitchModel => '換模型';
+
+  @override
+  String get aiMyModels => '語言模型';
 
   @override
   String get aiAddModel => '新增模型';
@@ -2493,19 +2570,19 @@ class StringsZhHant extends StringsZhHans {
   String get aiFetchNeedKey => '先填好 API Key 再獲取';
 
   @override
-  String get aiImageModels => '畫圖模型';
+  String get aiImageModels => '視覺模型';
 
   @override
   String get aiImageModelsHint => '筆記卡片的「AI 定製」用它把你的照片畫成插畫，文字和"大備讀書"由 App 排上去。';
 
   @override
-  String get aiNoImageModels => '還沒有新增畫圖模型。按下面的教程申請一個 API Key，幾分鐘就能設定好。';
+  String get aiNoImageModels => '還沒有新增視覺模型。按下面的教程申請一個 API Key，幾分鐘就能設定好。';
 
   @override
-  String get aiAddImageModel => '新增畫圖模型';
+  String get aiAddImageModel => '新增視覺模型';
 
   @override
-  String get aiEditImageModel => '編輯畫圖模型';
+  String get aiEditImageModel => '編輯視覺模型';
 
   @override
   String aiImageUsage(int n) => '已畫 $n 張';
@@ -2515,14 +2592,14 @@ class StringsZhHant extends StringsZhHans {
       '模型名以服務商控制檯裡開通的為準，不知道選哪個就用第一個。畫圖按張收費，儲存後在筆記卡片裡點"生成"試一張。';
 
   @override
-  String get aiImageGuideTitle => '畫圖模型怎麼設定';
+  String get aiImageGuideTitle => '視覺模型怎麼設定';
 
   @override
   List<String> get aiImageGuideArkSteps => const [
     '用瀏覽器開啟 console.volcengine.com/ark，註冊並登入火山引擎（手機號即可），按提示完成實名認證。',
     '在左邊的"開通管理"裡找到 Doubao-Seedream 圖片生成模型（比如 Seedream 5.0 Pro），點"開通服務"。新使用者一般有免費額度，用完後按張計費。注意：控制檯標著"即將下線""已下線"的模型不要選。',
     '在左邊的"API Key 管理"裡點"建立 API Key"，複製生成的 Key。',
-    '回到這裡點"新增畫圖模型"，選"火山方舟 · 豆包 Seedream"，貼上 Key。模型選你開通的那一個；列表裡沒有的，照控制檯上的"Model ID"（形如 doubao-seedream-5-0-pro-260628）填進去，儲存。',
+    '回到這裡點"新增視覺模型"，選"火山方舟 · 豆包 Seedream"，貼上 Key。模型選你開通的那一個；列表裡沒有的，照控制檯上的"Model ID"（形如 doubao-seedream-5-0-pro-260628）填進去，儲存。',
   ];
 
   @override
@@ -2533,7 +2610,7 @@ class StringsZhHant extends StringsZhHans {
     '用瀏覽器開啟 bailian.console.aliyun.com，用阿里雲賬號登入，按提示開通百鍊並完成實名認證。',
     '在"模型廣場"裡找到"千問影象編輯"（Qwen-Image-Edit），確認可以使用。新使用者一般有免費額度。',
     '點右上角的頭像，進"API Key"頁面建立一個 Key，複製下來。',
-    '回到這裡點"新增畫圖模型"，選"阿里百鍊 · 千問影象編輯"，貼上 Key，儲存。',
+    '回到這裡點"新增視覺模型"，選"阿里百鍊 · 千問影象編輯"，貼上 Key，儲存。',
   ];
 
   @override
@@ -2575,7 +2652,7 @@ class StringsZhHant extends StringsZhHans {
   String get cardAiNeedPhoto => '先選一張照片';
 
   @override
-  String get cardAiNoModel => '還沒有畫圖模型，先去設定一個';
+  String get cardAiNoModel => '還沒有視覺模型，先去設定一個';
 
   @override
   String get cardAiGoSettings => '去設定';

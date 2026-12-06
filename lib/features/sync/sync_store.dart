@@ -39,7 +39,6 @@ class SyncStore {
   final AppDatabase db;
   final AppPaths paths;
 
-  static const _cursorKey = 'sync.cursor';
   static const _fullKey = 'sync.full';
   static const _remotePrefix = 'rp:';
 
@@ -60,21 +59,16 @@ class SyncStore {
               SyncMetaCompanion.insert(key: key, value: value),
             );
 
-  Future<int> cursor() async => int.tryParse(await meta(_cursorKey) ?? '') ?? 0;
-
   /// 这台设备的编号（App 自己生成的随机数，不是设备标识）
   Future<String> deviceId() => ensureDeviceId(db);
 
-  /// 开始同步（登录后、打开同步开关）：从头拉取，并把本机已有的全部上传一次。
+  /// 开始同步（打开同步时）：把本机已有的全部上传一次，之后只传改动。
   Future<void> start() => db.transaction(() async {
     await setMeta(syncTrackKey, '1');
     await setMeta(_fullKey, '1');
   });
 
-  /// 换账号时从头拉取
-  Future<void> resetCursor() => setMeta(_cursorKey, null);
-
-  /// 停止同步（关掉开关、退出登录、注销）：不再记录改动；本机的书和笔记都保留。
+  /// 停止同步：不再记录改动；本机的书和笔记都保留。
   Future<void> stop() => db.transaction(() async {
     await setMeta(syncTrackKey, null);
     await setMeta(_fullKey, null);
@@ -114,7 +108,21 @@ class SyncStore {
         (ids[r.entity] ??= {}).add(r.entityId);
       }
     }
-    // full 时 ids 为空，表示全部
+    final out = await _collect(full ? null : ids);
+    return PendingPush(out, () async {
+      await (db.delete(
+        db.outbox,
+      )..where((o) => o.seq.isSmallerOrEqualValue(maxSeq))).go();
+      if (full) await setMeta(_fullKey, null);
+    });
+  }
+
+  /// 本机的全部数据（含删除记录），做云端快照用：别的设备读这一份就不用从第一批改动读起。
+  Future<List<SyncChange>> snapshot() => _collect(null);
+
+  /// [ids] 为 null 时取全部，否则只取列出的那些
+  Future<List<SyncChange>> _collect(Map<String, Set<String>>? ids) async {
+    final full = ids == null;
     bool want(String entity) => full || ids.containsKey(entity);
     Set<String>? only(String entity) => full ? null : ids[entity];
 
@@ -347,18 +355,17 @@ class SyncStore {
         );
       }
     }
-    return PendingPush(out, () async {
-      await (db.delete(
-        db.outbox,
-      )..where((o) => o.seq.isSmallerOrEqualValue(maxSeq))).go();
-      if (full) await setMeta(_fullKey, null);
-    });
+    return out;
   }
 
   // ---------------- 合并拉下来的改动 ----------------
 
-  /// 把服务器上的改动合并进本机（新的覆盖旧的），并记下拉取位置 [cursor]。返回实际改了几条。
-  Future<int> apply(List<SyncChange> changes, {int? cursor}) async {
+  /// 把其他设备的改动合并进本机（新的覆盖旧的），同一个事务里写入 [cursors]（各设备读到了哪一批）。
+  /// 返回实际改了几条。
+  Future<int> apply(
+    List<SyncChange> changes, {
+    Map<String, String> cursors = const {},
+  }) async {
     final sorted = [...changes]
       ..sort(
         (a, b) => SyncEntity.order
@@ -390,7 +397,9 @@ class SyncStore {
           // 内容不完整的跳过（不影响其他的）
         }
       }
-      if (cursor != null) await setMeta(_cursorKey, '$cursor');
+      for (final e in cursors.entries) {
+        await setMeta(e.key, e.value);
+      }
       await setMeta(syncTrackKey, track);
       return n;
     });

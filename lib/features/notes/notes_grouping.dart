@@ -36,6 +36,7 @@ class NoteSection {
     required this.label,
     required this.items,
     this.sub,
+    this.gone = false,
   });
 
   /// 书的 id / 标签名 / 颜色名；不分组时为空串
@@ -45,6 +46,9 @@ class NoteSection {
   /// 组名后面的小字（按书分组时是作者）
   final String? sub;
   final List<NoteWithBook> items;
+
+  /// 按书分组时：这本书已经从书架删除（笔记还在，书名照样显示，笔记页把它们收在最下面）
+  final bool gone;
 }
 
 /// 没有类别 / 颜色的那一组
@@ -66,19 +70,26 @@ List<NoteSection> groupNotes(List<NoteWithBook> items, NoteGroupBy by) {
       for (final i in items) {
         (groups[i.note.bookId] ??= []).add(i);
       }
-      return [
+      final sections = [
         for (final MapEntry(key: id, value: list) in groups.entries)
           () {
             final b = list.first.book;
-            final gone = b == null || b.deletedAt != null;
             final author = b?.author?.trim() ?? '';
             return NoteSection(
               key: id,
-              label: gone ? S.notesBookMissing : b.title,
-              sub: gone || author.isEmpty ? null : author,
+              label: b?.title ?? S.notesBookMissing,
+              sub: author.isEmpty ? null : author,
               items: _inBookOrder(list),
+              gone: b == null || b.deletedAt != null,
             );
           }(),
+      ];
+      // 删掉的书排在最后（各自的先后不变）
+      return [
+        for (final s in sections)
+          if (!s.gone) s,
+        for (final s in sections)
+          if (s.gone) s,
       ];
     case NoteGroupBy.tag:
       // 按主类别（第一个类别）分组，一条笔记只出现一次（像书的主标签）

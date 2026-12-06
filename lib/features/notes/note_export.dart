@@ -18,10 +18,7 @@ import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../platform/import_channel.dart';
 import '../../platform/share_channel.dart';
-import '../ai/ai_client.dart' show AiError;
-import '../ai/ai_config.dart';
-import '../ai/ai_image_client.dart';
-import '../ai/ai_settings_page.dart';
+import '../ai/ai_restyle.dart';
 import '../settings/reader_fonts.dart';
 import '../settings/settings_pages.dart' show FontsPage;
 import '../txt/txt_index_store.dart';
@@ -567,107 +564,31 @@ class _CardSheetState extends ConsumerState<_CardSheet> {
   }
 
   /// 第一次把照片发给某个服务商之前问一下（换了服务商再问）
-  Future<bool> _confirmUpload(AiConfig config) async {
-    final repo = ref.read(bookRepositoryProvider);
-    final who = config.host.isEmpty ? config.label : config.host;
-    if (await repo.getSetting(aiCardConsentKey) == who) return true;
-    if (!mounted) return false;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(S.cardAiUploadTitle),
-        content: Text(S.cardAiUploadBody(who)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(S.cardAiUploadOk),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return false;
-    await repo.setSetting(aiCardConsentKey, who);
-    return true;
-  }
-
-  /// 把照片发给画图模型按风格重画；画好的图存在 App 里，下次打开接着用
+  /// 把照片发给视觉模型按风格重画；画好的图存在 App 里，下次打开接着用
   Future<void> _draw() async {
     if (_drawing) return;
-    final config = ref.read(aiImageConfigProvider);
-    if (config == null || !config.ready) {
-      unawaited(
-        showToast(
-          context,
-          S.cardAiNoModel,
-          action: S.cardAiGoSettings,
-          onAction: () => unawaited(
-            Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const AiSettingsPage()),
-            ),
-          ),
-        ),
-      );
-      return;
-    }
     final style = ref.read(noteCardStyleProvider);
     final src = style.aiPhoto == null
         ? null
         : File(ref.read(appPathsProvider).abs(style.aiPhoto!));
-    if (src == null || !src.existsSync()) {
+    if (src == null) {
       unawaited(Toaster.of(context).show(S.cardAiNeedPhoto));
       return;
     }
-    if (!await _confirmUpload(config) || !mounted) return;
     final styles = ref.read(noteCardStyleProvider.notifier);
-    final settings = ref.read(aiSettingsProvider.notifier);
-    final client = ref.read(aiImageClientProvider)(config);
     final toast = Toaster.of(context);
     setState(() => _drawing = true);
     try {
-      final photo = await prepareAiPhoto(await src.readAsBytes());
-      final pic = await client.restyle(
-        photo: photo,
-        mime: 'image/png',
+      final pic = await restyleWithAi(
+        context,
+        ref,
+        photo: src,
         prompt: '${style.aiStylePrompt}$aiCardPromptTail',
       );
-      settings.addUsage(config.id, const AiUsage(requests: 1));
-      // 模型名换成了真正的 Model ID：存回设置，下次直接用
-      final used = client.usedModel;
-      if (used != null && used != config.model.trim() && mounted) {
-        final now = ref.read(aiSettingsProvider).byId(config.id);
-        if (now != null) settings.put(now.copyWith(model: used));
-      }
+      if (pic == null) return;
       final rel = await styles.saveAiImage(pic.bytes, pic.extension);
       await styles.setAiImage(rel);
       unawaited(toast.show(S.cardAiDone));
-    } on Object catch (e) {
-      // 失败的原因可能很长（服务商的原话），弹窗给用户看全
-      if (mounted) {
-        unawaited(
-          showDialog<void>(
-            context: context,
-            builder: (ctx) => AlertDialog(
-              content: Text(
-                S.cardAiFailed(
-                  e is AiError
-                      ? e.message
-                      : (e is FormatException ? e.message : '$e'),
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: Text(MaterialLocalizations.of(ctx).okButtonLabel),
-                ),
-              ],
-            ),
-          ),
-        );
-      }
     } finally {
       if (mounted) setState(() => _drawing = false);
     }

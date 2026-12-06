@@ -46,9 +46,7 @@ class NoteCard extends StatelessWidget {
     final b = book;
     final title = b == null && bookLoading
         ? ''
-        : b == null || b.deletedAt != null
-        ? S.notesBookMissing
-        : b.title;
+        : b?.title ?? S.notesBookMissing;
     final author = b?.author?.trim() ?? '';
     final hasText = note.hasText;
     final mine = hasText || note.hasAudio || note.audioElsewhere;

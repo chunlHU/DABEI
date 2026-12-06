@@ -84,6 +84,7 @@ class ImportChannel(private val activity: Activity, messenger: BinaryMessenger) 
                 )
             }
             "lanAddresses" -> result.success(lanAddresses())
+            "onWifi" -> result.success(onWifi())
             "storageAccess" -> result.success(
                 mapOf(
                     "granted" to hasStorageAccess(),
@@ -503,6 +504,22 @@ class ImportChannel(private val activity: Activity, messenger: BinaryMessenger) 
         private const val REQUEST_BACKUP = 4103
         private const val REQUEST_FOLDER = 4104
         private const val REQUEST_STORAGE = 4105
+    }
+
+    /**
+     * 网盘同步传书籍文件前看一眼：现在上网用的是不是 Wi-Fi（或网线）。
+     * 只看系统当前默认的网络，连着 Wi-Fi 但走移动数据（Wi-Fi 没网）时算不是。
+     */
+    private fun onWifi(): Boolean {
+        val cm = activity.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return false
+        return try {
+            val caps = cm.getNetworkCapabilities(cm.activeNetwork ?: return false) ?: return false
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+        } catch (_: SecurityException) {
+            false
+        }
     }
 
     /**

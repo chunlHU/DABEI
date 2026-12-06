@@ -57,7 +57,8 @@ void main() {
     await tester.tap(find.text(S.mottoDefault));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '慢慢读，不着急');
-    await tester.tap(find.byType(Switch), warnIfMissed: false);
+    // 第一个开关是"显示我的头像"
+    await tester.tap(find.byType(Switch).first, warnIfMissed: false);
     // 背景换成双色的"勃艮第红"（宣纸、青海波等已经去掉了）
     expect(find.text('青海波'), findsNothing);
     expect(find.text('素色'), findsOneWidget);

@@ -362,64 +362,97 @@ class StringsZhHans {
   String get txtPreamble => '开头';
   String txtSection(int n) => '第 $n 节';
 
-  // ---------------- 技术验证（开发用，上线前隐藏） ----------------
+  // 多端同步（网盘）
+  String get cloudTitle => '多端同步';
+  String get cloudOff => '未开启';
+  String get cloudOn => '已开启';
+  String get cloudErrorShort => '同步出错';
+  String get cloudIntro => '用你自己的网盘在多台手机之间同步书架、阅读进度和笔记。数据直接存进你的网盘，不经过大备读书的服务器。';
+  String get cloudKindWebdav => 'WebDAV';
+  String get cloudKindS3 => 'S3 兼容存储';
+  String get cloudWebdavHint => '坚果云、Nextcloud、群晖 / 威联通等 NAS';
+  String get cloudS3Hint => 'AWS S3、Cloudflare R2、阿里云 OSS、腾讯云 COS、MinIO';
+  String get cloudUrl => '服务器地址';
+  String get cloudUrlHint => '例如 https://dav.jianguoyun.com/dav/';
+  String get cloudUser => '用户名';
+  String get cloudPassword => '密码';
+  String get cloudPasswordHint => '坚果云要填"应用密码"，不是登录密码';
+  String get cloudEndpoint => '服务地址（Endpoint）';
+  String get cloudEndpointHint => '例如 https://oss-cn-hangzhou.aliyuncs.com';
+  String get cloudRegion => '区域（Region）';
+  String get cloudRegionHint => '例如 cn-hangzhou；R2 填 auto；不填按 us-east-1';
+  String get cloudBucket => '存储桶（Bucket）';
+  String get cloudAccessKey => 'Access Key ID';
+  String get cloudSecretKey => 'Secret Access Key';
+  String get cloudPathStyle => '使用路径风格地址';
+  String get cloudPathStyleHint => 'MinIO 和用 IP 地址的自建存储一般要打开；阿里云、腾讯云、AWS 关着';
+  String get cloudTrustCert => '信任这台服务器的自签名证书';
+  String get cloudTrustCertHint => '只给家里的 NAS 用；公网上的服务不要打开';
+  String get cloudPlainHttp => '这是 http 地址：密码和数据不加密，只建议在家里的局域网用';
+  String get cloudConnect => '连接并开始同步';
+  String get cloudConnecting => '正在连接…';
+  String get cloudSave => '保存';
+  String get cloudConnected => '已连接，开始同步';
+  String get cloudHelpWebdavTitle => '坚果云、NAS 怎么设置';
+  List<String> get cloudHelpWebdav => const [
+    '坚果云：在网页版登录，点右上角账户名 → 账户信息 → 安全选项 → 第三方应用管理 → 添加应用，生成一个应用密码',
+    '服务器地址填 https://dav.jianguoyun.com/dav/，用户名填坚果云账号，密码填刚才生成的应用密码',
+    'NAS：在 NAS 上打开 WebDAV 服务（群晖是"WebDAV Server"套件），地址填 NAS 的 https 地址和端口',
+  ];
+  String get cloudHelpS3Title => '对象存储怎么设置';
+  List<String> get cloudHelpS3 => const [
+    '先在服务商的控制台建一个存储桶（私有读写）',
+    '新建一个只能访问这个存储桶的密钥（子账号或 API 令牌），不要用主账号的密钥',
+    '服务地址、区域在服务商的文档里查；Cloudflare R2 的服务地址是 https://<账户 ID>.r2.cloudflarestorage.com，区域填 auto',
+  ];
+  String get cloudFolderNote => '同步数据放在网盘的"大备读书"文件夹里，请不要手动改里面的文件。';
+  String get cloudSyncNow => '立即同步';
+  String get cloudSyncing => '正在同步…';
+  String get cloudNeverSynced => '还没有同步过';
+  String cloudLastSync(String when) => '上次同步：$when';
+  String cloudFileUp(int done, int total, String title) =>
+      '正在上传书籍文件 ${done + 1}/$total：$title';
+  String cloudFileDown(int done, int total, String title) =>
+      '正在下载书籍文件 ${done + 1}/$total：$title';
+  String get cloudSyncFiles => '同步书籍文件';
+  String get cloudSyncFilesHint =>
+      '只在 Wi-Fi 下传。书多时会占用不少网盘空间；关着时只同步书名、进度和笔记，另一台手机上显示"本机未导入"';
+  String get cloudWaitingWifi => '有书籍文件要传，连上 Wi-Fi 后再传';
+  String get cloudWhat =>
+      '同步的内容：书架（书名、作者、分组、标签）、阅读进度、笔记和划线、书单、净化规则、读完的纸质书。语音笔记的录音只留在录音的那台手机上。';
+  String get cloudDevices => '网盘里的设备';
+  String get cloudThisDevice => '这台手机';
+  String cloudOtherDevice(String platform) =>
+      platform.isEmpty ? '另一台设备' : '另一台 $platform 设备';
+  String get cloudDevicesNone => '还没有设备同步过';
+  String get cloudEdit => '修改设置';
+  String get cloudStop => '停止同步';
+  String get cloudStopTitle => '停止同步？';
+  String get cloudStopBody =>
+      '这台手机不再同步。手机上的书、进度和笔记都保留；网盘里的同步数据也保留，以后重新连接可以接着用。';
+  String get cloudStopped => '已停止同步';
+  String cloudClockOff(int minutes) =>
+      '手机时间和服务器差了约 $minutes 分钟。同步按修改时间决定谁覆盖谁，请在系统设置里打开"自动设置时间"';
+  String get cloudErrNetwork => '连不上：检查网络和服务器地址';
+  String get cloudErrAuth => '用户名或密码（密钥）不对；坚果云要用应用密码';
+  String get cloudErrForbidden => '没有权限：检查这个账号（密钥）能不能读写';
+  String get cloudErrNotFound => '找不到：检查服务器地址或存储桶名';
+  String get cloudErrQuota => '网盘空间满了';
+  String get cloudErrBusy => '请求太频繁，被网盘限制了，过一会儿再同步';
+  String get cloudErrCertificate => '证书不受信任：自签名证书的 NAS 请打开"信任这台服务器的自签名证书"';
+  String get cloudErrClock => '手机时间不准，请在系统设置里打开"自动设置时间"';
+  String get cloudErrRegion => '区域（Region）填得不对';
+  String get cloudErrServer => '服务器出错了，稍后再试';
+  String get cloudErrTooNew => '网盘里的同步数据来自更新版本的大备读书，请先更新 App';
+  String get cloudErrBadConfig => '请填完整；地址要以 https:// 或 http:// 开头';
+  String cloudErrWithDetail(String message, String detail) =>
+      '$message（$detail）';
 
-  // 账号与同步
-  String get account => '我的账号';
-  String get accountLoginTitle => '登录';
-  String get accountLoginIntro => '登录后，书单、阅读进度、笔记和净化规则会在你的手机之间同步。书籍文件和正文不会上传。';
-  String get accountLoginIntroOffline =>
-      '这一版是单机版：书、笔记和设置都只保存在这台手机上。账号和多设备同步会在后续版本开放。';
-  String get accountComingSoon => '账号功能将在后续版本开放，现在所有数据都保存在这台手机上';
-  String get accountPhone => '手机号';
-  String get accountCode => '验证码';
-  String get accountSendCode => '获取验证码';
-  String accountResendIn(int s) => '$s 秒后重新获取';
-  String get accountCodeSent => '验证码已发送';
-  String get accountDevCodeHint => '开发模式：不发真短信，验证码看服务器窗口';
-  String get accountLogin => '登录';
-  String get accountLoggingIn => '正在登录…';
-  String get accountNewUserHint => '未注册的手机号验证后自动创建账号';
-  String get accountBadPhone => '请输入 11 位手机号';
-  String get accountBadCode => '请输入 6 位验证码';
-  String accountWelcome(bool isNew) => isNew ? '注册成功，已开始同步' : '登录成功，已开始同步';
-  String get accountServer => '服务器地址（开发用）';
-  String get accountServerHint => '例如 http://192.168.x.x:8080';
-  String get accountServerHelp => '填电脑上服务器窗口里显示的地址；手机和电脑要连同一个 Wi-Fi';
-  String get accountTestServer => '测试连接';
-  String get accountServerOk => '连接正常';
-  String get accountServerOkDev => '连接正常（开发模式，验证码看服务器窗口）';
-  String get accountSync => '同步';
-  String get accountSyncDesc => '书单、阅读进度、笔记、净化规则';
-  String get accountSyncNow => '立即同步';
-  String get accountSyncing => '正在同步…';
-  String get accountNeverSynced => '还没有同步过';
-  String accountLastSync(String when) => '上次同步：$when';
-  String get accountSyncOff => '同步已关闭，本机的改动不会上传';
-  String get accountSyncDone => '同步完成';
-  String get accountPrivacy =>
-      '只同步书名、作者、阅读进度、笔记文字和净化规则；书籍文件和正文永远不上传；语音笔记的录音只保存在录音的那台手机上。';
-  String get accountLogout => '退出登录';
-  String get accountLogoutConfirm => '退出登录后不再同步。这台手机上的书、进度和笔记都会保留。';
-  String get accountDelete => '注销账号';
-  String get accountDeleteTitle => '注销账号？';
-  String get accountDeleteConfirm =>
-      '注销后，云端的账号和全部同步数据（书单、阅读进度、笔记、净化规则）会被永久删除，无法恢复。\n\n这台手机上的书、进度和笔记会保留。';
-  String get accountDeleteAction => '注销';
-  String get accountDeleted => '账号已注销，云端数据已全部删除';
-  String get accountLoggedOut => '已退出登录';
+  // 相对时间（上次同步）
   String get justNow => '刚刚';
   String minutesAgo(int m) => '$m 分钟前';
   String todayAt(String hm) => '今天 $hm';
   String dateAt(int month, int day, String hm) => '$month月$day日 $hm';
-
-  String get syncErrorNetwork => '连不上服务器：检查网络，以及服务器是否开着、地址是否正确';
-  String get syncNoServer => '还没有填服务器地址';
-  String get syncBadServer => '服务器地址格式不对';
-  String get syncNotOurServer => '这个地址不是大备读书的服务器';
-  String get syncLoginExpired => '登录已过期，请重新登录';
-  String syncErrorServer(int status) => '服务器出错了（$status），请稍后再试';
-  String syncErrorUnknown(String e) => '同步失败：$e';
 
   // 其他设备的进度
   String remoteProgress(String where) => '其他设备读到了$where，要跳过去吗？';
@@ -436,12 +469,19 @@ class StringsZhHans {
   String get tabMe => '我的';
   String get tabLibrary => '书库';
   String get libraryTitle => '书库';
-  String get librarySubtitle => '大备读书 · 公版书库';
-  String get libraryIntro =>
-      '大备读书亲手精排的公版好书：字号、间距、章节都调好了，有的还带大备的寄语和注释。加入书架就能读，不用联网。';
+  String get librarySubtitle => '公版书库';
   String get libraryFeatured => '精排推荐';
   String get libraryAll => '全部书目';
   String get libraryMore => '更多好书正在精排，陆续上架';
+  String get librarySearch => '搜索书名、作者、分类';
+  String libraryResults(int n) => '找到 $n 本';
+  String get libraryNoMatch => '没有找到符合的书';
+  String get libraryFilterLang => '语言';
+  List<String> get libraryLangNames => const ['中文', '英文'];
+  String get libraryFilterStatus => '状态';
+  String get libraryStatusAvailable => '可以读';
+  String get libraryFilterTag => '分类';
+  String get libraryFilterReset => '清除筛选';
   String get libraryEdition => '这一版';
   String get libraryAdd => '加入书架';
   String get libraryRead => '去阅读';
@@ -542,9 +582,6 @@ class StringsZhHans {
   String get restoreTooNew => '这个备份来自更新版本的大备读书，请先升级 App';
   String get restoreCorrupt => '备份文件损坏了（可能没下载完），换一个试试';
   String get restoreUnsupported => '这台手机暂时不能从备份恢复';
-  String get accountLoginOrRegister => '登录 / 注册';
-  String get accountPitch => '在多台手机之间同步书单、阅读进度和笔记';
-  String get accountPitchOffline => '单机版：数据只保存在这台手机上（账号功能后续开放）';
   String get fontSystem => '系统';
   String get fontSystemFull => '系统字体';
   String get fontSystemMeta => '手机自带的字体，不用下载';
@@ -605,6 +642,9 @@ class StringsZhHans {
   String get notesUnselectGroup => '取消本组';
   String get notesSelectBook => '全选本书';
   String get notesUnselectBook => '取消本书';
+  String notesGoneBooks(int n) => '已删除的书 · $n 本';
+  String notesGoneBooksHint(int n) => '书已从书架删除，$n 条笔记还在';
+  String get notesBookRemoved => '已从书架删除';
   String notesBookTotal(int n) => '共 $n 条笔记';
   String notesKindThought(int n) => '想法 $n';
   String notesKindMark(int n) => '划线 $n';
@@ -688,8 +728,6 @@ class StringsZhHans {
   String get catControlSummary => '翻页方式、选文字的方式、音量键、屏幕常亮、随笔记图标';
   String get catPurify => '净化';
   String get catPurifySummary => '净化开关、隐藏方式、净化规则';
-  String get catListen => '听书';
-  String get catListenSummary => '语速、朗读声音';
   String get appFont => '界面字体';
   String get meBooklists => '书单';
   String meBooklistCount(int n) => '$n 个';
@@ -765,6 +803,10 @@ class StringsZhHans {
   String get mottoBgMountain => '远山';
   String get mottoBgPhoto => '我的图片';
   String get mottoPickPhoto => '选一张图片做背景';
+  String get mottoShowText => '显示这句话';
+  String get mottoPhotoClearHint => '不显示语录时，照片原样铺满这一块';
+  String get mottoAiTitle => 'AI 重画';
+  String get mottoAiOriginal => '用原图';
   String get mottoPhotoHint => '自己选的图片会淡淡地铺在底下，不影响看字';
   String get profilePet => '书架小宠物';
   String get profilePetHint => '待在书架语录的右下角，隔一会儿动一动；点它也会动';
@@ -1057,7 +1099,7 @@ class StringsZhHans {
     '在"充值"里充一点钱（几块钱能问很久），然后打开"API keys"，点"创建 API key"，复制生成的 sk- 开头的一串字。',
     '回到这里，点"添加模型"，服务商选"DeepSeek"（接口地址和模型会自动填好），把 Key 粘贴到"API Key"里。',
     '点"测试连接"，看到"连接成功"后点"保存"。之后在阅读页底部菜单、"我的"页底部就能提问了。',
-    '可以再添加别的服务商或模型，都会列在"我的模型"里：点一下设为默认，聊天窗口顶上也能直接换。',
+    '可以再添加别的服务商或模型，都会列在"语言模型"里：点一下设为默认，聊天窗口顶上也能直接换。',
   ];
   String get aiGuideOthers =>
       '其他服务商（通义千问、豆包、Kimi、智谱、腾讯混元、硅基流动、OpenRouter、OpenAI、Gemini、Claude）流程类似：'
@@ -1073,7 +1115,7 @@ class StringsZhHans {
       '· 费用由服务商按用量向你收取，与大备读书无关。';
   String get aiNeedUrl => '先填接口地址和模型';
   String get aiSwitchModel => '换模型';
-  String get aiMyModels => '我的模型';
+  String get aiMyModels => '语言模型';
   String get aiAddModel => '添加模型';
   String get aiEditModel => '编辑模型';
   String get aiNoModels => '还没有添加模型。按下面的教程申请一个 API Key，几分钟就能设置好。';
@@ -1107,28 +1149,28 @@ class StringsZhHans {
   String get aiFetchNeedKey => '先填好 API Key 再获取';
 
   // AI 画图（笔记卡片的「AI 定制」）
-  String get aiImageModels => '画图模型';
+  String get aiImageModels => '视觉模型';
   String get aiImageModelsHint => '笔记卡片的「AI 定制」用它把你的照片画成插画，文字和"大备读书"由 App 排上去。';
-  String get aiNoImageModels => '还没有添加画图模型。按下面的教程申请一个 API Key，几分钟就能设置好。';
-  String get aiAddImageModel => '添加画图模型';
-  String get aiEditImageModel => '编辑画图模型';
+  String get aiNoImageModels => '还没有添加视觉模型。按下面的教程申请一个 API Key，几分钟就能设置好。';
+  String get aiAddImageModel => '添加视觉模型';
+  String get aiEditImageModel => '编辑视觉模型';
   String aiImageUsage(int n) => '已画 $n 张';
   String get aiImageModelHint =>
       '模型名以服务商控制台里开通的为准，不知道选哪个就用第一个。画图按张收费，保存后在笔记卡片里点"生成"试一张。';
-  String get aiImageGuideTitle => '画图模型怎么设置';
+  String get aiImageGuideTitle => '视觉模型怎么设置';
   String get aiImageGuideArk => '火山方舟（豆包 Seedream）';
   List<String> get aiImageGuideArkSteps => const [
     '用浏览器打开 console.volcengine.com/ark，注册并登录火山引擎（手机号即可），按提示完成实名认证。',
     '在左边的"开通管理"里找到 Doubao-Seedream 图片生成模型（比如 Seedream 5.0 Pro），点"开通服务"。新用户一般有免费额度，用完后按张计费。注意：控制台标着"即将下线""已下线"的模型不要选。',
     '在左边的"API Key 管理"里点"创建 API Key"，复制生成的 Key。',
-    '回到这里点"添加画图模型"，选"火山方舟 · 豆包 Seedream"，粘贴 Key。模型选你开通的那一个；列表里没有的，照控制台上的"Model ID"（形如 doubao-seedream-5-0-pro-260628）填进去，保存。',
+    '回到这里点"添加视觉模型"，选"火山方舟 · 豆包 Seedream"，粘贴 Key。模型选你开通的那一个；列表里没有的，照控制台上的"Model ID"（形如 doubao-seedream-5-0-pro-260628）填进去，保存。',
   ];
   String get aiImageGuideBailian => '阿里百炼（千问图像编辑）';
   List<String> get aiImageGuideBailianSteps => const [
     '用浏览器打开 bailian.console.aliyun.com，用阿里云账号登录，按提示开通百炼并完成实名认证。',
     '在"模型广场"里找到"千问图像编辑"（Qwen-Image-Edit），确认可以使用。新用户一般有免费额度。',
     '点右上角的头像，进"API Key"页面创建一个 Key，复制下来。',
-    '回到这里点"添加画图模型"，选"阿里百炼 · 千问图像编辑"，粘贴 Key，保存。',
+    '回到这里点"添加视觉模型"，选"阿里百炼 · 千问图像编辑"，粘贴 Key，保存。',
   ];
   String get aiImageGuideCost =>
       '价格以服务商页面为准，费用由服务商直接向你收取，大备读书不经手。两家都设置了时，点一下设为默认。';
@@ -1149,7 +1191,7 @@ class StringsZhHans {
   String get cardAiGenerating => '正在画，约一分钟…';
   String get cardAiEmpty => '选一张照片和风格，点"生成"';
   String get cardAiNeedPhoto => '先选一张照片';
-  String get cardAiNoModel => '还没有画图模型，先去设置一个';
+  String get cardAiNoModel => '还没有视觉模型，先去设置一个';
   String get cardAiGoSettings => '去设置';
   String get cardAiUploadTitle => '把照片发给 AI 画图？';
   String cardAiUploadBody(String who) =>

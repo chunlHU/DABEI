@@ -83,12 +83,20 @@ Color mottoInk(BuildContext context, MottoBackground b) {
 
 /// 铺满的背景层
 class MottoBackdrop extends ConsumerWidget {
-  const MottoBackdrop({super.key, required this.background, this.photo});
+  const MottoBackdrop({
+    super.key,
+    required this.background,
+    this.photo,
+    this.clear = false,
+  });
 
   final MottoBackground background;
 
   /// 自选图片（App 私有目录里的相对路径）
   final String? photo;
+
+  /// 图片原样显示（不显示语录、只放一张照片时）；否则淡淡地铺在底下，不抢字
+  final bool clear;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -110,7 +118,15 @@ class MottoBackdrop extends ConsumerWidget {
         fit: StackFit.expand,
         children: [
           ColoredBox(color: base),
-          if (file != null && file.existsSync())
+          if (file != null && file.existsSync() && clear)
+            Image.file(
+              file,
+              fit: BoxFit.cover,
+              cacheWidth: 900,
+              frameBuilder: fadeInFrame,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            )
+          else if (file != null && file.existsSync())
             Opacity(
               opacity: dark ? mottoPhotoOpacity * 0.7 : mottoPhotoOpacity,
               child: ImageFiltered(

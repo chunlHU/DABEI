@@ -136,6 +136,18 @@ class BookRepository {
     ),
   );
 
+  /// 补上本机的文件（网盘同步下载的）：只改本机用的字段，不改修改时间
+  Future<void> attachFile(
+    String id, {
+    required String filePath,
+    String? coverPath,
+  }) => (db.update(db.books)..where((b) => b.id.equals(id))).write(
+    BooksCompanion(
+      filePath: Value(filePath),
+      coverPath: coverPath == null ? const Value.absent() : Value(coverPath),
+    ),
+  );
+
   /// 打开阅读时调用：记下打开时间（"今日在读""本周在读"按它算；书架顺序不变）。
   Future<void> markOpened(String id) =>
       (db.update(db.books)..where((b) => b.id.equals(id))).write(

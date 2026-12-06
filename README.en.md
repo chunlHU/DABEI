@@ -31,17 +31,18 @@
 - **Formats**: TXT, EPUB, MOBI / AZW3 (converted to EPUB on import), PDF (basic: original pages, paging, zoom).
 - **Clean-up**: hides ads, URLs and repeated promotional lines mixed into the text of some files; you can always reveal the original, mark "not an ad", or add your own rules.
 - **Listen**: reads aloud with the phone's text-to-speech engine, after normalising numbers and symbols for Chinese speech; highlights the current sentence, turns pages, works with the lock screen and headphones, has a sleep timer.
-- **Notes**: text or voice notes on selected text; underline, wavy line, highlight; categories and colours; links between notes; export as a Markdown folder that Obsidian opens directly, or as image cards (optionally with an illustration painted from your own photo by an image model you set up yourself).
+- **Notes**: text or voice notes on selected text; underline, wavy line, highlight; categories and colours; links between notes; export as a Markdown folder that Obsidian opens directly, or as image cards (optionally with an illustration painted from your own photo by a vision model you set up yourself).
 - **Classics**: public-domain books typeset by Dabei Reader, added to your shelf in one tap; the first is the *Analects* (论语).
 - **Library**: tags, booklists, filters, "reading now", reading statistics and a log of paper books you've finished.
 - **Interface**: light / dark / follow system; Simplified Chinese, Traditional Chinese, English.
+- **Sync (optional)**: keep your shelf, progress and notes in step across phones through your own WebDAV (Nutstore, a NAS) or S3-compatible storage, never through our servers; book files can sync too, over Wi-Fi only.
 - **Your data, your copy**: back up everything in one tap and restore it later. Notes inside a backup are plain Markdown files, readable without this app.
 
 ## Privacy
 
 - No account, no ads, no analytics, push or other third-party data SDKs; device identifiers are never read.
-- Book files and their text are never uploaded.
-- Network access in this version: checking the official site for a new version when the app opens (can be turned off), and downloading a reading font when you choose to. Neither sends anything about you.
+- Book files and their text are never uploaded to us; book files go to your own storage only if you turn on book-file sync.
+- Network access in this version: checking the official site for a new version when the app opens (can be turned off) and downloading a reading font when you choose to, neither of which sends anything about you; the optional AI Q&A and AI photo repaint, only to the provider you set up yourself; Wi-Fi transfer, a page served on your local network while that screen is open; and the optional sync, only to the storage you set up yourself.
 - No online book sources, book stores or web scraping: it only reads books you import yourself.
 
 See [PRIVACY.md](PRIVACY.md).

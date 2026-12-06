@@ -22,13 +22,13 @@
 | `lib/features/pdf/` | PDF 简化版阅读页（系统渲染） |
 | `lib/features/reader/` | 阅读页：排版和分页（`render/`）、翻页动画、选文字、菜单和设置面板 |
 | `lib/features/purify/` | 净化：广告识别、隐藏规则 |
-| `lib/features/library/` | 书库：内置的大备精排公版书（书目、加入书架），制作方法见 [library.md](library.md) |
+| `lib/features/library/` | 书库：内置的大备精排公版书（书目、搜索和筛选、加入书架），制作方法见 [library.md](library.md) |
 | `lib/features/notes/` | 随笔记：文字 / 语音笔记、划线、类别和颜色、双链关联、导出、卡片图片（含 AI 定制） |
-| `lib/features/ai/` | AI 问答和画图：用户自己配置的模型、聊天记录（不进备份） |
+| `lib/features/ai/` | AI 问答（语言模型）和重画照片（视觉模型，笔记卡片和书架语录背景共用 `ai_restyle.dart`）：用户自己配置的模型、聊天记录（不进备份） |
 | `lib/features/tts/` | 听书：断句、中文朗读预处理、系统朗读引擎、后台播放 |
 | `lib/features/stats/` | 阅读统计、纸质书 |
 | `lib/features/settings/` | 设置、字体、颜色模式、语言、我的形象；`data_storage/` 占用空间、备份和恢复 |
-| `lib/features/sync/` | 多设备同步的客户端（这一版关着，见下文） |
+| `lib/features/sync/` | 多端同步：本机改动的记录与合并、WebDAV / S3 存储、同步页（见下文） |
 | `lib/platform/` | 平台通道的 Dart 接口 |
 | `test/` | 单元测试和界面测试；测试用的书都是脚本生成的 |
 | `tools/` | 生成文案、码表、测试书，检查许可证，截图，安装到安卓手机 |
@@ -97,9 +97,36 @@
 ## 数据
 
 - 本地数据库在 App 私有文件夹里（drift / SQLite），表定义在 `lib/data/tables.dart`；改表必须写迁移，旧数据不丢。
-- 为以后的多设备同步预留：记录用 UUID、软删除、`updated_at`、`device_id`；同步引擎和触发器已经写好，`FeatureFlags.sync` 关着时完全不联网。
+- 为同步做的准备：记录用 UUID、软删除、`updated_at`、`device_id`；开着同步时，数据库触发器把改动记进 `outbox`（`lib/data/sync_triggers.dart`）。
 - 备份是一个 zip：数据库快照（SQLite 的 `VACUUM INTO`）、录音、图片、全部笔记的 Markdown 和说明文件；恢复前先解压到暂存文件夹并检查，
   再关掉数据库、替换文件、重新打开整个 App。
+
+## 多端同步（`lib/features/sync/`）
+
+不用我们自己的服务器：用户填自己的 WebDAV（坚果云、Nextcloud、NAS）或 S3 兼容存储，把它当作几台手机共用的文件夹。
+
+```
+大备读书/
+  sync.json                                格式版本
+  devices/<设备>/info.json                 写到了第几批、最新快照是第几批
+  devices/<设备>/changes/00000001.json.gz  一批改动（JSON + gzip）
+  devices/<设备>/snapshot-00000050.json.gz 快照：这台设备当时的全部数据（含删除记录）
+  files/<指纹>.<格式>                       书籍文件（可选，只在 Wi-Fi 下传）
+```
+
+- 网盘没有事务和锁，两台手机同时写同一个文件会互相覆盖：所以**每台设备只写自己的文件夹**，别的设备只读。
+  `<设备>` 是开启同步时生成的随机编号，不是设备标识。
+- 合并按"新的覆盖旧的"（比 `updated_at`），逻辑在 `SyncStore.apply`；同一批读两遍也没关系。各设备读到了第几批记在 `sync_meta` 里，
+  和合并在同一个事务里写，中途断网下次接着读。
+- 小文件越积越多会拖慢同步、碰到网盘的请求次数限制（坚果云免费版有）：每写 50 批做一次快照，再分几次删掉旧批次。
+  快照里保留删除记录，很久没打开的手机回来也不会让删掉的书和笔记"复活"。
+- 云端格式（`sync.json`、每批里的 `format`）比本机认识的新时停下来，提示先升级 App：旧版不认识新字段，乱合并会丢数据。
+- 手机时间不准会让旧改动盖掉新改动：同步时记下服务器的 `Date`，差两分钟以上在同步页提示；S3 签名也用服务器时间纠正（S3 只容 15 分钟）。
+- 手机上没有可靠的后台定时任务，只在打开 App、回到前台、退到后台（只传不读）、离开阅读页和手动点"立即同步"时同步，不在前台定时轮询。
+- 网盘地址和密码存在 `sync/cloud.json`，不放数据库：备份文件是数据库的完整副本。
+- WebDAV 只用 PROPFIND（Depth: 1）、GET、PUT、DELETE、MKCOL，按各家实现的差异容错（上级目录不存在时返回 409 或 404、列表的命名空间前缀不同）；
+  S3 用 SigV4 自己签名（`crypto` 的 HMAC-SHA256），只用 GetObject、PutObject、DeleteObject、ListObjectsV2。都不引入新依赖。
+- 书籍文件按指纹命名，只在系统当前网络是 Wi-Fi 或网线时传（安卓 `ConnectivityManager`；iOS 还没做）；下载后放回书架上那本"本机未导入"的书，不算一次改动。
 
 ## 检查更新（安卓，`lib/features/update/`）
 
@@ -112,5 +139,5 @@
 
 ## 测试
 
-- `flutter test` 覆盖编码识别、分章、段落整理、排版、净化、笔记和位置、导入（含 MOBI / AZW3、恶意 zip）、备份恢复、同步合并，以及主要页面。
+- `flutter test` 覆盖编码识别、分章、段落整理、排版、净化、笔记和位置、导入（含 MOBI / AZW3、恶意 zip）、备份恢复、同步合并（两三台设备、快照、断网、格式升级）、WebDAV / S3（AWS 文档里的签名例子、本机假服务器），以及主要页面。
 - 测试书由 `tools/gen_test_books.py` 生成（随机拼出来的文字），仓库里没有任何受版权保护的书。

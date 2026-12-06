@@ -1,4 +1,4 @@
-/// 同步的一条变更（和服务器 server/src/entities.ts 对应）。
+/// 同步的一条变更。
 ///
 /// - [entity]：`book`、`progress`、`note`、`purify_rule`、`shelf_group`
 /// - [key]：书和进度用书的指纹（不同手机上同一本书的 id 不一样，指纹一样），其他用 uuid
@@ -75,37 +75,4 @@ abstract final class SyncEntity {
     booklist,
     paperBook,
   ];
-}
-
-/// 上传结果
-class PushResult {
-  const PushResult({required this.accepted, this.conflicts = const []});
-
-  final int accepted;
-
-  /// 服务器上的更新：本机照着改
-  final List<SyncChange> conflicts;
-}
-
-/// 拉取的一页
-class PullPage {
-  const PullPage({
-    required this.changes,
-    required this.cursor,
-    required this.more,
-    this.reset = false,
-  });
-
-  final List<SyncChange> changes;
-  final int cursor;
-  final bool more;
-
-  /// 服务器让从头拉（服务器数据被重置过）
-  final bool reset;
-}
-
-/// 上传、拉取（真实实现是 [SyncApi]，测试里换成内存里的假服务器）。
-abstract class SyncTransport {
-  Future<PushResult> push(List<SyncChange> changes);
-  Future<PullPage> pull(int cursor);
 }

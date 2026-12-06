@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/strings.dart';
 import '../../app/theme.dart';
+import '../ai/ai_entries.dart' show AiMark;
 
 // 阅读页的菜单（左上角返回键、底部面板）、目录、计时标签（TXT 和 EPUB 共用）。
 
@@ -273,7 +274,7 @@ class _AskChip extends StatelessWidget {
         style: IconButton.styleFrom(
           side: BorderSide(color: p.hairline, width: hairlineWidth * 2),
         ),
-        icon: Icon(Icons.auto_awesome_outlined, color: p.inkSoft),
+        icon: AiMark(color: p.inkSoft, fontSize: 15),
       ),
     );
   }

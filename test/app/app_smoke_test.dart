@@ -1,4 +1,5 @@
 import 'package:dabeidushu/app/strings.dart';
+import 'package:dabeidushu/features/ai/ai_entries.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,8 +26,11 @@ void main() {
       find.descendant(of: nav, matching: find.text(S.tabNotes)),
       findsOneWidget,
     );
+    // AI 小按钮只有一个，放在外层（切页时不跟着页面动）；"我的"页没有
+    expect(find.byType(AiFab), findsOneWidget);
     await tester.tap(find.descendant(of: nav, matching: find.text(S.tabMe)));
     await tester.pumpAndSettle();
+    expect(find.byType(AiFab), findsNothing);
     expect(find.text(S.profileNoName), findsOneWidget, reason: '我的形象（还没起昵称）');
     expect(find.text(S.meBooklists), findsOneWidget);
     expect(find.text(S.meStats), findsOneWidget);
@@ -59,6 +63,14 @@ void main() {
     await tester.drag(find.byType(Scrollable).last, const Offset(0, -3000));
     await tester.pumpAndSettle();
     expect(find.text('开发'), findsNothing);
+    // 没有"听书"一类（语速在听书面板里调）；AI 助手展开就是模型列表，不用再点进一层
+    expect(find.text('听书'), findsNothing);
+    await tester.tap(find.text(S.aiTitle));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    expect(find.text(S.aiMyModels), findsOneWidget);
+    expect(find.text(S.aiImageModels), findsOneWidget);
 
     await app.unmount(tester);
   });

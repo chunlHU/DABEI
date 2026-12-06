@@ -1035,137 +1035,174 @@ class StringsEn extends StringsZhHans {
   String txtSection(int n) => 'Section $n';
 
   @override
-  String get account => 'My account';
-
+  String get cloudTitle => 'Sync';
   @override
-  String get accountLoginTitle => 'Sign in';
-
+  String get cloudOff => 'Off';
   @override
-  String get accountLoginIntro =>
-      'After signing in, booklists, reading progress, notes and cleanup rules sync between your phones. Book files and their text are never uploaded.';
-
+  String get cloudOn => 'On';
   @override
-  String get accountLoginIntroOffline =>
-      'This is the offline edition: books, notes and settings are kept on this phone only. Accounts and syncing will come in a later version.';
-
+  String get cloudErrorShort => 'Sync error';
   @override
-  String get accountComingSoon =>
-      'Accounts will come in a later version; for now everything stays on this phone';
-
+  String get cloudIntro =>
+      'Sync your shelf, reading progress and notes between phones through your own cloud storage. Data goes straight to your storage, never through a Dabei server.';
   @override
-  String get accountPhone => 'Phone number';
-
+  String get cloudKindWebdav => 'WebDAV';
   @override
-  String get accountCode => 'Verification code';
-
+  String get cloudKindS3 => 'S3-compatible';
   @override
-  String get accountSendCode => 'Get code';
-
+  String get cloudWebdavHint => 'Nutstore, Nextcloud, Synology / QNAP NAS';
   @override
-  String accountResendIn(int s) => 'Resend in $s s';
-
+  String get cloudS3Hint =>
+      'AWS S3, Cloudflare R2, Alibaba OSS, Tencent COS, MinIO';
   @override
-  String get accountCodeSent => 'Code sent';
-
+  String get cloudUrl => 'Server address';
   @override
-  String get accountDevCodeHint =>
-      'Dev mode: no real SMS; see the server window for the code';
-
+  String get cloudUrlHint => 'e.g. https://dav.jianguoyun.com/dav/';
   @override
-  String get accountLogin => 'Sign in';
-
+  String get cloudUser => 'Username';
   @override
-  String get accountLoggingIn => 'Signing in…';
-
+  String get cloudPassword => 'Password';
   @override
-  String get accountNewUserHint =>
-      'New numbers get an account automatically after verification';
-
+  String get cloudPasswordHint =>
+      'Nutstore needs an app password, not your login password';
   @override
-  String get accountBadPhone => 'Please enter an 11-digit phone number';
-
+  String get cloudEndpoint => 'Endpoint';
   @override
-  String get accountBadCode => 'Please enter the 6-digit code';
-
+  String get cloudEndpointHint => 'e.g. https://s3.us-east-1.amazonaws.com';
   @override
-  String accountWelcome(bool isNew) =>
-      isNew ? 'Signed up, syncing started' : 'Signed in, syncing started';
-
+  String get cloudRegion => 'Region';
   @override
-  String get accountServer => 'Server address (dev)';
-
+  String get cloudRegionHint =>
+      'e.g. us-east-1; auto for R2; empty means us-east-1';
   @override
-  String get accountServerHint => 'e.g. http://192.168.x.x:8080';
-
+  String get cloudBucket => 'Bucket';
   @override
-  String get accountServerHelp =>
-      'Enter the address shown in the server window on your computer; the phone and computer must be on the same Wi-Fi';
-
+  String get cloudAccessKey => 'Access Key ID';
   @override
-  String get accountTestServer => 'Test connection';
-
+  String get cloudSecretKey => 'Secret Access Key';
   @override
-  String get accountServerOk => 'Connection OK';
-
+  String get cloudPathStyle => 'Path-style addressing';
   @override
-  String get accountServerOkDev =>
-      'Connection OK (dev mode, see the server window for the code)';
-
+  String get cloudPathStyleHint =>
+      'Usually on for MinIO and self-hosted storage on an IP address; off for AWS, Alibaba and Tencent';
   @override
-  String get accountSync => 'Sync';
-
+  String get cloudTrustCert => 'Trust this server’s self-signed certificate';
   @override
-  String get accountSyncDesc =>
-      'Booklists, reading progress, notes, cleanup rules';
-
+  String get cloudTrustCertHint =>
+      'Only for a NAS at home; never for public services';
   @override
-  String get accountSyncNow => 'Sync now';
-
+  String get cloudPlainHttp =>
+      'This is an http address: password and data are not encrypted. Use it only on your home network';
   @override
-  String get accountSyncing => 'Syncing…';
-
+  String get cloudConnect => 'Connect and sync';
   @override
-  String get accountNeverSynced => 'Never synced';
-
+  String get cloudConnecting => 'Connecting…';
   @override
-  String accountLastSync(String when) => 'Last synced: $when';
-
+  String get cloudSave => 'Save';
   @override
-  String get accountSyncOff =>
-      'Sync is off; changes on this phone are not uploaded';
-
+  String get cloudConnected => 'Connected, syncing';
   @override
-  String get accountSyncDone => 'Sync complete';
-
+  String get cloudHelpWebdavTitle => 'Setting up Nutstore or a NAS';
   @override
-  String get accountPrivacy =>
-      'Only titles, authors, reading progress, note text and cleanup rules are synced; book files and text are never uploaded; voice note recordings stay on the phone that recorded them.';
-
+  List<String> get cloudHelpWebdav => const [
+    'Nutstore: sign in on the web, open Account info → Security → Third-party apps → Add app, and create an app password',
+    'Address: https://dav.jianguoyun.com/dav/; username: your Nutstore account; password: the app password',
+    'NAS: turn on the WebDAV service (Synology: the “WebDAV Server” package) and use the NAS’s https address and port',
+  ];
   @override
-  String get accountLogout => 'Sign out';
-
+  String get cloudHelpS3Title => 'Setting up object storage';
   @override
-  String get accountLogoutConfirm =>
-      'After signing out, nothing syncs. Books, progress and notes on this phone are kept.';
-
+  List<String> get cloudHelpS3 => const [
+    'Create a private bucket in your provider’s console',
+    'Create a key that can only access this bucket (a sub-account or API token), not your root key',
+    'Look up the endpoint and region in the provider’s docs; for Cloudflare R2 the endpoint is https://<account id>.r2.cloudflarestorage.com and the region is auto',
+  ];
   @override
-  String get accountDelete => 'Delete account';
-
+  String get cloudFolderNote =>
+      'Sync data lives in the “大备读书” folder of your storage. Please don’t edit the files in it.';
   @override
-  String get accountDeleteTitle => 'Delete account?';
-
+  String get cloudSyncNow => 'Sync now';
   @override
-  String get accountDeleteConfirm =>
-      'Your account and all synced data in the cloud (booklists, reading progress, notes, cleanup rules) will be permanently deleted and can’t be recovered.\n\nBooks, progress and notes on this phone are kept.';
-
+  String get cloudSyncing => 'Syncing…';
   @override
-  String get accountDeleteAction => 'Delete';
-
+  String get cloudNeverSynced => 'Not synced yet';
   @override
-  String get accountDeleted => 'Account deleted; all cloud data removed';
-
+  String cloudLastSync(String when) => 'Last sync: $when';
   @override
-  String get accountLoggedOut => 'Signed out';
+  String cloudFileUp(int done, int total, String title) =>
+      'Uploading book files ${done + 1}/$total: $title';
+  @override
+  String cloudFileDown(int done, int total, String title) =>
+      'Downloading book files ${done + 1}/$total: $title';
+  @override
+  String get cloudSyncFiles => 'Sync book files';
+  @override
+  String get cloudSyncFilesHint =>
+      'Wi-Fi only. Many books take a lot of space; when off, only titles, progress and notes sync and other phones show “Not on this phone”';
+  @override
+  String get cloudWaitingWifi =>
+      'Book files are waiting; they’ll transfer on Wi-Fi';
+  @override
+  String get cloudWhat =>
+      'What syncs: the shelf (titles, authors, groups, tags), reading progress, notes and highlights, booklists, cleanup rules and finished paper books. Voice recordings stay on the phone that recorded them.';
+  @override
+  String get cloudDevices => 'Devices in your storage';
+  @override
+  String get cloudThisDevice => 'This phone';
+  @override
+  String cloudOtherDevice(String platform) =>
+      platform.isEmpty ? 'Another device' : 'Another $platform device';
+  @override
+  String get cloudDevicesNone => 'No device has synced yet';
+  @override
+  String get cloudEdit => 'Change settings';
+  @override
+  String get cloudStop => 'Stop syncing';
+  @override
+  String get cloudStopTitle => 'Stop syncing?';
+  @override
+  String get cloudStopBody =>
+      'This phone stops syncing. Books, progress and notes on it stay, and so does the data in your storage, so you can pick up again later.';
+  @override
+  String get cloudStopped => 'Sync stopped';
+  @override
+  String cloudClockOff(int minutes) =>
+      'This phone’s clock is about $minutes min off from the server. Sync uses edit times to decide which change wins; please turn on automatic time in system settings';
+  @override
+  String get cloudErrNetwork =>
+      'Can’t connect: check the network and server address';
+  @override
+  String get cloudErrAuth =>
+      'Wrong username or password (key); Nutstore needs an app password';
+  @override
+  String get cloudErrForbidden =>
+      'Permission denied: check this account (key) can read and write';
+  @override
+  String get cloudErrNotFound => 'Not found: check the address or bucket name';
+  @override
+  String get cloudErrQuota => 'Storage is full';
+  @override
+  String get cloudErrBusy =>
+      'Too many requests; the service is throttling. Try again later';
+  @override
+  String get cloudErrCertificate =>
+      'Untrusted certificate: for a NAS with a self-signed one, turn on “Trust this server’s self-signed certificate”';
+  @override
+  String get cloudErrClock =>
+      'The phone’s clock is off; turn on automatic time in system settings';
+  @override
+  String get cloudErrRegion => 'Wrong region';
+  @override
+  String get cloudErrServer => 'Server error, try again later';
+  @override
+  String get cloudErrTooNew =>
+      'The sync data comes from a newer version of Dabei. Please update the app first';
+  @override
+  String get cloudErrBadConfig =>
+      'Please fill in everything; the address must start with https:// or http://';
+  @override
+  String cloudErrWithDetail(String message, String detail) =>
+      '$message ($detail)';
 
   @override
   String get justNow => 'Just now';
@@ -1179,29 +1216,6 @@ class StringsEn extends StringsZhHans {
   @override
   String dateAt(int month, int day, String hm) =>
       '${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][month - 1]} $day $hm';
-
-  @override
-  String get syncErrorNetwork =>
-      'Can’t reach the server: check the network, and that the server is running at the right address';
-
-  @override
-  String get syncNoServer => 'No server address yet';
-
-  @override
-  String get syncBadServer => 'The server address isn’t valid';
-
-  @override
-  String get syncNotOurServer => 'This address isn’t a Dabei Reader server';
-
-  @override
-  String get syncLoginExpired => 'Your sign-in expired, please sign in again';
-
-  @override
-  String syncErrorServer(int status) =>
-      'Server error ($status), please try again later';
-
-  @override
-  String syncErrorUnknown(String e) => 'Sync failed: $e';
 
   @override
   String remoteProgress(String where) =>
@@ -1231,16 +1245,31 @@ class StringsEn extends StringsZhHans {
   @override
   String get libraryTitle => 'Classics';
   @override
-  String get librarySubtitle => 'Dabei public-domain library';
-  @override
-  String get libraryIntro =>
-      'Public-domain books typeset by Dabei Reader, with spacing, chapters and sometimes our own notes taken care of. Add one to your shelf and start reading, no network needed.';
+  String get librarySubtitle => 'Public domain';
   @override
   String get libraryFeatured => 'Featured';
   @override
   String get libraryAll => 'All books';
   @override
   String get libraryMore => 'More books are being typeset';
+  @override
+  String get librarySearch => 'Search title, author, category';
+  @override
+  String libraryResults(int n) => n == 1 ? '1 book' : '$n books';
+  @override
+  String get libraryNoMatch => 'No matching books';
+  @override
+  String get libraryFilterLang => 'Language';
+  @override
+  List<String> get libraryLangNames => const ['Chinese', 'English'];
+  @override
+  String get libraryFilterStatus => 'Status';
+  @override
+  String get libraryStatusAvailable => 'Ready to read';
+  @override
+  String get libraryFilterTag => 'Category';
+  @override
+  String get libraryFilterReset => 'Clear';
   @override
   String get libraryEdition => 'This edition';
   @override
@@ -1447,17 +1476,6 @@ Contents: reading progress, booklists and settings for $books books; $notes note
       'Restoring from a backup isn’t available on this phone yet';
 
   @override
-  String get accountLoginOrRegister => 'Sign in / Sign up';
-
-  @override
-  String get accountPitch =>
-      'Sync booklists, reading progress and notes across phones';
-
-  @override
-  String get accountPitchOffline =>
-      'Offline edition: data stays on this phone (accounts later)';
-
-  @override
   String get fontSystem => 'System';
 
   @override
@@ -1636,6 +1654,15 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get notesUnselectBook => 'Deselect book';
 
+  @override
+  String notesGoneBooks(int n) =>
+      n == 1 ? 'Deleted book · 1' : 'Deleted books · $n';
+  @override
+  String notesGoneBooksHint(int n) => n == 1
+      ? 'Removed from the shelf; its note is kept'
+      : 'Removed from the shelf; all $n notes are kept';
+  @override
+  String get notesBookRemoved => 'Removed from the shelf';
   @override
   String notesBookTotal(int n) => n == 1 ? '1 note' : '$n notes';
 
@@ -1864,12 +1891,6 @@ Contents: reading progress, booklists and settings for $books books; $notes note
 
   @override
   String get catPurifySummary => 'Ad cleanup, hidden spots, cleanup rules';
-
-  @override
-  String get catListen => 'Listening';
-
-  @override
-  String get catListenSummary => 'Speed, voice';
 
   @override
   String get appFont => 'Interface font';
@@ -2225,6 +2246,15 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get mottoPickPhoto => 'Pick a picture as the background';
 
+  @override
+  String get mottoShowText => 'Show the motto';
+  @override
+  String get mottoPhotoClearHint =>
+      'With the motto hidden, the photo fills the block as is';
+  @override
+  String get mottoAiTitle => 'AI repaint';
+  @override
+  String get mottoAiOriginal => 'Use original';
   @override
   String get mottoPhotoHint =>
       'Your picture is laid underneath faintly, so the text stays easy to read';
@@ -2758,7 +2788,7 @@ Contents: reading progress, booklists and settings for $books books; $notes note
     'Top up a small amount, open "API keys", tap "Create API key" and copy the key starting with sk-.',
     'Come back, tap "Add model", choose "DeepSeek" as the provider (address and model are filled in) and paste the key.',
     'Tap "Test connection"; once it says connected, tap "Save". Then ask from the reader menu or the bottom of the Me page.',
-    'You can add more providers or models; they are listed under "My models". Tap one to make it the default, or switch at the top of the chat window.',
+    'You can add more providers or models; they are listed under "Language models". Tap one to make it the default, or switch at the top of the chat window.',
   ];
   @override
   String get aiGuideOthers =>
@@ -2780,7 +2810,7 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get aiSwitchModel => 'Switch model';
   @override
-  String get aiMyModels => 'My models';
+  String get aiMyModels => 'Language models';
   @override
   String get aiAddModel => 'Add model';
   @override
@@ -2842,24 +2872,24 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get aiModelSearch => 'Search models';
 
   @override
-  String get aiImageModels => 'Image models';
+  String get aiImageModels => 'Vision models';
   @override
   String get aiImageModelsHint =>
       'Used by the “AI art” note card to turn your photo into an illustration. The app sets the text and the “Dabei Reader” mark on top.';
   @override
   String get aiNoImageModels =>
-      'No image model yet. Follow the guide below to get an API key; it only takes a few minutes.';
+      'No vision model yet. Follow the guide below to get an API key; it only takes a few minutes.';
   @override
-  String get aiAddImageModel => 'Add image model';
+  String get aiAddImageModel => 'Add vision model';
   @override
-  String get aiEditImageModel => 'Edit image model';
+  String get aiEditImageModel => 'Edit vision model';
   @override
   String aiImageUsage(int n) => '$n images';
   @override
   String get aiImageModelHint =>
       'Use a model you have enabled in the provider’s console; if unsure, pick the first one. Images are billed per picture. After saving, tap “Create” on a note card to try one.';
   @override
-  String get aiImageGuideTitle => 'How to set up an image model';
+  String get aiImageGuideTitle => 'How to set up a vision model';
   @override
   String get aiImageGuideArk => 'Volcano Ark (Doubao Seedream)';
   @override
@@ -2867,7 +2897,7 @@ Contents: reading progress, booklists and settings for $books books; $notes note
     'Open console.volcengine.com/ark in a browser, sign up and sign in, and complete identity verification.',
     'Under “Activation”, find a Doubao-Seedream image model (for example Seedream 5.0 Pro) and enable it. New accounts usually get a free quota; after that it is billed per image. Skip models marked as retiring or retired.',
     'Under “API Key management”, create an API key and copy it.',
-    'Come back, tap “Add image model”, choose “火山方舟 · 豆包 Seedream” and paste the key. Pick the model you enabled; if it isn’t listed, type its Model ID from the console (like doubao-seedream-5-0-pro-260628), then save.',
+    'Come back, tap “Add vision model”, choose “火山方舟 · 豆包 Seedream” and paste the key. Pick the model you enabled; if it isn’t listed, type its Model ID from the console (like doubao-seedream-5-0-pro-260628), then save.',
   ];
   @override
   String get aiImageGuideBailian => 'Alibaba Bailian (Qwen Image Edit)';
@@ -2876,7 +2906,7 @@ Contents: reading progress, booklists and settings for $books books; $notes note
     'Open bailian.console.aliyun.com, sign in with an Alibaba Cloud account, enable Bailian and complete verification.',
     'In the model square, find Qwen-Image-Edit and make sure it is available. New accounts usually get a free quota.',
     'Open “API Key” from the avatar menu at the top right, create a key and copy it.',
-    'Come back, tap “Add image model”, choose “阿里百炼 · 千问图像编辑”, paste the key and save.',
+    'Come back, tap “Add vision model”, choose “阿里百炼 · 千问图像编辑”, paste the key and save.',
   ];
   @override
   String get aiImageGuideCost =>
@@ -2917,7 +2947,7 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get cardAiNeedPhoto => 'Choose a photo first';
   @override
-  String get cardAiNoModel => 'No image model yet. Set one up first';
+  String get cardAiNoModel => 'No vision model yet. Set one up first';
   @override
   String get cardAiGoSettings => 'Set up';
   @override

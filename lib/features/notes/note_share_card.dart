@@ -77,7 +77,7 @@ class NoteShareCard extends ConsumerWidget {
     final quote = n.quote.trim();
     final me = ref.watch(myProfileProvider);
     final data = _CardData(
-      title: b == null || b.deletedAt != null ? S.notesBookMissing : b.title,
+      title: b?.title ?? S.notesBookMissing,
       author: b?.author?.trim() ?? '',
       chapter: n.anchor?.chapter?.trim() ?? '',
       body: body,
