@@ -40,7 +40,7 @@ python3 tools/library/build_book.py library/lunyu assets/library/lunyu.epub
 封面和印章：
 
 ```bash
-python3 tools/library/make_cover.py --fonts 字体文件夹 --title 论语 --author 孔子及其弟子 --bg 17393b,0d2224 --out library/lunyu/cover.jpg
+python3 tools/library/make_cover.py --fonts 字体文件夹 --title 论语 --author 孔子及其弟子 --bg 1f6e8c,134b61 --out library/lunyu/cover.jpg
 ```
 
 ```bash

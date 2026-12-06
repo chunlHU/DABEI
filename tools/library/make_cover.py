@@ -2,15 +2,17 @@
 
 用法：
   python3 tools/library/make_cover.py --fonts 字体文件夹 --title 论语 --author 孔子及其弟子 \
-      --bg 10292a,0b1b1c --out library/lunyu/cover.jpg
+      --bg 1f6e8c,134b61 --out library/lunyu/cover.jpg
   python3 tools/library/make_cover.py --fonts 字体文件夹 --seal library/common/seal.png
 
-字体文件夹里要有思源宋体（SourceHanSerifSC-Heavy.otf、-Light.otf，SIL OFL 1.1）。
+字体文件夹里要有思源宋体（SourceHanSerifSC-Heavy.otf、-Light.otf，SIL OFL 1.1），
+或者一个可变字体 SourceHanSerifSC-VF.ttf（同一个字体的可变版本，按字重取 Heavy、Light）。
 同一套版式：上方"大备读书 · 公版书库"，竖排大字书名、竖排作者、红色"大备"印章、右下一道金色的光。
 """
 
 import argparse
 import math
+import os
 import random
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -24,8 +26,18 @@ def hex_rgb(s):
     return tuple(int(s[i:i + 2], 16) for i in (0, 2, 4))
 
 
+def mix(a, b, t):
+    """a、b 两个颜色按 t 混合（t=0 是 a）"""
+    return tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3))
+
+
 def font(fonts, weight, size):
-    return ImageFont.truetype(f"{fonts}/SourceHanSerifSC-{weight}.otf", size)
+    static = f"{fonts}/SourceHanSerifSC-{weight}.otf"
+    if os.path.exists(static):
+        return ImageFont.truetype(static, size)
+    f = ImageFont.truetype(f"{fonts}/SourceHanSerifSC-VF.ttf", size)
+    f.set_variation_by_name(weight)
+    return f
 
 
 def background(top, bottom, seed):
@@ -50,8 +62,9 @@ def background(top, bottom, seed):
         a = round(150 * (i / 60) ** 2)
         d.rectangle([i * 6, i * 9, W - i * 6, H - i * 9], outline=255 - a)
     vignette = vignette.filter(ImageFilter.GaussianBlur(80))
-    dark = Image.new("RGB", (W, H), (4, 10, 10))
-    return Image.composite(img, dark, vignette.point(lambda v: 185 + v * 70 // 255))
+    # 压暗用底色本身的深色（不是黑）：亮色封面四周也是同一个色相，不发灰
+    dark = Image.new("RGB", (W, H), tuple(round(c * 0.55) for c in bottom))
+    return Image.composite(img, dark, vignette.point(lambda v: 200 + v * 55 // 255))
 
 
 def gold_light(img):
@@ -126,16 +139,21 @@ def cover(args):
     label = "大备读书　·　公版书库"
     gap = 14
     width = sum(d.textlength(c, font=f) + gap for c in label) - gap
-    spaced(d, ((W - width) / 2, 150), label, f, (160, 168, 156, 255), gap)
+    spaced(d, ((W - width) / 2, 150), label, f, mix(CREAM, top, 0.35) + (255,), gap)
     # 竖排书名
     big = font(args.fonts, "Heavy", 236)
     end = vertical(d, 300, 430, args.title, big, CREAM + (255,), 36)
     # 竖排作者
     small = font(args.fonts, "Light", 46)
-    vertical(d, 560, 470, args.author, small, (176, 170, 152, 255), 18)
-    # 印章
+    vertical(d, 560, 470, args.author, small, mix(CREAM, top, 0.22) + (255,), 18)
+    # 印章；底色本身偏红时印章会融进去：外面加一圈米白的边
     s = seal(132, args.fonts)
-    img.alpha_composite(s, (300 - 66, round(end + 40)))
+    x, y = 300 - 66, round(end + 40)
+    if sum(abs(a - b) for a, b in zip(top, SEAL_RED)) < 120:
+        ImageDraw.Draw(img).rounded_rectangle(
+            [x - 7, y - 7, x + 132 + 6, y + 132 + 6], radius=12, outline=CREAM + (235,), width=3
+        )
+    img.alpha_composite(s, (x, y))
     img.convert("RGB").save(args.out, quality=86, optimize=True, progressive=True)
 
 
@@ -144,7 +162,7 @@ def main():
     ap.add_argument("--fonts", required=True)
     ap.add_argument("--title")
     ap.add_argument("--author")
-    ap.add_argument("--bg", default="17393b,0d2224")
+    ap.add_argument("--bg", default="1f6e8c,134b61")
     ap.add_argument("--out")
     ap.add_argument("--seal", help="只生成印章图片（PNG）")
     args = ap.parse_args()
