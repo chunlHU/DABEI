@@ -14,6 +14,7 @@ import '../features/reader/reader_page.dart';
 import '../features/settings/data_storage/data_storage_page.dart';
 import '../features/settings/settings_pages.dart';
 import '../features/stats/stats_page.dart';
+import '../features/sync/cloud_sync_page.dart';
 import 'selection_bar.dart';
 import 'strings.dart';
 import 'theme.dart';
@@ -30,6 +31,7 @@ abstract final class AppRoutes {
 
   /// 我的 → 数据与存储
   static const dataStorage = '/data';
+  static const sync = '/sync';
   static String booklist(String id) => '/booklist/${Uri.encodeComponent(id)}';
 
   /// 一条笔记的详情
@@ -117,6 +119,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.stats,
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const StatsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.sync,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const CloudSyncPage(),
       ),
       GoRoute(
         path: AppRoutes.dataStorage,

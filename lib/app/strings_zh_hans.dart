@@ -362,6 +362,92 @@ class StringsZhHans {
   String get txtPreamble => '开头';
   String txtSection(int n) => '第 $n 节';
 
+  // 多端同步（网盘）
+  String get cloudTitle => '多端同步';
+  String get cloudOff => '未开启';
+  String get cloudOn => '已开启';
+  String get cloudErrorShort => '同步出错';
+  String get cloudIntro => '用你自己的网盘在多台手机之间同步书架、阅读进度和笔记。数据直接存进你的网盘，不经过大备读书的服务器。';
+  String get cloudKindWebdav => 'WebDAV';
+  String get cloudKindS3 => 'S3 兼容存储';
+  String get cloudWebdavHint => '坚果云、Nextcloud、群晖 / 威联通等 NAS';
+  String get cloudS3Hint => 'AWS S3、Cloudflare R2、阿里云 OSS、腾讯云 COS、MinIO';
+  String get cloudUrl => '服务器地址';
+  String get cloudUrlHint => '例如 https://dav.jianguoyun.com/dav/';
+  String get cloudUser => '用户名';
+  String get cloudPassword => '密码';
+  String get cloudPasswordHint => '坚果云要填"应用密码"，不是登录密码';
+  String get cloudEndpoint => '服务地址（Endpoint）';
+  String get cloudEndpointHint => '例如 https://oss-cn-hangzhou.aliyuncs.com';
+  String get cloudRegion => '区域（Region）';
+  String get cloudRegionHint => '例如 cn-hangzhou；R2 填 auto；不填按 us-east-1';
+  String get cloudBucket => '存储桶（Bucket）';
+  String get cloudAccessKey => 'Access Key ID';
+  String get cloudSecretKey => 'Secret Access Key';
+  String get cloudPathStyle => '使用路径风格地址';
+  String get cloudPathStyleHint => 'MinIO 和用 IP 地址的自建存储一般要打开；阿里云、腾讯云、AWS 关着';
+  String get cloudTrustCert => '信任这台服务器的自签名证书';
+  String get cloudTrustCertHint => '只给家里的 NAS 用；公网上的服务不要打开';
+  String get cloudPlainHttp => '这是 http 地址：密码和数据不加密，只建议在家里的局域网用';
+  String get cloudConnect => '连接并开始同步';
+  String get cloudConnecting => '正在连接…';
+  String get cloudSave => '保存';
+  String get cloudConnected => '已连接，开始同步';
+  String get cloudHelpWebdavTitle => '坚果云、NAS 怎么设置';
+  List<String> get cloudHelpWebdav => const [
+    '坚果云：在网页版登录，点右上角账户名 → 账户信息 → 安全选项 → 第三方应用管理 → 添加应用，生成一个应用密码',
+    '服务器地址填 https://dav.jianguoyun.com/dav/，用户名填坚果云账号，密码填刚才生成的应用密码',
+    'NAS：在 NAS 上打开 WebDAV 服务（群晖是"WebDAV Server"套件），地址填 NAS 的 https 地址和端口',
+  ];
+  String get cloudHelpS3Title => '对象存储怎么设置';
+  List<String> get cloudHelpS3 => const [
+    '先在服务商的控制台建一个存储桶（私有读写）',
+    '新建一个只能访问这个存储桶的密钥（子账号或 API 令牌），不要用主账号的密钥',
+    '服务地址、区域在服务商的文档里查；Cloudflare R2 的服务地址是 https://<账户 ID>.r2.cloudflarestorage.com，区域填 auto',
+  ];
+  String get cloudFolderNote => '同步数据放在网盘的"大备读书"文件夹里，请不要手动改里面的文件。';
+  String get cloudSyncNow => '立即同步';
+  String get cloudSyncing => '正在同步…';
+  String get cloudNeverSynced => '还没有同步过';
+  String cloudLastSync(String when) => '上次同步：$when';
+  String cloudFileUp(int done, int total, String title) =>
+      '正在上传书籍文件 ${done + 1}/$total：$title';
+  String cloudFileDown(int done, int total, String title) =>
+      '正在下载书籍文件 ${done + 1}/$total：$title';
+  String get cloudSyncFiles => '同步书籍文件';
+  String get cloudSyncFilesHint =>
+      '只在 Wi-Fi 下传。书多时会占用不少网盘空间；关着时只同步书名、进度和笔记，另一台手机上显示"本机未导入"';
+  String get cloudWaitingWifi => '有书籍文件要传，连上 Wi-Fi 后再传';
+  String get cloudWhat =>
+      '同步的内容：书架（书名、作者、分组、标签）、阅读进度、笔记和划线、书单、净化规则、读完的纸质书。语音笔记的录音只留在录音的那台手机上。';
+  String get cloudDevices => '网盘里的设备';
+  String get cloudThisDevice => '这台手机';
+  String cloudOtherDevice(String platform) =>
+      platform.isEmpty ? '另一台设备' : '另一台 $platform 设备';
+  String get cloudDevicesNone => '还没有设备同步过';
+  String get cloudEdit => '修改设置';
+  String get cloudStop => '停止同步';
+  String get cloudStopTitle => '停止同步？';
+  String get cloudStopBody =>
+      '这台手机不再同步。手机上的书、进度和笔记都保留；网盘里的同步数据也保留，以后重新连接可以接着用。';
+  String get cloudStopped => '已停止同步';
+  String cloudClockOff(int minutes) =>
+      '手机时间和服务器差了约 $minutes 分钟。同步按修改时间决定谁覆盖谁，请在系统设置里打开"自动设置时间"';
+  String get cloudErrNetwork => '连不上：检查网络和服务器地址';
+  String get cloudErrAuth => '用户名或密码（密钥）不对；坚果云要用应用密码';
+  String get cloudErrForbidden => '没有权限：检查这个账号（密钥）能不能读写';
+  String get cloudErrNotFound => '找不到：检查服务器地址或存储桶名';
+  String get cloudErrQuota => '网盘空间满了';
+  String get cloudErrBusy => '请求太频繁，被网盘限制了，过一会儿再同步';
+  String get cloudErrCertificate => '证书不受信任：自签名证书的 NAS 请打开"信任这台服务器的自签名证书"';
+  String get cloudErrClock => '手机时间不准，请在系统设置里打开"自动设置时间"';
+  String get cloudErrRegion => '区域（Region）填得不对';
+  String get cloudErrServer => '服务器出错了，稍后再试';
+  String get cloudErrTooNew => '网盘里的同步数据来自更新版本的大备读书，请先更新 App';
+  String get cloudErrBadConfig => '请填完整；地址要以 https:// 或 http:// 开头';
+  String cloudErrWithDetail(String message, String detail) =>
+      '$message（$detail）';
+
   // 相对时间（上次同步）
   String get justNow => '刚刚';
   String minutesAgo(int m) => '$m 分钟前';

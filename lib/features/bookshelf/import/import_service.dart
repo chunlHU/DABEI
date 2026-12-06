@@ -266,6 +266,32 @@ class ImportService {
     }
   }
 
+  /// 网盘同步下载下来的书籍文件，放回书架上的这本书（"本机未导入"的）。
+  /// 按云端的文件名对上，不再比指纹：MOBI 导入时转成了 EPUB，传的是 EPUB，指纹和原书不同。
+  /// 只补本机的文件和封面，不改修改时间（不算一次改动，不会再同步出去）。
+  Future<void> attachFile(Book book, File file) async {
+    final src = FileImportSource(file.path, name: 'book.${book.format}');
+    final head = await src.read(0, src.size < 4096 ? src.size : 4096);
+    final format = detectFormat(src.name, head);
+    if (format == null || format == BookFormat.mobi) {
+      throw ImportError(S.importErrorFormat);
+    }
+    final rel = await _store(src, book.id, format, null);
+    String? cover;
+    if (book.coverPath == null) {
+      try {
+        cover = switch (format) {
+          BookFormat.txt => null,
+          BookFormat.pdf => await _pdfCover(paths.abs(rel), book.id),
+          _ => (await _epubInfo(paths.abs(rel), book.id)).cover,
+        };
+      } on ImportError {
+        cover = null;
+      }
+    }
+    await repo.attachFile(book.id, filePath: rel, coverPath: cover);
+  }
+
   /// PDF 封面：第一页的图片存成 covers/{id}.png；做不出来返回 null（显示文字封面）
   Future<String?> _pdfCover(String abs, String id) async {
     final png = await pdfCover?.call(abs);

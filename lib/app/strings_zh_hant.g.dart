@@ -898,6 +898,183 @@ class StringsZhHant extends StringsZhHans {
   String txtSection(int n) => '第 $n 節';
 
   @override
+  String get cloudOff => '未開啟';
+
+  @override
+  String get cloudOn => '已開啟';
+
+  @override
+  String get cloudErrorShort => '同步出錯';
+
+  @override
+  String get cloudIntro => '用你自己的網盤在多臺手機之間同步書架、閱讀進度和筆記。資料直接存進你的網盤，不經過大備讀書的伺服器。';
+
+  @override
+  String get cloudKindS3 => 'S3 相容儲存';
+
+  @override
+  String get cloudWebdavHint => '堅果雲、Nextcloud、群暉 / 威聯通等 NAS';
+
+  @override
+  String get cloudS3Hint => 'AWS S3、Cloudflare R2、阿里雲 OSS、騰訊雲 COS、MinIO';
+
+  @override
+  String get cloudUrl => '伺服器地址';
+
+  @override
+  String get cloudUser => '使用者名稱';
+
+  @override
+  String get cloudPassword => '密碼';
+
+  @override
+  String get cloudPasswordHint => '堅果雲要填"應用密碼"，不是登入密碼';
+
+  @override
+  String get cloudEndpoint => '服務地址（Endpoint）';
+
+  @override
+  String get cloudRegion => '區域（Region）';
+
+  @override
+  String get cloudBucket => '儲存桶（Bucket）';
+
+  @override
+  String get cloudPathStyle => '使用路徑風格地址';
+
+  @override
+  String get cloudPathStyleHint => 'MinIO 和用 IP 地址的自建儲存一般要開啟；阿里雲、騰訊雲、AWS 關著';
+
+  @override
+  String get cloudTrustCert => '信任這臺伺服器的自簽名證書';
+
+  @override
+  String get cloudTrustCertHint => '只給家裡的 NAS 用；公網上的服務不要開啟';
+
+  @override
+  String get cloudPlainHttp => '這是 http 地址：密碼和資料不加密，只建議在家裡的區域網用';
+
+  @override
+  String get cloudConnect => '連線並開始同步';
+
+  @override
+  String get cloudConnecting => '正在連線…';
+
+  @override
+  String get cloudSave => '儲存';
+
+  @override
+  String get cloudConnected => '已連線，開始同步';
+
+  @override
+  String get cloudHelpWebdavTitle => '堅果雲、NAS 怎麼設定';
+
+  @override
+  List<String> get cloudHelpWebdav => const [
+    '堅果雲：在網頁版登入，點右上角賬戶名 → 賬戶資訊 → 安全選項 → 第三方應用管理 → 新增應用，生成一個應用密碼',
+    '伺服器地址填 https://dav.jianguoyun.com/dav/，使用者名稱填堅果雲賬號，密碼填剛才生成的應用密碼',
+    'NAS：在 NAS 上開啟 WebDAV 服務（群暉是"WebDAV Server"套件），地址填 NAS 的 https 地址和埠',
+  ];
+
+  @override
+  String get cloudHelpS3Title => '物件儲存怎麼設定';
+
+  @override
+  List<String> get cloudHelpS3 => const [
+    '先在服務商的控制檯建一個儲存桶（私有讀寫）',
+    '新建一個只能訪問這個儲存桶的金鑰（子賬號或 API 令牌），不要用主賬號的金鑰',
+    '服務地址、區域在服務商的文件裡查；Cloudflare R2 的服務地址是 https://<賬戶 ID>.r2.cloudflarestorage.com，區域填 auto',
+  ];
+
+  @override
+  String get cloudFolderNote => '同步資料放在網盤的"大備讀書"資料夾裡，請不要手動改裡面的檔案。';
+
+  @override
+  String get cloudNeverSynced => '還沒有同步過';
+
+  @override
+  String cloudFileUp(int done, int total, String title) =>
+      '正在上傳書籍檔案 ${done + 1}/$total：$title';
+
+  @override
+  String cloudFileDown(int done, int total, String title) =>
+      '正在下載書籍檔案 ${done + 1}/$total：$title';
+
+  @override
+  String get cloudSyncFiles => '同步書籍檔案';
+
+  @override
+  String get cloudSyncFilesHint =>
+      '只在 Wi-Fi 下傳。書多時會佔用不少網盤空間；關著時只同步書名、進度和筆記，另一臺手機上顯示"本機未匯入"';
+
+  @override
+  String get cloudWaitingWifi => '有書籍檔案要傳，連上 Wi-Fi 後再傳';
+
+  @override
+  String get cloudWhat =>
+      '同步的內容：書架（書名、作者、分組、標籤）、閱讀進度、筆記和劃線、書單、淨化規則、讀完的紙質書。語音筆記的錄音只留在錄音的那臺手機上。';
+
+  @override
+  String get cloudDevices => '網盤裡的裝置';
+
+  @override
+  String get cloudThisDevice => '這臺手機';
+
+  @override
+  String cloudOtherDevice(String platform) =>
+      platform.isEmpty ? '另一臺裝置' : '另一臺 $platform 裝置';
+
+  @override
+  String get cloudDevicesNone => '還沒有裝置同步過';
+
+  @override
+  String get cloudEdit => '修改設定';
+
+  @override
+  String get cloudStopBody =>
+      '這臺手機不再同步。手機上的書、進度和筆記都保留；網盤裡的同步資料也保留，以後重新連線可以接著用。';
+
+  @override
+  String cloudClockOff(int minutes) =>
+      '手機時間和伺服器差了約 $minutes 分鐘。同步按修改時間決定誰覆蓋誰，請在系統設定裡開啟"自動設定時間"';
+
+  @override
+  String get cloudErrNetwork => '連不上：檢查網路和伺服器地址';
+
+  @override
+  String get cloudErrAuth => '使用者名稱或密碼（金鑰）不對；堅果雲要用應用密碼';
+
+  @override
+  String get cloudErrForbidden => '沒有許可權：檢查這個賬號（金鑰）能不能讀寫';
+
+  @override
+  String get cloudErrNotFound => '找不到：檢查伺服器地址或儲存桶名';
+
+  @override
+  String get cloudErrQuota => '網盤空間滿了';
+
+  @override
+  String get cloudErrBusy => '請求太頻繁，被網盤限制了，過一會兒再同步';
+
+  @override
+  String get cloudErrCertificate => '證書不受信任：自簽名證書的 NAS 請開啟"信任這臺伺服器的自簽名證書"';
+
+  @override
+  String get cloudErrClock => '手機時間不準，請在系統設定裡開啟"自動設定時間"';
+
+  @override
+  String get cloudErrRegion => '區域（Region）填得不對';
+
+  @override
+  String get cloudErrServer => '伺服器出錯了，稍後再試';
+
+  @override
+  String get cloudErrTooNew => '網盤裡的同步資料來自更新版本的大備讀書，請先更新 App';
+
+  @override
+  String get cloudErrBadConfig => '請填完整；地址要以 https:// 或 http:// 開頭';
+
+  @override
   String get justNow => '剛剛';
 
   @override

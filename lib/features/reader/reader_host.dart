@@ -31,6 +31,7 @@ import '../settings/reader_fonts.dart';
 import '../settings/reader_settings.dart';
 import '../settings/system_weight.dart';
 import '../stats/reading_stats.dart';
+import '../sync/cloud_sync_controller.dart';
 import '../sync/sync_store.dart';
 import 'footnote_bubble.dart';
 import 'page_turn_view.dart';
@@ -1084,6 +1085,7 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   RemoteProgress? _remote;
   int? _remoteShown;
   SyncStore? _syncStore;
+  CloudSyncController? _cloud;
 
   // ---------------- 阅读计时（阅读统计） ----------------
 
@@ -1137,6 +1139,7 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     if (_remoteSub == null) {
       final store = ref.read(syncStoreProvider);
       _syncStore = store;
+      _cloud = ref.read(cloudSyncProvider.notifier);
       _remoteSub = store.watchRemoteProgress(bookId).listen((r) {
         _remote = r;
         unawaited(_promptRemote());
@@ -1226,6 +1229,8 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     readerSystem.exit();
     clock.dispose();
     unawaited(_remoteSub?.cancel());
+    // 离开阅读页：把刚才的进度、笔记传上去（等进度先存好）
+    _cloud?.syncSoon();
   }
 
   /// 阅读页外框：主题背景、状态栏图标颜色、菜单配色；[children] 是叠在一起的各层。

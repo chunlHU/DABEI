@@ -22,6 +22,8 @@ import '../bookshelf/shelf_prefs.dart';
 import '../purify/purify_rules_page.dart';
 import '../reader/reader_settings_sheet.dart' show themeName;
 import '../stats/reading_stats.dart';
+import '../sync/cloud_sync_controller.dart';
+import '../sync/cloud_sync_page.dart';
 import '../update/update_checker.dart';
 import '../update/update_ui.dart';
 import 'app_color_mode.dart';
@@ -949,6 +951,7 @@ class _MePageState extends ConsumerState<MePage> {
     final lists = ref.watch(booklistsProvider).value;
     final stats = ref.watch(readingSummaryProvider).value;
     final update = ref.watch(updateControllerProvider);
+    final cloud = ref.watch(cloudSyncProvider);
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -995,6 +998,13 @@ class _MePageState extends ConsumerState<MePage> {
                   title: S.settingsTitle,
                   value: '',
                   onTap: () => context.push(AppRoutes.settings),
+                ),
+                // 多端同步：用自己的网盘（WebDAV / S3）在几台手机之间同步
+                _MeRow(
+                  icon: Icons.sync_rounded,
+                  title: S.cloudTitle,
+                  value: cloudStatusShort(cloud),
+                  onTap: () => context.push(AppRoutes.sync),
                 ),
                 // 数据与存储：占用空间、导出全部笔记、备份、恢复
                 _MeRow(

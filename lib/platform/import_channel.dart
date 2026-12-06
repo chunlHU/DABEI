@@ -87,6 +87,20 @@ abstract final class ImportChannel {
     return (granted: m?['granted'] == true, root: m?['root'] as String?);
   }
 
+  /// 现在上网用的是不是 Wi-Fi（或网线）：网盘同步只在 Wi-Fi 下传书籍文件。拿不到时当作不是。
+  static Future<bool> onWifi() async {
+    // TODO(iOS): 用 NWPathMonitor 看是否走 Wi-Fi
+    if (!Platform.isAndroid) return false;
+    _init();
+    try {
+      return await _ch.invokeMethod<bool>('onWifi') ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
   /// Wi-Fi（或网线）网络上的 IPv4 地址，由系统按网络类型给出（安卓）；拿不到时为空
   static Future<List<String>> wifiAddresses() async {
     if (!Platform.isAndroid) return const []; // TODO(iOS): 用 getifaddrs 找 en0

@@ -49,6 +49,8 @@ import 'package:dabeidushu/features/settings/reader_settings.dart';
 import 'package:dabeidushu/features/settings/title_style_picker.dart';
 import 'package:dabeidushu/features/stats/paper_books.dart';
 import 'package:dabeidushu/features/stats/reading_stats.dart';
+import 'package:dabeidushu/features/sync/cloud_config.dart';
+import 'package:dabeidushu/features/sync/cloud_sync_controller.dart';
 import 'package:dabeidushu/features/tts/listen_audio.dart';
 import 'package:dabeidushu/features/tts/tts_engine.dart';
 import 'package:dabeidushu/platform/import_channel.dart';
@@ -64,6 +66,7 @@ import '../../test/helpers/epub_builder.dart';
 import '../../test/helpers/fake_ai.dart';
 import '../../test/helpers/fake_tts.dart';
 import '../../test/helpers/fixtures.dart';
+import '../../test/helpers/memory_backend.dart';
 import '../../test/helpers/reader_tester.dart';
 import '../../test/helpers/test_app.dart';
 import 'shot.dart';
@@ -980,6 +983,85 @@ void main() {
     await tester.tap(find.byType(BackButton).last);
     await tester.pumpAndSettle();
     await capture(tester, key, 'profile_me');
+    await app.unmount(tester);
+  });
+
+  testWidgets('多端同步：开启前的表单、开启后的状态', (tester) async {
+    await fonts(tester);
+    await tester.runAsync(() => books(tester));
+    final cloud = MemoryBackend();
+    // 网盘里已经有另一台手机
+    cloud.files['devices/other1234/info.json'] = utf8.encode(
+      jsonEncode({
+        'format': 1,
+        'seq': 3,
+        'platform': 'android',
+        'updatedAt': DateTime.now()
+            .subtract(const Duration(hours: 3))
+            .millisecondsSinceEpoch,
+      }),
+    );
+    Widget withCloud() => ProviderScope(
+      overrides: [
+        ...app.overrides,
+        cloudBackendFactoryProvider.overrideWithValue((_) => cloud),
+        onWifiProvider.overrideWithValue(() async => false),
+      ],
+      child: const DabeiApp(),
+    );
+    final key = GlobalKey();
+    await shot(
+      tester,
+      'sync_form',
+      RepaintBoundary(key: key, child: withCloud()),
+      settle: () async {
+        await openMe(tester);
+        await tester.tap(find.text(S.cloudTitle));
+        await tester.pumpAndSettle();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pumpAndSettle();
+      },
+    );
+    await tester.tap(find.text(S.cloudKindS3));
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'sync_form_s3');
+    await app.unmount(tester);
+
+    // 开启后：设置已保存，同步过一次
+    await tester.runAsync(() async {
+      await CloudConfigFile(app.paths).save(
+        const CloudConfig(
+          kind: CloudKind.webdav,
+          url: 'https://dav.jianguoyun.com/dav/',
+          user: 'reader@example.com',
+          secret: 'x',
+          syncFiles: true,
+        ),
+      );
+    });
+    await tester.pumpWidget(RepaintBoundary(key: key, child: withCloud()));
+    await tester.pumpAndSettle();
+    await openMe(tester);
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 40)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'sync_me');
+    await tester.tap(find.text(S.cloudTitle));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 40)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'sync_status');
     await app.unmount(tester);
   });
 

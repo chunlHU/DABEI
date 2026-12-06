@@ -1035,6 +1035,176 @@ class StringsEn extends StringsZhHans {
   String txtSection(int n) => 'Section $n';
 
   @override
+  String get cloudTitle => 'Sync';
+  @override
+  String get cloudOff => 'Off';
+  @override
+  String get cloudOn => 'On';
+  @override
+  String get cloudErrorShort => 'Sync error';
+  @override
+  String get cloudIntro =>
+      'Sync your shelf, reading progress and notes between phones through your own cloud storage. Data goes straight to your storage, never through a Dabei server.';
+  @override
+  String get cloudKindWebdav => 'WebDAV';
+  @override
+  String get cloudKindS3 => 'S3-compatible';
+  @override
+  String get cloudWebdavHint => 'Nutstore, Nextcloud, Synology / QNAP NAS';
+  @override
+  String get cloudS3Hint =>
+      'AWS S3, Cloudflare R2, Alibaba OSS, Tencent COS, MinIO';
+  @override
+  String get cloudUrl => 'Server address';
+  @override
+  String get cloudUrlHint => 'e.g. https://dav.jianguoyun.com/dav/';
+  @override
+  String get cloudUser => 'Username';
+  @override
+  String get cloudPassword => 'Password';
+  @override
+  String get cloudPasswordHint =>
+      'Nutstore needs an app password, not your login password';
+  @override
+  String get cloudEndpoint => 'Endpoint';
+  @override
+  String get cloudEndpointHint => 'e.g. https://s3.us-east-1.amazonaws.com';
+  @override
+  String get cloudRegion => 'Region';
+  @override
+  String get cloudRegionHint =>
+      'e.g. us-east-1; auto for R2; empty means us-east-1';
+  @override
+  String get cloudBucket => 'Bucket';
+  @override
+  String get cloudAccessKey => 'Access Key ID';
+  @override
+  String get cloudSecretKey => 'Secret Access Key';
+  @override
+  String get cloudPathStyle => 'Path-style addressing';
+  @override
+  String get cloudPathStyleHint =>
+      'Usually on for MinIO and self-hosted storage on an IP address; off for AWS, Alibaba and Tencent';
+  @override
+  String get cloudTrustCert => 'Trust this server’s self-signed certificate';
+  @override
+  String get cloudTrustCertHint =>
+      'Only for a NAS at home; never for public services';
+  @override
+  String get cloudPlainHttp =>
+      'This is an http address: password and data are not encrypted. Use it only on your home network';
+  @override
+  String get cloudConnect => 'Connect and sync';
+  @override
+  String get cloudConnecting => 'Connecting…';
+  @override
+  String get cloudSave => 'Save';
+  @override
+  String get cloudConnected => 'Connected, syncing';
+  @override
+  String get cloudHelpWebdavTitle => 'Setting up Nutstore or a NAS';
+  @override
+  List<String> get cloudHelpWebdav => const [
+    'Nutstore: sign in on the web, open Account info → Security → Third-party apps → Add app, and create an app password',
+    'Address: https://dav.jianguoyun.com/dav/; username: your Nutstore account; password: the app password',
+    'NAS: turn on the WebDAV service (Synology: the “WebDAV Server” package) and use the NAS’s https address and port',
+  ];
+  @override
+  String get cloudHelpS3Title => 'Setting up object storage';
+  @override
+  List<String> get cloudHelpS3 => const [
+    'Create a private bucket in your provider’s console',
+    'Create a key that can only access this bucket (a sub-account or API token), not your root key',
+    'Look up the endpoint and region in the provider’s docs; for Cloudflare R2 the endpoint is https://<account id>.r2.cloudflarestorage.com and the region is auto',
+  ];
+  @override
+  String get cloudFolderNote =>
+      'Sync data lives in the “大备读书” folder of your storage. Please don’t edit the files in it.';
+  @override
+  String get cloudSyncNow => 'Sync now';
+  @override
+  String get cloudSyncing => 'Syncing…';
+  @override
+  String get cloudNeverSynced => 'Not synced yet';
+  @override
+  String cloudLastSync(String when) => 'Last sync: $when';
+  @override
+  String cloudFileUp(int done, int total, String title) =>
+      'Uploading book files ${done + 1}/$total: $title';
+  @override
+  String cloudFileDown(int done, int total, String title) =>
+      'Downloading book files ${done + 1}/$total: $title';
+  @override
+  String get cloudSyncFiles => 'Sync book files';
+  @override
+  String get cloudSyncFilesHint =>
+      'Wi-Fi only. Many books take a lot of space; when off, only titles, progress and notes sync and other phones show “Not on this phone”';
+  @override
+  String get cloudWaitingWifi =>
+      'Book files are waiting; they’ll transfer on Wi-Fi';
+  @override
+  String get cloudWhat =>
+      'What syncs: the shelf (titles, authors, groups, tags), reading progress, notes and highlights, booklists, cleanup rules and finished paper books. Voice recordings stay on the phone that recorded them.';
+  @override
+  String get cloudDevices => 'Devices in your storage';
+  @override
+  String get cloudThisDevice => 'This phone';
+  @override
+  String cloudOtherDevice(String platform) =>
+      platform.isEmpty ? 'Another device' : 'Another $platform device';
+  @override
+  String get cloudDevicesNone => 'No device has synced yet';
+  @override
+  String get cloudEdit => 'Change settings';
+  @override
+  String get cloudStop => 'Stop syncing';
+  @override
+  String get cloudStopTitle => 'Stop syncing?';
+  @override
+  String get cloudStopBody =>
+      'This phone stops syncing. Books, progress and notes on it stay, and so does the data in your storage, so you can pick up again later.';
+  @override
+  String get cloudStopped => 'Sync stopped';
+  @override
+  String cloudClockOff(int minutes) =>
+      'This phone’s clock is about $minutes min off from the server. Sync uses edit times to decide which change wins; please turn on automatic time in system settings';
+  @override
+  String get cloudErrNetwork =>
+      'Can’t connect: check the network and server address';
+  @override
+  String get cloudErrAuth =>
+      'Wrong username or password (key); Nutstore needs an app password';
+  @override
+  String get cloudErrForbidden =>
+      'Permission denied: check this account (key) can read and write';
+  @override
+  String get cloudErrNotFound => 'Not found: check the address or bucket name';
+  @override
+  String get cloudErrQuota => 'Storage is full';
+  @override
+  String get cloudErrBusy =>
+      'Too many requests; the service is throttling. Try again later';
+  @override
+  String get cloudErrCertificate =>
+      'Untrusted certificate: for a NAS with a self-signed one, turn on “Trust this server’s self-signed certificate”';
+  @override
+  String get cloudErrClock =>
+      'The phone’s clock is off; turn on automatic time in system settings';
+  @override
+  String get cloudErrRegion => 'Wrong region';
+  @override
+  String get cloudErrServer => 'Server error, try again later';
+  @override
+  String get cloudErrTooNew =>
+      'The sync data comes from a newer version of Dabei. Please update the app first';
+  @override
+  String get cloudErrBadConfig =>
+      'Please fill in everything; the address must start with https:// or http://';
+  @override
+  String cloudErrWithDetail(String message, String detail) =>
+      '$message ($detail)';
+
+  @override
   String get justNow => 'Just now';
 
   @override

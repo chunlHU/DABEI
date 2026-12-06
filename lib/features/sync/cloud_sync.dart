@@ -89,7 +89,7 @@ class CloudSync {
   /// 先传本机的改动，再读其他设备的改动并合并。[pushOnly]：只传不读（退到后台时，越快越好）。
   Future<CloudReport> run({bool pushOnly = false}) async {
     final me = await deviceId();
-    await _checkRoot();
+    await checkRoot();
     final pushed = await _push(me);
     var pulled = 0, applied = 0;
     if (!pushOnly) {
@@ -112,7 +112,7 @@ class CloudSync {
   }
 
   /// 根目录的格式版本：没有就写一个；比本机新就停（旧版 App 不认识新格式，乱合并会丢数据）
-  Future<void> _checkRoot() async {
+  Future<void> checkRoot() async {
     final raw = await backend.get('sync.json');
     if (raw == null) {
       await backend.put(
@@ -159,8 +159,8 @@ class CloudSync {
       await store.setMeta(_seqKey, '$seq');
     }
     await pending.done();
-    // info.json 指向最新一批；上次写失败的这次补上
-    if (await _int(_infoKey) != seq) {
+    // info.json 指向最新一批；上次写失败的这次补上。还没有改动的新设备也写一份（设备列表里能看到）
+    if (await store.meta(_infoKey) != '$seq') {
       await _writeInfo(me, seq, await _int(_snapKey));
     }
     return pending.changes.length;
