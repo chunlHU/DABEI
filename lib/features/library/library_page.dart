@@ -476,15 +476,30 @@ class _FeaturedCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      book.title,
-                      style: TextStyle(
-                        fontSize: 21,
-                        letterSpacing: 2,
-                        fontWeight: AppWeights.semibold,
-                      ),
+                    // 按钮在右上角，和书名一行：下面的简介能排满到封面底边，左右两边一样高
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              book.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 21,
+                                letterSpacing: 2,
+                                fontWeight: AppWeights.semibold,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        LibraryBookButton(book: book, compact: true),
+                      ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 2),
                     Text(
                       [book.author, ?book.era].join(' · '),
                       style: TextStyle(fontSize: 13, color: pal.inkSoft),
@@ -499,7 +514,7 @@ class _FeaturedCard extends ConsumerWidget {
                     const SizedBox(height: 10),
                     Text(
                       book.intro,
-                      maxLines: 3,
+                      maxLines: 4,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13,
@@ -507,8 +522,6 @@ class _FeaturedCard extends ConsumerWidget {
                         color: pal.inkSoft,
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    LibraryBookButton(book: book, compact: true),
                   ],
                 ),
               ),
