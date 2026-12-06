@@ -112,13 +112,13 @@ void main() {
 
     test('按类别：按主类别（第一个）分组，一条只在一组；预设在前、自定义按名字、未分类最后', () {
       final items = [
-        note(xinghai, tags: ['吐槽', '心得']),
-        note(xinghai, tags: ['心得']),
+        note(xinghai, tags: ['疑问', '想法']),
+        note(xinghai, tags: ['想法']),
         note(xinghai, tags: ['我的']),
         note(xinghai),
       ];
       final s = groupNotes(items, NoteGroupBy.tag);
-      expect([for (final x in s) x.label], ['心得', '吐槽', '我的', '未分类']);
+      expect([for (final x in s) x.label], ['想法', '疑问', '我的', '未分类']);
       expect(s[0].items.single.note.id, items[1].note.id);
       expect(s[1].items.single.note.id, items[0].note.id);
       expect(s.last.key, '');

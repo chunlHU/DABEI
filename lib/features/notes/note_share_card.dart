@@ -1217,27 +1217,9 @@ class _AiArt extends ConsumerWidget {
               children: [
                 SizedBox(
                   height: w * 0.62,
+                  // 还没有照片：示例效果（左半边原照片、右半边画出来的水彩）
                   child: f == null
-                      ? ColoredBox(
-                          color: Color.lerp(paper, ink, 0.06)!,
-                          child: Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.auto_awesome_outlined,
-                                  size: 28,
-                                  color: faint,
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  S.cardAiEmpty,
-                                  style: TextStyle(fontSize: 13, color: soft),
-                                ),
-                              ],
-                            ),
-                          ),
-                        )
+                      ? _AiExample(paper: paper, ink: ink)
                       // 底边淡出，和下面的纸接上
                       : ShaderMask(
                           blendMode: BlendMode.dstIn,
@@ -1331,6 +1313,58 @@ class _AiArt extends ConsumerWidget {
       },
     );
   }
+}
+
+/// 笔记卡片 AI 定制的示例图（作者自己拍的照片和用视觉模型画的水彩，左右各一半）
+const aiCardExampleAsset = 'assets/cards/ai_example.jpg';
+
+/// AI 定制还没选照片时：示例效果，左上角标着"示例效果"，底边一样淡进纸里
+class _AiExample extends StatelessWidget {
+  const _AiExample({required this.paper, required this.ink});
+
+  final Color paper;
+  final Color ink;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (r) => const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Colors.white, Colors.white, Colors.transparent],
+          stops: [0, 0.7, 1],
+        ).createShader(r),
+        child: Image.asset(
+          aiCardExampleAsset,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) =>
+              ColoredBox(color: Color.lerp(paper, ink, 0.06)!),
+        ),
+      ),
+      Positioned(
+        left: 12,
+        top: 12,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+          decoration: BoxDecoration(
+            color: const Color(0x99000000),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Text(
+            S.cardAiExample,
+            style: const TextStyle(
+              fontSize: 11.5,
+              letterSpacing: 1,
+              color: Colors.white,
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
 /// 卡片上的大字和原文：放不下时一号一号缩小字号（最小 [minSize]），还放不下才截断

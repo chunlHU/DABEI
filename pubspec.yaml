@@ -51,3 +51,5 @@ flutter:
     # 大备书库内置的书（公有领域原文 + 大备读书的排版，源文件在 library/，用 tools/library/ 生成）
     - assets/library/
     - assets/library/covers/
+    # 笔记卡片 AI 定制的示例效果：左半边原照片、右半边重画的水彩（作者自己拍摄和生成，约 160 KB）
+    - assets/cards/

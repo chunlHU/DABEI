@@ -46,7 +46,7 @@ void main() {
   });
 
   group('AI 定制', () {
-    test('照片、画好的图、风格、改过的提示词都存下来；认不出的风格用第一个', () {
+    test('风格、改过的提示词存下来；照片和画好的图不存（下次打开是空的）；认不出的风格用第一个', () {
       const s = NoteCardStyle(
         template: CardTemplate.ai,
         aiPhoto: 'profile/card_src_1',
@@ -54,7 +54,10 @@ void main() {
         aiPreset: 'ink',
         aiPrompt: '画成版画',
       );
-      expect(NoteCardStyle.fromJson(s.toJson()), s);
+      expect(
+        NoteCardStyle.fromJson(s.toJson()),
+        s.copyWith(clearAiPhoto: true, clearAiImage: true),
+      );
       expect(s.aiStylePrompt, '画成版画');
       expect(
         s.copyWith(clearAiPrompt: true).aiStylePrompt,

@@ -422,6 +422,23 @@ class _CardSheetState extends ConsumerState<_CardSheet> {
   /// AI 定制：正在画
   bool _drawing = false;
 
+  late final _styles = ref.read(noteCardStyleProvider.notifier);
+
+  @override
+  void initState() {
+    super.initState();
+    // 每次打开：AI 定制先显示示例效果，照片那里是空的（上次的照片、画的图不带出来）
+    unawaited(Future.microtask(_styles.clearAi));
+  }
+
+  @override
+  void dispose() {
+    // 关掉时这次的照片、画好的图都删掉（存进相册的那张卡片不受影响）。
+    // 不能在这一帧里改 provider：放到下一个微任务
+    unawaited(Future.microtask(_styles.clearAi));
+    super.dispose();
+  }
+
   Future<File> _render() async {
     final boundary =
         _key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
@@ -445,6 +462,11 @@ class _CardSheetState extends ConsumerState<_CardSheet> {
       // 背景图片还没解码好时先等它，免得存下来的是没有图的
       final style = ref.read(noteCardStyleProvider);
       final ai = style.template == CardTemplate.ai;
+      // AI 定制还没画：卡片上是示例效果，不能存
+      if (ai && style.aiImage == null) {
+        unawaited(toast.show(S.cardAiNeedArt));
+        return;
+      }
       for (final rel in [
         if (!ai) style.photo,
         if (ai) style.aiImage ?? style.aiPhoto,
@@ -564,7 +586,7 @@ class _CardSheetState extends ConsumerState<_CardSheet> {
   }
 
   /// 第一次把照片发给某个服务商之前问一下（换了服务商再问）
-  /// 把照片发给视觉模型按风格重画；画好的图存在 App 里，下次打开接着用
+  /// 把照片发给视觉模型按风格重画；画好了照片那里回到空的（这次生成卡片时一直显示画好的图）
   Future<void> _draw() async {
     if (_drawing) return;
     final style = ref.read(noteCardStyleProvider);
@@ -596,9 +618,6 @@ class _CardSheetState extends ConsumerState<_CardSheet> {
 
   /// AI 定制的选项：照片、改提示词、生成，下面一排风格（换掉配色那一排）
   Widget _aiControls(NoteCardStyle style) {
-    final has =
-        style.aiImage != null &&
-        File(ref.watch(appPathsProvider).abs(style.aiImage!)).existsSync();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -634,13 +653,7 @@ class _CardSheetState extends ConsumerState<_CardSheet> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.auto_awesome_outlined, size: 16),
-              label: Text(
-                _drawing
-                    ? S.cardAiGenerating
-                    : has
-                    ? S.cardAiRegenerate
-                    : S.cardAiGenerate,
-              ),
+              label: Text(_drawing ? S.cardAiGenerating : S.cardAiGenerate),
             ),
           ],
         ),

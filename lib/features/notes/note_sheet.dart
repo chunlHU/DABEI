@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
@@ -107,8 +108,11 @@ class _NoteSheetState extends ConsumerState<_NoteSheet> {
   bool _done = false;
   String? _error;
 
-  /// 新建文字笔记时选的类别、颜色、关联的笔记；颜色默认玫红
-  final _tags = <String>[];
+  /// 新建笔记时选的类别、颜色、关联的笔记；颜色默认玫红，语音笔记的类别默认"想法"
+  late final List<String> _initialTags = _isNew && _kind == NoteKind.voice
+      ? const [voiceNoteTag]
+      : const [];
+  late final _tags = [..._initialTags];
   static final _defaultColor = NoteColor.rose.name;
   String? _color = _defaultColor;
   final _links = <NoteWithBook>[];
@@ -127,7 +131,7 @@ class _NoteSheetState extends ConsumerState<_NoteSheet> {
       _pending != null ||
       _recording ||
       _body.text != _initialBody ||
-      _tags.isNotEmpty ||
+      !listEquals(_tags, _initialTags) ||
       _color != _defaultColor ||
       _links.isNotEmpty;
 
