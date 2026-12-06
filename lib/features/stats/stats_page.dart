@@ -12,9 +12,12 @@ import '../../app/theme.dart';
 import '../../data/book_repository.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
+import '../bookshelf/book_covers.dart';
 import '../bookshelf/shelf_grouping.dart';
 import '../bookshelf/shelf_views.dart' show spineOf;
 import '../bookshelf/widgets/book_cover.dart';
+import '../bookshelf/widgets/cover_designs.dart';
+import 'finished_views.dart';
 import 'paper_books.dart';
 import 'reading_stats.dart';
 
@@ -154,8 +157,9 @@ final _allBooksProvider = StreamProvider.autoDispose<Map<String, Book>>((ref) {
       .map((list) => {for (final b in list) b.id: b});
 });
 
-/// 读完的书：书脊立在一层书架上（书多了左右滑）；最上面一行写着在大备读完了几本（只算 App 里读完的）。
-/// 下面是读完的纸质书（自己录入的）：默认折叠，点"纸质书 N 本"展开，同样一层左右滑；
+/// 读完的书：最上面一行写着在大备读完了几本（只算 App 里读完的），右边切换三种看法（[FinishedView]）：
+/// 书脊立在一层书架上（书多了左右滑）、横着叠成一摞、按月份排的封面墙。
+/// 下面是读完的纸质书（自己录入的）：默认折叠，点"纸质书 N 本"展开，和上面用同一种看法；
 /// 点一本可以改、删，"录入纸质书"加一本。
 class _FinishedShelf extends ConsumerStatefulWidget {
   const _FinishedShelf({required this.items, required this.paper});
@@ -212,54 +216,30 @@ class _FinishedShelfState extends ConsumerState<_FinishedShelf> {
     final p = context.palette;
     final items = widget.items;
     final paper = widget.paper;
+    final view = ref.watch(finishedViewProvider);
+    // 换回书脊看法时，书架滑到最右（最近读完的）
+    ref.listen(finishedViewProvider, (_, v) {
+      if (v == FinishedView.spines) {
+        _toEnd(_scroll);
+        _toEnd(_paperScroll);
+      }
+    });
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: S.statsFinishedLead,
-                  style: TextStyle(fontSize: 13, color: p.inkSoft),
-                ),
-                TextSpan(
-                  text: ' ${items.length} ',
-                  style: TextStyle(
-                    fontFamily: context.titleFont,
-                    fontSize: 26,
-                    fontWeight: AppWeights.semibold,
-                    color: p.ink,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-                TextSpan(
-                  text: S.statsFinishedUnit,
-                  style: TextStyle(fontSize: 13, color: p.inkSoft),
-                ),
-              ],
-            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(child: _lead(context, items.length)),
+              const FinishedViewSwitch(),
+            ],
           ),
           const SizedBox(height: 8),
-          _plank(
-            context,
-            _scroll,
-            items.isEmpty
-                ? null
-                : [
-                    for (final i in items)
-                      GestureDetector(
-                        onTap: i.missingFile
-                            ? null
-                            : () => unawaited(
-                                context.push(AppRoutes.reader(i.book.id)),
-                              ),
-                        child: spineOf(i, scale: _FinishedShelf.scale),
-                      ),
-                  ],
-            empty: S.statsFinishedEmpty,
-          ),
+          _books(context, view, _scroll, [
+            for (final i in items) _appBook(i),
+          ], empty: S.statsFinishedEmpty),
           // 纸质书：一排，默认折叠
           Row(
             children: [
@@ -304,34 +284,121 @@ class _FinishedShelfState extends ConsumerState<_FinishedShelf> {
             ],
           ),
           if (_paperOpen)
-            _plank(
-              context,
-              _paperScroll,
-              paper.isEmpty
-                  ? null
-                  : [
-                      for (final b in paper)
-                        Semantics(
-                          button: true,
-                          label: b.title,
-                          child: GestureDetector(
-                            onTap: () =>
-                                unawaited(editPaperBook(context, ref, book: b)),
-                            child: BookSpine(
-                              title: b.title,
-                              author: b.author,
-                              fileSize: _FinishedShelf.paperBytes,
-                              scale: _FinishedShelf.scale,
-                            ),
-                          ),
-                        ),
-                    ],
-              empty: S.paperEmpty,
-            ),
+            _books(context, view, _paperScroll, [
+              for (final b in paper) _paperBook(b),
+            ], empty: S.paperEmpty),
         ],
       ),
     );
   }
+
+  /// "在大备读完了 N 本"
+  Widget _lead(BuildContext context, int n) {
+    final p = context.palette;
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: S.statsFinishedLead,
+            style: TextStyle(fontSize: 13, color: p.inkSoft),
+          ),
+          TextSpan(
+            text: ' $n ',
+            style: TextStyle(
+              fontFamily: context.titleFont,
+              fontSize: 26,
+              fontWeight: AppWeights.semibold,
+              color: p.ink,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          TextSpan(
+            text: S.statsFinishedUnit,
+            style: TextStyle(fontSize: 13, color: p.inkSoft),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 大备里读完的一本：封面、书脊的颜色跟书架上一样
+  FinishedBook _appBook(ShelfItem i) {
+    final c = watchCover(ref, i);
+    return FinishedBook(
+      id: i.book.id,
+      title: i.book.title,
+      author: i.book.author,
+      fileSize: i.book.fileSize,
+      finishedAt: i.book.lastReadAt ?? i.book.addedAt,
+      coverFile: c.file,
+      tone: c.file == null
+          ? coverSpineColor(c.style, i.book.id)
+          : BookTones.of(i.book.title),
+      cover: ShelfCover(item: i, shadow: false),
+      spine: spineOf(i, scale: _FinishedShelf.scale),
+      onTap: i.missingFile
+          ? null
+          : () => unawaited(context.push(AppRoutes.reader(i.book.id))),
+    );
+  }
+
+  /// 纸质书：用内置封面（按书固定一种），点一下改、删
+  FinishedBook _paperBook(PaperBook b) => FinishedBook(
+    id: b.id,
+    title: b.title,
+    author: b.author,
+    fileSize: _FinishedShelf.paperBytes,
+    finishedAt: b.finishedAt,
+    tone: coverSpineColor(randomCoverStyle(b.id), b.id),
+    cover: BookCover(
+      title: b.title,
+      author: b.author,
+      seed: b.id,
+      style: randomCoverStyle(b.id),
+      shadow: false,
+    ),
+    spine: BookSpine(
+      title: b.title,
+      author: b.author,
+      fileSize: _FinishedShelf.paperBytes,
+      scale: _FinishedShelf.scale,
+      tone: coverSpineColor(randomCoverStyle(b.id), b.id),
+    ),
+    onTap: () => unawaited(editPaperBook(context, ref, book: b)),
+  );
+
+  /// 按选的看法摆出来
+  Widget _books(
+    BuildContext context,
+    FinishedView view,
+    ScrollController scroll,
+    List<FinishedBook> books, {
+    required String empty,
+  }) => switch (view) {
+    FinishedView.spines => _plank(
+      context,
+      scroll,
+      books.isEmpty
+          ? null
+          : [
+              for (final b in books)
+                Semantics(
+                  button: b.onTap != null,
+                  label: b.title,
+                  child: GestureDetector(onTap: b.onTap, child: b.spine),
+                ),
+            ],
+      empty: empty,
+    ),
+    FinishedView.stack => Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: FinishedStack(books: books, empty: empty),
+    ),
+    FinishedView.wall => Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: FinishedWall(books: books, empty: empty),
+    ),
+  };
 
   /// 一层书架：书多了左右滑；没有书时一句说明
   Widget _plank(
