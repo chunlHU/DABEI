@@ -9,7 +9,6 @@ import '../../app/router.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../../app/toast.dart';
-import '../ai/ai_entries.dart';
 import 'library_catalog.dart';
 import 'library_view.dart';
 
@@ -51,8 +50,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
         if (!didPop) _stopSearch();
       },
       child: Scaffold(
-        // AI 书房助手：和书架、笔记页一样在右下角
-        floatingActionButton: const AiFab(),
         appBar: _searching ? _searchBar() : _normalBar(state, books),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 88),

@@ -57,7 +57,7 @@ class AiFab extends ConsumerWidget {
           onTap: () => unawaited(openShelfAi(context, ref)),
           child: SizedBox.square(
             dimension: size,
-            child: AiMark(color: pal.accent),
+            child: Center(child: AiMark(color: pal.accent)),
           ),
         ),
       ),
@@ -65,74 +65,76 @@ class AiFab extends ConsumerWidget {
   }
 }
 
-/// AI 助手的标志：粗体"AI"两个字母，右上角一颗小四角星和一个小圆点。
+/// AI 助手的标志：大写 A、小写 i，i 上面那一点换成稍大的红色圆点，别的不加。
+/// 自己画（不用字体里的 i）：各家字体的 i 点大小、位置不一样，换成红点后对不齐。
 /// 不用闪光图标：书架上"智能扫描"已经用了它，两个按钮会看混。
 class AiMark extends StatelessWidget {
-  const AiMark({super.key, required this.color, this.size = 46});
+  const AiMark({super.key, required this.color, this.fontSize = 20});
 
+  /// 字母的颜色（红点固定是 [aiDotRed]）
   final Color color;
-
-  /// 按钮的边长（字母和点缀按它缩放）
-  final double size;
+  final double fontSize;
 
   @override
-  Widget build(BuildContext context) {
-    final k = size / 46;
-    return Center(
-      child: SizedBox(
-        width: 30 * k,
-        height: 24 * k,
-        child: CustomPaint(
-          painter: _SparklePainter(color),
-          child: Align(
-            alignment: const Alignment(-0.6, 0.55),
-            child: Text(
-              'AI',
-              textScaler: TextScaler.noScaling,
-              style: TextStyle(
-                fontSize: 18 * k,
-                height: 1,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.5 * k,
-                color: color,
-              ),
-            ),
-          ),
+  Widget build(BuildContext context) => SizedBox(
+    width: fontSize * 1.08,
+    height: fontSize,
+    child: CustomPaint(
+      // 字体跟着界面走（界面字体、系统字体）
+      painter: _AiPainter(
+        DefaultTextStyle.of(context).style.copyWith(
+          fontSize: fontSize,
+          height: 1,
+          fontWeight: FontWeight.w800,
+          color: color,
+          letterSpacing: 0,
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
-/// 右上角的四角星（大）和它左下的小圆点
-class _SparklePainter extends CustomPainter {
-  const _SparklePainter(this.color);
+/// i 上的红点
+const aiDotRed = Color(0xFFD2452F);
 
-  final Color color;
+class _AiPainter extends CustomPainter {
+  const _AiPainter(this.style);
+
+  final TextStyle style;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = color;
-    final r = size.height * 0.22;
-    final c = Offset(size.width - r, r);
-    // 四角星：四个尖，中间收得很细
-    final w = r * 0.28;
-    final star = Path()
-      ..moveTo(c.dx, c.dy - r)
-      ..quadraticBezierTo(c.dx + w, c.dy - w, c.dx + r, c.dy)
-      ..quadraticBezierTo(c.dx + w, c.dy + w, c.dx, c.dy + r)
-      ..quadraticBezierTo(c.dx - w, c.dy + w, c.dx - r, c.dy)
-      ..quadraticBezierTo(c.dx - w, c.dy - w, c.dx, c.dy - r)
-      ..close();
-    canvas
-      ..drawPath(star, paint)
-      ..drawCircle(
-        Offset(c.dx - r * 1.55, c.dy - r * 0.55),
-        size.height * 0.05,
-        paint..color = color.withValues(alpha: 0.7),
-      );
+    final fontSize = style.fontSize!;
+    final color = style.color!;
+    final a = TextPainter(
+      text: TextSpan(text: 'A', style: style),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    // 字母的底边放在框底往上一点（留出和大写字母一样的视觉重心）
+    final baseline = a.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+    final bottom = size.height * 0.9;
+    a.paint(canvas, Offset(0, bottom - baseline));
+    final stem = fontSize * 0.16;
+    final xHeight = fontSize * 0.5;
+    final x = a.width + fontSize * 0.1;
+    // i 的竖：和小写字母一样高
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(x, bottom - xHeight, stem, xHeight),
+        Radius.circular(stem * 0.25),
+      ),
+      Paint()..color = color,
+    );
+    // 红点：比竖略宽，和竖之间留一道缝，顶和 A 的顶差不多齐
+    final r = fontSize * 0.115;
+    a.dispose();
+    canvas.drawCircle(
+      Offset(x + stem / 2, bottom - xHeight - fontSize * 0.1 - r),
+      r,
+      Paint()..color = aiDotRed,
+    );
   }
 
   @override
-  bool shouldRepaint(_SparklePainter old) => old.color != color;
+  bool shouldRepaint(_AiPainter old) => old.style != style;
 }

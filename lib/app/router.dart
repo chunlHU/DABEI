@@ -2,9 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/ai/ai_entries.dart';
 import '../features/bookshelf/book_open.dart';
 import '../features/bookshelf/booklists_page.dart';
 import '../features/bookshelf/bookshelf_page.dart';
+import '../features/bookshelf/import/import_controller.dart';
 import '../features/library/library_page.dart';
 import '../features/notes/note_detail.dart';
 import '../features/notes/notes_page.dart';
@@ -163,8 +165,14 @@ class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.palette;
     final hidden = ref.watch(shellNavHiddenProvider);
+    final importing = ref.watch(importControllerProvider.select((s) => s.busy));
     return Scaffold(
       body: shell,
+      // AI 书房助手：书库、书架、笔记三页共用一个，放在外层，左右切页时它不跟着动。
+      // "我的"页不放；多选时（底部换成操作栏）和导入进度浮在底部时让开
+      floatingActionButton: shell.currentIndex < 3 && !hidden && !importing
+          ? const AiFab()
+          : null,
       bottomNavigationBar: hidden
           ? null
           : DecoratedBox(

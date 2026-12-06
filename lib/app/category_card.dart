@@ -13,10 +13,14 @@ class CategoryCard extends StatelessWidget {
     required this.onToggle,
     required this.children,
     this.margin = const EdgeInsets.fromLTRB(16, 5, 16, 5),
+    this.mark,
   });
 
   final String title;
   final IconData icon;
+
+  /// 放在图标位置上的自己画的标志（比如 AI 助手的"Ai"）；有它时不画 [icon]
+  final Widget? mark;
 
   /// 标题下面一行灰字；null 不显示（阅读统计不要）
   final String? summary;
@@ -58,7 +62,7 @@ class CategoryCard extends StatelessWidget {
                           color: p.accentWash,
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: Icon(icon, size: 18, color: p.accent),
+                        child: mark ?? Icon(icon, size: 18, color: p.accent),
                       ),
                       const SizedBox(width: 12),
                       Expanded(

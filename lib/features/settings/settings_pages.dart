@@ -14,6 +14,7 @@ import '../../app/router.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../../platform/reader_platform.dart';
+import '../ai/ai_entries.dart' show AiMark;
 import '../ai/ai_settings_page.dart';
 import '../bookshelf/cover_sheet.dart' show CoverStyleRow;
 import '../bookshelf/library.dart' show booklistsProvider;
@@ -192,6 +193,9 @@ class _ChoiceRow<T> extends StatelessWidget {
 }
 
 /// 设置的一类（设置页里默认折叠，点开再改）
+/// AI 助手这一类的图标位置画"Ai"标志（[AiMark]），不用这个图标；只拿它认出是哪一类
+const aiCategoryIcon = Icons.smart_toy_outlined;
+
 typedef SettingsCategory = ({
   String title,
   IconData icon,
@@ -496,7 +500,7 @@ List<SettingsCategory> settingsCategories(
     ),
     (
       title: S.aiTitle,
-      icon: Icons.auto_awesome_outlined,
+      icon: aiCategoryIcon,
       summary: S.aiSettingsHint,
       children: const [
         Padding(
@@ -550,6 +554,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       CategoryCard(
                         title: c.title,
                         icon: c.icon,
+                        mark: c.icon == aiCategoryIcon
+                            ? AiMark(
+                                color: context.palette.accent,
+                                fontSize: 14,
+                              )
+                            : null,
                         summary: c.summary,
                         open: open.contains(i),
                         onToggle: () => setState(() {
