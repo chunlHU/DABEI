@@ -30,11 +30,8 @@ void main() {
     // 第三个预设头像（月亮）
     await tester.tap(find.bySemanticsLabel('预设头像').at(2));
     await tester.pumpAndSettle();
-    // 书架小宠物：默认小狗，换成小猫
-    expect(find.text('书架小宠物'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('小猫'));
-    await tester.pumpAndSettle();
-    // 昵称、签名在小宠物下面，先滚过去
+    expect(find.text('书架小宠物'), findsNothing, reason: '小宠物去掉了');
+    // 昵称、签名在头像下面，先滚过去
     await tester.ensureVisible(find.byType(TextField).last);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, '小林');
@@ -74,7 +71,7 @@ void main() {
     );
     final row = raw!.firstWhere((r) => r.key == MyProfileController.key);
     expect(row.value, contains('"avatar":"${ShelfAvatar.moon.name}"'));
-    expect(row.value, contains('"pet":"cat"'), reason: '选的小猫');
+    expect(row.value, isNot(contains('"pet"')));
     await app.unmount(tester);
   });
 }

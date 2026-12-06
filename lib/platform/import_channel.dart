@@ -63,6 +63,35 @@ abstract final class ImportChannel {
     return File(path).existsSync();
   }
 
+  /// 一次选几张图片（最多 [max] 张），依次复制到 [pathFor] 给的位置（第几张 → 路径）；
+  /// 返回复制好的路径，取消时为空列表。
+  /// 安卓用系统照片选择器多选；iOS 先一张一张选（TODO(iOS)：PHPicker 设 selectionLimit 多选）。
+  static Future<List<String>> pickImagesTo(
+    String Function(int i) pathFor, {
+    int max = 9,
+  }) async {
+    if (!supported || max < 1) return const [];
+    _init();
+    if (Platform.isIOS) {
+      final path = pathFor(0);
+      return await pickImageTo(path) ? [path] : const [];
+    }
+    final uris =
+        await _ch.invokeListMethod<String>('pickImages', {'max': max}) ??
+        const [];
+    final out = <String>[];
+    for (final (i, uri) in uris.take(max).indexed) {
+      final path = pathFor(i);
+      await _ch.invokeMethod<int>('copyTo', {
+        'uri': uri,
+        'path': path,
+        'taskId': 'images${_seq++}',
+      });
+      if (File(path).existsSync()) out.add(path);
+    }
+    return out;
+  }
+
   /// 选一个备份文件（我的 → 数据与存储 → 从备份恢复）：返回地址，取消时为 null。
   /// 之后用 [open] 读大小、复制。只做了安卓（TODO(iOS)：iOS 用文件选择器）。
   static Future<String?> pickBackup() async {

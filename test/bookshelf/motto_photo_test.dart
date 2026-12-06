@@ -1,12 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
-import 'package:dabeidushu/app/app.dart';
-import 'package:dabeidushu/app/strings.dart';
+import 'package:dabeidushu/data/app_paths.dart';
 import 'package:dabeidushu/data/database.dart';
-import 'package:dabeidushu/features/ai/ai_config.dart';
-import 'package:dabeidushu/features/ai/ai_image_client.dart';
 import 'package:dabeidushu/features/bookshelf/motto_background.dart';
 import 'package:dabeidushu/features/bookshelf/shelf_prefs.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,124 +16,129 @@ final _png = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
 );
 
-/// 假的视觉模型：记下提示词，回一张图
-class _FakeImageClient extends AiImageClient {
-  _FakeImageClient(super.config, this.prompts);
-
-  final List<String> prompts;
-
-  @override
-  Future<AiPicture> restyle({
-    required Uint8List photo,
-    required String mime,
-    required String prompt,
-  }) async {
-    prompts.add(prompt);
-    return AiPicture(_png);
-  }
-}
-
 void main() {
   late TestApp app;
 
   setUp(() => app = TestApp());
   tearDown(() => app.close());
 
-  testWidgets('书架语录：可以不要那句话只放照片；照片可以让视觉模型重画，重开 App 还在', (tester) async {
-    await app.addBook('a', '青石镇旧事'); // 空书架不显示语录
-    // 已经选过一张照片做背景
-    File(app.paths.abs('profile/motto_1'))
-      ..createSync(recursive: true)
-      ..writeAsBytesSync(_png);
-    await app.db
-        .into(app.db.settings)
-        .insert(
-          SettingsCompanion.insert(
-            key: ShelfMottoController.key,
-            value: jsonEncode({'bg': 'photo', 'bgPhoto': 'profile/motto_1'}),
+  File photo(String rel) => File(app.paths.abs(rel))
+    ..createSync(recursive: true)
+    ..writeAsBytesSync(_png);
+
+  Future<void> saveRaw(Map<String, Object?> m) => app.db
+      .into(app.db.settings)
+      .insertOnConflictUpdate(
+        SettingsCompanion.insert(
+          key: ShelfMottoController.key,
+          value: jsonEncode(m),
+        ),
+      );
+
+  /// 新开一次 App（重新读设置）
+  Future<ShelfMotto> load() async {
+    final c = ProviderContainer(overrides: app.overrides);
+    addTearDown(c.dispose);
+    c.read(shelfMottoProvider);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    return c.read(shelfMottoProvider);
+  }
+
+  test('以前的一张照片 + AI 重画：留下铺着的重画那张，原图删掉', () async {
+    final original = photo('profile/motto_1');
+    final ai = photo('profile/motto_ai_1');
+    await saveRaw({
+      'bg': 'photo',
+      'bgPhoto': 'profile/motto_1',
+      'bgAi': 'profile/motto_ai_1',
+      'hideText': true,
+    });
+    final m = await load();
+    expect(m.background, MottoBackground.photo);
+    expect(m.photos, ['profile/motto_ai_1']);
+    expect(m.hideText, isTrue);
+    expect(m.interval, ShelfMotto.defaultInterval);
+    expect(m.photoOpacity, mottoPhotoOpacity);
+    expect(ai.existsSync(), isTrue);
+    expect(original.existsSync(), isFalse);
+  });
+
+  test('只有一张照片（没重画过）：照原样留着', () async {
+    photo('profile/motto_1');
+    await saveRaw({'bg': 'photo', 'bgPhoto': 'profile/motto_1'});
+    expect((await load()).photos, ['profile/motto_1']);
+  });
+
+  test('几张照片、换图间隔、透明度能存能读；去掉的照片文件删掉', () async {
+    final a = photo('profile/motto_a');
+    final b = photo('profile/motto_b');
+    final c = ProviderContainer(overrides: app.overrides);
+    addTearDown(c.dispose);
+    c.read(shelfMottoProvider);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final ctl = c.read(shelfMottoProvider.notifier);
+    await ctl.set(
+      c
+          .read(shelfMottoProvider)
+          .copyWith(
+            background: MottoBackground.photo,
+            photos: ['profile/motto_a', 'profile/motto_b'],
+            interval: 30,
+            photoOpacity: 0.6,
           ),
-        );
-    final prompts = <String>[];
-    final overrides = [
-      ...app.overrides,
-      aiImageConfigProvider.overrideWithValue(
-        const AiConfig(id: 'img')
-            .withPreset(aiImagePresets.first)
-            .copyWith(apiKey: 'k'),
+    );
+    var m = await load();
+    expect(m.photos, ['profile/motto_a', 'profile/motto_b']);
+    expect(m.interval, 30);
+    expect(m.photoOpacity, 0.6);
+
+    await ctl.set(
+      c.read(shelfMottoProvider).copyWith(photos: ['profile/motto_b']),
+    );
+    m = await load();
+    expect(m.photos, ['profile/motto_b']);
+    expect(a.existsSync(), isFalse);
+    expect(b.existsSync(), isTrue);
+  });
+
+  test('读不懂的间隔用默认的，透明度不低于下限', () async {
+    await saveRaw({'bg': 'photo', 'interval': 7, 'opacity': 0.01});
+    final m = await load();
+    expect(m.interval, ShelfMotto.defaultInterval);
+    expect(m.photoOpacity, ShelfMotto.minOpacity);
+  });
+
+  testWidgets('几张照片按间隔轮流显示', (tester) async {
+    await tester.runAsync(() async {
+      photo('profile/motto_a');
+      photo('profile/motto_b');
+    });
+    String shown() {
+      final img = tester.widgetList<Image>(find.byType(Image)).last.image;
+      final file = img is ResizeImage ? img.imageProvider : img;
+      return (file as FileImage).file.path;
+    }
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [appPathsProvider.overrideWithValue(app.paths)],
+        child: const MaterialApp(
+          home: MottoBackdrop(
+            background: MottoBackground.photo,
+            photos: ['profile/motto_a', 'profile/motto_b'],
+            interval: 5,
+            clear: true,
+          ),
+        ),
       ),
-      aiImageClientProvider.overrideWithValue(
-        (c) => _FakeImageClient(c, prompts),
-      ),
-    ];
-    Future<void> pump() async {
-      await tester.pumpWidget(
-        ProviderScope(overrides: overrides, child: const DabeiApp()),
-      );
-      await tester.pumpAndSettle();
-    }
-
-    await pump();
-    expect(find.text(S.mottoDefault), findsOneWidget);
-    await tester.tap(find.text(S.mottoDefault));
-    await tester.pumpAndSettle();
-
-    // 关掉"显示这句话"
-    await tester.tap(find.byType(Switch).last);
-    await tester.pumpAndSettle();
-    expect(find.text(S.mottoPhotoClearHint), findsOneWidget);
-    // 水彩重画：第一次发照片前先问
-    await tester.tap(find.text(S.cardAiPresetNames[1]));
-    await tester.ensureVisible(find.text(S.cardAiGenerate));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(S.cardAiGenerate));
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 30)),
     );
-    // 按钮在转圈：不能 pumpAndSettle
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text(S.cardAiUploadOk));
-    for (var i = 0; i < 20 && prompts.isEmpty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    for (var i = 0; i < 10; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    expect(prompts.single, startsWith(aiCardPresetsWatercolorPrefix));
-    expect(prompts.single, contains('不要出现任何文字'));
-    expect(find.text(S.mottoAiOriginal), findsOneWidget);
-    await tester.ensureVisible(find.text(S.confirm));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(S.confirm));
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 30)),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text(S.mottoDefault), findsNothing, reason: '不显示那句话');
-    var drop = tester.widget<MottoBackdrop>(find.byType(MottoBackdrop));
-    expect(drop.clear, isTrue, reason: '照片原样显示');
-    expect(drop.photo, startsWith('profile/motto_ai_'));
-    expect(File(app.paths.abs(drop.photo!)).existsSync(), isTrue);
-    expect(
-      File(app.paths.abs('profile/motto_1')).existsSync(),
-      isTrue,
-      reason: '原图留着，可以换风格重画',
-    );
-    await app.unmount(tester);
-
-    await pump();
-    drop = tester.widget<MottoBackdrop>(find.byType(MottoBackdrop));
-    expect(drop.photo, startsWith('profile/motto_ai_'));
-    expect(find.text(S.mottoDefault), findsNothing);
-    await app.unmount(tester);
+    expect(shown(), endsWith('motto_a'));
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 1));
+    expect(shown(), endsWith('motto_b'));
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 1));
+    expect(shown(), endsWith('motto_a'));
+    await tester.pumpWidget(const SizedBox());
   });
 }
-
-/// 水彩那一款提示词的开头
-const aiCardPresetsWatercolorPrefix = '把这张照片重新画成水彩';

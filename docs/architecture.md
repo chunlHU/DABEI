@@ -15,7 +15,7 @@
 |---|---|
 | `lib/app/` | 入口、路由、主题配色、界面文案（简体 / 繁体 / 英文）、通用小组件、zip 打包 |
 | `lib/data/` | 数据库的表和升级、书和进度的读写、App 私有文件夹的路径 |
-| `lib/features/bookshelf/` | 书架、导入（TXT / EPUB / MOBI / AZW3 / PDF）、书单、筛选、书架语录和小宠物 |
+| `lib/features/bookshelf/` | 书架、导入（TXT / EPUB / MOBI / AZW3 / PDF）、书单、筛选和排序、书架语录、内置封面 |
 | `lib/features/txt/` | TXT 引擎：编码识别（含 GB18030、Big5 码表）、按字节范围读取、分章、段落整理 |
 | `lib/features/epub/` | EPUB：zip 按需读取、OPF / 目录（nav、NCX）、XHTML 和 CSS 转成内容块 |
 | `lib/features/mobi/` | MOBI / AZW3：解析并在导入时转成 EPUB |
@@ -24,7 +24,7 @@
 | `lib/features/purify/` | 净化：广告识别、隐藏规则 |
 | `lib/features/library/` | 书库：内置的大备精排公版书（书目、搜索和筛选、加入书架），制作方法见 [library.md](library.md) |
 | `lib/features/notes/` | 随笔记：文字 / 语音笔记、划线、类别和颜色、双链关联、导出、卡片图片（含 AI 定制） |
-| `lib/features/ai/` | AI 问答（语言模型）和重画照片（视觉模型，笔记卡片和书架语录背景共用 `ai_restyle.dart`）：用户自己配置的模型、聊天记录（不进备份） |
+| `lib/features/ai/` | AI 问答（语言模型）和重画照片（视觉模型，笔记卡片的"AI 定制"用 `ai_restyle.dart`）：用户自己配置的模型、聊天记录（不进备份） |
 | `lib/features/tts/` | 听书：断句、中文朗读预处理、系统朗读引擎、后台播放 |
 | `lib/features/stats/` | 阅读统计、纸质书 |
 | `lib/features/settings/` | 设置、字体、颜色模式、语言、我的形象；`data_storage/` 占用空间、备份和恢复 |

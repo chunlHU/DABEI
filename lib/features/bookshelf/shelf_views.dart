@@ -13,15 +13,12 @@ import '../../app/toast.dart';
 import '../../data/app_paths.dart';
 import '../../data/book_repository.dart';
 import '../../platform/import_channel.dart';
-import '../ai/ai_restyle.dart';
-import '../notes/card_styles.dart' show aiCardPresetOf, aiCardPresets;
 import '../settings/my_profile.dart';
 import 'book_covers.dart';
 import 'book_open.dart';
 import 'motto_background.dart';
 import 'reading_cards.dart';
 import 'shelf_grouping.dart';
-import 'shelf_pet.dart';
 import 'shelf_prefs.dart';
 import 'widgets/book_cover.dart';
 
@@ -248,8 +245,8 @@ class _FirstRow extends StatelessWidget {
   );
 }
 
-/// 书架语录：一块淡淡的背景（素色、纹理或自己的图片），左上角是自己写的一句话，
-/// 左下角小头像，右下角书架小宠物（在"我的形象"里选，隔一会儿动一动）。点一下改语录和背景。
+/// 书架语录：一块淡淡的背景（素色、纹理或自己的照片，几张时轮流换），左上角是自己写的一句话，
+/// 左下角小头像。点一下改语录和背景。
 /// 书的总数在页面顶部"书架"后面。
 class MottoBlock extends ConsumerWidget {
   const MottoBlock({super.key, required this.motto, required this.onTap});
@@ -259,7 +256,6 @@ class MottoBlock extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final pet = ref.watch(myProfileProvider.select((m) => m.pet));
     return Semantics(
       button: true,
       label: S.mottoEdit,
@@ -272,8 +268,10 @@ class MottoBlock extends ConsumerWidget {
             Positioned.fill(
               child: MottoBackdrop(
                 background: motto.background,
-                photo: motto.shownPhoto,
+                photos: motto.photos,
+                interval: motto.interval,
                 clear: motto.hideText,
+                opacity: motto.photoOpacity,
               ),
             ),
             Positioned.fill(
@@ -307,13 +305,6 @@ class MottoBlock extends ConsumerWidget {
                 left: 12,
                 bottom: 10,
                 child: IgnorePointer(child: ProfileAvatar(size: 26)),
-              ),
-            // 右下角书架小宠物（点它会动，不打开编辑）
-            if (pet != ShelfPet.none)
-              Positioned(
-                right: 4,
-                bottom: 4,
-                child: ShelfPetView(pet: pet, size: 48),
               ),
           ],
         ),
@@ -840,71 +831,37 @@ class _MottoSheet extends ConsumerStatefulWidget {
   ConsumerState<_MottoSheet> createState() => _MottoSheetState();
 }
 
-/// 重画语录背景时每种风格都加上的要求：铺满整块，不要字（和笔记卡片不同，不用淡出到纸面）
-const mottoAiPromptTail =
-    '保留照片里的主体和构图。画面铺满，不要留白。'
-    '画面里不要出现任何文字、字母、签名、水印或边框。';
-
 class _MottoSheetState extends ConsumerState<_MottoSheet> {
   late ShelfAvatar? _avatar = widget.current.avatar;
   late final _text = TextEditingController(text: widget.current.draft);
   late var _hideText = widget.current.hideText;
   late MottoBackground _bg = widget.current.background;
-  late String? _photo = widget.current.photo;
+  late final List<String> _photos = [...widget.current.photos];
+  late var _interval = widget.current.interval;
+  late var _opacity = widget.current.photoOpacity;
 
-  /// 视觉模型重画的图；null 时用原图
-  late String? _ai = widget.current.aiImage;
-  late String _preset = aiCardPresetOf(widget.current.aiPreset).id;
-  var _drawing = false;
+  /// 这次新选的照片（取消、又去掉了时删掉文件）
+  final _picked = <String>{};
 
-  Future<void> _draw() async {
-    final photo = _photo;
-    if (photo == null || _drawing) return;
-    final motto = ref.read(shelfMottoProvider.notifier);
-    setState(() => _drawing = true);
-    try {
-      final pic = await restyleWithAi(
-        context,
-        ref,
-        photo: File(ref.read(appPathsProvider).abs(photo)),
-        prompt: '${aiCardPresetOf(_preset).prompt}$mottoAiPromptTail',
-      );
-      if (pic == null || !mounted) return;
-      final rel = await motto.saveAiImage(pic.bytes, pic.extension);
-      if (!mounted) return;
-      _dropUnsaved(ai: true);
-      setState(() => _ai = rel);
-    } finally {
-      if (mounted) setState(() => _drawing = false);
-    }
-  }
-
-  /// 这次新弄出来、但不打算用的文件删掉（[photo] 选的照片、[ai] 重画的图）
-  void _dropUnsaved({bool photo = false, bool ai = false}) {
-    for (final (drop, rel, saved) in [
-      (photo, _photo, widget.current.photo),
-      (ai, _ai, widget.current.aiImage),
-    ]) {
-      if (!drop || rel == null || rel == saved) continue;
-      final f = File(ref.read(appPathsProvider).abs(rel));
-      if (f.existsSync()) f.deleteSync();
-    }
-  }
-
-  Future<void> _pickPhoto() async {
+  Future<void> _pickPhotos() async {
     final toast = Toaster.of(context);
     if (!ImportChannel.supported) {
       unawaited(toast.show(S.profilePhotoUnsupported));
       return;
     }
+    final room = ShelfMotto.maxPhotos - _photos.length;
+    if (room <= 0) {
+      unawaited(toast.show(S.mottoPhotosFull(ShelfMotto.maxPhotos)));
+      return;
+    }
     try {
-      final rel = await ref.read(shelfMottoProvider.notifier).pickPhoto();
-      if (rel == null || !mounted) return;
-      // 换了照片：之前重画的图对不上了
-      _dropUnsaved(photo: true, ai: true);
+      final rels = await ref
+          .read(shelfMottoProvider.notifier)
+          .pickPhotos(max: room);
+      if (rels.isEmpty || !mounted) return;
+      _picked.addAll(rels);
       setState(() {
-        _photo = rel;
-        _ai = null;
+        _photos.addAll(rels);
         _bg = MottoBackground.photo;
       });
     } on Object {
@@ -912,18 +869,20 @@ class _MottoSheetState extends ConsumerState<_MottoSheet> {
     }
   }
 
+  void _removePhoto(String rel) => setState(() => _photos.remove(rel));
+
   Widget _swatch(MottoBackground b) {
     final p = context.palette;
     final selected = _bg == b;
-    final noPhoto = b == MottoBackground.photo && _photo == null;
+    final noPhoto = b == MottoBackground.photo && _photos.isEmpty;
     return Semantics(
       button: true,
       selected: selected,
       label: b.label,
       child: GestureDetector(
         onTap: () {
-          if (b == MottoBackground.photo) {
-            unawaited(_pickPhoto());
+          if (noPhoto) {
+            unawaited(_pickPhotos());
           } else {
             setState(() => _bg = b);
           }
@@ -954,8 +913,8 @@ class _MottoSheetState extends ConsumerState<_MottoSheet> {
                         )
                       : MottoBackdrop(
                           background: b,
-                          photo: _ai ?? _photo,
-                          clear: _hideText,
+                          photos: _photos,
+                          clear: true,
                         ),
                 ),
               ),
@@ -976,52 +935,142 @@ class _MottoSheetState extends ConsumerState<_MottoSheet> {
     );
   }
 
-  /// AI 重画：几种风格、生成；画过的可以退回原图
-  Widget _aiRow() {
+  /// 我的图片：选了的几张（点叉去掉）和"添加"；几张时选多久换一张
+  Widget _photoRow() {
     final p = context.palette;
-    return Wrap(
-      spacing: 6,
-      runSpacing: 8,
-      crossAxisAlignment: WrapCrossAlignment.center,
+    final paths = ref.watch(appPathsProvider);
+    Widget tile(Widget child) => Container(
+      width: 52,
+      height: 52,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: p.hairline, width: hairlineWidth * 1.5),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(S.mottoAiTitle, style: TextStyle(fontSize: 13, color: p.inkSoft)),
-        for (final x in aiCardPresets)
-          SelectPill(
-            label: x.label,
-            selected: _preset == x.id,
-            dense: true,
-            onTap: () => setState(() => _preset = x.id),
-          ),
-        FilledButton.tonalIcon(
-          onPressed: _drawing ? null : () => unawaited(_draw()),
-          style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
-          icon: _drawing
-              ? const SizedBox.square(
-                  dimension: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.brush_outlined, size: 16),
-          label: Text(
-            _drawing
-                ? S.cardAiGenerating
-                : _ai == null
-                ? S.cardAiGenerate
-                : S.cardAiRegenerate,
-          ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final rel in _photos)
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  tile(
+                    Image.file(
+                      File(paths.abs(rel)),
+                      fit: BoxFit.cover,
+                      cacheWidth: 160,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
+                  ),
+                  Positioned(
+                    right: -6,
+                    top: -6,
+                    child: Semantics(
+                      button: true,
+                      label: S.mottoPhotoRemove,
+                      child: GestureDetector(
+                        onTap: () => _removePhoto(rel),
+                        child: Container(
+                          width: 20,
+                          height: 20,
+                          decoration: BoxDecoration(
+                            color: p.ink.withValues(alpha: 0.75),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.close_rounded,
+                            size: 14,
+                            color: p.surface,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            if (_photos.length < ShelfMotto.maxPhotos)
+              Semantics(
+                button: true,
+                label: S.mottoPhotoAdd,
+                child: GestureDetector(
+                  onTap: () => unawaited(_pickPhotos()),
+                  child: tile(
+                    Icon(
+                      Icons.add_photo_alternate_outlined,
+                      size: 20,
+                      color: p.inkSoft,
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
-        if (_ai != null && !_drawing)
-          SelectPill(
-            label: S.mottoAiOriginal,
-            selected: false,
-            dense: true,
-            onTap: () => setState(() {
-              _dropUnsaved(ai: true);
-              _ai = null;
-            }),
+        if (_photos.length > 1) ...[
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                S.mottoInterval,
+                style: TextStyle(fontSize: 13, color: p.inkSoft),
+              ),
+              for (final s in ShelfMotto.intervals)
+                SelectPill(
+                  label: S.mottoIntervalName(s),
+                  selected: _interval == s,
+                  dense: true,
+                  onTap: () => setState(() => _interval = s),
+                ),
+            ],
           ),
+        ],
       ],
     );
   }
+
+  /// 显示这句话时：照片的透明度
+  Widget _opacityRow() {
+    final p = context.palette;
+    return Row(
+      children: [
+        Text(S.mottoOpacity, style: TextStyle(fontSize: 13, color: p.inkSoft)),
+        Expanded(
+          child: Slider(
+            value: _opacity,
+            min: ShelfMotto.minOpacity,
+            label: '${(_opacity * 100).round()}%',
+            divisions: 18,
+            onChanged: (v) => setState(() => _opacity = v),
+          ),
+        ),
+        SizedBox(
+          width: 40,
+          child: Text(
+            '${(_opacity * 100).round()}%',
+            textAlign: TextAlign.end,
+            style: TextStyle(
+              fontSize: 12,
+              color: p.inkFaint,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 这次新选、最后没用上的照片删掉
+  void _dropUnsaved(List<String> keep) => ref
+      .read(shelfMottoProvider.notifier)
+      .dropUnsaved(_picked.where((r) => !keep.contains(r)));
 
   @override
   void dispose() {
@@ -1032,7 +1081,7 @@ class _MottoSheetState extends ConsumerState<_MottoSheet> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    // 选了照片、展开 AI 重画以后内容变多：屏幕矮时可以滚动
+    // 选了几张照片以后内容变多：屏幕矮时可以滚动
     return SafeArea(
       top: false,
       child: SingleChildScrollView(
@@ -1090,7 +1139,8 @@ class _MottoSheetState extends ConsumerState<_MottoSheet> {
                 _hideText ? S.mottoPhotoClearHint : S.mottoPhotoHint,
                 style: TextStyle(fontSize: 11.5, color: p.inkFaint),
               ),
-              if (_photo != null) ...[const SizedBox(height: 10), _aiRow()],
+              const SizedBox(height: 10),
+              _photoRow(),
             ],
             const SizedBox(height: 10),
             // 这句话可以不要：只放一张照片（比如和家人的合照），照片原样显示
@@ -1108,6 +1158,10 @@ class _MottoSheetState extends ConsumerState<_MottoSheet> {
                 ),
               ],
             ),
+            if (!_hideText &&
+                _bg == MottoBackground.photo &&
+                _photos.isNotEmpty)
+              _opacityRow(),
             if (!_hideText)
               TextField(
                 controller: _text,
@@ -1131,33 +1185,35 @@ class _MottoSheetState extends ConsumerState<_MottoSheet> {
                 const Spacer(),
                 TextButton(
                   onPressed: () {
-                    _dropUnsaved(photo: true, ai: true);
+                    _dropUnsaved(const []);
                     Navigator.pop(context);
                   },
                   child: Text(S.cancel),
                 ),
                 const SizedBox(width: 8),
                 FilledButton(
-                  onPressed: _drawing
-                      ? null
-                      : () {
-                          final usePhoto = _bg == MottoBackground.photo;
-                          // 不用图片了：这次新选的、新画的也不留（存过的由 set 删）
-                          if (!usePhoto) _dropUnsaved(photo: true, ai: true);
-                          Navigator.pop(
-                            context,
-                            ShelfMotto(
-                              avatar: _avatar,
-                              text: _text.text,
-                              // 把字删空了也当成不要这句话
-                              hideText: _hideText || _text.text.trim().isEmpty,
-                              background: _bg,
-                              photo: usePhoto ? _photo : null,
-                              aiImage: usePhoto ? _ai : null,
-                              aiPreset: _preset,
-                            ),
-                          );
-                        },
+                  onPressed: () {
+                    // 没照片了就不算"我的图片"：退回远山
+                    final usePhoto =
+                        _bg == MottoBackground.photo && _photos.isNotEmpty;
+                    final photos = usePhoto ? _photos : const <String>[];
+                    _dropUnsaved(photos);
+                    Navigator.pop(
+                      context,
+                      ShelfMotto(
+                        avatar: _avatar,
+                        text: _text.text,
+                        // 把字删空了也当成不要这句话
+                        hideText: _hideText || _text.text.trim().isEmpty,
+                        background: _bg == MottoBackground.photo && !usePhoto
+                            ? MottoBackground.mountain
+                            : _bg,
+                        photos: photos,
+                        interval: _interval,
+                        photoOpacity: _opacity,
+                      ),
+                    );
+                  },
                   child: Text(S.confirm),
                 ),
               ],

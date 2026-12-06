@@ -606,6 +606,22 @@ class StringsZhHans {
   String get filterOnly => '只看';
   String get filterAll => '全部';
   List<String> get groupByNames => const ['不分类', '标签', '作者', '状态', '字数', '书单'];
+  String get filterSort => '排序';
+  List<String> get sortNames => const ['加入时间', '最近阅读', '进度', '书名', '字数'];
+
+  /// 每种排序的两个方向（第 i 种排序是第 2i、2i+1 项）：从大到小、从小到大
+  List<String> get sortDirNames => const [
+    '新的在前',
+    '旧的在前',
+    '最近的在前',
+    '最早的在前',
+    '从高到低',
+    '从低到高',
+    '倒序',
+    '顺序',
+    '从多到少',
+    '从少到多',
+  ];
   String selectedCount(int n) => '已选 $n 本';
   String get selectAll => '全选';
   String get addToBooklist => '加入书单';
@@ -802,14 +818,17 @@ class StringsZhHans {
   String get mottoBgPlain => '素色';
   String get mottoBgMountain => '远山';
   String get mottoBgPhoto => '我的图片';
-  String get mottoPickPhoto => '选一张图片做背景';
+  String get mottoPickPhoto => '选几张图片做背景';
   String get mottoShowText => '显示这句话';
   String get mottoPhotoClearHint => '不显示语录时，照片原样铺满这一块';
-  String get mottoAiTitle => 'AI 重画';
-  String get mottoAiOriginal => '用原图';
-  String get mottoPhotoHint => '自己选的图片会淡淡地铺在底下，不影响看字';
-  String get profilePet => '书架小宠物';
-  String get profilePetHint => '待在书架语录的右下角，隔一会儿动一动；点它也会动';
+  String get mottoPhotoHint => '照片淡淡地铺在底下，不影响看字；可以选几张，轮流换';
+  String get mottoPhotoAdd => '添加照片';
+  String get mottoPhotoRemove => '去掉这张';
+  String mottoPhotosFull(int n) => '最多放 $n 张';
+  String get mottoInterval => '换一张';
+  String mottoIntervalName(int seconds) =>
+      seconds < 60 ? '$seconds 秒' : '${seconds ~/ 60} 分钟';
+  String get mottoOpacity => '照片透明度';
   String get paperAdd => '录入纸质书';
   String get paperEdit => '纸质书';
   String get paperTitle => '书名';
@@ -826,7 +845,6 @@ class StringsZhHans {
   String get readStateUnread => '未读';
   String get readStateDone => '读完';
   String get readStateHint => '不选时按阅读进度算（没打开过是未读，读到最后是读完）；再点一下选中的就取消';
-  List<String> get petNames => const ['小狗', '小猫', '小鸟', '兔子', '不要'];
 
   String get statsOverview => '总览';
   String get statsPace => '节奏';
@@ -863,6 +881,11 @@ class StringsZhHans {
   String statsReadChars(String n) => '读了约 $n 字';
   String get statsFinishedLead => '已在大备读完';
   String get statsFinishedUnit => '本书';
+  List<String> get finishedViewNames => const ['书脊', '书堆', '书墙'];
+  String finishedStackHeight(String h) => '叠起来约 $h 高';
+  String finishedHeightCm(int cm) => '$cm 厘米';
+  String finishedHeightM(String m) => '$m 米';
+  String finishedMonth(int m) => '$m 月';
   String get statsFinishedEmpty => '还没有读完的书。\n读完一本，它就会立在这里。';
   String get catShelf => '书架';
   String get catShelfSummary => '在读区显示哪些书、样式，封面每排的高度，没有封面时的样式';
@@ -907,17 +930,10 @@ class StringsZhHans {
   String get setReadingStyleHint => '卡片堆叠：左右滑动切换最近在读的书，卡片上有封面、作者、进度和笔记数';
 
   // 内置封面
-  List<String> get coverStyleNames => const [
-    '经典',
-    '编织',
-    '牛皮纸',
-    '布面',
-    '几何',
-    '墨夜',
-    '大字',
-    '山水',
-    '立方',
-  ];
+  List<String> get coverStyleNames => const ['孔雀蓝', '中国红', '松石绿', '青莲紫'];
+
+  /// 内置封面上方的一行小字
+  String get coverLibraryLabel => '大备读书';
   String get coverChange => '封面';
   String get coverChangeHint => '选一种内置封面，或者用相册里的图片；随时可以换回来';
   String get coverDefault => '默认';
@@ -1091,14 +1107,17 @@ class StringsZhHans {
   String get aiSaved => '已保存';
   String get aiIncludeNotes => '问答时附带笔记全文';
   String get aiIncludeNotesHint => '关掉后，书房助手只知道每本书有几条笔记，看不到内容';
+  String get aiShowFab => '显示 AI 助手按钮';
+  String get aiShowFabHint => '浮在书库、书架、笔记页上，按住可以拖到别处；关掉后从"我的"页进入';
   String get aiFormat => '接口格式';
   List<String> get aiFormatNames => const ['兼容 OpenAI', 'Anthropic'];
-  String get aiGuideTitle => '怎么设置（以 DeepSeek 为例）';
+  String get aiGuideTitle => '语言模型怎么设置';
+  String get aiGuideExample => '以 DeepSeek 为例';
   List<String> get aiGuideSteps => const [
     '用浏览器打开 platform.deepseek.com，注册并登录（手机号即可）。',
     '在"充值"里充一点钱（几块钱能问很久），然后打开"API keys"，点"创建 API key"，复制生成的 sk- 开头的一串字。',
     '回到这里，点"添加模型"，服务商选"DeepSeek"（接口地址和模型会自动填好），把 Key 粘贴到"API Key"里。',
-    '点"测试连接"，看到"连接成功"后点"保存"。之后在阅读页底部菜单、"我的"页底部就能提问了。',
+    '点"测试连接"，看到"连接成功"后点"保存"。之后在阅读页的菜单里、书库 / 书架 / 笔记页的 Ai 小按钮（关掉按钮时在"我的"页）就能提问了。',
     '可以再添加别的服务商或模型，都会列在"语言模型"里：点一下设为默认，聊天窗口顶上也能直接换。',
   ];
   String get aiGuideOthers =>
@@ -1187,10 +1206,10 @@ class StringsZhHans {
   String get cardAiEditPrompt => '改提示词';
   String get cardAiPromptReset => '恢复默认';
   String get cardAiGenerate => '生成';
-  String get cardAiRegenerate => '重新生成';
   String get cardAiGenerating => '正在画，约一分钟…';
-  String get cardAiEmpty => '选一张照片和风格，点"生成"';
   String get cardAiNeedPhoto => '先选一张照片';
+  String get cardAiNeedArt => '现在是示例效果：先选一张照片，点"生成"';
+  String get cardAiExample => '示例效果';
   String get cardAiNoModel => '还没有视觉模型，先去设置一个';
   String get cardAiGoSettings => '去设置';
   String get cardAiUploadTitle => '把照片发给 AI 画图？';
