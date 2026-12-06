@@ -493,15 +493,7 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
           ),
           Row(
             children: [
-              // 左上角：切换对话
-              Builder(
-                builder: (anchor) => IconButton(
-                  tooltip: S.aiSwitchChat,
-                  onPressed: _busy ? null : () => unawaited(_pickChat(anchor)),
-                  icon: Icon(Icons.forum_outlined, color: pal.accent, size: 22),
-                ),
-              ),
-              const SizedBox(width: 2),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -516,16 +508,14 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
                   ],
                 ),
               ),
-              if (r.isShelf && _messages.isNotEmpty)
-                IconButton(
-                  tooltip: S.aiNewChat,
-                  onPressed: _busy ? null : _newShelfChat,
-                  icon: Icon(
-                    Icons.add_comment_outlined,
-                    color: pal.inkSoft,
-                    size: 22,
-                  ),
+              // 右边：切换对话（里面有"新对话"）、清空、设置
+              Builder(
+                builder: (anchor) => IconButton(
+                  tooltip: S.aiSwitchChat,
+                  onPressed: _busy ? null : () => unawaited(_pickChat(anchor)),
+                  icon: Icon(Icons.forum_outlined, color: pal.accent, size: 22),
                 ),
+              ),
               if (_messages.isNotEmpty)
                 IconButton(
                   tooltip: S.aiClear,
@@ -564,44 +554,89 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
     ),
   );
 
-  /// 当前用的模型；存了好几个时点一下就能换（换的是默认模型，下次打开还是它）
+  /// 当前用的模型（短名字，不挤占右边的按钮）；存了好几个时点一下就能换
+  /// （换的是默认模型，下次打开还是它）。换模型的菜单从名字下面弹出，不盖住名字。
   Widget _modelSwitch(AiConfig config) {
     final pal = context.palette;
-    final all = ref.watch(aiSettingsProvider).chatModels;
-    final label = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Flexible(
-          child: Text(
-            config.label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12, color: pal.accent),
+    final all = [
+      for (final m in ref.watch(aiSettingsProvider).chatModels)
+        if (m.ready) m,
+    ];
+    final many = all.length > 1 && !_busy;
+    final label = ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 160),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              config.shortLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, color: pal.accent),
+            ),
           ),
-        ),
-        if (all.length > 1)
-          Icon(Icons.arrow_drop_down_rounded, size: 18, color: pal.accent),
-      ],
+          if (many)
+            Icon(Icons.expand_more_rounded, size: 16, color: pal.accent),
+        ],
+      ),
     );
-    if (all.length < 2 || _busy) return label;
+    if (!many) return label;
     return PopupMenuButton<String>(
       tooltip: S.aiSwitchModel,
-      initialValue: config.id,
+      position: PopupMenuPosition.under,
+      offset: const Offset(0, 6),
+      color: pal.surface,
+      elevation: 6,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: pal.hairline, width: hairlineWidth * 1.5),
+      ),
+      constraints: const BoxConstraints(minWidth: 200, maxWidth: 280),
       onSelected: (id) => ref.read(aiSettingsProvider.notifier).setDefault(id),
       itemBuilder: (_) => [
         for (final m in all)
-          if (m.ready)
-            CheckedPopupMenuItem(
-              value: m.id,
-              checked: m.id == config.id,
-              child: Text(
-                m.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+          PopupMenuItem<String>(
+            value: m.id,
+            height: 52,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        m.shortLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: m.id == config.id ? pal.accent : pal.ink,
+                          fontWeight: m.id == config.id
+                              ? AppWeights.semibold
+                              : null,
+                        ),
+                      ),
+                      Text(
+                        aiPresetById(m.preset).name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 11.5, color: pal.inkFaint),
+                      ),
+                    ],
+                  ),
+                ),
+                if (m.id == config.id)
+                  Icon(Icons.check_rounded, size: 18, color: pal.accent),
+              ],
             ),
+          ),
       ],
-      child: label,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: label,
+      ),
     );
   }
 

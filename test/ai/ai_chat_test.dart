@@ -190,8 +190,14 @@ void main() {
     // 不再显示"提问时会把相关内容发给……"
     expect(find.textContaining('api.deepseek.com'), findsNothing);
 
-    // 新对话：旧的留着
-    await tester.tap(find.byTooltip(S.aiNewChat));
+    // 新对话（在切换对话的菜单里）：旧的留着
+    await tester.tap(find.byTooltip(S.aiSwitchChat));
+    await waitFor(
+      tester,
+      () async => find.text(S.aiNewChat).evaluate().isNotEmpty,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(S.aiNewChat));
     await tester.pumpAndSettle();
     expect(find.text('上次的问题'), findsNothing);
     await tester.tap(find.text(S.aiShelfQuick.first));
@@ -287,12 +293,13 @@ void main() {
       return FakeAiClient(c, log);
     };
     await pumpChat(tester, request());
-    expect(find.text('DeepSeek · deepseek-chat'), findsOneWidget);
-    await tester.tap(find.text('DeepSeek · deepseek-chat'));
+    // 顶上只写模型名（短）
+    expect(find.text('deepseek-chat'), findsOneWidget);
+    await tester.tap(find.text('deepseek-chat'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Kimi · moonshot-v1-32k').last);
+    await tester.tap(find.text('moonshot-v1-32k').last);
     await tester.pumpAndSettle();
-    expect(find.text('Kimi · moonshot-v1-32k'), findsOneWidget);
+    expect(find.text('moonshot-v1-32k'), findsOneWidget);
     expect(savedSettings().defaultId, 'm2');
     await tester.tap(find.text(S.aiShelfQuick.first));
     await tester.pumpAndSettle();

@@ -86,6 +86,17 @@ class AiSettingsBody extends ConsumerWidget {
           value: s.includeNotes,
           onChanged: notifier.setIncludeNotes,
         ),
+        // 浮着的小按钮：不想要时关掉，"我的"页里多一行入口
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(S.aiShowFab),
+          subtitle: Text(
+            S.aiShowFabHint,
+            style: TextStyle(fontSize: 12.5, color: pal.inkFaint),
+          ),
+          value: s.showFab,
+          onChanged: notifier.setShowFab,
+        ),
         // 画图模型：笔记卡片的"AI 定制"用
         label(S.aiImageModels),
         Padding(
@@ -117,7 +128,11 @@ class AiSettingsBody extends ConsumerWidget {
         _Fold(
           title: S.aiGuideTitle,
           style: Theme.of(context).textTheme.titleSmall,
-          child: _Guide(steps: S.aiGuideSteps, footer: S.aiGuideOthers),
+          child: _Guide(
+            title: S.aiGuideExample,
+            steps: S.aiGuideSteps,
+            footer: S.aiGuideOthers,
+          ),
         ),
         _Fold(
           title: S.aiImageGuideTitle,

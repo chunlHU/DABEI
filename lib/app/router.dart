@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/ai/ai_config.dart';
 import '../features/ai/ai_entries.dart';
 import '../features/bookshelf/book_open.dart';
 import '../features/bookshelf/booklists_page.dart';
@@ -166,13 +167,18 @@ class AppShell extends ConsumerWidget {
     final p = context.palette;
     final hidden = ref.watch(shellNavHiddenProvider);
     final importing = ref.watch(importControllerProvider.select((s) => s.busy));
+    final showAi = ref.watch(aiSettingsProvider.select((s) => s.showFab));
     return Scaffold(
-      body: shell,
-      // AI 书房助手：书库、书架、笔记三页共用一个，放在外层，左右切页时它不跟着动。
-      // "我的"页不放；多选时（底部换成操作栏）和导入进度浮在底部时让开
-      floatingActionButton: shell.currentIndex < 3 && !hidden && !importing
-          ? const AiFab()
-          : null,
+      // AI 书房助手：书库、书架、笔记三页共用一个，放在外层，左右切页时它不跟着动；可以拖到别处。
+      // "我的"页不放；多选时（底部换成操作栏）和导入进度浮在底部时让开；
+      // 在设置里关掉时也不放（"我的"页里有入口）
+      body: Stack(
+        children: [
+          Positioned.fill(child: shell),
+          if (showAi && shell.currentIndex < 3 && !hidden && !importing)
+            const Positioned.fill(child: AiFabLayer()),
+        ],
+      ),
       bottomNavigationBar: hidden
           ? null
           : DecoratedBox(

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -36,7 +37,7 @@ Future<void> openShelfAi(BuildContext context, WidgetRef ref) {
   return showAiChat(context, shelfChatRequest(ref, store.latestShelfScope()));
 }
 
-/// 书架、笔记页右下角的 AI 小圆按钮（选择模式时不显示，由页面决定）
+/// 书库、书架、笔记页上浮着的 AI 小圆按钮（只是按钮本身；摆在哪、怎么拖见 [AiFabLayer]）
 class AiFab extends ConsumerWidget {
   const AiFab({super.key});
 
@@ -57,7 +58,7 @@ class AiFab extends ConsumerWidget {
           onTap: () => unawaited(openShelfAi(context, ref)),
           child: SizedBox.square(
             dimension: size,
-            child: Center(child: AiMark(color: pal.accent)),
+            child: Center(child: AiMark(color: pal.ink)),
           ),
         ),
       ),
@@ -65,76 +66,187 @@ class AiFab extends ConsumerWidget {
   }
 }
 
+/// 放 AI 小按钮的一层（盖在书库、书架、笔记页上面）：按钮可以拖到别的位置，
+/// 松手后贴到近的那一边，位置记在 AI 设置里，下次打开还在那儿。
+/// 上下能放的范围避开顶上的标题栏，左右贴边留 [margin]。
+class AiFabLayer extends ConsumerStatefulWidget {
+  const AiFabLayer({super.key});
+
+  static const margin = 16.0;
+
+  /// 顶上标题栏的高度（按钮不拖进去，免得盖住标题栏的按钮）
+  static const top = kToolbarHeight + 8;
+
+  @override
+  ConsumerState<AiFabLayer> createState() => _AiFabLayerState();
+}
+
+class _AiFabLayerState extends ConsumerState<AiFabLayer> {
+  /// 正在拖：按钮左上角的位置；不在拖时为 null（按存下的位置放）
+  Offset? _drag;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.watch(aiSettingsProvider);
+    final padTop = MediaQuery.paddingOf(context).top;
+    return LayoutBuilder(
+      builder: (context, c) {
+        const size = AiFab.size, m = AiFabLayer.margin;
+        final minY = padTop + AiFabLayer.top;
+        final maxY = max(minY, c.maxHeight - size - m);
+        final rest = Offset(
+          s.fabLeft ? m : c.maxWidth - size - m,
+          minY + (maxY - minY) * s.fabY,
+        );
+        final at = _drag ?? rest;
+        return Stack(
+          children: [
+            AnimatedPositioned(
+              // 拖的时候跟手，松手后滑到贴边的位置
+              duration: _drag == null
+                  ? const Duration(milliseconds: 220)
+                  : Duration.zero,
+              curve: Curves.easeOutCubic,
+              left: at.dx,
+              top: at.dy,
+              child: GestureDetector(
+                onPanStart: (_) => setState(() => _drag = rest),
+                onPanUpdate: (d) => setState(() {
+                  final p = (_drag ?? rest) + d.delta;
+                  _drag = Offset(
+                    p.dx.clamp(0, c.maxWidth - size),
+                    p.dy.clamp(minY, maxY),
+                  );
+                }),
+                onPanEnd: (_) {
+                  final p = _drag;
+                  if (p == null) return;
+                  final left = p.dx + size / 2 < c.maxWidth / 2;
+                  final y = maxY > minY ? (p.dy - minY) / (maxY - minY) : 1.0;
+                  ref
+                      .read(aiSettingsProvider.notifier)
+                      .setFabPosition(left: left, y: y);
+                  setState(() => _drag = null);
+                },
+                onPanCancel: () => setState(() => _drag = null),
+                child: const AiFab(),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
 /// AI 助手的标志：大写 A、小写 i，i 上面那一点换成稍大的红色圆点，别的不加。
-/// 自己画（不用字体里的 i）：各家字体的 i 点大小、位置不一样，换成红点后对不齐。
+/// 两个字母都自己画（不用字体）：各家字体的字形、基线、i 点的位置不一样，换成红点后对不齐。
+/// 这样画出来 A 和 i 的底边一样齐，红点的顶和 A 的顶一样齐；标志正好占满 [AiMark] 的大小，
+/// 放进方框里用 Center 就是居中的。
 /// 不用闪光图标：书架上"智能扫描"已经用了它，两个按钮会看混。
 class AiMark extends StatelessWidget {
   const AiMark({super.key, required this.color, this.fontSize = 20});
 
   /// 字母的颜色（红点固定是 [aiDotRed]）
   final Color color;
+
+  /// 大小按字号算：字母的高度约是字号的 0.78
   final double fontSize;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: fontSize * 1.08,
-    height: fontSize,
-    child: CustomPaint(
-      // 字体跟着界面走（界面字体、系统字体）
-      painter: _AiPainter(
-        DefaultTextStyle.of(context).style.copyWith(
-          fontSize: fontSize,
-          height: 1,
-          fontWeight: FontWeight.w800,
-          color: color,
-          letterSpacing: 0,
-        ),
-      ),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final g = AiMarkGeometry(fontSize);
+    return SizedBox(
+      width: g.width,
+      height: g.height,
+      child: CustomPaint(painter: _AiPainter(g, color)),
+    );
+  }
 }
 
 /// i 上的红点
 const aiDotRed = Color(0xFFD2452F);
 
-class _AiPainter extends CustomPainter {
-  const _AiPainter(this.style);
+/// [AiMark] 的几何：坐标都在 (0,0)–([width],[height]) 里，字母的顶在 0、底在 [height]
+class AiMarkGeometry {
+  AiMarkGeometry(double fontSize) : cap = fontSize * 0.78;
 
-  final TextStyle style;
+  /// 字母（A）的高度
+  final double cap;
+
+  double get height => cap;
+
+  /// A 的宽和笔画
+  double get aWidth => cap * 0.86;
+  double get _base => cap * 0.22; // 腿在底边的宽
+  double get _apex => cap * 0.09; // 顶上平头的半宽
+
+  /// i 的竖：宽、高（和小写字母一样高）、离 A 多远
+  double get stem => cap * 0.17;
+  double get stemHeight => cap * 0.6;
+  double get gap => cap * 0.1;
+  double get stemLeft => aWidth + gap;
+
+  /// 红点：比竖略宽，顶和 A 的顶齐
+  double get dotRadius => cap * 0.115;
+  Offset get dotCenter => Offset(stemLeft + stem / 2, dotRadius);
+
+  double get width => stemLeft + max(stem, dotRadius * 2);
+
+  /// A：外轮廓一笔画完（两条腿、横），中间三角的洞另画一圈，用奇偶规则挖掉
+  Path aPath() {
+    final h = cap, w = aWidth, cx = w / 2;
+    // 内边和外边平行：离底边 t 高处，左腿内边的 x
+    final slope = (cx - _apex) / h;
+    double inner(double t) => _base + slope * t;
+    final barTop = h * 0.36, barBottom = barTop - h * 0.15; // 离底边的高度
+    final apexT = (cx - _base) / slope; // 两条内边交在这里
+    return Path()
+      ..fillType = PathFillType.evenOdd
+      ..moveTo(0, h)
+      ..lineTo(cx - _apex, 0)
+      ..lineTo(cx + _apex, 0)
+      ..lineTo(w, h)
+      ..lineTo(w - _base, h)
+      ..lineTo(w - inner(barBottom), h - barBottom)
+      ..lineTo(inner(barBottom), h - barBottom)
+      ..lineTo(_base, h)
+      ..close()
+      ..moveTo(inner(barTop), h - barTop)
+      ..lineTo(cx, h - apexT)
+      ..lineTo(w - inner(barTop), h - barTop)
+      ..close();
+  }
+}
+
+class _AiPainter extends CustomPainter {
+  const _AiPainter(this.g, this.color);
+
+  final AiMarkGeometry g;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final fontSize = style.fontSize!;
-    final color = style.color!;
-    final a = TextPainter(
-      text: TextSpan(text: 'A', style: style),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    // 字母的底边放在框底往上一点（留出和大写字母一样的视觉重心）
-    final baseline = a.computeDistanceToActualBaseline(TextBaseline.alphabetic);
-    final bottom = size.height * 0.9;
-    a.paint(canvas, Offset(0, bottom - baseline));
-    final stem = fontSize * 0.16;
-    final xHeight = fontSize * 0.5;
-    final x = a.width + fontSize * 0.1;
-    // i 的竖：和小写字母一样高
+    final ink = Paint()
+      ..color = color
+      ..isAntiAlias = true;
+    canvas.drawPath(g.aPath(), ink);
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromLTWH(x, bottom - xHeight, stem, xHeight),
-        Radius.circular(stem * 0.25),
+        Rect.fromLTWH(
+          g.stemLeft,
+          g.height - g.stemHeight,
+          g.stem,
+          g.stemHeight,
+        ),
+        Radius.circular(g.stem * 0.2),
       ),
-      Paint()..color = color,
+      ink,
     );
-    // 红点：比竖略宽，和竖之间留一道缝，顶和 A 的顶差不多齐
-    final r = fontSize * 0.115;
-    a.dispose();
-    canvas.drawCircle(
-      Offset(x + stem / 2, bottom - xHeight - fontSize * 0.1 - r),
-      r,
-      Paint()..color = aiDotRed,
-    );
+    canvas.drawCircle(g.dotCenter, g.dotRadius, Paint()..color = aiDotRed);
   }
 
   @override
-  bool shouldRepaint(_AiPainter old) => old.style != style;
+  bool shouldRepaint(_AiPainter old) =>
+      old.g.cap != g.cap || old.color != color;
 }
