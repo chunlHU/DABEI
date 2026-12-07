@@ -5,15 +5,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/strings.dart';
+import '../../app/tablet.dart';
 import '../../app/theme.dart';
 import '../../data/app_paths.dart';
 import '../../data/providers.dart';
+import '../library/library_catalog.dart';
 import 'ai_chat_sheet.dart';
 import 'ai_config.dart';
 import 'ai_context.dart';
 import 'ai_data.dart';
 
-/// 大备读书的一段对话（书房助手）：围绕书架、标签、书单、笔记、阅读记录提问
+/// 大备读书的一段对话（书房助手）：围绕书架、标签、书单、笔记、阅读记录和公版书库提问
 AiChatRequest shelfChatRequest(WidgetRef ref, String scope) => AiChatRequest(
   scope: scope,
   title: S.aiShelfTitle,
@@ -26,10 +28,33 @@ AiChatRequest shelfChatRequest(WidgetRef ref, String scope) => AiChatRequest(
       ref.read(appDatabaseProvider),
       shelf,
       includeNotes: ref.read(aiSettingsProvider).includeNotes,
+      library: await _libraryInfo(ref),
     );
     return shelfSystemPrompt(info);
   },
 );
+
+/// 公版书库的书目（随 App 带着，读不到就不带）
+Future<List<LibraryBookInfo>> _libraryInfo(WidgetRef ref) async {
+  try {
+    final books = await ref.read(libraryCatalogProvider.future);
+    return [
+      for (final b in books)
+        LibraryBookInfo(
+          title: b.title,
+          author: b.author,
+          era: b.era,
+          extent: b.extent,
+          tags: b.tags,
+          intro: b.intro,
+          highlights: b.highlights,
+          available: b.available,
+        ),
+    ];
+  } catch (_) {
+    return const [];
+  }
+}
 
 /// 打开书房助手：接着上次那段对话（对话框里可以开新对话、切换到别的对话）。
 /// 平板上对话框开着时再点是关掉
@@ -140,6 +165,27 @@ class _AiFabLayerState extends ConsumerState<AiFabLayer> {
           ],
         );
       },
+    );
+  }
+}
+
+/// 平板上书单、统计页也放 AI 小按钮（手机上这两页是从"我的"点进去的，不放）。
+/// 这两页在侧栏里和书库、书架、笔记并列，没有按钮会让人以为这里不能问 AI
+class TabletAiFab extends ConsumerWidget {
+  const TabletAiFab({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final show =
+        isTabletLayout(context) &&
+        ref.watch(aiSettingsProvider.select((s) => s.showFab));
+    return Stack(
+      children: [
+        Positioned.fill(child: child),
+        if (show) const Positioned.fill(child: AiFabLayer()),
+      ],
     );
   }
 }

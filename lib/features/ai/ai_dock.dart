@@ -48,9 +48,9 @@ final aiDockProvider = NotifierProvider<AiDockController, AiDock?>(
   AiDockController.new,
 );
 
-/// 停靠的对话框这一栏多宽：约 280（横屏），窗口窄时少一些，给页面留够地方
+/// 停靠的对话框这一栏多宽：约 330（横屏），窗口窄时少一些，给页面留够地方
 double aiDockWidth(double windowWidth) =>
-    (windowWidth * 0.22).clamp(260.0, 300.0);
+    (windowWidth * 0.257).clamp(300.0, 350.0);
 
 /// 停靠的对话框（没有打开的对话时什么都不画）。
 /// 往屏幕边上（[closeToLeft] 为 true 时往左，否则往右）一滑就关掉，跟着手指走，松手没滑够就弹回来

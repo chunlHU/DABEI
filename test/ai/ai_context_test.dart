@@ -82,4 +82,29 @@ void main() {
     expect(hidden, isNot(contains('很喜欢这句')));
     expect(hidden, contains('《三体》1 条'));
   });
+
+  test('阅读外：带上公版书库的书目，标出已上架、即将上架、已在书架上', () {
+    final p = shelfSystemPrompt(
+      const ShelfAskInfo(
+        books: [ShelfBookInfo(title: '论语')],
+        library: [
+          LibraryBookInfo(
+            title: '论语',
+            author: '孔子及其弟子',
+            era: '春秋',
+            tags: ['儒家'],
+            intro: '孔子及其弟子言行的汇编。',
+            highlights: ['篇名、章号分明'],
+          ),
+          LibraryBookInfo(title: '呐喊', author: '鲁迅', available: false),
+        ],
+      ),
+      now: DateTime(2026, 12, 5),
+    );
+    expect(p, contains('【公版书库】'));
+    expect(p, contains('《论语》 | 孔子及其弟子 | 春秋 |  | 儒家 | 已上架，已在用户书架上'));
+    expect(p, contains('简介：孔子及其弟子言行的汇编。'));
+    expect(p, contains('这一版的精排：篇名、章号分明'));
+    expect(p, contains('《呐喊》 | 鲁迅 |  |  |  | 正在精排，即将上架'));
+  });
 }

@@ -16,6 +16,7 @@ import '../../data/book_repository.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../data/tags.dart';
+import '../ai/ai_entries.dart' show TabletAiFab;
 import '../tablet/side_panel.dart';
 import 'library.dart';
 import 'shelf_sheets.dart' show askName;
@@ -88,7 +89,9 @@ class _BooklistsPageState extends ConsumerState<BooklistsPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => TabletAiFab(child: _page(context));
+
+  Widget _page(BuildContext context) {
     final lists = ref.watch(booklistsProvider).value;
     final shelf = ref.watch(shelfProvider).value ?? const <ShelfItem>[];
     final view = ref.watch(booklistViewProvider);

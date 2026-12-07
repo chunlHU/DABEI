@@ -1077,7 +1077,7 @@ class StringsZhHans {
       '${t.month}月${t.day}日 ${t.hour}:${t.minute.toString().padLeft(2, '0')}';
   String get aiStopped => '（已停止）';
   String get aiBookEmpty => '问问情节、人物，或者让它梳理一下大纲。只根据你读过的部分回答，不剧透';
-  String get aiShelfEmpty => '可以问问书架怎么整理、标签怎么分，或者让它分析你的笔记和阅读习惯';
+  String get aiShelfEmpty => '可以问问书架怎么整理、标签怎么分、公版书库里有哪些书，或者让它分析你的笔记和阅读习惯';
   List<String> get aiBookQuick => const [
     '前情提要',
     '梳理目前的大纲',

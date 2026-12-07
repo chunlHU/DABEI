@@ -13,6 +13,7 @@ import '../../app/theme.dart';
 import '../../data/book_repository.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
+import '../ai/ai_entries.dart' show TabletAiFab;
 import '../bookshelf/book_covers.dart';
 import '../bookshelf/shelf_grouping.dart';
 import '../bookshelf/shelf_views.dart' show spineOf;
@@ -43,7 +44,9 @@ class _StatsPageState extends ConsumerState<StatsPage> {
   final _closed = <IconData>{Icons.menu_book_outlined};
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => TabletAiFab(child: _page(context));
+
+  Widget _page(BuildContext context) {
     final sum = ref.watch(readingSummaryProvider).value;
     final shelf = ref.watch(shelfProvider).value;
     final books = ref.watch(_allBooksProvider).value ?? const <String, Book>{};

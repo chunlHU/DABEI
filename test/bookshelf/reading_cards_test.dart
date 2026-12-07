@@ -66,7 +66,7 @@ void main() {
                 child: ReadingCards(
                   items: items,
                   scope: ReadingScope.session,
-                  onTap: (it, _) => opened = it,
+                  onTap: (it) => opened = it,
                 ),
               ),
             ),

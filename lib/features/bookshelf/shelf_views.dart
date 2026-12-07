@@ -16,7 +16,6 @@ import '../../data/book_repository.dart';
 import '../../platform/import_channel.dart';
 import '../settings/my_profile.dart';
 import 'book_covers.dart';
-import 'book_open.dart';
 import 'motto_background.dart';
 import 'reading_cards.dart';
 import 'shelf_glance.dart';
@@ -29,7 +28,7 @@ import 'widgets/book_cover.dart';
 // 下面每一排的高度固定：列表一排 [listRowHeight]，网格一排是列表的两排（或一排，设置里选），
 // 所以两种视图切换时，每排下面的细线位置不变。
 
-typedef ShelfTap = void Function(ShelfItem item, BookOrigin? origin);
+typedef ShelfTap = void Function(ShelfItem item);
 
 /// 两种视图共用的东西
 class ShelfViewArgs {
@@ -475,23 +474,18 @@ class _ReadingNowState extends State<ReadingNow> {
     final h = BookSpine.heightFor(it.book.title) * scale;
     return Padding(
       padding: const EdgeInsets.only(left: 2, right: 3),
-      child: Builder(
-        builder: (coverContext) => GestureDetector(
-          onTap: () =>
-              widget.onTap(it, BookOrigin.of(coverContext, coverOf(it))),
-          child: SizedBox(width: h * 0.7, height: h, child: coverOf(it)),
-        ),
+      child: GestureDetector(
+        onTap: () => widget.onTap(it),
+        child: SizedBox(width: h * 0.7, height: h, child: coverOf(it)),
       ),
     );
   }
 
   Widget _spine(ShelfItem it, double scale) => Padding(
     padding: const EdgeInsets.only(right: 3),
-    child: Builder(
-      builder: (spineContext) => GestureDetector(
-        onTap: () => widget.onTap(it, BookOrigin.of(spineContext, coverOf(it))),
-        child: spineOf(it, scale: scale),
-      ),
+    child: GestureDetector(
+      onTap: () => widget.onTap(it),
+      child: spineOf(it, scale: scale),
     ),
   );
 }
@@ -621,7 +615,7 @@ class GridShelf extends StatelessWidget {
   );
 }
 
-class _GridItem extends StatefulWidget {
+class _GridItem extends StatelessWidget {
   const _GridItem({
     required this.item,
     required this.args,
@@ -637,33 +631,20 @@ class _GridItem extends StatefulWidget {
   final bool showText;
 
   @override
-  State<_GridItem> createState() => _GridItemState();
-}
-
-class _GridItemState extends State<_GridItem> {
-  final _coverKey = GlobalKey();
-
-  @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final item = widget.item;
     final b = item.book;
-    final args = widget.args;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () {
-        final c = _coverKey.currentContext;
-        args.onTap(item, c == null ? null : BookOrigin.of(c, coverOf(item)));
-      },
+      onTap: () => args.onTap(item),
       onLongPress: () => args.onLongPress(item),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            key: _coverKey,
-            width: widget.coverW,
-            height: widget.coverH,
+            width: coverW,
+            height: coverH,
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -674,13 +655,13 @@ class _GridItemState extends State<_GridItem> {
                     top: 5,
                     child: _Check(
                       on: args.isSelected(item),
-                      size: widget.showText ? 22 : 18,
+                      size: showText ? 22 : 18,
                     ),
                   ),
               ],
             ),
           ),
-          if (widget.showText) ...[
+          if (showText) ...[
             const SizedBox(height: 6),
             SizedBox(
               height: 17,
@@ -736,23 +717,14 @@ class ListShelf extends StatelessWidget {
   }
 }
 
-class _ListItem extends StatefulWidget {
+class _ListItem extends StatelessWidget {
   const _ListItem({required this.item, required this.args});
 
   final ShelfItem item;
   final ShelfViewArgs args;
 
   @override
-  State<_ListItem> createState() => _ListItemState();
-}
-
-class _ListItemState extends State<_ListItem> {
-  final _coverKey = GlobalKey();
-
-  @override
   Widget build(BuildContext context) {
-    final item = widget.item;
-    final args = widget.args;
     final b = item.book;
     final p = context.palette;
     final progress = shelfProgressText(
@@ -766,20 +738,13 @@ class _ListItemState extends State<_ListItem> {
         children: [
           Expanded(
             child: InkWell(
-              onTap: () {
-                final c = _coverKey.currentContext;
-                args.onTap(
-                  item,
-                  c == null ? null : BookOrigin.of(c, coverOf(item)),
-                );
-              },
+              onTap: () => args.onTap(item),
               onLongPress: () => args.onLongPress(item),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: _side),
                 child: Row(
                   children: [
                     SizedBox(
-                      key: _coverKey,
                       width: 48,
                       height: 68,
                       child: ShelfCover(item: item),

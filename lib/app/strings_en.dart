@@ -2794,7 +2794,7 @@ Contents: reading progress, booklists and settings for $books books; $notes note
       'Ask about the plot or characters, or get an outline. Answers use only what you have read, no spoilers';
   @override
   String get aiShelfEmpty =>
-      'Ask how to organise your shelf and tags, or get an analysis of your notes and reading habits';
+      'Ask how to organise your shelf and tags, what the public library has, or get an analysis of your notes and reading habits';
   @override
   List<String> get aiBookQuick => const [
     'Story so far',

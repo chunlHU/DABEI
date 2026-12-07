@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/steady_insets.dart';
 import '../../app/strings.dart';
 import '../../platform/reader_platform.dart';
 import '../settings/reader_settings.dart';
@@ -25,6 +26,7 @@ class ReaderSystemUi {
     final old = _settings;
     _settings = s;
     _onVolume = onVolumeKey;
+    if (old == null) SteadyInsets.hold();
     if (old == null || old.keepScreenOn != s.keepScreenOn) {
       unawaited(ReaderPlatform.setKeepScreenOn(s.keepScreenOn || _autoReading));
     }
@@ -74,6 +76,7 @@ class ReaderSystemUi {
     unawaited(ReaderPlatform.setKeepScreenOn(false));
     unawaited(ReaderPlatform.setVolumePaging(null));
     unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+    SteadyInsets.release();
   }
 }
 

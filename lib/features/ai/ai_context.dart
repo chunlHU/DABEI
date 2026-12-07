@@ -285,6 +285,37 @@ class ShelfNoteInfo {
   final DateTime? created;
 }
 
+/// 大备公版书库里的一本书（书目随 App 带着，书目里写什么就给什么）
+class LibraryBookInfo {
+  const LibraryBookInfo({
+    required this.title,
+    required this.author,
+    this.era,
+    this.extent,
+    this.tags = const [],
+    this.intro = '',
+    this.highlights = const [],
+    this.available = true,
+  });
+
+  final String title;
+  final String author;
+
+  /// 成书年代
+  final String? era;
+
+  /// 篇幅
+  final String? extent;
+  final List<String> tags;
+  final String intro;
+
+  /// 这一版精排的特点
+  final List<String> highlights;
+
+  /// 已经上架（可以加到书架）；false 是正在精排、即将上架
+  final bool available;
+}
+
 /// 阅读外的资料
 class ShelfAskInfo {
   const ShelfAskInfo({
@@ -295,6 +326,7 @@ class ShelfAskInfo {
     this.recentDays = const [],
     this.paperBooks = const [],
     this.booklists = const {},
+    this.library = const [],
   });
 
   final List<ShelfBookInfo> books;
@@ -312,9 +344,13 @@ class ShelfAskInfo {
 
   /// 书单：名字 → 书名
   final Map<String, List<String>> booklists;
+
+  /// 公版书库的书目（用户会问书库里有什么书、某本书怎么样）
+  final List<LibraryBookInfo> library;
 }
 
 const shelfBooksBudget = 12000;
+const libraryBudget = 8000;
 const shelfNotesBudget = 12000;
 
 String _date(DateTime d) =>
@@ -324,7 +360,10 @@ String _date(DateTime d) =>
 String shelfSystemPrompt(ShelfAskInfo s, {DateTime? now}) {
   final today = now ?? DateTime.now();
   final out = StringBuffer()
-    ..writeln('你是"大备读书"里的阅读助手。用户想整理、分析自己的书架、分类标签、笔记和阅读记录。今天是 ${_date(today)}。')
+    ..writeln(
+      '你是"大备读书"里的阅读助手。用户想整理、分析自己的书架、分类标签、笔记和阅读记录，'
+      '也会问 App 里"公版书库"的书。今天是 ${_date(today)}。',
+    )
     ..writeln()
     ..writeln('回答要求：')
     ..writeln('- 以下面的资料为准，资料里没有的不要编造；可以结合你对这些书的了解给建议。')
@@ -371,6 +410,7 @@ String shelfSystemPrompt(ShelfAskInfo s, {DateTime? now}) {
       out.writeln('${e.key}：${e.value.map((t) => '《$t》').join('、')}');
     }
   }
+  if (s.library.isNotEmpty) _library(out, s);
   if (s.paperBooks.isNotEmpty) {
     out
       ..writeln()
@@ -418,6 +458,45 @@ String shelfSystemPrompt(ShelfAskInfo s, {DateTime? now}) {
     if (n < s.notes.length) out.writeln('……还有 ${s.notes.length - n} 条没有列出');
   }
   return out.toString().trimRight();
+}
+
+/// 公版书库：大备精排的公版书，用户在书库页一点就能加到书架（不用自己找文件）
+void _library(StringBuffer out, ShelfAskInfo s) {
+  final onShelf = {for (final b in s.books) b.title.trim()};
+  out
+    ..writeln()
+    ..writeln(
+      '【公版书库】大备读书精排的公版书，共 ${s.library.length} 本，在"公版书库"页可以直接加到书架'
+      '（书名 | 作者 | 年代 | 篇幅 | 分类 | 状态）',
+    );
+  var left = libraryBudget;
+  var shown = 0;
+  for (final b in s.library) {
+    final state = !b.available
+        ? '正在精排，即将上架'
+        : onShelf.contains(b.title.trim())
+        ? '已上架，已在用户书架上'
+        : '已上架';
+    final lines = [
+      [
+        '《${b.title}》',
+        b.author,
+        b.era ?? '',
+        b.extent ?? '',
+        b.tags.join('、'),
+        state,
+      ].join(' | '),
+      if (b.intro.trim().isNotEmpty) '  简介：${_clip(b.intro, 300)}',
+      if (b.highlights.isNotEmpty) '  这一版的精排：${b.highlights.join('；')}',
+    ].join('\n');
+    if (lines.length + 1 > left) break;
+    left -= lines.length + 1;
+    out.writeln(lines);
+    shown++;
+  }
+  if (shown < s.library.length) {
+    out.writeln('……还有 ${s.library.length - shown} 本没有列出');
+  }
 }
 
 String _clip(String s, int max) {

@@ -2440,7 +2440,7 @@ class StringsZhHant extends StringsZhHans {
   String get aiBookEmpty => '問問情節、人物，或者讓它梳理一下大綱。只根據你讀過的部分回答，不劇透';
 
   @override
-  String get aiShelfEmpty => '可以問問書架怎麼整理、標籤怎麼分，或者讓它分析你的筆記和閱讀習慣';
+  String get aiShelfEmpty => '可以問問書架怎麼整理、標籤怎麼分、公版書庫裡有哪些書，或者讓它分析你的筆記和閱讀習慣';
 
   @override
   List<String> get aiBookQuick => const [
