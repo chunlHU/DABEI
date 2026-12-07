@@ -16,6 +16,7 @@ import '../features/settings/data_storage/data_storage_page.dart';
 import '../features/settings/settings_pages.dart';
 import '../features/stats/stats_page.dart';
 import '../features/sync/cloud_sync_page.dart';
+import '../features/tablet/reader_cover.dart' show BeneathReader;
 import '../features/tablet/side_panel.dart' show sidePanelOpenProvider;
 import 'selection_bar.dart';
 import 'strings.dart';
@@ -64,7 +65,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       // 底部四个页面：书库、书架、笔记、我的（各自保留滚动位置）；左右滑动也能切换。
       // 打开 App 先到书架（书库在最左边，往右滑或点一下就到）
       StatefulShellRoute(
-        builder: (context, state, shell) => AppShell(shell: shell),
+        builder: (context, state, shell) =>
+            BeneathReader(child: AppShell(shell: shell)),
         navigatorContainerBuilder: (context, shell, children) =>
             SwipeBranches(shell: shell, children: children),
         branches: [
@@ -105,39 +107,43 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.settings,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const SettingsPage(),
+        builder: (context, state) => const BeneathReader(child: SettingsPage()),
       ),
       GoRoute(
         path: AppRoutes.booklists,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const BooklistsPage(),
+        builder: (context, state) =>
+            const BeneathReader(child: BooklistsPage()),
       ),
       GoRoute(
         path: '/booklist/:id',
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) =>
-            BooklistPage(id: state.pathParameters['id']!),
+            BeneathReader(child: BooklistPage(id: state.pathParameters['id']!)),
       ),
       GoRoute(
         path: AppRoutes.stats,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const StatsPage(),
+        builder: (context, state) => const BeneathReader(child: StatsPage()),
       ),
       GoRoute(
         path: AppRoutes.sync,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const CloudSyncPage(),
+        builder: (context, state) =>
+            const BeneathReader(child: CloudSyncPage()),
       ),
       GoRoute(
         path: AppRoutes.dataStorage,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const DataStoragePage(),
+        builder: (context, state) =>
+            const BeneathReader(child: DataStoragePage()),
       ),
       GoRoute(
         path: '/note/:noteId',
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) =>
-            NoteDetailPage(noteId: state.pathParameters['noteId']!),
+        builder: (context, state) => BeneathReader(
+          child: NoteDetailPage(noteId: state.pathParameters['noteId']!),
+        ),
       ),
       GoRoute(
         path: '/reader/:bookId',

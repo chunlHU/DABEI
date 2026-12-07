@@ -166,4 +166,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(pager.current!.key, cur.key);
   });
+
+  testWidgets('排在屏幕外面等着的上一页被裁掉：阅读页整个滑出去时不会跟着露出来', (tester) async {
+    await pumpView(tester, PageTurnMode.cover);
+    await tester.tapAt(const Offset(360, 400));
+    await tester.pumpAndSettle();
+    final prev = pager.previous!;
+    expect(slotOffset(tester, prev).dx, lessThan(0), reason: '上一页在左边屏幕外');
+    final prevSlot = find.byWidgetPredicate(
+      (w) => w is Transform && w.key == ValueKey(prev.key),
+    );
+    final clip = find.ancestor(
+      of: prevSlot,
+      matching: find.descendant(
+        of: find.byType(PageTurnView),
+        matching: find.byType(ClipRect),
+      ),
+    );
+    expect(clip, findsWidgets);
+    expect(
+      tester.getRect(clip.last),
+      tester.getRect(find.byType(PageTurnView)),
+      reason: '裁到翻页这一层自己的范围',
+    );
+  });
 }

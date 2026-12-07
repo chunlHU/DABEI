@@ -5,12 +5,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../reader/reader_route.dart';
 
-// 平板上阅读页全屏：侧栏让开，阅读页铺满整个宽度。
-// 侧栏什么时候让开要跟着阅读页的动画走：一打开就让开，底下的书架会在阅读页滑进来时跳一下；
-// 侧栏一回来阅读页就窄了，正在滑出去的阅读页会重新排版（先闪一下别的内容）。
-// 所以侧栏等阅读页完全铺满了才让开、阅读页一开始退出就回来（书架马上是退出后的样子）；
-// 滑动当中阅读页还按整个宽度排，左边多出来的一条藏在侧栏底下（[TabletReaderBox]），书页的宽度从头到尾不变。
-// （藏在底下而不是盖住侧栏：页面导航会把页面裁在它这一栏里）
+// 平板上阅读页全屏：盖住侧栏，铺满整个宽度（开着 AI 对话框时让出对话框）。
+// 页面导航会把页面裁在它这一栏里，阅读页没法画到侧栏上去，所以反过来：阅读页在屏幕上
+// （滑进滑出当中或铺满）时，页面这一栏从屏幕最左边开始、盖在侧栏上面；阅读页底下的页面往右让出侧栏的宽度
+// （[BeneathReader]），位置、大小都和平时一样。这样：
+// - 阅读页从头到尾按同样的宽度排版，滑进来、滑出去都盖着侧栏，退出当中不会被挤窄重排；
+// - 底下的书架等页面一直是平时的样子，不跳、不重排。
+// 侧栏、AI 对话框什么时候挪跟着阅读页的动画走（[readerCoverProvider]）。
 
 /// 阅读页现在的样子
 enum ReaderCover {
@@ -38,18 +39,62 @@ final readerCoverProvider =
       ReaderCoverController.new,
     );
 
-/// 外框告诉阅读页：侧栏还占着位置时，阅读页要往左多铺多宽（藏在侧栏底下）
-class ReaderGap extends InheritedWidget {
-  const ReaderGap({super.key, required this.width, required super.child});
+/// 外框告诉页面这一栏里的页面：阅读页在屏幕上时各自往右让多少
+class PaneInsets extends InheritedWidget {
+  const PaneInsets({
+    super.key,
+    required this.beneath,
+    required this.reader,
+    required super.child,
+  });
 
-  final double width;
+  /// 阅读页底下的页面（侧栏、中间的对话框原来占着的宽度）
+  final double beneath;
+
+  /// 阅读页自己（滑动当中让出中间的对话框；铺满时为 0）
+  final double reader;
+
+  static PaneInsets? _of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<PaneInsets>();
 
   @override
-  bool updateShouldNotify(ReaderGap old) => width != old.width;
+  bool updateShouldNotify(PaneInsets old) =>
+      beneath != old.beneath || reader != old.reader;
+}
+
+/// 往左边让出 [width]，页面量到的窗口尺寸也换成剩下的大小。
+/// 不管让不让都是同样的结构：开始、停止让的那一下页面不重建
+class _Inset extends StatelessWidget {
+  const _Inset({required this.width, required this.child});
+
+  final double width;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(left: width),
+    child: LayoutBuilder(
+      builder: (context, c) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(size: c.biggest),
+        child: child,
+      ),
+    ),
+  );
+}
+
+/// 包在阅读页以外的页面外面（router.dart）：阅读页在屏幕上时让出侧栏的位置，看起来和平时一样
+class BeneathReader extends StatelessWidget {
+  const BeneathReader({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      _Inset(width: PaneInsets._of(context)?.beneath ?? 0, child: child);
 }
 
 /// 包在阅读页外面：记下阅读页的动画走到哪了（[readerCoverProvider]），
-/// 侧栏还占着位置时往左多铺出 [ReaderGap] 那么宽（右边对齐）。手机上什么都不改
+/// 滑动当中让出中间的对话框（[PaneInsets.reader]）。手机上什么都不改
 class TabletReaderBox extends ConsumerStatefulWidget {
   const TabletReaderBox({super.key, required this.child});
 
@@ -95,25 +140,6 @@ class _TabletReaderBoxState extends ConsumerState<TabletReaderBox> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final gap =
-        context.dependOnInheritedWidgetOfExactType<ReaderGap>()?.width ?? 0;
-    return LayoutBuilder(
-      builder: (context, c) {
-        final size = Size(c.maxWidth + gap, c.maxHeight);
-        // 不管有没有多铺都是同样的结构：侧栏让开的那一下阅读页不重建
-        return OverflowBox(
-          alignment: Alignment.centerRight,
-          minWidth: size.width,
-          maxWidth: size.width,
-          minHeight: size.height,
-          maxHeight: size.height,
-          child: MediaQuery(
-            data: MediaQuery.of(context).copyWith(size: size),
-            child: widget.child,
-          ),
-        );
-      },
-    );
-  }
+  Widget build(BuildContext context) =>
+      _Inset(width: PaneInsets._of(context)?.reader ?? 0, child: widget.child);
 }

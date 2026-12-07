@@ -685,29 +685,37 @@ class PageTurnViewState extends State<PageTurnView>
     return LayoutBuilder(
       builder: (context, c) {
         _size = Size(max(1, c.maxWidth), max(1, c.maxHeight));
-        return Listener(
-          onPointerDown: _onPointerDown,
-          onPointerCancel: (_) => _pointerCancelled = true,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapUp: _onTap,
-            onLongPressStart: widget.onLongPress == null ? null : _onLongPress,
-            onLongPressMoveUpdate: widget.onLongPressMove == null
-                ? null
-                : (d) => widget.onLongPressMove!(d.localPosition),
-            onLongPressEnd: widget.onLongPressEnd == null
-                ? null
-                : (_) => widget.onLongPressEnd!(),
-            onHorizontalDragStart: _scrollMode ? null : _onHDragStart,
-            onHorizontalDragUpdate: _scrollMode ? null : _onHDragUpdate,
-            onHorizontalDragEnd: _scrollMode ? null : _onHDragEnd,
-            onHorizontalDragCancel: _scrollMode ? null : _onHDragCancel,
-            onVerticalDragStart: _scrollMode ? _onVDragStart : null,
-            onVerticalDragUpdate: _scrollMode ? _onVDragUpdate : null,
-            onVerticalDragEnd: _scrollMode ? _onVDragEnd : null,
-            // 滚动时被系统收走：停在原处就好，只是不再算"正在拖"
-            onVerticalDragCancel: _scrollMode ? () => _dragging = false : null,
-            child: _scrollMode ? _scrollPages() : _flatPages(),
+        // 裁到自己的范围：上一页、下一页的图层就排在左右两边的屏幕外面等着翻过来，
+        // 阅读页整个滑进滑出（打开、退出）时不裁的话，左边那张上一页会跟着露出来
+        return ClipRect(
+          child: Listener(
+            onPointerDown: _onPointerDown,
+            onPointerCancel: (_) => _pointerCancelled = true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapUp: _onTap,
+              onLongPressStart: widget.onLongPress == null
+                  ? null
+                  : _onLongPress,
+              onLongPressMoveUpdate: widget.onLongPressMove == null
+                  ? null
+                  : (d) => widget.onLongPressMove!(d.localPosition),
+              onLongPressEnd: widget.onLongPressEnd == null
+                  ? null
+                  : (_) => widget.onLongPressEnd!(),
+              onHorizontalDragStart: _scrollMode ? null : _onHDragStart,
+              onHorizontalDragUpdate: _scrollMode ? null : _onHDragUpdate,
+              onHorizontalDragEnd: _scrollMode ? null : _onHDragEnd,
+              onHorizontalDragCancel: _scrollMode ? null : _onHDragCancel,
+              onVerticalDragStart: _scrollMode ? _onVDragStart : null,
+              onVerticalDragUpdate: _scrollMode ? _onVDragUpdate : null,
+              onVerticalDragEnd: _scrollMode ? _onVDragEnd : null,
+              // 滚动时被系统收走：停在原处就好，只是不再算"正在拖"
+              onVerticalDragCancel: _scrollMode
+                  ? () => _dragging = false
+                  : null,
+              child: _scrollMode ? _scrollPages() : _flatPages(),
+            ),
           ),
         );
       },

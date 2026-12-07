@@ -70,55 +70,86 @@ class _TabletFrameState extends ConsumerState<TabletFrame> {
   Widget _layout(Widget pages, String location) {
     final prefs = ref.watch(tabletPrefsProvider);
     final docked = ref.watch(aiDockProvider) != null;
+    // 阅读页（全屏，见 reader_cover.dart）：在屏幕上（滑进滑出当中或铺满）时，页面这一栏从屏幕最左边开始，
+    // 盖在侧栏上面；阅读页底下的页面往右让出侧栏的宽度，位置、大小和平时一样，不重排也不跳
     final reading = location.startsWith('/reader/');
-    // 阅读页完全铺满了侧栏才让开、一开始退出就回来；滑进滑出当中侧栏占着位置，
-    // 阅读页还按整个宽度排、左边一条藏在侧栏底下（见 reader_cover.dart）
     final cover = ref.watch(readerCoverProvider);
+    final present = reading || cover != ReaderCover.none;
     final covered = reading && cover == ReaderCover.open;
-    final moving = reading || cover != ReaderCover.none;
     final size = MediaQuery.sizeOf(context);
     final dockW = aiDockWidth(size.width);
     // 竖着拿平板时同时开着侧栏和 AI 对话框，页面会挤得比手机还窄：这时侧栏先收成一窄条
     final open =
         prefs.sidebarOpen &&
-        (!docked ||
-            covered ||
-            size.width - sidebarWidth - dockW >= minPaneWidth);
-    final sideW = covered ? 0.0 : (open ? sidebarWidth : sidebarRailWidth);
-    final gap = moving ? sideW : 0.0;
+        (!docked || size.width - sidebarWidth - dockW >= minPaneWidth);
+    final sideW = open ? sidebarWidth : sidebarRailWidth;
     final middle = prefs.aiDock == AiDockSide.middle;
-    // 几栏一直按同样的顺序放着（宽度为 0 时不显示），页面导航那一栏的位置不变，不会被重建
     final dockMiddleW = docked && middle ? dockW : 0.0;
     final dockRightW = docked && !middle ? dockW : 0.0;
+    // 页面这一栏的左边：平时在侧栏、中间的对话框右边；阅读页铺满时对话框挪到最左边，书页紧挨着它；
+    // 滑进滑出当中从最左边开始（阅读页盖住侧栏）
+    final paneLeft = !present
+        ? sideW + dockMiddleW
+        : covered
+        ? dockMiddleW
+        : 0.0;
     // 停在中间的对话框往左（侧栏那边）滑关掉，停在右边的往右滑
     Widget dock() => AiDockPane(key: _dockKey, closeToLeft: middle);
+    // 几块一直按同样的顺序放着（宽度为 0 时不显示），页面导航那一栏不会被重建；后放的盖在先放的上面
     return ColoredBox(
       color: context.palette.paper,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Stack(
         children: [
-          SizedBox(
+          Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
             width: sideW,
-            child: sideW == 0
-                ? null
+            // 阅读页盖着时不接受点按、读屏也跳过它
+            child: IgnorePointer(
+              ignoring: present,
+              child: ExcludeSemantics(
+                excluding: present,
                 // 侧栏在页面导航外面：自己带一层 Overlay，按键的提示文字（Tooltip）才有地方显示
-                : Overlay.wrap(
-                    child: TabletSidebar(
-                      location: location,
-                      open: open,
-                      onToggle: () => _toggleSidebar(open),
-                    ),
+                child: Overlay.wrap(
+                  child: TabletSidebar(
+                    location: location,
+                    open: open,
+                    onToggle: () => _toggleSidebar(open),
                   ),
-          ),
-          SizedBox(width: dockMiddleW, child: dockMiddleW == 0 ? null : dock()),
-          Expanded(
-            child: _Pane(
-              left: sideW + dockMiddleW > 0,
-              right: dockRightW > 0,
-              child: ReaderGap(width: gap, child: pages),
+                ),
+              ),
             ),
           ),
-          SizedBox(width: dockRightW, child: dockRightW == 0 ? null : dock()),
+          Positioned(
+            left: covered ? 0 : sideW,
+            top: 0,
+            bottom: 0,
+            width: dockMiddleW,
+            child: dockMiddleW == 0 ? const SizedBox() : dock(),
+          ),
+          Positioned(
+            left: paneLeft,
+            top: 0,
+            bottom: 0,
+            right: dockRightW,
+            child: _Pane(
+              left: paneLeft > 0,
+              right: dockRightW > 0,
+              child: PaneInsets(
+                beneath: present ? sideW + dockMiddleW - paneLeft : 0,
+                reader: present ? dockMiddleW - paneLeft : 0,
+                child: pages,
+              ),
+            ),
+          ),
+          Positioned(
+            right: 0,
+            top: 0,
+            bottom: 0,
+            width: dockRightW,
+            child: dockRightW == 0 ? const SizedBox() : dock(),
+          ),
         ],
       ),
     );

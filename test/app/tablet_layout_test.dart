@@ -262,7 +262,7 @@ void main() {
     await app.unmount(tester);
   });
 
-  testWidgets('平板：阅读页不显示侧栏，横屏两页并排；开着 AI 对话框时书页让出位置，点书页关掉对话框', (tester) async {
+  testWidgets('平板：阅读页盖住侧栏，横屏两页并排；开着 AI 对话框时书页让出位置，点书页关掉对话框', (tester) async {
     tablet(tester);
     File(p.join(aiDir(app.paths), 'config.json'))
       ..createSync(recursive: true)
@@ -280,9 +280,18 @@ void main() {
       () async => currentPainter(tester) != null,
       reason: '首屏没有显示',
     );
-    expect(find.byType(TabletSidebar), findsNothing);
+    expect(
+      find.byType(TabletSidebar).hitTestable(),
+      findsNothing,
+      reason: '侧栏被盖住',
+    );
     expect(find.byType(AiChatPanel), findsOneWidget);
     final dockW = aiDockWidth(1280);
+    expect(tester.getTopLeft(find.byType(AiChatPanel)).dx, 0);
+    expect(
+      tester.getTopLeft(find.byType(TxtReaderView)).dx,
+      closeTo(dockW, 0.5),
+    );
     expect(
       tester.getSize(find.byType(TxtReaderView)).width,
       closeTo(1280 - dockW, 0.5),
@@ -300,6 +309,7 @@ void main() {
     await tester.tapAt(const Offset(640, 400));
     await tester.pumpAndSettle();
     expect(find.byType(AiChatPanel), findsNothing);
+    expect(tester.getRect(find.byType(TxtReaderView)).left, 0);
     expect(tester.getSize(find.byType(TxtReaderView)).width, 1280);
     expect(geometry().spread, isTrue);
     expect(geometry().size.width, 640);
@@ -307,45 +317,54 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byType(TxtReaderView), findsNothing);
-    expect(find.byType(TabletSidebar), findsOneWidget);
+    expect(find.byType(TabletSidebar).hitTestable(), findsWidgets);
     await app.unmount(tester);
   });
 
-  testWidgets('平板：阅读页滑进滑出时侧栏不动、书页宽度不变；退出一开始侧栏就回来', (tester) async {
+  testWidgets('平板：阅读页滑进滑出都盖在侧栏上面，侧栏和底下的书架不动、书页宽度不变', (tester) async {
     tablet(tester);
     await app.addBook('a', '青石镇旧事', percent: 0.3);
     File(app.paths.abs(p.join(AppPaths.booksDir, 'a.txt')))
         .writeAsBytesSync(TxtFixtures.bytes('std_chinese_gbk'));
     await app.pump(tester);
-    final sidebarW = tester.getSize(find.byType(TabletSidebar)).width;
+    final sidebar = tester.getRect(find.byType(TabletSidebar));
+    final shelf = tester.getRect(find.byType(BookshelfPage));
+    // 底下的侧栏和书架一直待在原处、大小不变
+    void stays() {
+      expect(tester.getRect(find.byType(TabletSidebar)), sidebar);
+      expect(tester.getRect(find.byType(BookshelfPage)), shelf);
+    }
+
     await tester.tap(find.text('青石镇旧事').last);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 120));
-    // 滑进来当中：侧栏还在，书页按整个宽度排（左边一条藏在侧栏底下）
-    expect(find.byType(TabletSidebar), findsOneWidget);
-    expect(tester.getSize(find.byType(TxtReaderView)).width, 1280);
-    expect(
-      tester.getTopRight(find.byType(TxtReaderView)).dx,
-      greaterThan(1280),
-    );
+    var over = false;
+    for (var i = 0; i < 30 && !over; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      stays();
+      // 书页按整个宽度排，从右边滑过来，滑到侧栏上面
+      expect(tester.getSize(find.byType(TxtReaderView)).width, 1280);
+      final left = tester.getTopLeft(find.byType(TxtReaderView)).dx;
+      over = left > 0 && left < sidebar.right;
+    }
+    expect(over, isTrue, reason: '滑进来当中盖在侧栏上面');
     await tester.pumpAndSettle();
     await waitFor(tester, () async => currentPainter(tester) != null);
-    expect(find.byType(TabletSidebar), findsNothing, reason: '铺满以后侧栏让开');
+    expect(tester.getRect(find.byType(TxtReaderView)).left, 0);
     expect(tester.getSize(find.byType(TxtReaderView)).width, 1280);
     final page = currentPainter(tester);
 
     await tester.binding.handlePopRoute();
     var leaving = false;
-    for (var i = 0; i < 20 && !leaving; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-      leaving =
-          find.byType(TxtReaderView).evaluate().isNotEmpty &&
-          tester.getTopLeft(find.byType(TxtReaderView)).dx > 0;
+    // 退出一开始走得快：一小步一小步看
+    for (var i = 0; i < 40 && !leaving; i++) {
+      await tester.pump(const Duration(milliseconds: 2));
+      if (find.byType(TxtReaderView).evaluate().isEmpty) break;
+      final left = tester.getTopLeft(find.byType(TxtReaderView)).dx;
+      leaving = left > 0 && left < sidebar.right;
     }
-    expect(leaving, isTrue);
-    // 退出当中：侧栏已经回来，书页不重排（还是同一页、同样宽）
-    expect(find.byType(TabletSidebar), findsOneWidget);
-    expect(tester.getSize(find.byType(TabletSidebar)).width, sidebarW);
+    expect(leaving, isTrue, reason: '滑出去当中也盖在侧栏上面');
+    // 退出当中：底下不动，书页不重排（还是同一页、同样宽）
+    stays();
     expect(tester.getSize(find.byType(TxtReaderView)).width, 1280);
     expect(identical(currentPainter(tester), page), isTrue);
     await tester.pumpAndSettle();
