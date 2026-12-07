@@ -31,10 +31,15 @@ AiChatRequest shelfChatRequest(WidgetRef ref, String scope) => AiChatRequest(
   },
 );
 
-/// 打开书房助手：接着上次那段对话（对话框里可以开新对话、切换到别的对话）
+/// 打开书房助手：接着上次那段对话（对话框里可以开新对话、切换到别的对话）。
+/// 平板上对话框开着时再点是关掉
 Future<void> openShelfAi(BuildContext context, WidgetRef ref) {
   final store = AiChatStore(ref.read(appPathsProvider));
-  return showAiChat(context, shelfChatRequest(ref, store.latestShelfScope()));
+  return showAiChat(
+    context,
+    shelfChatRequest(ref, store.latestShelfScope()),
+    toggle: true,
+  );
 }
 
 /// 书库、书架、笔记页上浮着的 AI 小圆按钮（只是按钮本身；摆在哪、怎么拖见 [AiFabLayer]）

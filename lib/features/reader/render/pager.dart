@@ -63,27 +63,52 @@ class BookPager extends ChangeNotifier {
   /// 每次排版一个章节的耗时（开发统计用）
   final layoutMs = <int>[];
 
+  /// 一次翻几页：两页并排时翻两页（[current] 是左边那页，[rightOf] 是右边那页）。
+  /// 每章从左页开始（像纸书每章另起一页）；一章页数是单数时最后一页的右边空着。
+  /// 按阅读位置打开（换了字号、窗口宽窄）时，那个位置所在的页放在左边：页首还是同一个字，
+  /// 不会每重排一次往前挪一页
+  int get _step => _geometry.spread ? 2 : 1;
+
+  /// 一章最后一屏的第一页
+  int _lastStart(SectionLayout l) {
+    final last = l.pageCount - 1;
+    return last - last % _step;
+  }
+
   PageRef? get current {
     final l = _layouts[_section];
     return l == null ? null : PageRef(l, _page.clamp(0, l.pageCount - 1));
   }
 
-  /// 上一页（可能在上一章）；还没排好或已经是第一页时为 null。
+  /// 上一屏的（左边）那页（可能在上一章）；还没排好或已经是第一页时为 null。
   PageRef? get previous {
     final l = _layouts[_section];
     if (l == null) return null;
-    if (_page > 0) return PageRef(l, _page - 1);
+    if (_page > 0) return PageRef(l, max(0, _page - _step));
     final p = _layouts[_section - 1];
-    return p == null ? null : PageRef(p, p.pageCount - 1);
+    return p == null ? null : PageRef(p, _lastStart(p));
   }
 
-  /// 下一页（可能在下一章）；还没排好或已经是最后一页时为 null。
+  /// 下一屏的（左边）那页（可能在下一章）；还没排好或已经是最后一页时为 null。
   PageRef? get next {
     final l = _layouts[_section];
     if (l == null) return null;
-    if (_page + 1 < l.pageCount) return PageRef(l, _page + 1);
+    if (_page + _step < l.pageCount) return PageRef(l, _page + _step);
     final n = _layouts[_section + 1];
     return n == null ? null : PageRef(n, 0);
+  }
+
+  /// 两页并排时 [left] 右边的那一页；不并排、或这一章到头了（右边空着）时为 null
+  PageRef? rightOf(PageRef left) {
+    if (!_geometry.spread || left.index + 1 >= left.pageCount) return null;
+    return PageRef(left.layout, left.index + 1);
+  }
+
+  /// 屏幕上看得见的几页（两页并排时是左右两页）
+  List<PageRef> get visible {
+    final cur = current;
+    if (cur == null) return const [];
+    return [cur, ?rightOf(cur)];
   }
 
   bool get atStart => _section == 0 && _page == 0;
@@ -91,7 +116,7 @@ class BookPager extends ChangeNotifier {
     final l = _layouts[_section];
     return l != null &&
         _section >= session.sectionCount - 1 &&
-        _page >= l.pageCount - 1;
+        _page + _step >= l.pageCount;
   }
 
   int get section => _section;
@@ -111,15 +136,15 @@ class BookPager extends ChangeNotifier {
     );
   }
 
-  /// 当前页读完时的位置：下一页页首所在段落的位置；本章最后一页时是本章末尾。
+  /// 当前页（两页并排时是这两页）读完时的位置：下一屏页首所在段落的位置；本章最后一屏时是本章末尾。
   /// 算进度用（把这一页的字也算进去），读到全书最后一页就是 100%。
   int? get pageEndOffset {
     final ref = current;
     if (ref == null) return null;
     final pages = ref.layout.pages;
     final i = ref.page.index;
-    return i + 1 < pages.length
-        ? max(pages[i + 1].startOffset, ref.page.startOffset)
+    return i + _step < pages.length
+        ? max(pages[i + _step].startOffset, ref.page.startOffset)
         : ref.layout.content.end;
   }
 
@@ -147,8 +172,8 @@ class BookPager extends ChangeNotifier {
   bool goNext() {
     final l = _layouts[_section];
     if (l == null) return false;
-    if (_page + 1 < l.pageCount) {
-      _page++;
+    if (_page + _step < l.pageCount) {
+      _page += _step;
     } else if (_layouts.containsKey(_section + 1)) {
       _section++;
       _page = 0;
@@ -167,10 +192,10 @@ class BookPager extends ChangeNotifier {
     final l = _layouts[_section];
     if (l == null) return false;
     if (_page > 0) {
-      _page--;
+      _page = max(0, _page - _step);
     } else if (_layouts.containsKey(_section - 1)) {
       _section--;
-      _page = _layouts[_section]!.pageCount - 1;
+      _page = _lastStart(_layouts[_section]!);
       _evict();
       unawaited(_preloadNeighbors());
     } else {

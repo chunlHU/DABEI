@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -45,19 +48,68 @@ final aiDockProvider = NotifierProvider<AiDockController, AiDock?>(
   AiDockController.new,
 );
 
-/// 停靠的对话框这一栏多宽：约 400，窗口窄时少一些，给页面留够地方
+/// 停靠的对话框这一栏多宽：约 280（横屏），窗口窄时少一些，给页面留够地方
 double aiDockWidth(double windowWidth) =>
-    (windowWidth * 0.36).clamp(320.0, 420.0);
+    (windowWidth * 0.22).clamp(260.0, 300.0);
 
-/// 停靠的对话框（没有打开的对话时什么都不画）
-class AiDockPane extends ConsumerWidget {
-  const AiDockPane({super.key, this.floating = false});
+/// 停靠的对话框（没有打开的对话时什么都不画）。
+/// 往屏幕边上（[closeToLeft] 为 true 时往左，否则往右）一滑就关掉，跟着手指走，松手没滑够就弹回来
+class AiDockPane extends ConsumerStatefulWidget {
+  const AiDockPane({super.key, this.closeToLeft = false});
 
-  /// 浮在页面上（阅读页里：不挤窄书页，免得重新排版）
-  final bool floating;
+  final bool closeToLeft;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AiDockPane> createState() => _AiDockPaneState();
+}
+
+class _AiDockPaneState extends ConsumerState<AiDockPane>
+    with SingleTickerProviderStateMixin {
+  /// 滑动的距离（往关掉的方向为正）
+  late final _slide = AnimationController.unbounded(vsync: this);
+
+  @override
+  void dispose() {
+    _slide.dispose();
+    super.dispose();
+  }
+
+  double get _sign => widget.closeToLeft ? -1 : 1;
+
+  void _onUpdate(DragUpdateDetails d) {
+    // 往回拉（往页面那边）不动
+    _slide.value = max(0, _slide.value + d.delta.dx * _sign);
+  }
+
+  void _onEnd(DragEndDetails d, double width) {
+    final v = d.velocity.pixelsPerSecond.dx * _sign;
+    if (_slide.value > width * 0.3 || v > 600) {
+      unawaited(
+        _slide
+            .animateTo(
+              width,
+              duration: const Duration(milliseconds: 160),
+              curve: Curves.easeOut,
+            )
+            .then((_) {
+              if (!mounted) return;
+              ref.read(aiDockProvider.notifier).close();
+              _slide.value = 0;
+            }),
+      );
+    } else {
+      unawaited(
+        _slide.animateTo(
+          0,
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final dock = ref.watch(aiDockProvider);
     if (dock == null) return const SizedBox.shrink();
     final pal = context.palette;
@@ -78,22 +130,33 @@ class AiDockPane extends ConsumerWidget {
         onDidRemovePage: (_) {},
       ),
     );
-    return Material(
-      color: pal.surface,
-      elevation: floating ? 8 : 0,
-      shadowColor: Colors.black38,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: floating
-              ? null
-              : Border.symmetric(
+    return LayoutBuilder(
+      builder: (context, c) => GestureDetector(
+        onHorizontalDragUpdate: _onUpdate,
+        onHorizontalDragEnd: (d) => _onEnd(d, c.maxWidth),
+        onHorizontalDragCancel: () => _slide.value = 0,
+        child: AnimatedBuilder(
+          animation: _slide,
+          builder: (context, child) => Transform.translate(
+            offset: Offset(_slide.value * _sign, 0),
+            child: child,
+          ),
+          child: Material(
+            color: pal.surface,
+            child: DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                border: Border.symmetric(
                   vertical: BorderSide(
                     color: pal.hairline,
                     width: hairlineWidth,
                   ),
                 ),
+              ),
+              child: panel,
+            ),
+          ),
         ),
-        child: panel,
       ),
     );
   }

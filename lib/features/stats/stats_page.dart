@@ -66,88 +66,123 @@ class _StatsPageState extends ConsumerState<StatsPage> {
           }),
           children: children,
         );
+    final finishedCard = card(
+      S.statsFinishedTitle,
+      Icons.auto_stories_outlined,
+      [_FinishedShelf(items: finished, paper: paper)],
+    );
+    final overviewCard = card(S.statsOverview, Icons.insights_rounded, [
+      _Tiles(
+        cells: [
+          (
+            S.statsTime,
+            formatReadingTimeShort(sum.totalMs),
+            sum.listenMs > 0
+                ? S.statsListenShort(formatReadingTimeShort(sum.listenMs))
+                : null,
+          ),
+          (
+            S.statsChars,
+            sum.chars == 0 ? '—' : formatWan(sum.chars),
+            sum.chars == 0 ? null : S.statsCharsEstimated,
+          ),
+          (
+            S.statsBooks,
+            // 只算在大备里读的（纸质书只在"读完的书"下面那一排）
+            S.statsBookCount(sum.books),
+            S.statsFinishedCount(finished.length),
+          ),
+          (
+            S.statsDays,
+            S.statsDayCount(sum.days),
+            sum.firstDay == null
+                ? null
+                : S.statsSince(_shortDate(sum.firstDay!)),
+          ),
+        ],
+      ),
+    ]);
+    final paceCard = card(S.statsPace, Icons.speed_rounded, [
+      _Rows(
+        rows: [
+          (S.statsPerWeek, S.statsBooksRate(rate.perWeek)),
+          (S.statsPerMonth, S.statsBooksRate(rate.perMonth)),
+          (
+            S.statsSpeed,
+            sum.charsPerHour == null
+                ? S.statsSpeedUnknown
+                : S.statsSpeedValue(formatWan(sum.charsPerHour!)),
+          ),
+          (S.statsTodayLabel, formatReadingTime(sum.todayMs)),
+          (S.statsWeek, formatReadingTime(sum.weekMs)),
+        ],
+      ),
+    ]);
+    final activityCard = card(S.statsActivity, Icons.calendar_month_outlined, [
+      _Activity(daily: sum.daily, first: sum.firstDay),
+    ]);
+    final perBookCard = sum.perBook.isEmpty
+        ? null
+        : card(S.statsEachBook, Icons.menu_book_outlined, [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+              child: Column(
+                children: [
+                  for (final r in sum.perBook.take(30))
+                    _BookRow(
+                      reading: r,
+                      book: books[r.bookId],
+                      item: byId[r.bookId],
+                    ),
+                ],
+              ),
+            ),
+          ]);
     return Scaffold(
       appBar: AppBar(title: Text(S.meStats)),
-      body: ListView(
-        padding: tabletListPadding(
-          context,
-          const EdgeInsets.fromLTRB(0, 4, 0, 32),
-        ),
-        children: [
-          card(S.statsFinishedTitle, Icons.auto_stories_outlined, [
-            _FinishedShelf(items: finished, paper: paper),
-          ]),
-          card(S.statsOverview, Icons.insights_rounded, [
-            _Tiles(
-              cells: [
-                (
-                  S.statsTime,
-                  formatReadingTimeShort(sum.totalMs),
-                  sum.listenMs > 0
-                      ? S.statsListenShort(formatReadingTimeShort(sum.listenMs))
-                      : null,
-                ),
-                (
-                  S.statsChars,
-                  sum.chars == 0 ? '—' : formatWan(sum.chars),
-                  sum.chars == 0 ? null : S.statsCharsEstimated,
-                ),
-                (
-                  S.statsBooks,
-                  // 只算在大备里读的（纸质书只在"读完的书"下面那一排）
-                  S.statsBookCount(sum.books),
-                  S.statsFinishedCount(finished.length),
-                ),
-                (
-                  S.statsDays,
-                  S.statsDayCount(sum.days),
-                  sum.firstDay == null
-                      ? null
-                      : S.statsSince(_shortDate(sum.firstDay!)),
-                ),
-              ],
-            ),
-          ]),
-          card(S.statsPace, Icons.speed_rounded, [
-            _Rows(
-              rows: [
-                (S.statsPerWeek, S.statsBooksRate(rate.perWeek)),
-                (S.statsPerMonth, S.statsBooksRate(rate.perMonth)),
-                (
-                  S.statsSpeed,
-                  sum.charsPerHour == null
-                      ? S.statsSpeedUnknown
-                      : S.statsSpeedValue(formatWan(sum.charsPerHour!)),
-                ),
-                (S.statsTodayLabel, formatReadingTime(sum.todayMs)),
-                (S.statsWeek, formatReadingTime(sum.weekMs)),
-              ],
-            ),
-          ]),
-          card(S.statsActivity, Icons.calendar_month_outlined, [
-            _Activity(daily: sum.daily, first: sum.firstDay),
-          ]),
-          if (sum.perBook.isNotEmpty)
-            card(S.statsEachBook, Icons.menu_book_outlined, [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                child: Column(
-                  children: [
-                    for (final r in sum.perBook.take(30))
-                      _BookRow(
-                        reading: r,
-                        book: books[r.bookId],
-                        item: byId[r.bookId],
-                      ),
-                  ],
-                ),
+      body: LayoutBuilder(
+        builder: (context, c) {
+          // 平板横屏：分成左右两列，高的（读完的书、活动）放左边，矮的（总览、节奏、每本书）放右边，
+          // 不用从上到下一张张往下翻
+          if (isTabletLayout(context) && c.maxWidth >= _twoColumnWidth) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(8, 4, 8, 32),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(children: [finishedCard, activityCard]),
+                  ),
+                  Expanded(
+                    child: Column(
+                      children: [overviewCard, paceCard, ?perBookCard],
+                    ),
+                  ),
+                ],
               ),
-            ]),
-        ],
+            );
+          }
+          return ListView(
+            padding: tabletListPadding(
+              context,
+              const EdgeInsets.fromLTRB(0, 4, 0, 32),
+            ),
+            children: [
+              finishedCard,
+              overviewCard,
+              paceCard,
+              activityCard,
+              ?perBookCard,
+            ],
+          );
+        },
       ),
     );
   }
 }
+
+/// 页面这一栏至少这么宽才分成两列（平板横屏）
+const _twoColumnWidth = 900.0;
 
 String _shortDate(DateTime d) =>
     '${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';

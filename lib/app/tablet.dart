@@ -84,3 +84,19 @@ EdgeInsets tabletListPadding(
   if (extra <= 0) return base;
   return base.copyWith(left: base.left + extra, right: base.right + extra);
 }
+
+/// 一栏里的页面：MediaQuery 的尺寸换成这一栏自己的
+/// （页面按 MediaQuery 算留白、网格每排几个，放在分栏里时要按这一栏算）
+class ColumnSize extends StatelessWidget {
+  const ColumnSize({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(size: c.biggest),
+      child: child,
+    ),
+  );
+}

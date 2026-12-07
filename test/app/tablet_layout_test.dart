@@ -3,8 +3,10 @@ import 'dart:io';
 
 import 'package:dabeidushu/app/strings.dart';
 import 'package:dabeidushu/app/tablet.dart';
+import 'package:dabeidushu/data/app_paths.dart';
 import 'package:dabeidushu/features/ai/ai_chat_sheet.dart';
 import 'package:dabeidushu/features/ai/ai_config.dart';
+import 'package:dabeidushu/features/ai/ai_dock.dart';
 import 'package:dabeidushu/features/ai/ai_entries.dart';
 import 'package:dabeidushu/features/bookshelf/booklists_page.dart';
 import 'package:dabeidushu/features/bookshelf/bookshelf_page.dart';
@@ -12,7 +14,9 @@ import 'package:dabeidushu/features/bookshelf/library.dart';
 import 'package:dabeidushu/features/library/library_page.dart';
 import 'package:dabeidushu/features/notes/note_repository.dart';
 import 'package:dabeidushu/features/notes/notes_page.dart';
+import 'package:dabeidushu/features/reader/page_turn_view.dart';
 import 'package:dabeidushu/features/reader/render/content.dart';
+import 'package:dabeidushu/features/reader/render/layout.dart';
 import 'package:dabeidushu/features/reader/txt_reader_view.dart';
 import 'package:dabeidushu/features/settings/settings_pages.dart';
 import 'package:dabeidushu/features/stats/stats_page.dart';
@@ -24,6 +28,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../helpers/fake_ai.dart';
+import '../helpers/fixtures.dart';
+import '../helpers/reader_tester.dart';
 import '../helpers/test_app.dart';
 
 void main() {
@@ -256,29 +262,83 @@ void main() {
     await app.unmount(tester);
   });
 
-  testWidgets('平板：阅读页全屏，不显示侧栏；开着的 AI 对话框浮在书页上；返回后侧栏回来', (tester) async {
+  testWidgets('平板：阅读页不显示侧栏，横屏两页并排；开着 AI 对话框时书页让出位置，点书页关掉对话框', (tester) async {
     tablet(tester);
     File(p.join(aiDir(app.paths), 'config.json'))
       ..createSync(recursive: true)
       ..writeAsStringSync(jsonEncode(fakeAiSettings().toJson()));
     await app.addBook('a', '青石镇旧事', percent: 0.3);
+    File(app.paths.abs(p.join(AppPaths.booksDir, 'a.txt')))
+        .writeAsBytesSync(TxtFixtures.bytes('std_chinese_gbk'));
     await app.pump(tester);
     await tap(tester, find.byType(AiFab));
     await tester.tap(find.text('青石镇旧事').last);
     await tester.pumpAndSettle();
     expect(find.byType(TxtReaderView), findsOneWidget);
+    await waitFor(
+      tester,
+      () async => currentPainter(tester) != null,
+      reason: '首屏没有显示',
+    );
     expect(find.byType(TabletSidebar), findsNothing);
+    expect(find.byType(AiChatPanel), findsOneWidget);
+    final dockW = aiDockWidth(1280);
     expect(
       tester.getSize(find.byType(TxtReaderView)).width,
-      1280,
-      reason: '书页不因为对话框变窄（不重新排版）',
+      closeTo(1280 - dockW, 0.5),
+      reason: '书页和对话框不重叠：书页让出对话框的位置',
     );
-    expect(find.byType(AiChatPanel), findsOneWidget);
+    PageGeometry geometry() => tester
+        .state<PageTurnViewState>(find.byType(PageTurnView))
+        .widget
+        .pager
+        .geometry;
+    expect(geometry().spread, isTrue, reason: '剩下的地方还够两页并排');
+    expect(geometry().size.width, closeTo((1280 - dockW) / 2, 0.5));
+
+    // 点一下书页：先关掉对话框，书页回到整个屏幕宽
+    await tester.tapAt(const Offset(640, 400));
+    await tester.pumpAndSettle();
+    expect(find.byType(AiChatPanel), findsNothing);
+    expect(tester.getSize(find.byType(TxtReaderView)).width, 1280);
+    expect(geometry().spread, isTrue);
+    expect(geometry().size.width, 640);
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byType(TxtReaderView), findsNothing);
     expect(find.byType(TabletSidebar), findsOneWidget);
+    await app.unmount(tester);
+  });
+
+  testWidgets('平板：再点一下 AI 按钮关掉对话框；往边上滑也能关掉', (tester) async {
+    tablet(tester);
+    File(p.join(aiDir(app.paths), 'config.json'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync(jsonEncode(fakeAiSettings().toJson()));
+    await app.pump(tester);
+    await tap(tester, find.byType(AiFab));
+    expect(find.byType(AiChatPanel), findsOneWidget);
+    await tap(tester, find.byType(AiFab));
+    expect(find.byType(AiChatPanel), findsNothing, reason: '再点一下是关掉');
+
+    // 停在中间：往左（侧栏那边）滑关掉；往右滑不关
+    await tap(tester, find.byType(AiFab));
+    final panel = find.byType(AiChatPanel);
+    await tester.drag(panel, const Offset(200, 0));
+    await tester.pumpAndSettle();
+    expect(panel, findsOneWidget);
+    await tester.drag(panel, const Offset(-200, 0));
+    await tester.pumpAndSettle();
+    expect(panel, findsNothing);
+
+    // 停在右边：往右滑关掉
+    final c = ProviderScope.containerOf(tester.element(find.byType(AiFab)));
+    await c.read(tabletPrefsProvider.notifier).setAiDock(AiDockSide.right);
+    await tap(tester, find.byType(AiFab));
+    await tester.drag(panel, const Offset(200, 0));
+    await tester.pumpAndSettle();
+    expect(panel, findsNothing);
     await app.unmount(tester);
   });
 

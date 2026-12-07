@@ -207,6 +207,7 @@ class ReaderSettings {
     this.keepScreenOn = true,
     this.immersive = true,
     this.clockBattery = true,
+    this.twoPages = true,
     this.epubBookStyle = false,
     this.purify = true,
     this.purifyMarker = true,
@@ -299,6 +300,9 @@ class ReaderSettings {
 
   /// 页面底部显示时间和电量
   final bool clockBattery;
+
+  /// 平板横屏时左右两页并排（像翻开的纸书）；窗口不够宽、上下滚动时还是一页
+  final bool twoPages;
 
   /// EPUB 使用书籍自带样式（false = 统一排版）
   final bool epubBookStyle;
@@ -404,6 +408,7 @@ class ReaderSettings {
     bool? keepScreenOn,
     bool? immersive,
     bool? clockBattery,
+    bool? twoPages,
     bool? epubBookStyle,
     bool? purify,
     bool? purifyMarker,
@@ -441,6 +446,7 @@ class ReaderSettings {
     keepScreenOn: keepScreenOn ?? this.keepScreenOn,
     immersive: immersive ?? this.immersive,
     clockBattery: clockBattery ?? this.clockBattery,
+    twoPages: twoPages ?? this.twoPages,
     epubBookStyle: epubBookStyle ?? this.epubBookStyle,
     purify: purify ?? this.purify,
     purifyMarker: purifyMarker ?? this.purifyMarker,
@@ -511,6 +517,7 @@ class ReaderSettings {
     'keepScreenOn': keepScreenOn,
     'immersive': immersive,
     'clockBattery': clockBattery,
+    'twoPages': twoPages,
     'epubBookStyle': epubBookStyle,
     'purify': purify,
     'purifyMarker': purifyMarker,
@@ -555,6 +562,7 @@ class ReaderSettings {
       keepScreenOn: flag('keepScreenOn', d.keepScreenOn),
       immersive: flag('immersive', d.immersive),
       clockBattery: flag('clockBattery', d.clockBattery),
+      twoPages: flag('twoPages', d.twoPages),
       epubBookStyle: flag('epubBookStyle', d.epubBookStyle),
       purify: flag('purify', d.purify),
       purifyMarker: flag('purifyMarker', d.purifyMarker),

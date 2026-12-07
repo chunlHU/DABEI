@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/builtin_labels.dart';
 import '../../app/pills.dart';
 import '../../app/strings.dart';
+import '../../app/tablet.dart';
 import '../../app/theme.dart';
 import '../../app/toast.dart';
 import '../../data/app_paths.dart';
@@ -18,6 +19,7 @@ import 'book_covers.dart';
 import 'book_open.dart';
 import 'motto_background.dart';
 import 'reading_cards.dart';
+import 'shelf_glance.dart';
 import 'shelf_grouping.dart';
 import 'shelf_prefs.dart';
 import 'widgets/book_cover.dart';
@@ -45,7 +47,11 @@ class ShelfViewArgs {
     this.emptyText,
     this.collapsed = const {},
     this.onToggleSection,
+    this.firstRow = true,
   });
+
+  /// 显示第一排（语录、在读区）。平板上从侧栏点了某个状态、标签时不显示：只看这些书
+  final bool firstRow;
 
   final List<ShelfSection> sections;
 
@@ -185,7 +191,8 @@ class _SectionHeader extends StatelessWidget {
 
 // ---------------- 第一排 ----------------
 
-/// 第一排：左边书架语录，右边在读区；两种视图一样
+/// 第一排：左边书架语录，右边在读区；两种视图一样。
+/// 平板横着放、地方够宽时语录和在读区窄一些，右边再放两张小卡：今天读了多久、连续读了几天
 class _FirstRow extends StatelessWidget {
   const _FirstRow({required this.args});
 
@@ -194,8 +201,18 @@ class _FirstRow extends StatelessWidget {
   static const height =
       _firstTop + firstBlockHeight + _firstBottom + hairlineWidth;
 
+  /// 这么宽（页面这一栏）才放得下四块
+  static const wideWidth = 880.0;
+
   @override
-  Widget build(BuildContext context) => SizedBox(
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) => _build(
+      context,
+      wide: isTabletLayout(context) && c.maxWidth >= wideWidth,
+    ),
+  );
+
+  Widget _build(BuildContext context, {required bool wide}) => SizedBox(
     height: height,
     child: Column(
       children: [
@@ -212,10 +229,12 @@ class _FirstRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
+                  flex: wide ? 5 : 1,
                   child: MottoBlock(motto: args.motto, onTap: args.onEditMotto),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
+                  flex: wide ? 5 : 1,
                   child: switch (args.readingStyle) {
                     ReadingStyle.spines => ReadingNow(
                       items: args.reading,
@@ -235,6 +254,12 @@ class _FirstRow extends StatelessWidget {
                     ),
                   },
                 ),
+                if (wide) ...[
+                  const SizedBox(width: 12),
+                  const Expanded(flex: 3, child: TodayGoalCard()),
+                  const SizedBox(width: 12),
+                  const Expanded(flex: 3, child: StreakCard()),
+                ],
               ],
             ),
           ),
@@ -506,7 +531,7 @@ class _ShelfList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final all = <Widget Function()>[
-      () => _FirstRow(args: args),
+      if (args.firstRow) () => _FirstRow(args: args),
       if (args.emptyText case final t?)
         () => Padding(
           padding: const EdgeInsets.all(32),

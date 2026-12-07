@@ -1304,6 +1304,46 @@ class StringsEn extends StringsZhHans {
   String get turnScrollShort => 'Scroll';
 
   @override
+  String get glanceToday => 'Today';
+
+  @override
+  String get glanceMinutes => 'min';
+
+  @override
+  String glanceGoal(int m) => 'Goal $m min';
+
+  @override
+  String get glanceGoalDone => 'Goal reached today';
+
+  @override
+  String get glanceGoalTitle => 'Daily reading goal';
+
+  @override
+  String get glanceStreak => 'Streak';
+
+  @override
+  String get glanceDays => 'days';
+
+  @override
+  String glanceLongest(int n) => 'Best $n';
+
+  @override
+  String get setPagesShort => 'Pages';
+
+  @override
+  String get pagesOne => 'Single';
+
+  @override
+  String get pagesTwo => 'Two';
+
+  @override
+  String get setTwoPages => 'Two pages in landscape';
+
+  @override
+  String get setTwoPagesHint =>
+      'On a tablet held sideways, show two pages side by side like an open book; scrolling mode always shows one';
+
+  @override
   String get moreSettings => 'More settings';
 
   @override

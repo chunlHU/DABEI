@@ -252,16 +252,27 @@ class ReaderTypography {
 
 /// 页面尺寸与正文区域（正文区域之外是页眉、页脚和边距）。
 class PageGeometry {
-  const PageGeometry({required this.size, required this.body});
+  const PageGeometry({
+    required this.size,
+    required this.body,
+    this.spread = false,
+  });
 
   /// 根据屏幕尺寸、安全区（刘海、手势条）和左右页边距 [side] 算出正文区域。
   /// [maxBodyWidth]：正文最宽多少（平板横屏时一行太长不好读，多出来的宽度留作两边的空白）。
+  /// [spread]：左右两页并排，每页占一半宽（[size] 是一页的尺寸）。
   factory PageGeometry.forScreen(
     Size size,
     EdgeInsets safe, {
     double side = 24,
     double? maxBodyWidth,
+    bool spread = false,
   }) {
+    if (spread) {
+      size = Size(size.width / 2, size.height);
+      // 两页并排时每页左右多留些白（外侧和中间书缝都是），一行不会贴着书缝
+      side = max(side, size.width * spreadMargin);
+    }
     if (maxBodyWidth != null && size.width - side * 2 > maxBodyWidth) {
       side = (size.width - maxBodyWidth) / 2;
     }
@@ -270,6 +281,7 @@ class PageGeometry {
     final bottom = safe.bottom + footerH;
     return PageGeometry(
       size: size,
+      spread: spread,
       body: Rect.fromLTRB(
         side,
         top,
@@ -279,15 +291,32 @@ class PageGeometry {
     );
   }
 
+  /// 两页并排时每页左右至少留出页宽的多少
+  static const spreadMargin = 0.065;
+
+  /// 屏幕至少多宽、而且横着时才两页并排（每页约 450 宽，和大一点的手机竖屏差不多）
+  static const spreadMinWidth = 900.0;
+
+  /// 这么大的地方能不能两页并排
+  static bool canSpread(Size size) =>
+      size.width >= spreadMinWidth && size.width > size.height;
+
+  /// 一页的尺寸（两页并排时是半个屏幕）
   final Size size;
   final Rect body;
 
-  @override
-  bool operator ==(Object other) =>
-      other is PageGeometry && other.size == size && other.body == body;
+  /// 左右两页并排：翻页一次翻两页
+  final bool spread;
 
   @override
-  int get hashCode => Object.hash(size, body);
+  bool operator ==(Object other) =>
+      other is PageGeometry &&
+      other.size == size &&
+      other.body == body &&
+      other.spread == spread;
+
+  @override
+  int get hashCode => Object.hash(size, body, spread);
 }
 
 /// 排好版的一个内容块（段落、图片或分隔线）。

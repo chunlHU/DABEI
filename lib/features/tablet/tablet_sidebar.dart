@@ -23,7 +23,7 @@ import '../settings/my_profile.dart';
 import 'tablet_prefs.dart';
 
 /// 侧栏展开时多宽
-const sidebarWidth = 248.0;
+const sidebarWidth = 188.0;
 
 /// 侧栏收起后的一窄条多宽（只剩图标）
 const sidebarRailWidth = 64.0;

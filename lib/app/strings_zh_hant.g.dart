@@ -1171,6 +1171,42 @@ class StringsZhHant extends StringsZhHans {
   String get turnScrollShort => '滾動';
 
   @override
+  String get glanceToday => '今日閱讀';
+
+  @override
+  String get glanceMinutes => '分鐘';
+
+  @override
+  String glanceGoal(int m) => '目標 $m 分鐘';
+
+  @override
+  String get glanceGoalDone => '今天的目標完成了';
+
+  @override
+  String get glanceGoalTitle => '每天讀多久';
+
+  @override
+  String get glanceStreak => '連續閱讀';
+
+  @override
+  String glanceLongest(int n) => '最長 $n 天';
+
+  @override
+  String get setPagesShort => '頁面';
+
+  @override
+  String get pagesOne => '單頁';
+
+  @override
+  String get pagesTwo => '雙頁';
+
+  @override
+  String get setTwoPages => '橫屏時兩頁並排';
+
+  @override
+  String get setTwoPagesHint => '平板橫著拿時左右各一頁，像翻開的紙書；上下滾動時還是一頁';
+
+  @override
   String get moreSettings => '更多設定';
 
   @override

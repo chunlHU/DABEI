@@ -9,6 +9,7 @@ import '../../app/logo.dart';
 import '../../app/router.dart';
 import '../../app/selection_bar.dart';
 import '../../app/strings.dart';
+import '../../app/tablet.dart';
 import '../../app/theme.dart';
 import '../../app/toast.dart';
 import '../../data/book_repository.dart';
@@ -158,6 +159,9 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
                         onToggleSection: (k) => setState(() {
                           if (!_collapsed.remove(k)) _collapsed.add(k);
                         }),
+                        // 平板上从侧栏只看某个状态、标签、书单的书：不放语录、在读区
+                        firstRow:
+                            !(isTabletLayout(context) && filter.only != null),
                         emptyText: visible.isEmpty
                             ? (_query.isNotEmpty
                                   ? S.shelfSearchEmpty

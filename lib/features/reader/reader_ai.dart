@@ -39,10 +39,18 @@ mixin ReaderAi<T extends ConsumerStatefulWidget> on ReaderListen<T> {
   /// 平板上停靠的对话框（在阅读页外面）：阅读页关掉时把这本书的对话框一起关掉
   AiDockController? _dock;
 
-  void _openAsk() {
+  /// [toggle]：点的是菜单里的"问这本书"，平板上开着时再点是关掉
+  void _openAsk({bool toggle = false}) {
     final r = bookAskRequest();
     _dock ??= ref.read(aiDockProvider.notifier);
-    unawaited(showAiChat(context, r, book: r));
+    unawaited(showAiChat(context, r, book: r, toggle: toggle));
+  }
+
+  /// 平板上点了一下书页：开着 AI 对话框时先把它关掉（这一下不翻页、不呼出菜单）
+  bool dismissAiDock() {
+    if (ref.read(aiDockProvider) == null) return false;
+    ref.read(aiDockProvider.notifier).close();
+    return true;
   }
 
   @override
@@ -55,7 +63,7 @@ mixin ReaderAi<T extends ConsumerStatefulWidget> on ReaderListen<T> {
 
   VoidCallback askMenuAction() => () {
     setMenu(false);
-    _openAsk();
+    _openAsk(toggle: true);
   };
 
   /// 从书架上的 AI 对话里点了"打开这本书接着问"：书打开后直接弹出这本书的对话

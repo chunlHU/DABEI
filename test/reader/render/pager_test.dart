@@ -68,6 +68,67 @@ void main() {
     expect(pager.current!.index, pages - 1);
   });
 
+  group('两页并排', () {
+    // 页面矮一些：一章多排几页
+    const spread = PageGeometry(
+      size: Size(390, 300),
+      body: Rect.fromLTRB(24, 40, 366, 260),
+      spread: true,
+    );
+
+    test('一次翻两页，每章从左页开始；章末单出来的一页右边空着', () async {
+      await pager.setGeometry(spread);
+      await pager.open(3);
+      await settle();
+      final pages = pager.current!.pageCount;
+      expect(pages, greaterThan(2));
+      expect(pager.visible.map((r) => r.index), [0, 1]);
+      final starts = [0];
+      while (pager.section == 3) {
+        expect(pager.goNext(), isTrue);
+        if (pager.section == 3) starts.add(pager.current!.index);
+      }
+      expect(starts, [for (var i = 0; i < pages; i += 2) i]);
+      expect(pager.current!.index, 0, reason: '下一章从左页开始');
+      // 往回翻到上一章最后一屏：和往后翻时一样的配对
+      expect(pager.goPrev(), isTrue);
+      expect(pager.section, 3);
+      expect(pager.current!.index, starts.last);
+      expect(
+        pager.rightOf(pager.current!)?.index,
+        pages.isEven ? pages - 1 : null,
+      );
+    });
+
+    test('进度按两页都读完算；换成两页并排时页首还是同一个字', () async {
+      await pager.open(6);
+      await settle();
+      pager.goNext();
+      final before = pager.position!;
+      await pager.setGeometry(spread);
+      expect(pager.position!.offset, before.offset);
+      expect(pager.position!.char, before.char);
+      final cur = pager.current!;
+      final third = cur.index + 2 < cur.pageCount
+          ? cur.layout.pages[cur.index + 2].startOffset
+          : cur.layout.content.end;
+      expect(pager.pageEndOffset, third);
+    });
+
+    test('窄的、竖着的屏幕不并排；并排时每页一半宽', () {
+      expect(PageGeometry.canSpread(const Size(1280, 800)), isTrue);
+      expect(PageGeometry.canSpread(const Size(800, 1280)), isFalse);
+      expect(PageGeometry.canSpread(const Size(851, 393)), isFalse);
+      final g = PageGeometry.forScreen(
+        const Size(1280, 800),
+        EdgeInsets.zero,
+        spread: true,
+      );
+      expect(g.size.width, 640);
+      expect(g.body.left, greaterThanOrEqualTo(640 * 0.065 - 0.01));
+    });
+  });
+
   test('记住的位置重新打开，回到同一页', () async {
     await pager.open(5);
     await settle();

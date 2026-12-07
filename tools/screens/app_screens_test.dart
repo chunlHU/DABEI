@@ -1150,10 +1150,13 @@ void main() {
       await sideTap(tester, S.sideReading);
       await capture(tester, key, 'tablet_${name}_reading', pixelRatio: 1);
       await sideTap(tester, S.sideNotes);
-      // 按书分组默认收起：展开前两本（从下往上点，点开的不挤走还没点的）
-      for (var k = 1; k >= 0; k--) {
-        await tester.tap(find.byType(NotesBookHeader).at(k));
-        await tester.pumpAndSettle();
+      // 竖屏按书分组默认收起：展开前两本（从下往上点，点开的不挤走还没点的）；
+      // 横屏分栏：中间一栏是书名，右边是第一本的笔记
+      if (find.byType(NotesBookHeader).evaluate().length > 1) {
+        for (var k = 1; k >= 0; k--) {
+          await tester.tap(find.byType(NotesBookHeader).at(k));
+          await tester.pumpAndSettle();
+        }
       }
       await capture(tester, key, 'tablet_${name}_notes', pixelRatio: 1);
       // 笔记详情、生成卡片
@@ -1182,6 +1185,7 @@ void main() {
       await tester.tap(find.byTooltip(S.aiCloseDock));
       await tester.pumpAndSettle();
       await sideTap(tester, S.tabMe);
+      await capture(tester, key, 'tablet_${name}_me', pixelRatio: 1);
       await tester.tap(find.text(S.settingsTitle));
       await tester.pumpAndSettle();
       await tester.tap(find.text(S.catTablet));
@@ -1202,6 +1206,19 @@ void main() {
     final book = (await tester.runAsync(
       () => app.db.select(app.db.books).getSingle(),
     ))!;
+    // 纸纹背景：两页合起来是一整张纸
+    await tester.runAsync(
+      () => app.db
+          .into(app.db.settings)
+          .insertOnConflictUpdate(
+            SettingsCompanion.insert(
+              key: ReaderSettings.key,
+              value: jsonEncode(
+                const ReaderSettings(theme: ReaderTheme.aged).toJson(),
+              ),
+            ),
+          ),
+    );
     tester.view.physicalSize = const Size(1280, 853) * 3;
     tester.view.devicePixelRatio = 3;
     final key = GlobalKey();

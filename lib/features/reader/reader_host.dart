@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/strings.dart';
+import '../../app/tablet.dart';
 import '../../app/theme.dart';
 import '../../app/toast.dart';
 import '../../data/book_repository.dart' show ReadingLocation;
@@ -101,6 +102,9 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     }
     return null;
   }
+
+  /// 正在上下滚动着自动阅读（这时不两页并排）；自动阅读那里覆盖
+  bool get scrollingPages => false;
 
   /// 设置变了（排版参数、净化由这里统一处理，阅读页处理其他的，例如 EPUB 排版方式）。
   /// 返回 true 表示内容本身变了，需要重新读取、排版。
@@ -635,7 +639,11 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
             onDragEnd: _selectDragEnd,
             onPage: (dir) => turnKey.currentState?.turn(dir),
             onCancel: _endSelecting,
-            cancelRect: NoteEntryTarget.cancelRectIn(g.size, g.body.bottom),
+            // 两页并排时取消按键放在两页中间
+            cancelRect: NoteEntryTarget.cancelRectIn(
+              g.spread ? Size(g.size.width * 2, g.size.height) : g.size,
+              g.body.bottom,
+            ),
             dark: theme.dark,
             actions: actions,
           ),
@@ -643,10 +651,13 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       ];
     }
     if (!showNoteIcon || menu) return const [];
-    // 小笔画在页面上（跟着翻页），这里只放透明的点击区域
+    // 小笔画在页面上（跟着翻页），这里只放透明的点击区域。
+    // 两页并排时只画在右页上（右边空着时画在左页上）
+    final cur = pager?.current;
+    final onRight = cur != null && pager!.rightOf(cur) != null;
     return [
       Positioned.fromRect(
-        rect: noteIconTapRect(g.body),
+        rect: noteIconTapRect(g.body).translate(onRight ? g.size.width : 0, 0),
         child: NoteEntryTarget(onTap: _startSelecting),
       ),
     ];
@@ -1308,12 +1319,20 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
           backgroundColor: theme.background,
           body: LayoutBuilder(
             builder: (context, c) {
+              final size = Size(c.maxWidth, c.maxHeight);
               final g = PageGeometry.forScreen(
-                Size(c.maxWidth, c.maxHeight),
+                size,
                 ReaderInsets.stable(MediaQuery.paddingOf(context)),
                 side: s.margin,
                 // 一行最多约 42 个字（手机上碰不到；平板横屏时两边留白）
                 maxBodyWidth: s.fontSize * 42,
+                // 平板横屏左右两页并排（手机横屏不并排：手机布局一律不变）
+                spread:
+                    s.twoPages &&
+                    s.turnMode != PageTurnMode.scroll &&
+                    !scrollingPages &&
+                    isTabletLayout(context) &&
+                    PageGeometry.canSpread(size),
               );
               // 换成背景图主题、图还在解码（几十毫秒）：先保持原来的样子，解码好了一次换上，不用重排两遍
               if (paper != null || !_waitingPaper) {

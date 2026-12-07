@@ -15,7 +15,8 @@ const minPaneWidth = 420.0;
 
 /// 平板布局的外框（包在 App 的页面导航外面，见 `MaterialApp.builder`）：
 /// 左边侧栏，右边是原来的页面；AI 对话框停靠在两栏中间或最右边。
-/// 阅读页全屏：不显示侧栏，AI 对话框浮在书页上（不挤窄书页，免得重新排版）。
+/// 阅读页全屏：不显示侧栏；开着 AI 对话框时书页让出它的位置、在剩下的地方重新排版
+/// （页首还是同一个字），书页和对话框不重叠。
 /// 手机上什么都不加，原样显示页面。
 class TabletFrame extends ConsumerStatefulWidget {
   const TabletFrame({super.key, required this.child});
@@ -32,7 +33,7 @@ class _TabletFrameState extends ConsumerState<TabletFrame> {
   /// 打开着的页面、滚动位置都不丢
   final _pagesKey = GlobalKey();
 
-  /// AI 对话框也一样：从侧边搬到浮在书页上时，输入了一半的字、滚动位置都还在
+  /// AI 对话框也一样：从中间搬到右边时，输入了一半的字、滚动位置都还在
   final _dockKey = GlobalKey();
 
   @override
@@ -80,56 +81,37 @@ class _TabletFrameState extends ConsumerState<TabletFrame> {
     final sideW = reading ? 0.0 : (open ? sidebarWidth : sidebarRailWidth);
     final middle = prefs.aiDock == AiDockSide.middle;
     // 几栏一直按同样的顺序放着（宽度为 0 时不显示），页面导航那一栏的位置不变，不会被重建
-    final dockMiddleW = docked && !reading && middle ? dockW : 0.0;
-    final dockRightW = docked && !reading && !middle ? dockW : 0.0;
+    final dockMiddleW = docked && middle ? dockW : 0.0;
+    final dockRightW = docked && !middle ? dockW : 0.0;
+    // 停在中间的对话框往左（侧栏那边）滑关掉，停在右边的往右滑
+    Widget dock() => AiDockPane(key: _dockKey, closeToLeft: middle);
     return ColoredBox(
       color: context.palette.paper,
-      child: Stack(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Positioned.fill(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  width: sideW,
-                  child: sideW == 0
-                      ? null
-                      // 侧栏在页面导航外面：自己带一层 Overlay，按键的提示文字（Tooltip）才有地方显示
-                      : Overlay.wrap(
-                          child: TabletSidebar(
-                            location: location,
-                            open: open,
-                            onToggle: () => _toggleSidebar(open),
-                          ),
-                        ),
-                ),
-                SizedBox(
-                  width: dockMiddleW,
-                  child: dockMiddleW == 0 ? null : AiDockPane(key: _dockKey),
-                ),
-                Expanded(
-                  child: _Pane(
-                    left: sideW + dockMiddleW > 0,
-                    right: dockRightW > 0,
-                    child: pages,
+          SizedBox(
+            width: sideW,
+            child: sideW == 0
+                ? null
+                // 侧栏在页面导航外面：自己带一层 Overlay，按键的提示文字（Tooltip）才有地方显示
+                : Overlay.wrap(
+                    child: TabletSidebar(
+                      location: location,
+                      open: open,
+                      onToggle: () => _toggleSidebar(open),
+                    ),
                   ),
-                ),
-                SizedBox(
-                  width: dockRightW,
-                  child: dockRightW == 0 ? null : AiDockPane(key: _dockKey),
-                ),
-              ],
+          ),
+          SizedBox(width: dockMiddleW, child: dockMiddleW == 0 ? null : dock()),
+          Expanded(
+            child: _Pane(
+              left: sideW + dockMiddleW > 0,
+              right: dockRightW > 0,
+              child: pages,
             ),
           ),
-          if (docked && reading)
-            Positioned(
-              top: 0,
-              bottom: 0,
-              width: dockW,
-              left: middle ? 0 : null,
-              right: middle ? null : 0,
-              child: AiDockPane(key: _dockKey, floating: true),
-            ),
+          SizedBox(width: dockRightW, child: dockRightW == 0 ? null : dock()),
         ],
       ),
     );

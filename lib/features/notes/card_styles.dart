@@ -250,6 +250,8 @@ class NoteCardStyleController extends Notifier<NoteCardStyle> {
 
   /// 这次的照片、画好的图都不要了（打开、关掉生成卡片时）：文件删掉，照片那里回到空的
   Future<void> clearAi() async {
+    // 生成卡片关掉时调（下一个微任务里）：整个 App 已经拆掉了就不用管了
+    if (!ref.mounted) return;
     if (state.aiPhoto == null && state.aiImage == null) return;
     await set(state.copyWith(clearAiPhoto: true, clearAiImage: true));
   }

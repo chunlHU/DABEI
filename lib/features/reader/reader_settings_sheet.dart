@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/builtin_labels.dart';
 import '../../app/sheet_parts.dart';
 import '../../app/strings.dart';
+import '../../app/tablet.dart';
 import '../../app/theme.dart';
 import '../../app/toast.dart';
 import '../settings/app_color_mode.dart';
@@ -264,6 +265,25 @@ class _QuickSettingsState extends ConsumerState<_QuickSettings> {
                   ],
                 ),
               ),
+              // 平板横屏：一页还是左右两页（上下滚动时总是一页）
+              if (isTabletLayout(context) && s.turnMode != PageTurnMode.scroll)
+                SheetRow(
+                  label: S.setPagesShort,
+                  child: Row(
+                    children: [
+                      for (final (two, name) in [
+                        (false, S.pagesOne),
+                        (true, S.pagesTwo),
+                      ])
+                        SheetPill(
+                          selected: s.twoPages == two,
+                          onTap: () =>
+                              _change((s) => s.copyWith(twoPages: two)),
+                          child: Text(name),
+                        ),
+                    ],
+                  ),
+                ),
               if (own)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),

@@ -16,6 +16,7 @@ import '../features/settings/data_storage/data_storage_page.dart';
 import '../features/settings/settings_pages.dart';
 import '../features/stats/stats_page.dart';
 import '../features/sync/cloud_sync_page.dart';
+import '../features/tablet/side_panel.dart' show sidePanelOpenProvider;
 import 'selection_bar.dart';
 import 'strings.dart';
 import 'tablet.dart';
@@ -171,14 +172,21 @@ class AppShell extends ConsumerWidget {
     final importing = ref.watch(importControllerProvider.select((s) => s.busy));
     final showAi = ref.watch(aiSettingsProvider.select((s) => s.showFab));
     final tablet = isTabletLayout(context);
+    // 平板上笔记详情从右边盖上来时也让开
+    final panel = ref.watch(sidePanelOpenProvider);
     return Scaffold(
       // AI 书房助手：书库、书架、笔记三页共用一个，放在外层，左右切页时它不跟着动；可以拖到别处。
-      // "我的"页不放；多选时（底部换成操作栏）和导入进度浮在底部时让开；
+      // "我的"页不放；多选时（底部换成操作栏）、导入进度浮在底部时、平板上开着右边的面板时让开；
       // 在设置里关掉时也不放（"我的"页里有入口）
       body: Stack(
         children: [
           Positioned.fill(child: shell),
-          if (showAi && shell.currentIndex < 3 && !hidden && !importing)
+          if (showAi &&
+              shell.currentIndex < 3 &&
+              !hidden &&
+              !importing &&
+              // 面板在笔记页里
+              !(panel && shell.currentIndex == 2))
             const Positioned.fill(child: AiFabLayer()),
         ],
       ),
