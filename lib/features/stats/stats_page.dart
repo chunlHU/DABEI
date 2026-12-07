@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/category_card.dart';
 import '../../app/router.dart';
 import '../../app/strings.dart';
+import '../../app/tablet.dart';
 import '../../app/theme.dart';
 import '../../data/book_repository.dart';
 import '../../data/database.dart';
@@ -68,7 +69,10 @@ class _StatsPageState extends ConsumerState<StatsPage> {
     return Scaffold(
       appBar: AppBar(title: Text(S.meStats)),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(0, 4, 0, 32),
+        padding: tabletListPadding(
+          context,
+          const EdgeInsets.fromLTRB(0, 4, 0, 32),
+        ),
         children: [
           card(S.statsFinishedTitle, Icons.auto_stories_outlined, [
             _FinishedShelf(items: finished, paper: paper),

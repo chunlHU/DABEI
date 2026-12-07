@@ -12,6 +12,7 @@ import '../../app/logo.dart';
 import '../../app/pills.dart';
 import '../../app/router.dart';
 import '../../app/strings.dart';
+import '../../app/tablet.dart';
 import '../../app/theme.dart';
 import '../../platform/reader_platform.dart';
 import '../ai/ai_config.dart';
@@ -25,6 +26,7 @@ import '../reader/reader_settings_sheet.dart' show themeName;
 import '../stats/reading_stats.dart';
 import '../sync/cloud_sync_controller.dart';
 import '../sync/cloud_sync_page.dart';
+import '../tablet/tablet_settings.dart';
 import '../update/update_checker.dart';
 import '../update/update_ui.dart';
 import 'app_color_mode.dart';
@@ -467,6 +469,14 @@ List<SettingsCategory> settingsCategories(
       summary: S.catShelfSummary,
       children: const [_ShelfPrefsRows()],
     ),
+    // 平板布局只在平板上有（手机上没有侧栏，这些设置用不上）
+    if (isTabletLayout(context))
+      (
+        title: S.catTablet,
+        icon: Icons.tablet_mac_outlined,
+        summary: S.catTabletSummary,
+        children: const [TabletSettingsRows()],
+      ),
     (
       title: S.catPurify,
       icon: Icons.cleaning_services_outlined,
@@ -551,7 +561,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     if (widget.open.contains(c.title)) i,
                 };
                 return ListView(
-                  padding: const EdgeInsets.fromLTRB(0, 4, 0, 32),
+                  padding: tabletListPadding(
+                    context,
+                    const EdgeInsets.fromLTRB(0, 4, 0, 32),
+                  ),
                   children: [
                     for (final (i, c) in cats.indexed)
                       CategoryCard(
@@ -956,7 +969,10 @@ class _MePageState extends ConsumerState<MePage> {
       body: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.only(bottom: 32),
+          padding: tabletListPadding(
+            context,
+            const EdgeInsets.only(bottom: 32),
+          ),
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/pills.dart';
 import '../../app/router.dart';
 import '../../app/strings.dart';
+import '../../app/tablet.dart';
 import '../../app/theme.dart';
 import '../../app/toast.dart';
 import 'library_catalog.dart';
@@ -78,8 +79,11 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
               else
                 LayoutBuilder(
                   builder: (context, c) {
-                    final cols = c.maxWidth > 560 ? 5 : 3;
                     const gap = 16.0;
+                    // 平板上封面和手机上差不多大，一排多放几本（不把封面放大）
+                    final cols = isTabletLayout(context)
+                        ? gridColumns(c.maxWidth, tile: 130, gap: gap)
+                        : (c.maxWidth > 560 ? 5 : 3);
                     final w = (c.maxWidth - gap * (cols - 1)) / cols;
                     return Wrap(
                       spacing: gap,

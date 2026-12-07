@@ -9,6 +9,7 @@ import '../../../app/app_info.dart';
 import '../../../app/app_restart.dart';
 import '../../../app/format.dart';
 import '../../../app/strings.dart';
+import '../../../app/tablet.dart';
 import '../../../app/theme.dart';
 import '../../../app/toast.dart';
 import '../../../data/app_paths.dart';
@@ -45,7 +46,10 @@ class _DataStoragePageState extends ConsumerState<DataStoragePage> {
     return Scaffold(
       appBar: AppBar(title: Text(S.meDataStorage)),
       body: ListView(
-        padding: const EdgeInsets.only(top: 8, bottom: 32),
+        padding: tabletListPadding(
+          context,
+          const EdgeInsets.only(top: 8, bottom: 32),
+        ),
         children: [
           _Group(
             children: [

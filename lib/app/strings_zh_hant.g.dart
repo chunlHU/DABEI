@@ -2704,4 +2704,115 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get aiModelSearch => '搜尋模型';
+
+  @override
+  String get sideLibrary => '公版書庫';
+
+  @override
+  String get sideShelf => '我的書架';
+
+  @override
+  String get sideBooklists => '我的書單';
+
+  @override
+  String get sideNotes => '我的筆記';
+
+  @override
+  String get sideStats => '我的統計';
+
+  @override
+  String get sideStates => '書籍狀態';
+
+  @override
+  String get sideReading => '在讀';
+
+  @override
+  String get sideUnread => '未讀';
+
+  @override
+  String get sideDone => '已讀完';
+
+  @override
+  String get sideTags => '標籤';
+
+  @override
+  String get sideBookTags => '書籍標籤';
+
+  @override
+  String get sideNoteTags => '筆記標籤';
+
+  @override
+  String get sideNoTags => '還沒有用過的標籤';
+
+  @override
+  String get sideCollapse => '收起側欄';
+
+  @override
+  String get sideExpand => '展開側欄';
+
+  @override
+  String get sideTagHint => '長按標籤可以重新命名、刪除';
+
+  @override
+  String get tagRename => '重新命名';
+
+  @override
+  String get tagDelete => '刪除標籤';
+
+  @override
+  String get tagRenameTitle => '重新命名標籤';
+
+  @override
+  String get tagRenameHint => '改成已有的標籤名時，兩個標籤合成一個';
+
+  @override
+  String tagDeleteTitle(String tag) => '刪除標籤「$tag」？';
+
+  @override
+  String tagDeleteBooks(int n) => '會從 $n 本書上去掉這個標籤，書不會刪除。';
+
+  @override
+  String get tagDeleteNotes => '會從所有用到它的筆記上去掉這個類別，筆記不會刪除。';
+
+  @override
+  String tagUpdatedBooks(int n) => '已更新 $n 本書';
+
+  @override
+  String tagUpdatedNotes(int n) => '已更新 $n 條筆記';
+
+  @override
+  String get tagPresetLocked => '預設的四個筆記類別不能改名或刪除';
+
+  @override
+  String get catTablet => '平板佈局';
+
+  @override
+  String get catTabletSummary => '左側欄顯示哪些項、AI 對話方塊的位置';
+
+  @override
+  String get setSidebarOpen => '展開左側欄';
+
+  @override
+  String get setSidebarOpenHint => '收起時只留一窄條圖示。點側欄頂上的按鈕也能收起、展開';
+
+  @override
+  String get setSidebarItems => '側欄顯示的內容';
+
+  @override
+  String get setSidebarItemsHint => '勾選要顯示的專案，按住右邊的把手拖動調整先後';
+
+  @override
+  String get sideGroupPages => '頁面';
+
+  @override
+  String get setAiDock => 'AI 對話方塊';
+
+  @override
+  List<String> get aiDockNames => const ['兩欄中間', '右側'];
+
+  @override
+  String get setAiDockHint => '平板上 AI 對話方塊不從底部彈出，停在側欄和頁面之間，或者頁面的右邊';
+
+  @override
+  String get aiCloseDock => '關閉對話方塊';
 }

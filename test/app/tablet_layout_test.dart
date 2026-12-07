@@ -1,0 +1,341 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dabeidushu/app/strings.dart';
+import 'package:dabeidushu/app/tablet.dart';
+import 'package:dabeidushu/features/ai/ai_chat_sheet.dart';
+import 'package:dabeidushu/features/ai/ai_config.dart';
+import 'package:dabeidushu/features/ai/ai_entries.dart';
+import 'package:dabeidushu/features/bookshelf/booklists_page.dart';
+import 'package:dabeidushu/features/bookshelf/bookshelf_page.dart';
+import 'package:dabeidushu/features/bookshelf/library.dart';
+import 'package:dabeidushu/features/library/library_page.dart';
+import 'package:dabeidushu/features/notes/note_repository.dart';
+import 'package:dabeidushu/features/notes/notes_page.dart';
+import 'package:dabeidushu/features/reader/render/content.dart';
+import 'package:dabeidushu/features/reader/txt_reader_view.dart';
+import 'package:dabeidushu/features/settings/settings_pages.dart';
+import 'package:dabeidushu/features/stats/stats_page.dart';
+import 'package:dabeidushu/features/tablet/tablet_prefs.dart';
+import 'package:dabeidushu/features/tablet/tablet_sidebar.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+
+import '../helpers/fake_ai.dart';
+import '../helpers/test_app.dart';
+
+void main() {
+  late TestApp app;
+
+  setUp(() => app = TestApp());
+  tearDown(() async {
+    debugTabletLayout = false;
+    await app.close();
+  });
+
+  /// 横放的 10 英寸平板
+  void tablet(WidgetTester tester) {
+    debugTabletLayout = null;
+    tester.view
+      ..physicalSize = const Size(2560, 1600)
+      ..devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+  }
+
+  Finder side(String text) => find.descendant(
+    of: find.byType(TabletSidebar),
+    matching: find.text(text),
+  );
+
+  Future<void> tap(WidgetTester tester, Finder f) async {
+    await tester.tap(f);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> addBooks() async {
+    await app.addBook('a', '三体', percent: 0.5, addedAt: 3);
+    await app.addBook('b', '活着', addedAt: 2);
+    await app.addBook('c', '围城', percent: 1, addedAt: 1);
+    final lib = LibraryRepository(app.db);
+    await lib.setTags('a', ['科幻', '小说']);
+    await lib.setTags('b', ['小说']);
+  }
+
+  testWidgets('平板：左边侧栏，没有底部导航；侧栏换页，书单、统计也在右栏里打开', (tester) async {
+    tablet(tester);
+    await addBooks();
+    await app.pump(tester);
+
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(TabletSidebar), findsOneWidget);
+    for (final t in [
+      S.sideLibrary,
+      S.sideShelf,
+      S.sideBooklists,
+      S.sideNotes,
+      S.sideStats,
+      S.sideStates,
+      S.sideBookTags,
+      S.sideNoteTags,
+    ]) {
+      expect(side(t), findsOneWidget, reason: t);
+    }
+    // 侧栏和页面并排：书架在侧栏右边
+    expect(
+      tester.getTopLeft(find.byType(BookshelfPage)).dx,
+      greaterThanOrEqualTo(sidebarWidth),
+    );
+
+    // 书籍状态：在读
+    await tap(tester, side(S.sideReading));
+    expect(find.text('三体'), findsWidgets);
+    expect(find.text('活着'), findsNothing);
+    // 书籍标签：小说（不管是不是主标签）
+    await tap(tester, side('小说'));
+    expect(find.text('三体'), findsWidgets);
+    expect(find.text('活着'), findsWidgets);
+    expect(find.text('围城'), findsNothing);
+    // 我的书架：从侧栏过来的筛选回到全部
+    await tap(tester, side(S.sideShelf));
+    expect(find.text('围城'), findsWidgets);
+
+    // 统计、书单盖在书架上，但还在右栏：侧栏一直在
+    await tap(tester, side(S.sideStats));
+    expect(find.byType(StatsPage), findsOneWidget);
+    expect(find.byType(TabletSidebar), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byType(StatsPage)).dx,
+      greaterThanOrEqualTo(sidebarWidth),
+    );
+    await tap(tester, side(S.sideBooklists));
+    expect(find.byType(BooklistsPage), findsOneWidget);
+    expect(find.byType(StatsPage), findsNothing, reason: '换页时盖着的先关掉');
+    await tap(tester, side(S.sideNotes));
+    expect(find.byType(BooklistsPage), findsNothing);
+    expect(find.byType(AllNotesPage), findsOneWidget);
+    await tap(tester, side(S.sideLibrary));
+    expect(find.byType(LibraryPage), findsOneWidget);
+
+    // 最下面"我的"：设置里有平板布局
+    await tap(tester, side(S.tabMe));
+    expect(find.byType(MePage), findsOneWidget);
+    await tap(tester, find.text(S.settingsTitle));
+    expect(find.text(S.catTablet), findsOneWidget);
+
+    // 收起：只剩图标，页面变宽；再展开
+    await tap(tester, find.byTooltip(S.sideCollapse));
+    expect(side(S.sideReading), findsNothing);
+    expect(tester.getSize(find.byType(TabletSidebar)).width, sidebarRailWidth);
+    await tap(tester, find.byTooltip(S.sideExpand));
+    expect(side(S.sideReading), findsOneWidget);
+
+    await app.unmount(tester);
+  });
+
+  testWidgets('平板设置：去掉侧栏里的一项、换顺序，侧栏马上跟着变', (tester) async {
+    tablet(tester);
+    await app.pump(tester);
+    await tap(tester, side(S.tabMe));
+    await tap(tester, find.text(S.settingsTitle));
+    await tap(tester, find.text(S.catTablet));
+    // 设置页右栏里的勾选框（侧栏里也有"公版书库"）
+    final box = find.descendant(
+      of: find.byType(SettingsPage),
+      matching: find.widgetWithText(CheckboxListTile, S.sideLibrary),
+    );
+    await tester.ensureVisible(box);
+    await tester.pumpAndSettle();
+    await tap(tester, box);
+    expect(side(S.sideLibrary), findsNothing);
+    await tap(tester, box);
+    expect(side(S.sideLibrary), findsOneWidget);
+
+    final c = ProviderScope.containerOf(
+      tester.element(find.byType(SettingsPage)),
+    );
+    await c.read(tabletPrefsProvider.notifier).move(SidebarGroup.pages, 4, 0);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(side(S.sideStats)).dy,
+      lessThan(tester.getTopLeft(side(S.sideLibrary)).dy),
+    );
+    await app.unmount(tester);
+  });
+
+  testWidgets('平板：长按侧栏里的书籍标签可以改名，书上的标签跟着改', (tester) async {
+    tablet(tester);
+    await addBooks();
+    await app.pump(tester);
+    await tester.longPress(side('科幻'));
+    await tester.pumpAndSettle();
+    await tap(tester, find.text(S.tagRename));
+    await tester.enterText(find.byType(TextField), '硬科幻');
+    await tap(
+      tester,
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(side('硬科幻'), findsOneWidget);
+    expect(side('科幻'), findsNothing);
+    final a = await (app.db.select(
+      app.db.books,
+    )..where((b) => b.id.equals('a'))).getSingle();
+    expect(a.tagList, ['硬科幻', '小说']);
+
+    // 删除：书还在，标签没了
+    await tester.longPress(side('小说'));
+    await tester.pumpAndSettle();
+    await tap(tester, find.text(S.tagDelete));
+    expect(find.text(S.tagDeleteBooks(2)), findsOneWidget);
+    await tap(tester, find.widgetWithText(FilledButton, S.tagDelete));
+    expect(side('小说'), findsNothing);
+    expect(find.text('活着'), findsWidgets);
+    await app.unmount(tester);
+  });
+
+  testWidgets('平板：AI 对话框不从底部弹出，停在两栏中间；可以换到右边、关掉', (tester) async {
+    tablet(tester);
+    File(p.join(aiDir(app.paths), 'config.json'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync(jsonEncode(fakeAiSettings().toJson()));
+    await app.addBook('a', '三体');
+    await app.pump(tester);
+
+    await tap(tester, find.byType(AiFab));
+    expect(find.byType(AiChatPanel), findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
+    final panel = tester.getRect(find.byType(AiChatPanel));
+    final page = tester.getRect(find.byType(BookshelfPage));
+    expect(panel.left, greaterThanOrEqualTo(sidebarWidth - 1));
+    expect(panel.right, lessThanOrEqualTo(page.left + 1));
+    expect(panel.height, 800, reason: '占满整个高');
+
+    // 开着对话框也能换页面
+    await tap(tester, side(S.sideNotes));
+    expect(find.byType(AiChatPanel), findsOneWidget);
+
+    await tap(tester, find.byTooltip(S.aiCloseDock));
+    expect(find.byType(AiChatPanel), findsNothing);
+
+    final c = ProviderScope.containerOf(tester.element(find.byType(AiFab)));
+    await c.read(tabletPrefsProvider.notifier).setAiDock(AiDockSide.right);
+    await tap(tester, find.byType(AiFab));
+    final right = tester.getRect(find.byType(AiChatPanel));
+    expect(right.right, 1280);
+    expect(
+      right.left,
+      greaterThanOrEqualTo(tester.getRect(find.byType(AllNotesPage)).right - 1),
+    );
+    await app.unmount(tester);
+  });
+
+  testWidgets('竖着拿平板开着 AI 对话框：侧栏先收成窄条，页面那一栏变窄也不出现底部导航', (tester) async {
+    debugTabletLayout = null;
+    tester.view
+      ..physicalSize = const Size(1600, 2560)
+      ..devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    File(p.join(aiDir(app.paths), 'config.json'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync(jsonEncode(fakeAiSettings().toJson()));
+    await app.pump(tester);
+    expect(side(S.sideReading), findsOneWidget, reason: '没开对话框时侧栏展开');
+    await tap(tester, find.byType(AiFab));
+    expect(find.byType(AiChatPanel), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(side(S.sideReading), findsNothing, reason: '收成窄条');
+    expect(tester.getSize(find.byType(BookshelfPage)).width, greaterThan(400));
+    // 点展开：关掉对话框，侧栏回来
+    await tap(tester, find.byTooltip(S.sideExpand));
+    expect(find.byType(AiChatPanel), findsNothing);
+    expect(side(S.sideReading), findsOneWidget);
+    await app.unmount(tester);
+  });
+
+  testWidgets('平板：阅读页全屏，不显示侧栏；开着的 AI 对话框浮在书页上；返回后侧栏回来', (tester) async {
+    tablet(tester);
+    File(p.join(aiDir(app.paths), 'config.json'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync(jsonEncode(fakeAiSettings().toJson()));
+    await app.addBook('a', '青石镇旧事', percent: 0.3);
+    await app.pump(tester);
+    await tap(tester, find.byType(AiFab));
+    await tester.tap(find.text('青石镇旧事').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(TxtReaderView), findsOneWidget);
+    expect(find.byType(TabletSidebar), findsNothing);
+    expect(
+      tester.getSize(find.byType(TxtReaderView)).width,
+      1280,
+      reason: '书页不因为对话框变窄（不重新排版）',
+    );
+    expect(find.byType(AiChatPanel), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(TxtReaderView), findsNothing);
+    expect(find.byType(TabletSidebar), findsOneWidget);
+    await app.unmount(tester);
+  });
+
+  testWidgets('手机上照旧：底部导航、AI 从底部弹出，没有侧栏', (tester) async {
+    debugTabletLayout = null;
+    tester.view
+      ..physicalSize = const Size(1080, 2400)
+      ..devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    await app.pump(tester);
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(TabletSidebar), findsNothing);
+    await app.unmount(tester);
+  });
+
+  test('标签改名、删除：改到所有书和笔记上，自己加的标签列表跟着改', () async {
+    await addBooks();
+    final lib = LibraryRepository(app.db);
+    expect(await lib.renameTag('小说', '长篇'), 2);
+    Future<List<String>> tagsOf(String id) async => (await (app.db.select(
+      app.db.books,
+    )..where((b) => b.id.equals(id))).getSingle()).tagList;
+    expect(await tagsOf('a'), ['科幻', '长篇']);
+    expect(await tagsOf('b'), ['长篇']);
+    expect(await lib.customTags(), ['长篇']);
+    expect(await lib.renameTag('科幻', null), 1);
+    expect(await tagsOf('a'), ['长篇']);
+    await lib.renameTag('长篇', null);
+    expect(await lib.customTags(), isEmpty);
+
+    final notes = NoteRepository(app.db, app.paths);
+    const anchor = NoteAnchor(
+      start: ParaPosition(0),
+      end: ParaPosition(0, 0, 2),
+    );
+    final id = await notes.add(
+      bookId: 'a',
+      kind: NoteKind.text,
+      anchor: anchor,
+      quote: '原文',
+      body: '想法',
+      tags: const ['金句', '想法'],
+    );
+    await notes.add(
+      bookId: 'b',
+      kind: NoteKind.text,
+      anchor: anchor,
+      quote: '原文',
+      body: '另一条',
+      tags: const ['想法'],
+    );
+    expect(await notes.watchTagCounts().first, {'金句': 1, '想法': 1});
+    expect(await notes.renameTag('金句', '名句'), 1);
+    final n = await (app.db.select(
+      app.db.notes,
+    )..where((x) => x.id.equals(id))).getSingle();
+    expect(n.tagList, ['名句', '想法']);
+    expect(await notes.customTags(), ['名句']);
+  });
+}

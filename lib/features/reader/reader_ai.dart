@@ -7,6 +7,7 @@ import '../../app/strings.dart';
 import '../ai/ai_chat_sheet.dart';
 import '../ai/ai_context.dart';
 import '../ai/ai_data.dart';
+import '../ai/ai_dock.dart';
 import 'reader_listen.dart';
 import 'render/content.dart';
 
@@ -35,9 +36,21 @@ mixin ReaderAi<T extends ConsumerStatefulWidget> on ReaderListen<T> {
     system: (q) async => bookSystemPrompt(await collectBookAsk(), q),
   );
 
+  /// 平板上停靠的对话框（在阅读页外面）：阅读页关掉时把这本书的对话框一起关掉
+  AiDockController? _dock;
+
   void _openAsk() {
     final r = bookAskRequest();
+    _dock ??= ref.read(aiDockProvider.notifier);
     unawaited(showAiChat(context, r, book: r));
+  }
+
+  @override
+  void dispose() {
+    final dock = _dock, id = bookId;
+    // 不能在拆界面的这一帧里改 provider
+    if (dock != null) unawaited(Future.microtask(() => dock.closeBook(id)));
+    super.dispose();
   }
 
   VoidCallback askMenuAction() => () {

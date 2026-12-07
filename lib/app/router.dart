@@ -18,6 +18,7 @@ import '../features/stats/stats_page.dart';
 import '../features/sync/cloud_sync_page.dart';
 import 'selection_bar.dart';
 import 'strings.dart';
+import 'tablet.dart';
 import 'theme.dart';
 
 abstract final class AppRoutes {
@@ -157,6 +158,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 
 /// 底部导航：书库 · 书架 · 笔记 · 我的。上面一道极细线，没有色块和阴影。
 /// 书架、笔记多选时藏起来，那个位置换成多选的操作栏。
+/// 平板上没有底部导航：换页面用左边的侧栏（见 TabletFrame）。
 class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.shell});
 
@@ -168,6 +170,7 @@ class AppShell extends ConsumerWidget {
     final hidden = ref.watch(shellNavHiddenProvider);
     final importing = ref.watch(importControllerProvider.select((s) => s.busy));
     final showAi = ref.watch(aiSettingsProvider.select((s) => s.showFab));
+    final tablet = isTabletLayout(context);
     return Scaffold(
       // AI 书房助手：书库、书架、笔记三页共用一个，放在外层，左右切页时它不跟着动；可以拖到别处。
       // "我的"页不放；多选时（底部换成操作栏）和导入进度浮在底部时让开；
@@ -179,7 +182,7 @@ class AppShell extends ConsumerWidget {
             const Positioned.fill(child: AiFabLayer()),
         ],
       ),
-      bottomNavigationBar: hidden
+      bottomNavigationBar: hidden || tablet
           ? null
           : DecoratedBox(
               decoration: BoxDecoration(
@@ -221,6 +224,7 @@ class AppShell extends ConsumerWidget {
 
 /// 底部几个页面左右滑动切换：滑到哪一页，底部导航跟着选中；点底部导航直接换页，不滑动。
 /// 每一页都保留着（滚动位置、展开折叠都在）。书架、笔记多选时不能滑（底部换成了多选的操作栏）。
+/// 平板上也不能滑：页面在侧栏里换，左右滑动留给页面自己（书单的横向列表等）。
 class SwipeBranches extends ConsumerStatefulWidget {
   const SwipeBranches({super.key, required this.shell, required this.children});
 
@@ -252,7 +256,7 @@ class _SwipeBranchesState extends ConsumerState<SwipeBranches> {
 
   @override
   Widget build(BuildContext context) {
-    final locked = ref.watch(shellNavHiddenProvider);
+    final locked = ref.watch(shellNavHiddenProvider) || isTabletLayout(context);
     return PageView(
       controller: _pages,
       physics: locked

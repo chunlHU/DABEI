@@ -8,6 +8,7 @@ import '../../app/builtin_labels.dart';
 import '../../app/pills.dart';
 import '../../app/router.dart';
 import '../../app/strings.dart';
+import '../../app/tablet.dart';
 import '../../app/theme.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
@@ -132,7 +133,10 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
             ],
           ),
           body: ListView(
-            padding: const EdgeInsets.only(top: 4, bottom: 24),
+            padding: tabletListPadding(
+              context,
+              const EdgeInsets.only(top: 4, bottom: 24),
+            ),
             children: [
               NoteCard(
                 note: n,

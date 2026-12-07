@@ -3009,4 +3009,88 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String cardAiFailed(String reason) => 'Couldn’t create it: $reason';
   @override
   String get cardAiDone => 'Done';
+
+  // ---------------- Tablet layout ----------------
+  @override
+  String get sideLibrary => 'Public domain';
+  @override
+  String get sideShelf => 'My shelf';
+  @override
+  String get sideBooklists => 'My booklists';
+  @override
+  String get sideNotes => 'My notes';
+  @override
+  String get sideStats => 'My stats';
+  @override
+  String get sideStates => 'Status';
+  @override
+  String get sideAll => 'All';
+  @override
+  String get sideReading => 'Reading';
+  @override
+  String get sideUnread => 'Unread';
+  @override
+  String get sideDone => 'Finished';
+  @override
+  String get sideTags => 'Tags';
+  @override
+  String get sideBookTags => 'Book tags';
+  @override
+  String get sideNoteTags => 'Note tags';
+  @override
+  String get sideNoTags => 'No tags in use yet';
+  @override
+  String get sideCollapse => 'Collapse sidebar';
+  @override
+  String get sideExpand => 'Expand sidebar';
+  @override
+  String get sideTagHint => 'Long-press a tag to rename or delete it';
+  @override
+  String get tagRename => 'Rename';
+  @override
+  String get tagDelete => 'Delete tag';
+  @override
+  String get tagRenameTitle => 'Rename tag';
+  @override
+  String get tagRenameHint => 'Renaming to an existing tag merges the two';
+  @override
+  String tagDeleteTitle(String tag) => 'Delete the tag “$tag”?';
+  @override
+  String tagDeleteBooks(int n) =>
+      'The tag will be removed from $n ${n == 1 ? 'book' : 'books'}. The books stay.';
+  @override
+  String get tagDeleteNotes =>
+      'The category will be removed from every note that uses it. The notes stay.';
+  @override
+  String tagUpdatedBooks(int n) => 'Updated $n ${n == 1 ? 'book' : 'books'}';
+  @override
+  String tagUpdatedNotes(int n) => 'Updated $n ${n == 1 ? 'note' : 'notes'}';
+  @override
+  String get tagPresetLocked =>
+      'The four built-in note categories can’t be renamed or deleted';
+  @override
+  String get catTablet => 'Tablet layout';
+  @override
+  String get catTabletSummary => 'Sidebar items, where the AI panel opens';
+  @override
+  String get setSidebarOpen => 'Expand the sidebar';
+  @override
+  String get setSidebarOpenHint =>
+      'When collapsed only a narrow strip of icons is left. The button at the top of the sidebar does the same';
+  @override
+  String get setSidebarItems => 'Sidebar items';
+  @override
+  String get setSidebarItemsHint =>
+      'Tick the items to show; drag the handle on the right to reorder';
+  @override
+  String get sideGroupPages => 'Pages';
+  @override
+  String get setAiDock => 'AI panel';
+  @override
+  List<String> get aiDockNames => const ['Between the columns', 'On the right'];
+  @override
+  String get setAiDockHint =>
+      'On a tablet the AI panel stays open beside the page instead of sliding up from the bottom';
+  @override
+  String get aiCloseDock => 'Close the panel';
 }

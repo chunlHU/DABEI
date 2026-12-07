@@ -9,6 +9,7 @@ import '../../app/category_card.dart';
 import '../../app/pills.dart';
 import '../../app/router.dart';
 import '../../app/strings.dart';
+import '../../app/tablet.dart';
 import '../../app/theme.dart';
 import '../../app/toast.dart';
 import '../../data/book_repository.dart';
@@ -145,7 +146,10 @@ class _BooklistsPageState extends ConsumerState<BooklistsPage> {
               ),
             )
           : ListView(
-              padding: const EdgeInsets.fromLTRB(0, 4, 0, 32),
+              padding: tabletListPadding(
+                context,
+                const EdgeInsets.fromLTRB(0, 4, 0, 32),
+              ),
               children: [
                 for (final l in lists)
                   _booklistCard(
@@ -430,7 +434,10 @@ class BooklistPage extends ConsumerWidget {
               ),
             )
           : ListView(
-              padding: const EdgeInsets.fromLTRB(0, 4, 0, 32),
+              padding: tabletListPadding(
+                context,
+                const EdgeInsets.fromLTRB(0, 4, 0, 32),
+              ),
               children: [
                 for (final (i, b) in books.indexed) ...[
                   if (i > 0) const Divider(height: hairlineWidth, indent: 82),

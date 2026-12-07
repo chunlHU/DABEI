@@ -1219,6 +1219,46 @@ class StringsZhHans {
   String cardAiFailed(String reason) => '没画成：$reason';
   String get cardAiDone => '画好了';
   String get aiModelSearch => '搜索模型';
+
+  // ---------------- 平板布局 ----------------
+  String get sideLibrary => '公版书库';
+  String get sideShelf => '我的书架';
+  String get sideBooklists => '我的书单';
+  String get sideNotes => '我的笔记';
+  String get sideStats => '我的统计';
+  String get sideStates => '书籍状态';
+  String get sideAll => '全部';
+  String get sideReading => '在读';
+  String get sideUnread => '未读';
+  String get sideDone => '已读完';
+  String get sideTags => '标签';
+  String get sideBookTags => '书籍标签';
+  String get sideNoteTags => '笔记标签';
+  String get sideNoTags => '还没有用过的标签';
+  String get sideCollapse => '收起侧栏';
+  String get sideExpand => '展开侧栏';
+  String get sideTagHint => '长按标签可以重命名、删除';
+  String get tagRename => '重命名';
+  String get tagDelete => '删除标签';
+  String get tagRenameTitle => '重命名标签';
+  String get tagRenameHint => '改成已有的标签名时，两个标签合成一个';
+  String tagDeleteTitle(String tag) => '删除标签「$tag」？';
+  String tagDeleteBooks(int n) => '会从 $n 本书上去掉这个标签，书不会删除。';
+  String get tagDeleteNotes => '会从所有用到它的笔记上去掉这个类别，笔记不会删除。';
+  String tagUpdatedBooks(int n) => '已更新 $n 本书';
+  String tagUpdatedNotes(int n) => '已更新 $n 条笔记';
+  String get tagPresetLocked => '预设的四个笔记类别不能改名或删除';
+  String get catTablet => '平板布局';
+  String get catTabletSummary => '左侧栏显示哪些项、AI 对话框的位置';
+  String get setSidebarOpen => '展开左侧栏';
+  String get setSidebarOpenHint => '收起时只留一窄条图标。点侧栏顶上的按钮也能收起、展开';
+  String get setSidebarItems => '侧栏显示的内容';
+  String get setSidebarItemsHint => '勾选要显示的项目，按住右边的把手拖动调整先后';
+  String get sideGroupPages => '页面';
+  String get setAiDock => 'AI 对话框';
+  List<String> get aiDockNames => const ['两栏中间', '右侧'];
+  String get setAiDockHint => '平板上 AI 对话框不从底部弹出，停在侧栏和页面之间，或者页面的右边';
+  String get aiCloseDock => '关闭对话框';
 }
 
 /// 字数写成"32 万""8,600"（一万以上按万）；英文写成"320K""1.2M"

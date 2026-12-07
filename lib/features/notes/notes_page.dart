@@ -9,6 +9,7 @@ import '../../app/pills.dart';
 import '../../app/router.dart';
 import '../../app/selection_bar.dart';
 import '../../app/strings.dart';
+import '../../app/tablet.dart';
 import '../../app/theme.dart';
 import '../../app/toast.dart';
 import 'note_export.dart';
@@ -382,13 +383,12 @@ class _AllNotesPageState extends ConsumerState<AllNotesPage> {
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
                     sliver: SliverGrid.builder(
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 3,
-                            mainAxisSpacing: 8,
-                            crossAxisSpacing: 8,
-                            childAspectRatio: 0.95,
-                          ),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: _gridColumns(context),
+                        mainAxisSpacing: 8,
+                        crossAxisSpacing: 8,
+                        childAspectRatio: 0.95,
+                      ),
                       itemCount: s.items.length,
                       itemBuilder: (context, i) {
                         final item = s.items[i];
@@ -506,8 +506,8 @@ class _AllNotesPageState extends ConsumerState<AllNotesPage> {
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               sliver: SliverGrid.builder(
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: _gridColumns(context),
                   mainAxisSpacing: 8,
                   crossAxisSpacing: 8,
                   childAspectRatio: 0.95,
@@ -858,3 +858,8 @@ class _Empty extends StatelessWidget {
     ),
   );
 }
+
+/// 网格视图每排几张小方卡：手机上三张；平板上卡片大小和手机差不多，一排多放几张
+int _gridColumns(BuildContext context) => isTabletLayout(context)
+    ? gridColumns(MediaQuery.sizeOf(context).width - 32, tile: 150)
+    : 3;

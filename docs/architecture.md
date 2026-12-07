@@ -29,6 +29,7 @@
 | `lib/features/stats/` | 阅读统计、纸质书 |
 | `lib/features/settings/` | 设置、字体、颜色模式、语言、我的形象；`data_storage/` 占用空间、备份和恢复 |
 | `lib/features/sync/` | 多端同步：本机改动的记录与合并、WebDAV / S3 存储、同步页（见下文） |
+| `lib/features/tablet/` | 平板布局：左侧栏、外框（侧栏 + 页面 + 停靠的 AI 对话框）、侧栏设置（见下文） |
 | `lib/platform/` | 平台通道的 Dart 接口 |
 | `test/` | 单元测试和界面测试；测试用的书都是脚本生成的 |
 | `tools/` | 生成文案、码表、测试书，检查许可证，截图，安装到安卓手机 |
@@ -127,6 +128,21 @@
 - WebDAV 只用 PROPFIND（Depth: 1）、GET、PUT、DELETE、MKCOL，按各家实现的差异容错（上级目录不存在时返回 409 或 404、列表的命名空间前缀不同）；
   S3 用 SigV4 自己签名（`crypto` 的 HMAC-SHA256），只用 GetObject、PutObject、DeleteObject、ListObjectsV2。都不引入新依赖。
 - 书籍文件按指纹命名，只在系统当前网络是 Wi-Fi 或网线时传（安卓 `ConnectivityManager`；iOS 还没做）；下载后放回书架上那本"本机未导入"的书，不算一次改动。
+
+## 平板布局（`lib/features/tablet/`）
+
+- **只看窗口尺寸**：短边至少 600（和安卓的 sw600dp 一样）就用平板布局，手机横屏、平板分屏缩窄时还是手机布局。
+  判断写在 `lib/app/tablet.dart`（`isTabletLayout`），iPad 也一样。
+- **外框包在页面导航外面**（`MaterialApp.builder` → `TabletFrame`）：左边侧栏，右边是原来的页面导航，路由一点没改。
+  页面那一栏的 MediaQuery 尺寸换成这一栏自己的，页面按它量宽度；是不是平板布局由外框通过 `TabletScope` 告诉页面，
+  不让页面拿自己这一栏的宽度判断（竖着拿平板、开着侧栏和 AI 对话框时这一栏可能不到 600 宽）。
+  页面导航用 GlobalKey 包着，手机 ⇄ 平板布局切换时搬过去不重建，打开着的页面都在。
+- **侧栏换页**（`sidebarGo`）：先把盖在上面的页面关掉，回到底下的四个页面（它们一直保留着，滚动位置都在），
+  书单、统计再 push 上去。书籍状态、标签就是书架、笔记页原有的筛选（按状态 / 标签分组、只看某一组）。
+- **阅读页全屏**：在阅读页时不显示侧栏；AI 对话框浮在书页上，不挤窄书页（书页宽度一变就要重新排版）。
+- **AI 对话框停靠**：`showAiChat` 在平板上不弹出底部面板，交给 `aiDockProvider`，外框把它放在侧栏和页面之间或最右边。
+  停靠的对话框在页面导航外面，自己带一个 Navigator（不共用 App 的 HeroController），里面的确认框、菜单弹在这一栏里。
+- 侧栏的设置（展开与否、显示哪些项和先后、AI 对话框的位置）存在本地设置 `tablet.layout` 里，不同步：手机和平板各用各的。
 
 ## 检查更新（安卓，`lib/features/update/`）
 

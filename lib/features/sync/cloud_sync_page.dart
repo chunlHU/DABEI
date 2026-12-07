@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/strings.dart';
+import '../../app/tablet.dart';
 import '../../app/theme.dart';
 import '../../app/toast.dart';
 import 'cloud_config.dart';
@@ -124,7 +125,10 @@ class _CloudSyncPageState extends ConsumerState<CloudSyncPage> {
       (_) => <CloudDevice>[],
     );
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+      padding: tabletListPadding(
+        context,
+        const EdgeInsets.fromLTRB(20, 12, 20, 32),
+      ),
       children: [
         _Card(
           children: [
@@ -427,7 +431,10 @@ class _CloudSyncFormState extends ConsumerState<CloudSyncForm> {
     );
     Widget gap() => const SizedBox(height: 12);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+      padding: tabletListPadding(
+        context,
+        const EdgeInsets.fromLTRB(20, 12, 20, 32),
+      ),
       children: [
         Text(S.cloudIntro, style: TextStyle(fontSize: 13.5, color: p.inkSoft)),
         const SizedBox(height: 16),
