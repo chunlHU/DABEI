@@ -38,3 +38,16 @@ List<String>? tagsFromSync(Object? v) {
       if (t is String) t,
   ];
 }
+
+/// 把标签 [from] 改名成 [to]（[to] 为 null 时去掉这个标签）。
+/// 改名时留在原来的位置上（主标签改名后还是主标签）；新名字已经有了就只留前面那个。
+/// 没有 [from] 时返回 null（这条不用改）
+List<String>? renameTagIn(List<String> tags, String from, String? to) {
+  if (!tags.contains(from)) return null;
+  final out = <String>[];
+  for (final t in tags) {
+    final v = t == from ? to : t;
+    if (v != null && !out.contains(v)) out.add(v);
+  }
+  return out;
+}

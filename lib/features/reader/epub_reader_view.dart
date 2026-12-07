@@ -364,6 +364,7 @@ class _EpubReaderViewState extends ConsumerState<EpubReaderView>
               onLongPressMove: longPressMove,
               onLongPressEnd: longPressEnd,
               onTapContent: tapContent,
+              onTapFirst: dismissAiDock,
               marks: noteMarks,
               highlights: listenHighlights,
               decorations: pageDecorations,

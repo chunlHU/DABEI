@@ -17,6 +17,7 @@ import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../platform/pdf_channel.dart';
 import '../reader/reader_chrome.dart';
+import '../reader/reader_route.dart';
 import '../reader/reader_system.dart';
 import '../settings/reader_settings.dart';
 import '../stats/reading_stats.dart';
@@ -80,6 +81,24 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
     _repo = ref.read(bookRepositoryProvider);
     WidgetsBinding.instance.addObserver(this);
     unawaited(_open());
+  }
+
+  /// 阅读页滑进来以后才进沉浸式全屏（滑动当中切换会卡一下）
+  bool _entered = false;
+  bool _enterWatched = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_enterWatched) return;
+    _enterWatched = true;
+    afterReaderEntered(context, () {
+      _entered = true;
+      // 第一次 build 之前就走完了（不是滑进来的）时也只是多画一次
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+    });
   }
 
   Future<void> _open() async {
@@ -309,7 +328,7 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
     final settings =
         ref.watch(bookSettingsProvider(widget.book.id)).value ??
         const ReaderSettings();
-    _system.apply(settings, onVolumeKey: _turn);
+    if (_entered) _system.apply(settings, onVolumeKey: _turn);
     final brightness = Theme.of(context).brightness;
     final theme = settings.effectiveTheme(brightness);
     final doc = _doc, pages = _pages;

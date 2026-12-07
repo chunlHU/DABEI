@@ -9,8 +9,13 @@ import '../../app/pills.dart';
 import '../../app/router.dart';
 import '../../app/selection_bar.dart';
 import '../../app/strings.dart';
+import '../../app/tablet.dart';
 import '../../app/theme.dart';
 import '../../app/toast.dart';
+import '../../data/book_repository.dart' show ShelfItem;
+import '../bookshelf/book_covers.dart';
+import '../tablet/side_panel.dart';
+import 'note_detail.dart';
 import 'note_export.dart';
 import 'note_link_views.dart';
 import 'note_links.dart';
@@ -50,6 +55,15 @@ class _AllNotesPageState extends ConsumerState<AllNotesPage> {
   /// 底部"已删除的书"那一组点过展开 / 收起（默认收起；搜索、只看一本书时默认展开）
   var _goneToggled = false;
 
+  /// 平板横屏分栏时：中间一栏选中的那一组（书 / 类别 / 颜色），null 时是第一组
+  String? _paneKey;
+
+  /// 分栏时在右边面板里打开着的笔记
+  String? _panelNote;
+
+  /// 这一次排版是不是分栏（点笔记时在面板里打开，而不是整页打开）
+  var _split = false;
+
   Stream<List<NoteWithBook>> _watch() =>
       ref.read(noteRepositoryProvider).watchSearch(_query);
 
@@ -66,6 +80,10 @@ class _AllNotesPageState extends ConsumerState<AllNotesPage> {
   @override
   void dispose() {
     if (_selected != null) unawaited(Future.microtask(() => _nav.set(false)));
+    if (_panelNote != null) {
+      final open = _panelOpen;
+      unawaited(Future.microtask(() => open.set(false)));
+    }
     super.dispose();
   }
 
@@ -77,8 +95,22 @@ class _AllNotesPageState extends ConsumerState<AllNotesPage> {
       });
       return;
     }
+    if (_split) {
+      setState(() => _panelNote = item.note.id);
+      _panelOpen.set(true);
+      return;
+    }
     unawaited(context.push(AppRoutes.note(item.note.id)));
   }
+
+  void _closePanel() {
+    setState(() => _panelNote = null);
+    _panelOpen.set(false);
+  }
+
+  late final SidePanelOpen _panelOpen = ref.read(
+    sidePanelOpenProvider.notifier,
+  );
 
   void _longPress(NoteWithBook item) {
     final sel = _selected;
@@ -119,10 +151,12 @@ class _AllNotesPageState extends ConsumerState<AllNotesPage> {
             for (final i in s.items) i.note.id: i,
         };
         return PopScope(
-          canPop: _selected == null && !_searching,
+          canPop: _selected == null && !_searching && _panelNote == null,
           onPopInvokedWithResult: (didPop, _) {
             if (didPop) return;
-            if (_selected != null) {
+            if (_panelNote != null) {
+              _closePanel();
+            } else if (_selected != null) {
               _select(null);
             } else {
               setState(() => _searching = false);
@@ -158,7 +192,19 @@ class _AllNotesPageState extends ConsumerState<AllNotesPage> {
                         ? S.notesNoLinked
                         : S.notesEmptyAll,
                   )
-                : _content(state, sections),
+                : LayoutBuilder(
+                    builder: (context, c) {
+                      // 平板横屏：中间一栏是书名（或类别、颜色），右边是选中那一组的笔记
+                      _split =
+                          isTabletLayout(context) &&
+                          c.maxWidth >= splitMinWidth &&
+                          state.filter.by != NoteGroupBy.none &&
+                          sections.isNotEmpty;
+                      return _split
+                          ? _splitContent(state, sections)
+                          : _content(state, sections);
+                    },
+                  ),
           ),
         );
       },
@@ -382,13 +428,12 @@ class _AllNotesPageState extends ConsumerState<AllNotesPage> {
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
                     sliver: SliverGrid.builder(
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 3,
-                            mainAxisSpacing: 8,
-                            crossAxisSpacing: 8,
-                            childAspectRatio: 0.95,
-                          ),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: _gridColumns(context),
+                        mainAxisSpacing: 8,
+                        crossAxisSpacing: 8,
+                        childAspectRatio: 0.95,
+                      ),
                       itemCount: s.items.length,
                       itemBuilder: (context, i) {
                         final item = s.items[i];
@@ -462,6 +507,124 @@ class _AllNotesPageState extends ConsumerState<AllNotesPage> {
     );
   }
 
+  /// 平板横屏分栏：中间一栏列出各组（按书分组时是书名和作者），右边是选中那一组的笔记；
+  /// 点一条笔记，详情从右边盖上来（只盖住右边一大半），点左边露出来的地方关掉
+  Widget _splitContent(NotesViewState state, List<NoteSection> sections) {
+    final p = context.palette;
+    final by = state.filter.by;
+    final books = by == NoteGroupBy.book;
+    final shelf = books
+        ? ref.watch(shelfByIdProvider)
+        : const <String, ShelfItem>{};
+    final current =
+        sections.where((s) => s.key == _paneKey).firstOrNull ?? sections.first;
+    final sel = _selected;
+    final grid = state.view == NotesView.grid;
+    String label(NoteSection s) =>
+        by == NoteGroupBy.book ? s.label : builtinLabel(s.label);
+    final list = ListView(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      children: [
+        for (final s in sections)
+          SplitListTile(
+            key: ValueKey('pane:${s.key}'),
+            title: label(s),
+            subtitle: books ? s.sub : null,
+            trailing: '${s.items.length}',
+            selected: s.key == current.key,
+            leading: books
+                ? SizedBox(
+                    width: 28,
+                    height: 40,
+                    child: switch (shelf[s.key]) {
+                      final item? => ClipRRect(
+                        borderRadius: BorderRadius.circular(2),
+                        child: ShelfCover(item: item, shadow: false),
+                      ),
+                      null => Icon(
+                        Icons.menu_book_outlined,
+                        size: 20,
+                        color: p.inkFaint,
+                      ),
+                    },
+                  )
+                : null,
+            onTap: () {
+              setState(() => _paneKey = s.key);
+              if (_panelNote != null) _closePanel();
+            },
+          ),
+      ],
+    );
+    final items = current.items;
+    final content = LayoutBuilder(
+      builder: (context, c) => CustomScrollView(
+        key: ValueKey(('pane', current.key, state.view)),
+        slivers: [
+          if (grid)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+              sliver: SliverGrid.builder(
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: gridColumns(c.maxWidth - 32, tile: _tile),
+                  mainAxisSpacing: 8,
+                  crossAxisSpacing: 8,
+                  childAspectRatio: 0.95,
+                ),
+                itemCount: items.length,
+                itemBuilder: (context, i) {
+                  final item = items[i];
+                  return NoteGridTile(
+                    key: ValueKey(item.note.id),
+                    item: item,
+                    showBook: !books,
+                    selecting: sel != null,
+                    selected: sel?.contains(item.note.id) ?? false,
+                    onTap: () => _open(item),
+                    onLongPress: () => _longPress(item),
+                  );
+                },
+              ),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(0, 8, 0, 28),
+              sliver: SliverList.builder(
+                itemCount: items.length,
+                itemBuilder: (context, i) {
+                  final item = items[i];
+                  return NoteListTile(
+                    key: ValueKey(item.note.id),
+                    item: item,
+                    showBook: !books,
+                    selecting: sel != null,
+                    selected: sel?.contains(item.note.id) ?? false,
+                    onTap: () => _open(item),
+                    onLongPress: () => _longPress(item),
+                  );
+                },
+              ),
+            ),
+        ],
+      ),
+    );
+    final open = _panelNote;
+    return SplitPane(
+      list: list,
+      content: SidePanelHost(
+        onClose: _closePanel,
+        panel: open == null
+            ? null
+            : NoteDetailPage(
+                key: ValueKey(open),
+                noteId: open,
+                onClose: _closePanel,
+              ),
+        child: content,
+      ),
+    );
+  }
+
   Widget _content(NotesViewState state, List<NoteSection> sections) {
     final by = state.filter.by;
     if (by == NoteGroupBy.book) return _bookContent(state, sections);
@@ -506,8 +669,8 @@ class _AllNotesPageState extends ConsumerState<AllNotesPage> {
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               sliver: SliverGrid.builder(
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: _gridColumns(context),
                   mainAxisSpacing: 8,
                   crossAxisSpacing: 8,
                   childAspectRatio: 0.95,
@@ -858,3 +1021,11 @@ class _Empty extends StatelessWidget {
     ),
   );
 }
+
+/// 平板上一张小方卡大约多宽（比手机上的小一点）
+const _tile = 128.0;
+
+/// 网格视图每排几张小方卡：手机上三张；平板上卡片比手机上还小一点，一排多放几张
+int _gridColumns(BuildContext context) => isTabletLayout(context)
+    ? gridColumns(MediaQuery.sizeOf(context).width - 32, tile: _tile)
+    : 3;

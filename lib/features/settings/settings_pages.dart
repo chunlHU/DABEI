@@ -12,24 +12,30 @@ import '../../app/logo.dart';
 import '../../app/pills.dart';
 import '../../app/router.dart';
 import '../../app/strings.dart';
+import '../../app/tablet.dart';
 import '../../app/theme.dart';
 import '../../platform/reader_platform.dart';
 import '../ai/ai_config.dart';
 import '../ai/ai_entries.dart' show AiMark, openShelfAi;
 import '../ai/ai_settings_page.dart';
+import '../bookshelf/booklists_page.dart' show BooklistsPage;
 import '../bookshelf/cover_sheet.dart' show CoverStyleRow;
 import '../bookshelf/library.dart' show booklistsProvider;
 import '../bookshelf/shelf_prefs.dart';
 import '../purify/purify_rules_page.dart';
 import '../reader/reader_settings_sheet.dart' show themeName;
 import '../stats/reading_stats.dart';
+import '../stats/stats_page.dart';
 import '../sync/cloud_sync_controller.dart';
 import '../sync/cloud_sync_page.dart';
+import '../tablet/side_panel.dart' show splitMinWidth;
+import '../tablet/tablet_settings.dart';
 import '../update/update_checker.dart';
 import '../update/update_ui.dart';
 import 'app_color_mode.dart';
 import 'app_font.dart';
 import 'app_language.dart';
+import 'data_storage/data_storage_page.dart';
 import 'my_profile.dart';
 import 'reader_fonts.dart';
 import 'reader_settings.dart';
@@ -423,6 +429,13 @@ List<SettingsCategory> settingsCategories(
           ],
           onChanged: (v) => change((s) => s.copyWith(turnMode: v)),
         ),
+        if (isTabletLayout(context))
+          toggle(
+            S.setTwoPages,
+            s.twoPages,
+            (s, v) => s.copyWith(twoPages: v),
+            subtitle: S.setTwoPagesHint,
+          ),
         if (ReaderPlatform.supported)
           toggle(
             S.setVolumeKeys,
@@ -467,6 +480,14 @@ List<SettingsCategory> settingsCategories(
       summary: S.catShelfSummary,
       children: const [_ShelfPrefsRows()],
     ),
+    // 平板布局只在平板上有（手机上没有侧栏，这些设置用不上）
+    if (isTabletLayout(context))
+      (
+        title: S.catTablet,
+        icon: Icons.tablet_mac_outlined,
+        summary: S.catTabletSummary,
+        children: const [TabletSettingsRows()],
+      ),
     (
       title: S.catPurify,
       icon: Icons.cleaning_services_outlined,
@@ -551,7 +572,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     if (widget.open.contains(c.title)) i,
                 };
                 return ListView(
-                  padding: const EdgeInsets.fromLTRB(0, 4, 0, 32),
+                  padding: tabletListPadding(
+                    context,
+                    const EdgeInsets.fromLTRB(0, 4, 0, 32),
+                  ),
                   children: [
                     for (final (i, c) in cats.indexed)
                       CategoryCard(
@@ -943,20 +967,73 @@ class MePage extends ConsumerStatefulWidget {
   ConsumerState<MePage> createState() => _MePageState();
 }
 
+/// "我的"里能在右边一栏打开的几项（平板横屏分栏时）
+enum _MePane { booklists, stats, settings, sync, data }
+
 class _MePageState extends ConsumerState<MePage> {
+  /// 平板横屏分栏时右边一栏显示的那一项
+  var _pane = _MePane.booklists;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      // 平板横屏：中间一栏是"我的"这几项，右边一栏是点开的那一项
+      if (!isTabletLayout(context) || c.maxWidth < splitMinWidth) {
+        return _list(split: false);
+      }
+      final page = switch (_pane) {
+        _MePane.booklists => const BooklistsPage(),
+        _MePane.stats => const StatsPage(),
+        _MePane.settings => const SettingsPage(),
+        _MePane.sync => const CloudSyncPage(),
+        _MePane.data => const DataStoragePage(),
+      };
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(width: _listWidth, child: _list(split: true)),
+          Container(width: hairlineWidth, color: context.palette.hairline),
+          // 右边一栏自己带 Navigator：里面再打开的页面（AI 设置等）也在这一栏里
+          Expanded(
+            child: ColumnSize(
+              child: HeroControllerScope.none(
+                child: Navigator(
+                  key: ValueKey(_pane),
+                  pages: [
+                    MaterialPage<void>(key: ValueKey(_pane), child: page),
+                  ],
+                  onDidRemovePage: (_) {},
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    },
+  );
+
+  /// 分栏时中间一栏多宽（头像卡片要放得下）
+  static const _listWidth = 320.0;
+
+  Widget _list({required bool split}) {
     final lists = ref.watch(booklistsProvider).value;
     final stats = ref.watch(readingSummaryProvider).value;
     final update = ref.watch(updateControllerProvider);
     final cloud = ref.watch(cloudSyncProvider);
     // 书库、书架、笔记页的 AI 小按钮关掉了：这里放一个入口
     final aiHere = !ref.watch(aiSettingsProvider.select((s) => s.showFab));
+    // 分栏时在右边一栏打开，平时整页打开
+    VoidCallback go(_MePane pane, String route) => split
+        ? () => setState(() => _pane = pane)
+        : () => unawaited(context.push(route));
+    bool on(_MePane pane) => split && _pane == pane;
     return Scaffold(
       body: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.only(bottom: 32),
+          padding: split
+              ? const EdgeInsets.only(bottom: 32)
+              : tabletListPadding(context, const EdgeInsets.only(bottom: 32)),
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
@@ -983,7 +1060,8 @@ class _MePageState extends ConsumerState<MePage> {
                   icon: Icons.collections_bookmark_outlined,
                   title: S.meBooklists,
                   value: lists == null ? '' : S.meBooklistCount(lists.length),
-                  onTap: () => context.push(AppRoutes.booklists),
+                  selected: on(_MePane.booklists),
+                  onTap: go(_MePane.booklists, AppRoutes.booklists),
                 ),
                 _MeRow(
                   icon: Icons.insights_outlined,
@@ -991,7 +1069,8 @@ class _MePageState extends ConsumerState<MePage> {
                   value: stats == null
                       ? ''
                       : S.meStatsToday(formatReadingTime(stats.todayMs)),
-                  onTap: () => context.push(AppRoutes.stats),
+                  selected: on(_MePane.stats),
+                  onTap: go(_MePane.stats, AppRoutes.stats),
                 ),
                 if (aiHere)
                   _MeRow(
@@ -1005,21 +1084,24 @@ class _MePageState extends ConsumerState<MePage> {
                   icon: Icons.tune_rounded,
                   title: S.settingsTitle,
                   value: '',
-                  onTap: () => context.push(AppRoutes.settings),
+                  selected: on(_MePane.settings),
+                  onTap: go(_MePane.settings, AppRoutes.settings),
                 ),
                 // 多端同步：用自己的网盘（WebDAV / S3）在几台手机之间同步
                 _MeRow(
                   icon: Icons.sync_rounded,
                   title: S.cloudTitle,
                   value: cloudStatusShort(cloud),
-                  onTap: () => context.push(AppRoutes.sync),
+                  selected: on(_MePane.sync),
+                  onTap: go(_MePane.sync, AppRoutes.sync),
                 ),
                 // 数据与存储：占用空间、导出全部笔记、备份、恢复
                 _MeRow(
                   icon: Icons.folder_outlined,
                   title: S.meDataStorage,
                   value: '',
-                  onTap: () => context.push(AppRoutes.dataStorage),
+                  selected: on(_MePane.data),
+                  onTap: go(_MePane.data, AppRoutes.dataStorage),
                 ),
               ],
             ),
@@ -1097,9 +1179,13 @@ class _MeRow extends StatelessWidget {
     required this.value,
     this.onTap,
     this.highlight = false,
+    this.selected = false,
   });
 
   final IconData icon;
+
+  /// 平板分栏时：这一项正在右边一栏里打开着
+  final bool selected;
 
   /// 放在图标位置上的自己画的标志（AI 助手的"Ai"）；有它时不画 [icon]
   final Widget? mark;
@@ -1115,7 +1201,8 @@ class _MeRow extends StatelessWidget {
     final p = context.palette;
     return InkWell(
       onTap: onTap,
-      child: Padding(
+      child: Ink(
+        color: selected ? p.accentWash : null,
         padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
         child: Row(
           children: [

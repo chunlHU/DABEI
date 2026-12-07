@@ -218,7 +218,8 @@ mixin ReaderListen<T extends ConsumerStatefulWidget> on ReaderHost<T> {
     final p = pager;
     final cur = p?.current;
     if (p == null || cur == null) return;
-    if (_isOn(cur, s)) {
+    // 两页并排时读到右页上也还在这一屏
+    if (p.visible.any((r) => _isOn(r, s))) {
       _followKey = cur.key;
       return;
     }
@@ -229,7 +230,7 @@ mixin ReaderListen<T extends ConsumerStatefulWidget> on ReaderHost<T> {
     // 用户自己翻到别处看了：不打扰（面板里可以"回到朗读处"）
     if (_followKey != null && _followKey != cur.key) return;
     final next = p.next;
-    if (next != null && _isOn(next, s)) {
+    if (next != null && [next, ?p.rightOf(next)].any((r) => _isOn(r, s))) {
       _followKey = next.key;
       turnKey.currentState?.turn(1);
       return;
@@ -240,8 +241,10 @@ mixin ReaderListen<T extends ConsumerStatefulWidget> on ReaderHost<T> {
   Future<void> _jumpTo(ListenSpan s) async {
     _followKey = null;
     await jumpToListen(s);
-    final cur = pager?.current;
-    if (cur != null && _isOn(cur, s)) _followKey = cur.key;
+    final p = pager, cur = p?.current;
+    if (cur != null && p!.visible.any((r) => _isOn(r, s))) {
+      _followKey = cur.key;
+    }
   }
 
   /// "回到朗读处"

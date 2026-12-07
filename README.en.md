@@ -34,7 +34,7 @@
 - **Notes**: text or voice notes on selected text; underline, wavy line, highlight; categories and colours; links between notes; export as a Markdown folder that Obsidian opens directly, or as image cards (optionally with an illustration painted from your own photo by a vision model you set up yourself).
 - **Classics**: public-domain books typeset by Dabei Reader, added to your shelf in one tap; the first is the *Analects* (论语).
 - **Library**: tags, booklists, filters, "reading now", reading statistics and a log of paper books you've finished.
-- **Interface**: light / dark / follow system; Simplified Chinese, Traditional Chinese, English.
+- **Interface**: light / dark / follow system; Simplified Chinese, Traditional Chinese, English. On tablets it switches to two columns (a sidebar you can collapse and customize), with the AI panel docked at the side.
 - **Sync (optional)**: keep your shelf, progress and notes in step across phones through your own WebDAV (Nutstore, a NAS) or S3-compatible storage, never through our servers; book files can sync too, over Wi-Fi only.
 - **Your data, your copy**: back up everything in one tap and restore it later. Notes inside a backup are plain Markdown files, readable without this app.
 

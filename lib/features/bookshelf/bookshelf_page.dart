@@ -9,13 +9,13 @@ import '../../app/logo.dart';
 import '../../app/router.dart';
 import '../../app/selection_bar.dart';
 import '../../app/strings.dart';
+import '../../app/tablet.dart';
 import '../../app/theme.dart';
 import '../../app/toast.dart';
 import '../../data/book_repository.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../reader/reader_system.dart';
-import 'book_open.dart';
 import 'cover_sheet.dart';
 import 'import/import_controller.dart';
 import 'import/import_pages.dart';
@@ -158,6 +158,9 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
                         onToggleSection: (k) => setState(() {
                           if (!_collapsed.remove(k)) _collapsed.add(k);
                         }),
+                        // 平板上从侧栏只看某个状态、标签、书单的书：不放语录、在读区
+                        firstRow:
+                            !(isTabletLayout(context) && filter.only != null),
                         emptyText: visible.isEmpty
                             ? (_query.isNotEmpty
                                   ? S.shelfSearchEmpty
@@ -376,7 +379,7 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
     if (m != null) await ref.read(shelfMottoProvider.notifier).set(m);
   }
 
-  void _tap(ShelfItem item, BookOrigin? origin) {
+  void _tap(ShelfItem item) {
     final sel = _selected;
     if (sel != null) {
       setState(() {
@@ -384,7 +387,7 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
       });
       return;
     }
-    _open(item, origin);
+    _open(item);
   }
 
   void _longPress(ShelfItem item) {
@@ -396,13 +399,13 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
     }
   }
 
-  /// 打开一本书：从它在书架上的位置翻开（[origin]）
-  void _open(ShelfItem item, BookOrigin? origin) {
+  /// 打开一本书
+  void _open(ShelfItem item) {
     if (item.missingFile) {
       unawaited(showToast(context, S.shelfMissingTap));
       return;
     }
-    unawaited(context.push(AppRoutes.reader(item.book.id), extra: origin));
+    unawaited(context.push(AppRoutes.reader(item.book.id)));
   }
 }
 

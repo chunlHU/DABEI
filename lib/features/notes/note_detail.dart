@@ -8,6 +8,7 @@ import '../../app/builtin_labels.dart';
 import '../../app/pills.dart';
 import '../../app/router.dart';
 import '../../app/strings.dart';
+import '../../app/tablet.dart';
 import '../../app/theme.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
@@ -22,9 +23,12 @@ import 'note_sheet.dart';
 /// 一条笔记的详情：完整的笔记卡，下面设类别标签（预设 + 自定义）、颜色标签、关联笔记；
 /// 编辑、跳到原文、生成卡片、导出 Markdown。
 class NoteDetailPage extends ConsumerStatefulWidget {
-  const NoteDetailPage({super.key, required this.noteId});
+  const NoteDetailPage({super.key, required this.noteId, this.onClose});
 
   final String noteId;
+
+  /// 平板上在笔记页右边的面板里打开（不是单独一页）：左上角是关闭，删掉笔记后关掉面板
+  final VoidCallback? onClose;
 
   @override
   ConsumerState<NoteDetailPage> createState() => _NoteDetailPageState();
@@ -85,7 +89,12 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
           // 删掉了：回到列表
           if (_seen && snap.connectionState == ConnectionState.active) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted && context.canPop()) context.pop();
+              if (!mounted) return;
+              if (widget.onClose case final close?) {
+                close();
+              } else if (context.canPop()) {
+                context.pop();
+              }
             });
           }
           return Scaffold(appBar: AppBar());
@@ -116,6 +125,13 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
         );
         return Scaffold(
           appBar: AppBar(
+            leading: widget.onClose == null
+                ? null
+                : IconButton(
+                    tooltip: S.close,
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: widget.onClose,
+                  ),
             title: Text(S.noteDetail),
             actions: [
               IconButton(
@@ -132,7 +148,10 @@ class _NoteDetailPageState extends ConsumerState<NoteDetailPage> {
             ],
           ),
           body: ListView(
-            padding: const EdgeInsets.only(top: 4, bottom: 24),
+            padding: tabletListPadding(
+              context,
+              const EdgeInsets.only(top: 4, bottom: 24),
+            ),
             children: [
               NoteCard(
                 note: n,

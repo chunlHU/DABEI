@@ -12,6 +12,7 @@ import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../data/tags.dart';
 import '../reader/render/content.dart';
+import 'note_labels.dart';
 
 /// 笔记最初的形式（互相转换后另一种形式也会有内容）。
 enum NoteKind { text, voice }
@@ -324,6 +325,59 @@ class NoteRepository {
         );
   }
 
+  /// 每个类别有几条笔记（平板侧栏的"笔记标签"用），实时更新。
+  /// 和笔记页按类别分组一样只按主类别（第一个）算，点进去看到的条数和这里一样；
+  /// 自己加了还没用过的类别不列
+  Stream<Map<String, int>> watchTagCounts() =>
+      (db.selectOnly(db.notes)
+            ..addColumns([db.notes.tags])
+            ..where(db.notes.deletedAt.isNull()))
+          .watch()
+          .map((rows) {
+            final counts = <String, int>{};
+            for (final r in rows) {
+              final t = decodeTags(r.read(db.notes.tags)).firstOrNull;
+              if (t != null) counts[t] = (counts[t] ?? 0) + 1;
+            }
+            return counts;
+          });
+
+  /// 把所有笔记上的类别 [from] 改名成 [to]（[to] 为 null 时去掉）；自己加的类别列表跟着改。
+  /// 预设的四类（划线、摘录是自动加的，阅读页靠它们认出划线和摘录）不能改，调用方先挡住。
+  /// 改到的笔记更新 updatedAt，跟着同步。返回改了几条
+  Future<int> renameTag(String from, String? to) => db.transaction(() async {
+    final target = to?.trim();
+    final next = target == null || target.isEmpty ? null : target;
+    final rows = await (db.select(
+      db.notes,
+    )..where((n) => n.deletedAt.isNull())).get();
+    var n = 0;
+    for (final note in rows) {
+      final tags = renameTagIn(decodeTags(note.tags), from, next);
+      if (tags == null) continue;
+      await setTags(note.id, tags);
+      n++;
+    }
+    final custom = await customTags();
+    var list = renameTagIn(custom, from, next) ?? custom;
+    if (next != null &&
+        !presetNoteTags.contains(next) &&
+        !list.contains(next)) {
+      list = [...list, next];
+    }
+    if (encodeTags(list) != encodeTags(custom)) {
+      await db
+          .into(db.settings)
+          .insertOnConflictUpdate(
+            SettingsCompanion.insert(
+              key: _customTagsKey,
+              value: encodeTags(list),
+            ),
+          );
+    }
+    return n;
+  });
+
   /// 改文字内容（文字笔记的内容，或以后语音转写出的文字）。
   Future<void> setBody(String id, String? body) =>
       (db.update(db.notes)..where((n) => n.id.equals(id))).write(
@@ -397,6 +451,11 @@ final noteRepositoryProvider = Provider<NoteRepository>(
 /// 用户自己加的笔记类别（实时更新）
 final noteCustomTagsProvider = StreamProvider<List<String>>(
   (ref) => ref.watch(noteRepositoryProvider).watchCustomTags(),
+);
+
+/// 每个笔记类别有几条（平板侧栏用）
+final noteTagCountsProvider = StreamProvider<Map<String, int>>(
+  (ref) => ref.watch(noteRepositoryProvider).watchTagCounts(),
 );
 
 /// 一本书的笔记（实时更新，阅读页画标记用）。

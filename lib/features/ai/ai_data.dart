@@ -124,6 +124,7 @@ Future<ShelfAskInfo> loadShelfAskInfo(
   AppDatabase db,
   List<ShelfItem> shelf, {
   required bool includeNotes,
+  List<LibraryBookInfo> library = const [],
   DateTime? now,
 }) async {
   final today = now ?? DateTime.now();
@@ -211,6 +212,7 @@ Future<ShelfAskInfo> loadShelfAskInfo(
         if (e.value >= 60000) (e.key, e.value ~/ 60000),
     ],
     includeNotes: includeNotes,
+    library: library,
     notes: [
       for (final n in notes)
         ShelfNoteInfo(

@@ -10,10 +10,12 @@ import '../features/settings/app_font.dart';
 import '../features/settings/app_language.dart';
 import '../features/settings/system_weight.dart';
 import '../features/sync/cloud_sync_controller.dart';
+import '../features/tablet/tablet_frame.dart';
 import '../features/update/update_checker.dart';
 import '../features/update/update_ui.dart';
 import '../platform/import_channel.dart';
 import 'router.dart';
+import 'steady_insets.dart';
 import 'strings.dart';
 import 'theme.dart';
 import 'toast.dart';
@@ -123,6 +125,9 @@ class _DabeiAppState extends ConsumerState<DabeiApp>
       supportedLocales: [for (final l in AppLanguage.values) localeOf(l)],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       routerConfig: ref.watch(routerProvider),
+      // 平板：左边侧栏、右边页面（手机上原样）；阅读页开着时系统栏边距定住
+      builder: (context, child) =>
+          SteadyInsetsScope(child: TabletFrame(child: child!)),
     );
   }
 }

@@ -99,9 +99,16 @@ class ShelfFilters extends Notifier<Map<ShelfView, ShelfFilter>> {
 
   /// 书单改名 / 删除后，"只看"这个书单的筛选跟着改（[to] 为 null 时改回"全部"）。
   /// 不然筛选还停在旧名字上，书架上什么都不显示。
-  Future<void> booklistRenamed(String from, String? to) async {
+  Future<void> booklistRenamed(String from, String? to) =>
+      _onlyRenamed(ShelfGroupBy.booklist, from, to);
+
+  /// 标签改名 / 删除后（平板侧栏里长按标签），"只看"这个标签的筛选跟着改
+  Future<void> tagRenamed(String from, String? to) =>
+      _onlyRenamed(ShelfGroupBy.tag, from, to);
+
+  Future<void> _onlyRenamed(ShelfGroupBy by, String from, String? to) async {
     for (final e in state.entries) {
-      if (e.value.by == ShelfGroupBy.booklist && e.value.only == from) {
+      if (e.value.by == by && e.value.only == from) {
         await set(
           e.key,
           to == null

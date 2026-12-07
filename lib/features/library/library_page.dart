@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/pills.dart';
 import '../../app/router.dart';
 import '../../app/strings.dart';
+import '../../app/tablet.dart';
 import '../../app/theme.dart';
 import '../../app/toast.dart';
 import 'library_catalog.dart';
@@ -40,9 +41,12 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
       for (final b in books)
         if (state.filter.matches(b) && librarySearchMatches(b, _query)) b,
     ];
-    final featured = narrowed
-        ? null
-        : books.where((b) => b.available).firstOrNull;
+    final tablet = isTabletLayout(context);
+    // 精排推荐：手机上一本大卡片；平板上一排几张卡片，多了左右滑
+    final featuredAll = narrowed
+        ? const <LibraryBook>[]
+        : books.where((b) => b.available).toList();
+    final featured = featuredAll.firstOrNull;
     final pal = context.palette;
     return PopScope(
       canPop: !_searching,
@@ -56,7 +60,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
           children: [
             if (featured != null) ...[
               _SectionLabel(S.libraryFeatured, top: 8),
-              _FeaturedCard(book: featured),
+              if (tablet)
+                _FeaturedRow(books: featuredAll)
+              else
+                _FeaturedCard(book: featured),
             ],
             if (books.isNotEmpty) ...[
               _SectionLabel(
@@ -78,8 +85,11 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
               else
                 LayoutBuilder(
                   builder: (context, c) {
-                    final cols = c.maxWidth > 560 ? 5 : 3;
                     const gap = 16.0;
+                    // 平板上封面比手机上还小一点，一排多放几本（不把封面放大）
+                    final cols = tablet
+                        ? gridColumns(c.maxWidth, tile: 104, gap: gap)
+                        : (c.maxWidth > 560 ? 5 : 3);
                     final w = (c.maxWidth - gap * (cols - 1)) / cols;
                     return Wrap(
                       spacing: gap,
@@ -452,12 +462,51 @@ class LibraryCover extends StatelessWidget {
   );
 }
 
-class _FeaturedCard extends ConsumerWidget {
-  const _FeaturedCard({required this.book});
+/// 平板上的精排推荐：一排放几张卡片（横屏三张、竖屏两张），多了左右滑；不铺满整个宽
+class _FeaturedRow extends StatelessWidget {
+  const _FeaturedRow({required this.books});
 
-  static const coverWidth = 104.0;
+  final List<LibraryBook> books;
+
+  static const gap = 12.0;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final perView = c.maxWidth >= 720 ? 3 : 2;
+      final w = (c.maxWidth - gap * (perView - 1)) / perView;
+      return SizedBox(
+        height: _FeaturedCard.coverWidthTablet * 3 / 2 + 32,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          itemCount: books.length,
+          separatorBuilder: (_, _) => const SizedBox(width: gap),
+          itemBuilder: (context, i) => SizedBox(
+            width: w,
+            child: _FeaturedCard(
+              book: books[i],
+              coverWidth: _FeaturedCard.coverWidthTablet,
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class _FeaturedCard extends ConsumerWidget {
+  const _FeaturedCard({
+    required this.book,
+    this.coverWidth = _FeaturedCard.coverWidthPhone,
+  });
+
+  static const coverWidthPhone = 104.0;
+
+  /// 平板上一排几张，卡片窄，封面也小一些
+  static const coverWidthTablet = 84.0;
 
   final LibraryBook book;
+  final double coverWidth;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -476,11 +525,11 @@ class _FeaturedCard extends ConsumerWidget {
           ),
           // 右边的字和封面一样高：简介能放几行按剩下的高度算，不超出封面的下边
           child: SizedBox(
-            height: _FeaturedCard.coverWidth * 3 / 2,
+            height: coverWidth * 3 / 2,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                LibraryCover(book: book, width: _FeaturedCard.coverWidth),
+                LibraryCover(book: book, width: coverWidth),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Column(

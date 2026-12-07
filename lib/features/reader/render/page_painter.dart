@@ -26,6 +26,7 @@ class PagePainter extends CustomPainter {
     this.images,
     this.imageVersion = 0,
     this.bodyOnly = false,
+    this.paper,
     this.marks = const [],
     this.highlights = const [],
     this.decorations = const [],
@@ -45,6 +46,10 @@ class PagePainter extends CustomPainter {
 
   /// 上下滚动模式：只画正文区域（画布就是正文区域那么高），页眉页脚由 [PageChromePainter] 固定画
   final bool bodyOnly;
+
+  /// 纸（纯色或纸纹）铺在哪里（页面坐标）；null 时铺满这一页。
+  /// 两页并排时左右两页合起来铺一整张：左页铺在 (0,0) 起、两页宽，右页往左挪一页，中间没有接缝
+  final Rect? paper;
 
   /// 有图片解码完成时加 1，让这一页重画
   final int imageVersion;
@@ -72,9 +77,13 @@ class PagePainter extends CustomPainter {
     final body = bodyOnly ? Rect.fromLTWH(g.left, 0, g.width, g.height) : g;
     // 上下滚动时页面是透明的：背景（纸纹）垫在下面固定不动，字在上面滚，页与页之间没有接缝
     if (!bodyOnly) {
-      final paper = t.texture;
-      if (paper != null) {
-        paintPaper(canvas, Offset.zero & size, paper);
+      final texture = t.texture;
+      if (texture != null) {
+        canvas
+          ..save()
+          ..clipRect(Offset.zero & size);
+        paintPaper(canvas, paper ?? Offset.zero & size, texture);
+        canvas.restore();
       } else {
         canvas.drawRect(Offset.zero & size, Paint()..color = t.background);
       }
@@ -501,6 +510,7 @@ class PagePainter extends CustomPainter {
       old.footerLeft != footerLeft ||
       old.noteIcon != noteIcon ||
       old.bodyOnly != bodyOnly ||
+      old.paper != paper ||
       old.imageVersion != imageVersion ||
       !listEquals(old.marks, marks) ||
       !listEquals(old.highlights, highlights) ||

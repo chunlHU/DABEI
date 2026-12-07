@@ -61,6 +61,9 @@ mixin ReaderAutoRead<T extends ConsumerStatefulWidget> on ReaderListen<T> {
   AutoReadMode? get autoReadMode =>
       autoReading ? (settings?.autoReadMode ?? AutoReadMode.scroll) : null;
 
+  @override
+  bool get scrollingPages => autoReadMode == AutoReadMode.scroll;
+
   /// 暂时停着（不往前走）
   bool get _autoHeld =>
       _autoPaused ||

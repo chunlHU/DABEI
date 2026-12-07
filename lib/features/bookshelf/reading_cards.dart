@@ -8,7 +8,6 @@ import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../../data/book_repository.dart';
 import '../notes/note_repository.dart';
-import 'book_open.dart';
 import 'shelf_prefs.dart';
 import 'shelf_views.dart' show coverOf;
 
@@ -47,7 +46,7 @@ class ReadingCards extends StatefulWidget {
   /// 在读区的书（从旧到新，和书脊样式一样的顺序）
   final List<ShelfItem> items;
   final ReadingScope scope;
-  final void Function(ShelfItem item, BookOrigin? origin) onTap;
+  final void Function(ShelfItem item) onTap;
 
   /// 没有书时显示的
   final Widget? empty;
@@ -62,7 +61,6 @@ class _ReadingCardsState extends State<ReadingCards>
   late final AnimationController _pos = AnimationController.unbounded(
     vsync: this,
   );
-  final _coverKey = GlobalKey();
   double _width = 1;
 
   static final _spring = SpringDescription.withDampingRatio(
@@ -128,8 +126,7 @@ class _ReadingCardsState extends State<ReadingCards>
     final cards = _cards;
     if (cards.isEmpty) return;
     final it = cards[_top];
-    final c = _coverKey.currentContext;
-    widget.onTap(it, c == null ? null : BookOrigin.of(c, coverOf(it)));
+    widget.onTap(it);
   }
 
   @override
@@ -149,7 +146,6 @@ class _ReadingCardsState extends State<ReadingCards>
             animation: _pos,
             builder: (context, _) {
               final pos = _pos.value;
-              final top = _top;
               // 压在下面的先画，滑走的最后画（在最上面飞出去）
               final shown = [
                 for (var k = 0; k < cards.length; k++)
@@ -174,7 +170,6 @@ class _ReadingCardsState extends State<ReadingCards>
                         c.maxHeight,
                         index: k,
                         count: cards.length,
-                        coverKey: k == top ? _coverKey : null,
                       ),
                   ],
                 ),
@@ -193,7 +188,6 @@ class _ReadingCardsState extends State<ReadingCards>
     double height, {
     required int index,
     required int count,
-    GlobalKey? coverKey,
   }) => Positioned(
     key: ValueKey(it.book.id),
     left: 0,
@@ -213,7 +207,6 @@ class _ReadingCardsState extends State<ReadingCards>
           label:
               '${S.readingScopeTitles[widget.scope.index]}  '
               '${index + 1}/$count',
-          coverKey: coverKey,
         ),
       ),
     ),
@@ -222,16 +215,10 @@ class _ReadingCardsState extends State<ReadingCards>
 
 /// 一张卡片：左上封面，右边书名、作者、第几本；下面进度条、进度和笔记数
 class ReadingCard extends ConsumerWidget {
-  const ReadingCard({
-    super.key,
-    required this.item,
-    required this.label,
-    this.coverKey,
-  });
+  const ReadingCard({super.key, required this.item, required this.label});
 
   final ShelfItem item;
   final String label;
-  final GlobalKey? coverKey;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -265,10 +252,7 @@ class ReadingCard extends ConsumerWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AspectRatio(
-                  aspectRatio: 0.7,
-                  child: KeyedSubtree(key: coverKey, child: coverOf(item)),
-                ),
+                AspectRatio(aspectRatio: 0.7, child: coverOf(item)),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(

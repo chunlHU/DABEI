@@ -9,12 +9,15 @@ import '../../app/category_card.dart';
 import '../../app/pills.dart';
 import '../../app/router.dart';
 import '../../app/strings.dart';
+import '../../app/tablet.dart';
 import '../../app/theme.dart';
 import '../../app/toast.dart';
 import '../../data/book_repository.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../data/tags.dart';
+import '../ai/ai_entries.dart' show TabletAiFab;
+import '../tablet/side_panel.dart';
 import 'library.dart';
 import 'shelf_sheets.dart' show askName;
 import 'shelf_view.dart';
@@ -76,6 +79,9 @@ class _BooklistsPageState extends ConsumerState<BooklistsPage> {
   /// 展开的书单（按编号记）；只有一个书单时默认展开
   Set<String>? _open;
 
+  /// 平板横屏分栏时中间一栏选中的书单（null 时是第一个）
+  String? _paneId;
+
   Future<void> _create() async {
     final name = await askName(context, S.booklistNew);
     if (name == null) return;
@@ -83,7 +89,9 @@ class _BooklistsPageState extends ConsumerState<BooklistsPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => TabletAiFab(child: _page(context));
+
+  Widget _page(BuildContext context) {
     final lists = ref.watch(booklistsProvider).value;
     final shelf = ref.watch(shelfProvider).value ?? const <ShelfItem>[];
     final view = ref.watch(booklistViewProvider);
@@ -144,19 +152,112 @@ class _BooklistsPageState extends ConsumerState<BooklistsPage> {
                 ),
               ),
             )
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(0, 4, 0, 32),
-              children: [
-                for (final l in lists)
-                  _booklistCard(
+          : LayoutBuilder(
+              builder: (context, c) {
+                // 平板横屏：中间一栏是书单的名字，右边是选中那个书单里的书
+                if (isTabletLayout(context) && c.maxWidth >= splitMinWidth) {
+                  return _split(lists, shelf, view);
+                }
+                return ListView(
+                  padding: tabletListPadding(
                     context,
-                    l,
-                    booklistItems(l, shelf),
-                    view,
-                    open,
+                    const EdgeInsets.fromLTRB(0, 4, 0, 32),
                   ),
-              ],
+                  children: [
+                    for (final l in lists)
+                      _booklistCard(
+                        context,
+                        l,
+                        booklistItems(l, shelf),
+                        view,
+                        open,
+                      ),
+                  ],
+                );
+              },
             ),
+    );
+  }
+
+  void _read(ShelfItem i) {
+    if (i.missingFile) return;
+    unawaited(context.push(AppRoutes.reader(i.book.id)));
+  }
+
+  Widget _split(
+    List<Booklist> lists,
+    List<ShelfItem> shelf,
+    BooklistView view,
+  ) {
+    final p = context.palette;
+    final l = lists.where((x) => x.id == _paneId).firstOrNull ?? lists.first;
+    final items = booklistItems(l, shelf);
+    return SplitPane(
+      list: ListView(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        children: [
+          for (final x in lists)
+            SplitListTile(
+              key: ValueKey('pane:${x.id}'),
+              title: x.name,
+              trailing: '${booklistItems(x, shelf).length}',
+              selected: x.id == l.id,
+              leading: Icon(
+                Icons.collections_bookmark_outlined,
+                size: 20,
+                color: x.id == l.id ? p.accent : p.inkFaint,
+              ),
+              onTap: () => setState(() => _paneId = x.id),
+            ),
+        ],
+      ),
+      content: ListView(
+        key: ValueKey('booklist:${l.id}'),
+        padding: const EdgeInsets.fromLTRB(24, 14, 24, 32),
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: l.name,
+                        style: TextStyle(
+                          fontFamily: context.titleFont,
+                          fontSize: 18,
+                          color: p.ink,
+                        ),
+                      ),
+                      TextSpan(
+                        text: '  ${S.shelfCount(items.length)}',
+                        style: TextStyle(fontSize: 12, color: p.inkFaint),
+                      ),
+                    ],
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              TextButton.icon(
+                onPressed: () => context.push(AppRoutes.booklist(l.id)),
+                icon: const Icon(Icons.tune_rounded, size: 16),
+                label: Text(S.booklistManage),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          if (items.isEmpty)
+            Text(
+              S.booklistEmptyShort,
+              style: TextStyle(fontSize: 12.5, color: p.inkFaint),
+            )
+          else if (view == BooklistView.spine)
+            _Spines(items: items, onTap: _read)
+          else
+            _Covers(items: items, onTap: _read, tile: 96),
+        ],
+      ),
     );
   }
 
@@ -168,11 +269,6 @@ class _BooklistsPageState extends ConsumerState<BooklistsPage> {
     Set<String> open,
   ) {
     final p = context.palette;
-    void read(ShelfItem i) {
-      if (i.missingFile) return;
-      unawaited(context.push(AppRoutes.reader(i.book.id)));
-    }
-
     return CategoryCard(
       title: l.name,
       icon: Icons.collections_bookmark_outlined,
@@ -193,8 +289,8 @@ class _BooklistsPageState extends ConsumerState<BooklistsPage> {
                   ),
                 )
               : view == BooklistView.spine
-              ? _Spines(items: items, onTap: read)
-              : _Covers(items: items, onTap: read),
+              ? _Spines(items: items, onTap: _read)
+              : _Covers(items: items, onTap: _read),
         ),
         Align(
           alignment: Alignment.centerRight,
@@ -214,10 +310,13 @@ class _BooklistsPageState extends ConsumerState<BooklistsPage> {
 
 /// 封面：一排四本，下面一行书名
 class _Covers extends StatelessWidget {
-  const _Covers({required this.items, required this.onTap});
+  const _Covers({required this.items, required this.onTap, this.tile = 72});
 
   final List<ShelfItem> items;
   final void Function(ShelfItem) onTap;
+
+  /// 一本大约多宽
+  final double tile;
 
   @override
   Widget build(BuildContext context) {
@@ -225,7 +324,7 @@ class _Covers extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, c) {
         const gap = 12.0;
-        final cols = max(3, ((c.maxWidth + gap) / (72 + gap)).floor());
+        final cols = max(3, ((c.maxWidth + gap) / (tile + gap)).floor());
         final w = (c.maxWidth - gap * (cols - 1)) / cols;
         return Wrap(
           spacing: gap,
@@ -430,7 +529,10 @@ class BooklistPage extends ConsumerWidget {
               ),
             )
           : ListView(
-              padding: const EdgeInsets.fromLTRB(0, 4, 0, 32),
+              padding: tabletListPadding(
+                context,
+                const EdgeInsets.fromLTRB(0, 4, 0, 32),
+              ),
               children: [
                 for (final (i, b) in books.indexed) ...[
                   if (i > 0) const Divider(height: hairlineWidth, indent: 82),

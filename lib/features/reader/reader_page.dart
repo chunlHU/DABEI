@@ -7,7 +7,9 @@ import '../../app/strings.dart';
 import '../../data/providers.dart';
 import '../bookshelf/library.dart';
 import '../pdf/pdf_reader_view.dart';
+import '../settings/reader_settings.dart';
 import 'epub_reader_view.dart';
+import 'reader_route.dart';
 import 'txt_reader_view.dart';
 
 /// 阅读页：TXT 用 [TxtReaderView]，EPUB 用 [EpubReaderView]（都是原生排版）。
@@ -24,26 +26,41 @@ class ReaderPage extends ConsumerStatefulWidget {
 }
 
 class _ReaderPageState extends ConsumerState<ReaderPage> {
+  bool _marked = false;
+
   @override
-  void initState() {
-    super.initState();
-    // 记下打开时间；书架上的位置不变，放进"本次在读"
-    unawaited(ref.read(bookRepositoryProvider).markOpened(widget.bookId));
-    // 不能在页面构建时改 provider：等这一帧画完
-    final reads = ref.read(sessionReadsProvider.notifier);
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => reads.opened(widget.bookId),
-    );
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_marked) return;
+    _marked = true;
+    // 记下打开时间；书架上的位置不变，放进"本次在读"。
+    // 等阅读页滑进来以后再记：底下的书架会跟着更新，放在滑动当中会卡一下
+    afterReaderEntered(context, () {
+      // 不能在页面构建时改 provider：等这一帧画完
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        unawaited(ref.read(bookRepositoryProvider).markOpened(widget.bookId));
+        ref.read(sessionReadsProvider.notifier).opened(widget.bookId);
+      });
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(bookProvider(widget.bookId));
     final book = async.value;
+    if (book == null && async.isLoading) {
+      // 书的信息还在读（几毫秒）：先画一张和书页同色的纸，滑进来时不闪一下空白的标题栏
+      final s =
+          ref.watch(readerSettingsProvider).value ?? const ReaderSettings();
+      return ColoredBox(
+        color: s.effectiveTheme(Theme.of(context).brightness).background,
+      );
+    }
     if (book == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: async.isLoading ? null : Center(child: Text(S.readerBookMissing)),
+        body: Center(child: Text(S.readerBookMissing)),
       );
     }
     if (book.filePath == null) {

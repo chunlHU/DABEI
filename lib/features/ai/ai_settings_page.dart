@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/pills.dart';
 import '../../app/strings.dart';
+import '../../app/tablet.dart';
 import '../../app/theme.dart';
 import '../../app/toast.dart';
 import 'ai_client.dart';
@@ -21,7 +22,10 @@ class AiSettingsPage extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(S.aiSetTitle)),
     body: ListView(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+      padding: tabletListPadding(
+        context,
+        const EdgeInsets.fromLTRB(20, 4, 20, 32),
+      ),
       children: [AiSettingsBody(client: client)],
     ),
   );
@@ -655,7 +659,10 @@ class _AiModelPageState extends ConsumerState<AiModelPage> {
           actions: [TextButton(onPressed: _save, child: Text(S.aiSave))],
         ),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+          padding: tabletListPadding(
+            context,
+            const EdgeInsets.fromLTRB(20, 4, 20, 32),
+          ),
           children: [
             label(S.aiProvider),
             Wrap(

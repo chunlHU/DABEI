@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
@@ -54,6 +55,7 @@ class PageTurnView extends StatefulWidget {
     this.onLongPressMove,
     this.onLongPressEnd,
     this.onTapContent,
+    this.onTapFirst,
     this.marks,
     this.highlights,
     this.decorations,
@@ -101,6 +103,9 @@ class PageTurnView extends StatefulWidget {
   /// 点击页面内容（"广"字标记等）：返回 true 表示已处理，不再翻页 / 呼出菜单
   final bool Function(PageRef ref, Offset pagePoint)? onTapContent;
 
+  /// 点了一下，先问这里（平板上开着的 AI 对话框先关掉）：返回 true 表示已处理，不再翻页 / 呼出菜单
+  final bool Function()? onTapFirst;
+
   /// 每页要画的笔记标记（页面坐标）
   final List<Rect> Function(PageRef ref)? marks;
 
@@ -123,6 +128,13 @@ class PageTurnViewState extends State<PageTurnView>
   int _animToken = 0;
   double _animTarget = 0;
   bool _dragging = false;
+
+  /// 这次触摸是从屏幕左右边缘开始的：那是系统的返回手势，书页不跟着动
+  bool _edgeDrag = false;
+
+  /// 这次触摸被系统收走了（安卓认出返回手势后会取消触摸）。拖动已经开始时，
+  /// 手势识别把取消当成松手（还会按速度翻页），所以自己从原始的触摸事件里记下来
+  bool _pointerCancelled = false;
   Size _size = const Size(1, 1);
 
   /// 上下滚动：当前页顶部滚出正文区域的距离（0 ≤ 值 < 页高）
@@ -164,6 +176,12 @@ class PageTurnViewState extends State<PageTurnView>
   PageTurnMode get _flatMode =>
       widget.mode == PageTurnMode.scroll ? PageTurnMode.slide : widget.mode;
   double get _width => _size.width;
+
+  /// 左右两页并排（上下滚动时不并排）
+  bool get _spread => !_scrollMode && _pager.geometry.spread;
+
+  /// 两页并排时右页从哪里开始（一页的宽）
+  double get _pageWidth => _pager.geometry.size.width;
 
   /// 上下滚动时每页的高度（正文区域高度）
   double get _pageHeight => max(1, _pager.geometry.body.height);
@@ -362,6 +380,7 @@ class PageTurnViewState extends State<PageTurnView>
   // ---------------- 点击 ----------------
 
   void _onTap(TapUpDetails d) {
+    if (widget.onTapFirst?.call() ?? false) return;
     if (widget.menuOpen) {
       widget.onDismissMenu?.call();
       return;
@@ -393,7 +412,12 @@ class PageTurnViewState extends State<PageTurnView>
   Offset? layerPointOf(PageRef ref, Offset point) {
     final cur = _pager.current;
     if (cur == null) return null;
-    if (!_scrollMode) return ref.key == cur.key ? point : null;
+    if (!_scrollMode) {
+      if (ref.key == cur.key) return point;
+      // 两页并排的右页
+      final right = _spread ? _pager.rightOf(cur) : null;
+      return right?.key == ref.key ? point.translate(_pageWidth, 0) : null;
+    }
     final double top;
     if (ref.key == cur.key) {
       top = 0;
@@ -413,6 +437,11 @@ class PageTurnViewState extends State<PageTurnView>
   (PageRef, Offset)? _pagePoint(Offset local) {
     final cur = _pager.current;
     if (cur == null) return null;
+    if (_spread && local.dx >= _pageWidth) {
+      // 点在右页上（右边空着时什么都没点到）
+      final right = _pager.rightOf(cur);
+      return right == null ? null : (right, local.translate(-_pageWidth, 0));
+    }
     if (!_scrollMode) return (cur, local);
     // 上下滚动：按位置找到是哪一页，换算成那一页的页面坐标
     final body = _pager.geometry.body;
@@ -447,8 +476,13 @@ class PageTurnViewState extends State<PageTurnView>
 
   // ---------------- 平移 / 覆盖：左右拖动 ----------------
 
+  void _onPointerDown(PointerDownEvent e) {
+    _edgeDrag = _inBackGestureZone(e.position);
+    _pointerCancelled = false;
+  }
+
   void _onHDragStart(DragStartDetails _) {
-    if (widget.menuOpen) return;
+    if (widget.menuOpen || _edgeDrag) return;
     _dragging = true;
     _pendingTurn = 0;
     _finishCurl();
@@ -456,7 +490,7 @@ class PageTurnViewState extends State<PageTurnView>
   }
 
   void _onHDragUpdate(DragUpdateDetails d) {
-    if (widget.menuOpen) return;
+    if (widget.menuOpen || _edgeDrag) return;
     var v = _anim.value + d.delta.dx;
     // 没有上一页 / 下一页：拉起来有阻力
     if ((v > 0 && _pager.previous == null) || (v < 0 && _pager.next == null)) {
@@ -466,8 +500,12 @@ class PageTurnViewState extends State<PageTurnView>
   }
 
   void _onHDragEnd(DragEndDetails d) {
+    if (_pointerCancelled) {
+      _onHDragCancel();
+      return;
+    }
     _dragging = false;
-    if (widget.menuOpen) return;
+    if (widget.menuOpen || _edgeDrag) return;
     final vx = d.velocity.pixelsPerSecond.dx;
     final x = _anim.value;
     var target = 0.0;
@@ -485,6 +523,25 @@ class PageTurnViewState extends State<PageTurnView>
       }
     }
     _animateTo(target, vx);
+  }
+
+  /// 拖到一半被系统收走了（安卓的返回手势认出来以后会取消这次触摸）：书页马上回原位，
+  /// 不然拉出来的半张上一页会留在屏幕上（或者干脆翻过去），跟着阅读页一起滑出去
+  void _onHDragCancel() {
+    if (!_dragging) return;
+    _dragging = false;
+    _animToken++;
+    _anim.stop();
+    _anim.value = 0;
+  }
+
+  /// 屏幕左右边缘系统留给手势的那一条（全面屏手势的返回）；用三个按键导航时没有
+  bool _inBackGestureZone(Offset global) {
+    final view = View.of(context);
+    final dpr = view.devicePixelRatio;
+    final g = view.systemGestureInsets;
+    final width = view.physicalSize.width / dpr;
+    return global.dx < g.left / dpr || global.dx > width - g.right / dpr;
   }
 
   void _animateTo(double target, double velocity) {
@@ -628,35 +685,105 @@ class PageTurnViewState extends State<PageTurnView>
     return LayoutBuilder(
       builder: (context, c) {
         _size = Size(max(1, c.maxWidth), max(1, c.maxHeight));
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapUp: _onTap,
-          onLongPressStart: widget.onLongPress == null ? null : _onLongPress,
-          onLongPressMoveUpdate: widget.onLongPressMove == null
-              ? null
-              : (d) => widget.onLongPressMove!(d.localPosition),
-          onLongPressEnd: widget.onLongPressEnd == null
-              ? null
-              : (_) => widget.onLongPressEnd!(),
-          onHorizontalDragStart: _scrollMode ? null : _onHDragStart,
-          onHorizontalDragUpdate: _scrollMode ? null : _onHDragUpdate,
-          onHorizontalDragEnd: _scrollMode ? null : _onHDragEnd,
-          onVerticalDragStart: _scrollMode ? _onVDragStart : null,
-          onVerticalDragUpdate: _scrollMode ? _onVDragUpdate : null,
-          onVerticalDragEnd: _scrollMode ? _onVDragEnd : null,
-          child: _scrollMode ? _scrollPages() : _flatPages(),
+        // 裁到自己的范围：上一页、下一页的图层就排在左右两边的屏幕外面等着翻过来，
+        // 阅读页整个滑进滑出（打开、退出）时不裁的话，左边那张上一页会跟着露出来
+        return ClipRect(
+          child: Listener(
+            onPointerDown: _onPointerDown,
+            onPointerCancel: (_) => _pointerCancelled = true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapUp: _onTap,
+              onLongPressStart: widget.onLongPress == null
+                  ? null
+                  : _onLongPress,
+              onLongPressMoveUpdate: widget.onLongPressMove == null
+                  ? null
+                  : (d) => widget.onLongPressMove!(d.localPosition),
+              onLongPressEnd: widget.onLongPressEnd == null
+                  ? null
+                  : (_) => widget.onLongPressEnd!(),
+              onHorizontalDragStart: _scrollMode ? null : _onHDragStart,
+              onHorizontalDragUpdate: _scrollMode ? null : _onHDragUpdate,
+              onHorizontalDragEnd: _scrollMode ? null : _onHDragEnd,
+              onHorizontalDragCancel: _scrollMode ? null : _onHDragCancel,
+              onVerticalDragStart: _scrollMode ? _onVDragStart : null,
+              onVerticalDragUpdate: _scrollMode ? _onVDragUpdate : null,
+              onVerticalDragEnd: _scrollMode ? _onVDragEnd : null,
+              // 滚动时被系统收走：停在原处就好，只是不再算"正在拖"
+              onVerticalDragCancel: _scrollMode
+                  ? () => _dragging = false
+                  : null,
+              child: _scrollMode ? _scrollPages() : _flatPages(),
+            ),
+          ),
         );
       },
     );
   }
 
-  Widget _slot(PageRef ref, {bool bodyOnly = false}) => _PageSlot(
+  /// 一屏：平时是一页；两页并排时是 [ref] 和它右边那一页（右边没有了只画纸）。
+  /// 两页合起来铺一整张纸、中间不画书脊，像摊开的一本书；时间和电量只在左页页脚
+  Widget _screen(PageRef ref) {
+    if (!_spread) return _slot(ref);
+    final right = _pager.rightOf(ref);
+    final t = _pager.typography;
+    final g = _pager.geometry;
+    final w = g.size.width;
+    final paper = Rect.fromLTWH(0, 0, w * 2, g.size.height);
+    return SizedBox(
+      key: ValueKey('${ref.key}d'),
+      width: w * 2,
+      height: g.size.height,
+      // 不用 Row：窗口刚变窄、新的排版还没好的那一帧，旧的两页比地方宽，多出来的裁掉就好
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // 随笔记的小笔只画在右页（右边空着时画在左页）
+          Positioned(
+            left: 0,
+            top: 0,
+            child: _slot(
+              ref,
+              paper: paper,
+              noteIcon: right == null && widget.noteIcon,
+            ),
+          ),
+          Positioned(
+            left: w,
+            top: 0,
+            child: right != null
+                ? _slot(right, paper: paper.translate(-w, 0), footerLeft: '')
+                : RepaintBoundary(
+                    child: CustomPaint(
+                      size: g.size,
+                      painter: _HalfPaperPainter(
+                        color: t.background,
+                        texture: t.texture,
+                        paper: paper.translate(-w, 0),
+                      ),
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _slot(
+    PageRef ref, {
+    bool bodyOnly = false,
+    Rect? paper,
+    String? footerLeft,
+    bool? noteIcon,
+  }) => _PageSlot(
     key: ValueKey('${ref.key}${bodyOnly ? 's' : ''}'),
     pageRef: ref,
     header: widget.header(ref),
     footer: widget.footer(ref),
-    footerLeft: widget.footerLeft,
-    noteIcon: widget.noteIcon,
+    footerLeft: footerLeft ?? widget.footerLeft,
+    paper: paper,
+    noteIcon: noteIcon ?? widget.noteIcon,
     images: widget.images,
     bodyOnly: bodyOnly,
     marks: widget.marks?.call(ref) ?? const [],
@@ -677,7 +804,7 @@ class PageTurnViewState extends State<PageTurnView>
       (cur, 0),
       if (next != null) (next, 1),
     ];
-    final children = {for (final (ref, k) in slots) k: (ref.key, _slot(ref))};
+    final children = {for (final (ref, k) in slots) k: (ref.key, _screen(ref))};
     final w = _width;
     return RepaintBoundary(
       child: AnimatedBuilder(
@@ -881,6 +1008,7 @@ class _PageSlot extends StatefulWidget {
     required this.footer,
     required this.footerLeft,
     required this.bodyOnly,
+    this.paper,
     this.noteIcon = false,
     this.images,
     this.marks = const [],
@@ -893,6 +1021,7 @@ class _PageSlot extends StatefulWidget {
   final String footer;
   final String footerLeft;
   final bool bodyOnly;
+  final Rect? paper;
   final bool noteIcon;
   final PageImages? images;
   final List<Rect> marks;
@@ -952,6 +1081,7 @@ class _PageSlotState extends State<_PageSlot> {
           images: widget.images?.get,
           imageVersion: _imageVersion,
           bodyOnly: widget.bodyOnly,
+          paper: widget.paper,
           marks: widget.marks,
           highlights: widget.highlights,
           decorations: widget.decorations,
@@ -959,4 +1089,35 @@ class _PageSlotState extends State<_PageSlot> {
       ),
     );
   }
+}
+
+/// 两页并排、右边没有页了：只画右半张纸（和左页的纸连成一整张）
+class _HalfPaperPainter extends CustomPainter {
+  const _HalfPaperPainter({
+    required this.color,
+    required this.texture,
+    required this.paper,
+  });
+
+  final Color color;
+  final ui.Image? texture;
+  final Rect paper;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = texture;
+    if (t == null) {
+      canvas.drawRect(Offset.zero & size, Paint()..color = color);
+      return;
+    }
+    canvas
+      ..save()
+      ..clipRect(Offset.zero & size);
+    paintPaper(canvas, paper, t);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_HalfPaperPainter old) =>
+      old.color != color || old.texture != texture || old.paper != paper;
 }

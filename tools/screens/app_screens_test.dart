@@ -15,6 +15,7 @@ import 'package:dabeidushu/features/ai/ai_chat_sheet.dart';
 import 'package:dabeidushu/features/ai/ai_client.dart';
 import 'package:dabeidushu/features/ai/ai_config.dart';
 import 'package:dabeidushu/features/ai/ai_data.dart';
+import 'package:dabeidushu/features/ai/ai_entries.dart';
 import 'package:dabeidushu/features/ai/ai_settings_page.dart';
 import 'package:dabeidushu/features/bookshelf/bookshelf_page.dart';
 import 'package:dabeidushu/features/bookshelf/import/book_scanner.dart';
@@ -50,6 +51,8 @@ import 'package:dabeidushu/features/stats/paper_books.dart';
 import 'package:dabeidushu/features/stats/reading_stats.dart';
 import 'package:dabeidushu/features/sync/cloud_config.dart';
 import 'package:dabeidushu/features/sync/cloud_sync_controller.dart';
+import 'package:dabeidushu/features/tablet/tablet_prefs.dart';
+import 'package:dabeidushu/features/tablet/tablet_sidebar.dart';
 import 'package:dabeidushu/features/tts/listen_audio.dart';
 import 'package:dabeidushu/features/tts/tts_engine.dart';
 import 'package:dabeidushu/platform/import_channel.dart';
@@ -1096,17 +1099,46 @@ void main() {
     await app.unmount(tester);
   });
 
-  // 平板（13 英寸这一类，横竖都能转）
+  // 平板（13 英寸这一类，横竖都能转）：左边侧栏、右边页面
+  Future<void> sideTap(WidgetTester tester, String text) async {
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TabletSidebar),
+        matching: find.text(text),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
   for (final (name, size) in [
     ('land', const Size(1280, 853)),
     ('port', const Size(853, 1280)),
   ]) {
-    testWidgets('平板 $name：书架、笔记、阅读页', (tester) async {
+    testWidgets('平板 $name：侧栏、书架、笔记、统计、AI 对话框、设置', (tester) async {
       await fonts(tester);
       await tester.runAsync(() async {
         await notes(tester);
         await stats(tester);
+        await app.db
+            .into(app.db.settings)
+            .insertOnConflictUpdate(
+              SettingsCompanion.insert(
+                key: NotesViewController.key,
+                value: '{"view":"grid","by":"book","only":null}',
+              ),
+            );
       });
+      File(p.join(aiDir(app.paths), 'config.json'))
+        ..createSync(recursive: true)
+        ..writeAsStringSync(jsonEncode(fakeAiSettings().toJson()));
+      AiChatStore(app.paths).save('shelf_1', const [
+        AiMessage('user', '帮我看看最近读得怎么样'),
+        AiMessage(
+          'assistant',
+          '这一周你读了 5 个多小时，主要在读《星海拾遗》，已经过半。'
+              '\n\n笔记集中在第三章，可以回头把几条"疑问"整理一下。',
+        ),
+      ]);
       final key = GlobalKey();
       await shot(
         tester,
@@ -1115,12 +1147,53 @@ void main() {
         size: size,
         pixelRatio: 1,
       );
-      await openNotes(tester);
+      await sideTap(tester, S.sideReading);
+      await capture(tester, key, 'tablet_${name}_reading', pixelRatio: 1);
+      await sideTap(tester, S.sideNotes);
+      // 竖屏按书分组默认收起：展开前两本（从下往上点，点开的不挤走还没点的）；
+      // 横屏分栏：中间一栏是书名，右边是第一本的笔记
+      if (find.byType(NotesBookHeader).evaluate().length > 1) {
+        for (var k = 1; k >= 0; k--) {
+          await tester.tap(find.byType(NotesBookHeader).at(k));
+          await tester.pumpAndSettle();
+        }
+      }
       await capture(tester, key, 'tablet_${name}_notes', pixelRatio: 1);
-      await openMe(tester);
-      await tester.tap(find.text(S.meStats));
+      // 笔记详情、生成卡片
+      await tester.tap(find.byType(NoteGridTile).first);
       await tester.pumpAndSettle();
+      await capture(tester, key, 'tablet_${name}_note_detail', pixelRatio: 1);
+      await tester.tap(find.byTooltip('生成卡片'));
+      await tester.pumpAndSettle();
+      await capture(tester, key, 'tablet_${name}_note_card', pixelRatio: 1);
+      await sideTap(tester, S.sideStats);
       await capture(tester, key, 'tablet_${name}_stats', pixelRatio: 1);
+      await sideTap(tester, S.sideLibrary);
+      await capture(tester, key, 'tablet_${name}_library', pixelRatio: 1);
+      await sideTap(tester, S.sideBooklists);
+      await capture(tester, key, 'tablet_${name}_booklists', pixelRatio: 1);
+      await sideTap(tester, S.sideShelf);
+      await tester.tap(find.byType(AiFab));
+      await tester.pumpAndSettle();
+      await capture(tester, key, 'tablet_${name}_ai_middle', pixelRatio: 1);
+      final c = ProviderScope.containerOf(tester.element(find.byType(AiFab)));
+      await tester.runAsync(
+        () => c.read(tabletPrefsProvider.notifier).setAiDock(AiDockSide.right),
+      );
+      await tester.pumpAndSettle();
+      await capture(tester, key, 'tablet_${name}_ai_right', pixelRatio: 1);
+      await tester.tap(find.byTooltip(S.aiCloseDock));
+      await tester.pumpAndSettle();
+      await sideTap(tester, S.tabMe);
+      await capture(tester, key, 'tablet_${name}_me', pixelRatio: 1);
+      await tester.tap(find.text(S.settingsTitle));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(S.catTablet));
+      await tester.pumpAndSettle();
+      await capture(tester, key, 'tablet_${name}_settings', pixelRatio: 1);
+      await tester.tap(find.byTooltip(S.sideCollapse));
+      await tester.pumpAndSettle();
+      await capture(tester, key, 'tablet_${name}_rail', pixelRatio: 1);
       await app.unmount(tester);
     });
   }
@@ -1133,6 +1206,19 @@ void main() {
     final book = (await tester.runAsync(
       () => app.db.select(app.db.books).getSingle(),
     ))!;
+    // 纸纹背景：两页合起来是一整张纸
+    await tester.runAsync(
+      () => app.db
+          .into(app.db.settings)
+          .insertOnConflictUpdate(
+            SettingsCompanion.insert(
+              key: ReaderSettings.key,
+              value: jsonEncode(
+                const ReaderSettings(theme: ReaderTheme.aged).toJson(),
+              ),
+            ),
+          ),
+    );
     tester.view.physicalSize = const Size(1280, 853) * 3;
     tester.view.devicePixelRatio = 3;
     final key = GlobalKey();

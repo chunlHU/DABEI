@@ -125,4 +125,69 @@ void main() {
     expect(pager.current!.key, first.key);
     expect(slotOffset(tester, first, scroll: true).dy, 0);
   });
+
+  testWidgets('拖到一半被系统收走（返回手势）：书页马上回原位，不留半张上一页', (tester) async {
+    await pumpView(tester, PageTurnMode.cover);
+    await tester.tapAt(const Offset(360, 400));
+    await tester.pumpAndSettle();
+    final cur = pager.current!, prev = pager.previous!;
+    final rest = slotOffset(tester, prev).dx;
+    final g = await tester.startGesture(const Offset(100, 400));
+    await g.moveBy(const Offset(30, 0));
+    await g.moveBy(const Offset(80, 0));
+    await tester.pump();
+    expect(slotOffset(tester, prev).dx, greaterThan(rest), reason: '上一页拉出来了');
+    await g.cancel();
+    await tester.pump();
+    expect(slotOffset(tester, prev).dx, rest, reason: '马上回去');
+    expect(slotOffset(tester, cur).dx, 0);
+    await tester.pumpAndSettle();
+    expect(pager.current!.key, cur.key, reason: '没有翻页');
+  });
+
+  testWidgets('从屏幕边缘（系统手势区）开始拖：书页不跟着动', (tester) async {
+    addTearDown(tester.view.resetSystemGestureInsets);
+    final dpr = tester.view.devicePixelRatio;
+    tester.view.systemGestureInsets = FakeViewPadding(
+      left: 24 * dpr,
+      right: 24 * dpr,
+    );
+    await pumpView(tester, PageTurnMode.cover);
+    await tester.tapAt(const Offset(360, 400));
+    await tester.pumpAndSettle();
+    final cur = pager.current!, prev = pager.previous!;
+    final rest = slotOffset(tester, prev).dx;
+    final g = await tester.startGesture(const Offset(8, 400));
+    await g.moveBy(const Offset(30, 0));
+    await g.moveBy(const Offset(120, 0));
+    await tester.pump();
+    expect(slotOffset(tester, prev).dx, rest);
+    await g.up();
+    await tester.pumpAndSettle();
+    expect(pager.current!.key, cur.key);
+  });
+
+  testWidgets('排在屏幕外面等着的上一页被裁掉：阅读页整个滑出去时不会跟着露出来', (tester) async {
+    await pumpView(tester, PageTurnMode.cover);
+    await tester.tapAt(const Offset(360, 400));
+    await tester.pumpAndSettle();
+    final prev = pager.previous!;
+    expect(slotOffset(tester, prev).dx, lessThan(0), reason: '上一页在左边屏幕外');
+    final prevSlot = find.byWidgetPredicate(
+      (w) => w is Transform && w.key == ValueKey(prev.key),
+    );
+    final clip = find.ancestor(
+      of: prevSlot,
+      matching: find.descendant(
+        of: find.byType(PageTurnView),
+        matching: find.byType(ClipRect),
+      ),
+    );
+    expect(clip, findsWidgets);
+    expect(
+      tester.getRect(clip.last),
+      tester.getRect(find.byType(PageTurnView)),
+      reason: '裁到翻页这一层自己的范围',
+    );
+  });
 }

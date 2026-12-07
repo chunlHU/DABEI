@@ -7,6 +7,7 @@ import '../../app/strings.dart';
 import '../ai/ai_chat_sheet.dart';
 import '../ai/ai_context.dart';
 import '../ai/ai_data.dart';
+import '../ai/ai_dock.dart';
 import 'reader_listen.dart';
 import 'render/content.dart';
 
@@ -35,14 +36,34 @@ mixin ReaderAi<T extends ConsumerStatefulWidget> on ReaderListen<T> {
     system: (q) async => bookSystemPrompt(await collectBookAsk(), q),
   );
 
-  void _openAsk() {
+  /// 平板上停靠的对话框（在阅读页外面）：阅读页关掉时把这本书的对话框一起关掉
+  AiDockController? _dock;
+
+  /// [toggle]：点的是菜单里的"问这本书"，平板上开着时再点是关掉
+  void _openAsk({bool toggle = false}) {
     final r = bookAskRequest();
-    unawaited(showAiChat(context, r, book: r));
+    _dock ??= ref.read(aiDockProvider.notifier);
+    unawaited(showAiChat(context, r, book: r, toggle: toggle));
+  }
+
+  /// 平板上点了一下书页：开着 AI 对话框时先把它关掉（这一下不翻页、不呼出菜单）
+  bool dismissAiDock() {
+    if (ref.read(aiDockProvider) == null) return false;
+    ref.read(aiDockProvider.notifier).close();
+    return true;
+  }
+
+  @override
+  void dispose() {
+    final dock = _dock, id = bookId;
+    // 不能在拆界面的这一帧里改 provider
+    if (dock != null) unawaited(Future.microtask(() => dock.closeBook(id)));
+    super.dispose();
   }
 
   VoidCallback askMenuAction() => () {
     setMenu(false);
-    _openAsk();
+    _openAsk(toggle: true);
   };
 
   /// 从书架上的 AI 对话里点了"打开这本书接着问"：书打开后直接弹出这本书的对话

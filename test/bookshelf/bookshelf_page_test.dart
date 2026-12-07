@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:dabeidushu/app/strings.dart';
 import 'package:dabeidushu/data/book_repository.dart';
 import 'package:dabeidushu/data/database.dart';
-import 'package:dabeidushu/features/bookshelf/book_open.dart';
 import 'package:dabeidushu/features/bookshelf/motto_background.dart';
 import 'package:dabeidushu/features/bookshelf/shelf_prefs.dart';
 import 'package:dabeidushu/features/bookshelf/shelf_view.dart';
@@ -420,20 +419,25 @@ void main() {
     await app.unmount(tester);
   });
 
-  testWidgets('点封面翻开这本书，返回时合上', (tester) async {
+  testWidgets('点封面打开这本书：阅读页从右边滑进来，返回时滑回右边', (tester) async {
     await app.addBook('a', '青石镇旧事', author: '林远', percent: 0.3);
     await app.pump(tester);
     await tester.tap(find.text('青石镇旧事').last);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    // 动画进行中：书正在翻开
-    expect(find.byType(BookOpenTransition), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 100));
+    double left() => tester.getTopLeft(find.byType(TxtReaderView)).dx;
+    expect(left(), greaterThan(0), reason: '滑进来的半路上');
     await tester.pumpAndSettle();
-    expect(find.byType(TxtReaderView), findsOneWidget);
+    expect(left(), 0);
 
     await tester.binding.handlePopRoute();
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(find.byType(BookOpenTransition), findsOneWidget, reason: '返回时书合上');
+    // 退出前先存进度，等一下才开始滑
+    var moved = false;
+    for (var i = 0; i < 20 && !moved; i++) {
+      await tester.pump(const Duration(milliseconds: 20));
+      moved = find.byType(TxtReaderView).evaluate().isNotEmpty && left() > 0;
+    }
+    expect(moved, isTrue, reason: '往右滑出去');
     await tester.pumpAndSettle();
     expect(
       find.descendant(

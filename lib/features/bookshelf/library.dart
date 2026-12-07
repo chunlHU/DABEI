@@ -99,6 +99,43 @@ class LibraryRepository {
         );
   }
 
+  /// 把所有书上的标签 [from] 改名成 [to]（[to] 为 null 时从所有书上去掉）；
+  /// 自己加过的标签列表跟着改。改到的书更新 updatedAt，跟着同步到别的设备。返回改了几本书
+  Future<int> renameTag(String from, String? to) => db.transaction(() async {
+    final target = to?.trim();
+    final next = target == null || target.isEmpty ? null : target;
+    // 书再多也只有几千本，全读出来在这里挑，不用 LIKE（标签里可能有 % _ 这些字符）
+    final rows = await (db.select(
+      db.books,
+    )..where((b) => b.deletedAt.isNull())).get();
+    var n = 0;
+    for (final b in rows) {
+      final tags = renameTagIn(b.tagList, from, next);
+      if (tags == null) continue;
+      await setTags(b.id, tags);
+      n++;
+    }
+    // 自己加的标签列表：改名的跟着改、删掉的去掉；预设标签改了名，新名字记成自己加的
+    final custom = await customTags();
+    var list = renameTagIn(custom, from, next) ?? custom;
+    if (next != null &&
+        !presetBookTags.contains(next) &&
+        !list.contains(next)) {
+      list = [...list, next];
+    }
+    if (encodeTags(list) != encodeTags(custom)) {
+      await db
+          .into(db.settings)
+          .insertOnConflictUpdate(
+            SettingsCompanion.insert(
+              key: _customTagsKey,
+              value: encodeTags(list),
+            ),
+          );
+    }
+    return n;
+  });
+
   // ---------------- 书单 ----------------
 
   Stream<List<Booklist>> watchBooklists() =>

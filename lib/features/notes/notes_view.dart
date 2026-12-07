@@ -79,6 +79,13 @@ class NotesViewController extends Notifier<NotesViewState> {
     state = state.copyWith(filter: f);
     return _save();
   }
+
+  /// 类别改名 / 删除后（平板侧栏里长按），"只看"这一类的筛选跟着改（删除时改回全部）
+  Future<void> tagRenamed(String from, String? to) async {
+    final f = state.filter;
+    if (f.by != NoteGroupBy.tag || f.only != from) return;
+    await setFilter(NoteFilter(f.by, only: to, linked: f.linked));
+  }
 }
 
 final notesViewProvider = NotifierProvider<NotesViewController, NotesViewState>(

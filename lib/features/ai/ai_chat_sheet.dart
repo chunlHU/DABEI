@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/router.dart';
 import '../../app/strings.dart';
+import '../../app/tablet.dart';
 import '../../app/theme.dart';
 import '../../app/toast.dart';
 import '../../data/app_paths.dart';
@@ -14,6 +15,7 @@ import '../../data/providers.dart';
 import 'ai_client.dart';
 import 'ai_config.dart';
 import 'ai_data.dart';
+import 'ai_dock.dart';
 import 'ai_entries.dart';
 import 'ai_settings_page.dart';
 
@@ -64,12 +66,27 @@ class AiChatRequest {
 
 /// 底部弹出的聊天窗口，占屏幕约 3/4（不盖住整屏，上面还能看到书页 / 页面）。
 /// [book] 是正在读的这本书的对话（在阅读页里打开时）：切换到别的对话后还能切回来接着问。
+/// 平板上不弹出，停靠在侧栏旁边或页面右边（[AiDockPane]），开着也能接着翻页面。
+///
+/// [toggle]：点的是 AI 按键（书架上的小圆按钮、阅读页菜单里的"问这本书"）：
+/// 平板上对话框已经开着时再点一下就关掉
 Future<void> showAiChat(
   BuildContext context,
   AiChatRequest request, {
   AiChatRequest? book,
+  bool toggle = false,
 }) {
   hideToast();
+  if (isTabletLayout(context)) {
+    final c = ProviderScope.containerOf(context, listen: false);
+    final dock = c.read(aiDockProvider.notifier);
+    if (toggle && c.read(aiDockProvider) != null) {
+      dock.close();
+    } else {
+      dock.open(request, book: book);
+    }
+    return Future.value();
+  }
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -80,10 +97,19 @@ Future<void> showAiChat(
 }
 
 class AiChatPanel extends ConsumerStatefulWidget {
-  const AiChatPanel({super.key, required this.request, this.book, this.client});
+  const AiChatPanel({
+    super.key,
+    required this.request,
+    this.book,
+    this.client,
+    this.onClose,
+  });
 
   final AiChatRequest request;
   final AiChatRequest? book;
+
+  /// 停靠在平板侧边时关掉对话框（不为 null 就是停靠的样子：占满一栏的高，右上角有关闭按键）
+  final VoidCallback? onClose;
 
   /// 在书架等处点了"打开这本书接着问"：阅读页打开这本书后自动弹出它的聊天窗口
   static String? pendingBookAsk;
@@ -296,8 +322,11 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
     });
   }
 
+  bool get _docked => widget.onClose != null;
+
+  /// AI 设置页在整个页面那里打开（停靠的对话框只有一栏宽，放设置页太窄）
   void _openSettings() => unawaited(
-    Navigator.of(context)
+    ((_docked ? rootNavigatorKey.currentState : null) ?? Navigator.of(context))
         .push(MaterialPageRoute<void>(builder: (_) => const AiSettingsPage())),
   );
 
@@ -430,8 +459,15 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
   void _openBook() {
     final id = _request.bookId;
     if (id == null) return;
-    final router = GoRouter.of(context);
     AiChatPanel.pendingBookAsk = id;
+    if (_docked) {
+      // 停靠的对话框在页面导航外面，用 App 的路由打开书；书打开后会换成这本书的对话
+      final router = ref.read(routerProvider);
+      widget.onClose!();
+      unawaited(router.push(AppRoutes.reader(id)));
+      return;
+    }
+    final router = GoRouter.of(context);
     Navigator.of(context).pop();
     unawaited(router.push(AppRoutes.reader(id)));
   }
@@ -442,6 +478,27 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
     final mq = MediaQuery.of(context);
     final config = ref.watch(aiConfigProvider);
     final r = _request;
+    final body = [
+      _header(config),
+      Divider(height: hairlineWidth, color: pal.hairline),
+      Expanded(
+        child: config.ready || r.system == null ? _conversation() : _notSet(),
+      ),
+      if (r.system == null) _openBookBar() else if (config.ready) _inputBar(),
+    ];
+    if (_docked) {
+      // 停靠：占满一栏的高，顶上让出状态栏，弹出键盘时输入框跟着上来
+      return ColoredBox(
+        color: pal.surface,
+        child: Padding(
+          padding: EdgeInsets.only(
+            top: mq.padding.top,
+            bottom: mq.viewInsets.bottom,
+          ),
+          child: Column(children: body),
+        ),
+      );
+    }
     // 约 3/4 屏；弹出键盘时整体上移，顶上至少留出状态栏
     final height = (mq.size.height * 0.75).clamp(
       0.0,
@@ -455,21 +512,7 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
           color: pal.surface,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         ),
-        child: Column(
-          children: [
-            _header(config),
-            Divider(height: hairlineWidth, color: pal.hairline),
-            Expanded(
-              child: config.ready || r.system == null
-                  ? _conversation()
-                  : _notSet(),
-            ),
-            if (r.system == null)
-              _openBookBar()
-            else if (config.ready)
-              _inputBar(),
-          ],
-        ),
+        child: Column(children: body),
       ),
     );
   }
@@ -482,56 +525,85 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
       child: Column(
         children: [
-          Container(
-            width: 32,
-            height: 3,
-            margin: const EdgeInsets.only(bottom: 8),
-            decoration: BoxDecoration(
-              color: pal.hairline,
-              borderRadius: BorderRadius.circular(2),
+          if (!_docked)
+            Container(
+              width: 32,
+              height: 3,
+              margin: const EdgeInsets.only(bottom: 8),
+              decoration: BoxDecoration(
+                color: pal.hairline,
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
-          ),
-          Row(
-            children: [
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      r.subtitle == null ? title : '$title · ${r.subtitle}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    if (config.ready && r.system != null) _modelSwitch(config),
-                  ],
-                ),
-              ),
-              // 右边：切换对话（里面有"新对话"）、清空、设置
-              Builder(
-                builder: (anchor) => IconButton(
-                  tooltip: S.aiSwitchChat,
-                  onPressed: _busy ? null : () => unawaited(_pickChat(anchor)),
-                  icon: Icon(Icons.forum_outlined, color: pal.accent, size: 22),
-                ),
-              ),
-              if (_messages.isNotEmpty)
-                IconButton(
-                  tooltip: S.aiClear,
-                  onPressed: _clear,
-                  icon: Icon(
-                    Icons.delete_sweep_outlined,
-                    color: pal.inkSoft,
-                    size: 22,
+          // 停靠在平板侧边时一栏只有约 280 宽：按键紧凑些，给标题留出地方
+          IconButtonTheme(
+            data: IconButtonThemeData(
+              style: _docked
+                  ? IconButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.all(4),
+                    )
+                  : null,
+            ),
+            child: Row(
+              children: [
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        r.subtitle == null ? title : '$title · ${r.subtitle}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      if (config.ready && r.system != null)
+                        _modelSwitch(config),
+                    ],
                   ),
                 ),
-              IconButton(
-                tooltip: S.aiSetTitle,
-                onPressed: _openSettings,
-                icon: Icon(Icons.tune_rounded, color: pal.inkSoft, size: 22),
-              ),
-            ],
+                // 右边：切换对话（里面有"新对话"）、清空、设置
+                Builder(
+                  builder: (anchor) => IconButton(
+                    tooltip: S.aiSwitchChat,
+                    onPressed: _busy
+                        ? null
+                        : () => unawaited(_pickChat(anchor)),
+                    icon: Icon(
+                      Icons.forum_outlined,
+                      color: pal.accent,
+                      size: 22,
+                    ),
+                  ),
+                ),
+                if (_messages.isNotEmpty)
+                  IconButton(
+                    tooltip: S.aiClear,
+                    onPressed: _clear,
+                    icon: Icon(
+                      Icons.delete_sweep_outlined,
+                      color: pal.inkSoft,
+                      size: 22,
+                    ),
+                  ),
+                IconButton(
+                  tooltip: S.aiSetTitle,
+                  onPressed: _openSettings,
+                  icon: Icon(Icons.tune_rounded, color: pal.inkSoft, size: 22),
+                ),
+                if (_docked)
+                  IconButton(
+                    tooltip: S.aiCloseDock,
+                    onPressed: widget.onClose,
+                    icon: Icon(
+                      Icons.close_rounded,
+                      color: pal.inkSoft,
+                      size: 22,
+                    ),
+                  ),
+              ],
+            ),
           ),
         ],
       ),

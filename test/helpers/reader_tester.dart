@@ -13,7 +13,8 @@ Future<void> waitFor(
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 10)),
     );
-    await tester.pump();
+    // 每次推进一帧的时间：阅读页滑进来的动画走完了才开书
+    await tester.pump(const Duration(milliseconds: 16));
   }
   fail(reason ?? '等待超时');
 }
