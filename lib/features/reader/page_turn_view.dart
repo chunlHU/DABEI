@@ -128,6 +128,13 @@ class PageTurnViewState extends State<PageTurnView>
   int _animToken = 0;
   double _animTarget = 0;
   bool _dragging = false;
+
+  /// 这次触摸是从屏幕左右边缘开始的：那是系统的返回手势，书页不跟着动
+  bool _edgeDrag = false;
+
+  /// 这次触摸被系统收走了（安卓认出返回手势后会取消触摸）。拖动已经开始时，
+  /// 手势识别把取消当成松手（还会按速度翻页），所以自己从原始的触摸事件里记下来
+  bool _pointerCancelled = false;
   Size _size = const Size(1, 1);
 
   /// 上下滚动：当前页顶部滚出正文区域的距离（0 ≤ 值 < 页高）
@@ -469,8 +476,13 @@ class PageTurnViewState extends State<PageTurnView>
 
   // ---------------- 平移 / 覆盖：左右拖动 ----------------
 
+  void _onPointerDown(PointerDownEvent e) {
+    _edgeDrag = _inBackGestureZone(e.position);
+    _pointerCancelled = false;
+  }
+
   void _onHDragStart(DragStartDetails _) {
-    if (widget.menuOpen) return;
+    if (widget.menuOpen || _edgeDrag) return;
     _dragging = true;
     _pendingTurn = 0;
     _finishCurl();
@@ -478,7 +490,7 @@ class PageTurnViewState extends State<PageTurnView>
   }
 
   void _onHDragUpdate(DragUpdateDetails d) {
-    if (widget.menuOpen) return;
+    if (widget.menuOpen || _edgeDrag) return;
     var v = _anim.value + d.delta.dx;
     // 没有上一页 / 下一页：拉起来有阻力
     if ((v > 0 && _pager.previous == null) || (v < 0 && _pager.next == null)) {
@@ -488,8 +500,12 @@ class PageTurnViewState extends State<PageTurnView>
   }
 
   void _onHDragEnd(DragEndDetails d) {
+    if (_pointerCancelled) {
+      _onHDragCancel();
+      return;
+    }
     _dragging = false;
-    if (widget.menuOpen) return;
+    if (widget.menuOpen || _edgeDrag) return;
     final vx = d.velocity.pixelsPerSecond.dx;
     final x = _anim.value;
     var target = 0.0;
@@ -507,6 +523,25 @@ class PageTurnViewState extends State<PageTurnView>
       }
     }
     _animateTo(target, vx);
+  }
+
+  /// 拖到一半被系统收走了（安卓的返回手势认出来以后会取消这次触摸）：书页马上回原位，
+  /// 不然拉出来的半张上一页会留在屏幕上（或者干脆翻过去），跟着阅读页一起滑出去
+  void _onHDragCancel() {
+    if (!_dragging) return;
+    _dragging = false;
+    _animToken++;
+    _anim.stop();
+    _anim.value = 0;
+  }
+
+  /// 屏幕左右边缘系统留给手势的那一条（全面屏手势的返回）；用三个按键导航时没有
+  bool _inBackGestureZone(Offset global) {
+    final view = View.of(context);
+    final dpr = view.devicePixelRatio;
+    final g = view.systemGestureInsets;
+    final width = view.physicalSize.width / dpr;
+    return global.dx < g.left / dpr || global.dx > width - g.right / dpr;
   }
 
   void _animateTo(double target, double velocity) {
@@ -650,23 +685,30 @@ class PageTurnViewState extends State<PageTurnView>
     return LayoutBuilder(
       builder: (context, c) {
         _size = Size(max(1, c.maxWidth), max(1, c.maxHeight));
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapUp: _onTap,
-          onLongPressStart: widget.onLongPress == null ? null : _onLongPress,
-          onLongPressMoveUpdate: widget.onLongPressMove == null
-              ? null
-              : (d) => widget.onLongPressMove!(d.localPosition),
-          onLongPressEnd: widget.onLongPressEnd == null
-              ? null
-              : (_) => widget.onLongPressEnd!(),
-          onHorizontalDragStart: _scrollMode ? null : _onHDragStart,
-          onHorizontalDragUpdate: _scrollMode ? null : _onHDragUpdate,
-          onHorizontalDragEnd: _scrollMode ? null : _onHDragEnd,
-          onVerticalDragStart: _scrollMode ? _onVDragStart : null,
-          onVerticalDragUpdate: _scrollMode ? _onVDragUpdate : null,
-          onVerticalDragEnd: _scrollMode ? _onVDragEnd : null,
-          child: _scrollMode ? _scrollPages() : _flatPages(),
+        return Listener(
+          onPointerDown: _onPointerDown,
+          onPointerCancel: (_) => _pointerCancelled = true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapUp: _onTap,
+            onLongPressStart: widget.onLongPress == null ? null : _onLongPress,
+            onLongPressMoveUpdate: widget.onLongPressMove == null
+                ? null
+                : (d) => widget.onLongPressMove!(d.localPosition),
+            onLongPressEnd: widget.onLongPressEnd == null
+                ? null
+                : (_) => widget.onLongPressEnd!(),
+            onHorizontalDragStart: _scrollMode ? null : _onHDragStart,
+            onHorizontalDragUpdate: _scrollMode ? null : _onHDragUpdate,
+            onHorizontalDragEnd: _scrollMode ? null : _onHDragEnd,
+            onHorizontalDragCancel: _scrollMode ? null : _onHDragCancel,
+            onVerticalDragStart: _scrollMode ? _onVDragStart : null,
+            onVerticalDragUpdate: _scrollMode ? _onVDragUpdate : null,
+            onVerticalDragEnd: _scrollMode ? _onVDragEnd : null,
+            // 滚动时被系统收走：停在原处就好，只是不再算"正在拖"
+            onVerticalDragCancel: _scrollMode ? () => _dragging = false : null,
+            child: _scrollMode ? _scrollPages() : _flatPages(),
+          ),
         );
       },
     );

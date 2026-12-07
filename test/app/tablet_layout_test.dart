@@ -311,6 +311,48 @@ void main() {
     await app.unmount(tester);
   });
 
+  testWidgets('平板：阅读页滑进滑出时侧栏不动、书页宽度不变；退出一开始侧栏就回来', (tester) async {
+    tablet(tester);
+    await app.addBook('a', '青石镇旧事', percent: 0.3);
+    File(app.paths.abs(p.join(AppPaths.booksDir, 'a.txt')))
+        .writeAsBytesSync(TxtFixtures.bytes('std_chinese_gbk'));
+    await app.pump(tester);
+    final sidebarW = tester.getSize(find.byType(TabletSidebar)).width;
+    await tester.tap(find.text('青石镇旧事').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    // 滑进来当中：侧栏还在，书页按整个宽度排（左边一条藏在侧栏底下）
+    expect(find.byType(TabletSidebar), findsOneWidget);
+    expect(tester.getSize(find.byType(TxtReaderView)).width, 1280);
+    expect(
+      tester.getTopRight(find.byType(TxtReaderView)).dx,
+      greaterThan(1280),
+    );
+    await tester.pumpAndSettle();
+    await waitFor(tester, () async => currentPainter(tester) != null);
+    expect(find.byType(TabletSidebar), findsNothing, reason: '铺满以后侧栏让开');
+    expect(tester.getSize(find.byType(TxtReaderView)).width, 1280);
+    final page = currentPainter(tester);
+
+    await tester.binding.handlePopRoute();
+    var leaving = false;
+    for (var i = 0; i < 20 && !leaving; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      leaving =
+          find.byType(TxtReaderView).evaluate().isNotEmpty &&
+          tester.getTopLeft(find.byType(TxtReaderView)).dx > 0;
+    }
+    expect(leaving, isTrue);
+    // 退出当中：侧栏已经回来，书页不重排（还是同一页、同样宽）
+    expect(find.byType(TabletSidebar), findsOneWidget);
+    expect(tester.getSize(find.byType(TabletSidebar)).width, sidebarW);
+    expect(tester.getSize(find.byType(TxtReaderView)).width, 1280);
+    expect(identical(currentPainter(tester), page), isTrue);
+    await tester.pumpAndSettle();
+    expect(find.byType(TxtReaderView), findsNothing);
+    await app.unmount(tester);
+  });
+
   testWidgets('平板：再点一下 AI 按钮关掉对话框；往边上滑也能关掉', (tester) async {
     tablet(tester);
     File(p.join(aiDir(app.paths), 'config.json'))

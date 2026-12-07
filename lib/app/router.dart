@@ -11,6 +11,7 @@ import '../features/library/library_page.dart';
 import '../features/notes/note_detail.dart';
 import '../features/notes/notes_page.dart';
 import '../features/reader/reader_page.dart';
+import '../features/reader/reader_route.dart';
 import '../features/settings/data_storage/data_storage_page.dart';
 import '../features/settings/settings_pages.dart';
 import '../features/stats/stats_page.dart';
@@ -154,26 +155,6 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(router.dispose);
   return router;
 });
-
-/// 阅读页从右边滑进来、退出时滑回右边，底下的页面不动。
-/// 不用翻书那样的放大加翻转：阅读页第一帧要排版，同时做整屏的变换容易掉帧；
-/// 也不用系统默认的切换（安卓上是缩放淡入），和左右翻页的阅读页更搭。
-Page<void> readerRoutePage(LocalKey key, Widget child) =>
-    CustomTransitionPage<void>(
-      key: key,
-      child: child,
-      transitionDuration: const Duration(milliseconds: 300),
-      reverseTransitionDuration: const Duration(milliseconds: 260),
-      transitionsBuilder: (context, animation, secondary, child) =>
-          SlideTransition(
-            position: CurvedAnimation(
-              parent: animation,
-              curve: Curves.easeOutCubic,
-              reverseCurve: Curves.easeInCubic,
-            ).drive(Tween(begin: const Offset(1, 0), end: Offset.zero)),
-            child: child,
-          ),
-    );
 
 /// 底部导航：书库 · 书架 · 笔记 · 我的。上面一道极细线，没有色块和阴影。
 /// 书架、笔记多选时藏起来，那个位置换成多选的操作栏。

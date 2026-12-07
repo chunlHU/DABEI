@@ -36,6 +36,7 @@ import '../sync/cloud_sync_controller.dart';
 import '../sync/sync_store.dart';
 import 'footnote_bubble.dart';
 import 'page_turn_view.dart';
+import 'reader_route.dart';
 import 'reader_selection.dart';
 import 'reader_system.dart';
 import 'render/cjk_spacing.dart' show isHan;
@@ -1189,6 +1190,26 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     await _syncStore?.clearRemoteProgress(bookId);
   }
 
+  // ---------------- 进场 ----------------
+
+  bool _entered = false;
+  bool _enterWatched = false;
+
+  /// 阅读页滑进来的动画走完了没有（没走完时登记一下，走完了重画）
+  bool _readerEntered() {
+    if (_entered) return true;
+    if (!_enterWatched) {
+      _enterWatched = true;
+      var now = true;
+      afterReaderEntered(context, () {
+        _entered = true;
+        if (!now && mounted) setState(() {});
+      });
+      now = false;
+    }
+    return _entered;
+  }
+
   // ---------------- 正文字体 ----------------
 
   bool _waitingFont = false;
@@ -1288,6 +1309,10 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     final theme = s.effectiveTheme(brightness);
     final family = _fontFamily(s);
     final paper = _paper(theme);
+    if (geometry == null && !_readerEntered()) {
+      // 阅读页还在滑进来：先只画一张纸，滑完了再排版、开书、进沉浸式全屏（放在滑动当中会卡一下）
+      return ColoredBox(color: theme.background);
+    }
     if (geometry == null &&
         ((family == null && _waitingFont) ||
             (paper == null && _waitingPaper))) {

@@ -7,6 +7,7 @@ import '../../app/router.dart';
 import '../../app/tablet.dart';
 import '../../app/theme.dart';
 import '../ai/ai_dock.dart';
+import 'reader_cover.dart';
 import 'tablet_prefs.dart';
 import 'tablet_sidebar.dart';
 
@@ -70,15 +71,21 @@ class _TabletFrameState extends ConsumerState<TabletFrame> {
     final prefs = ref.watch(tabletPrefsProvider);
     final docked = ref.watch(aiDockProvider) != null;
     final reading = location.startsWith('/reader/');
+    // 阅读页完全铺满了侧栏才让开、一开始退出就回来；滑进滑出当中侧栏占着位置，
+    // 阅读页还按整个宽度排、左边一条藏在侧栏底下（见 reader_cover.dart）
+    final cover = ref.watch(readerCoverProvider);
+    final covered = reading && cover == ReaderCover.open;
+    final moving = reading || cover != ReaderCover.none;
     final size = MediaQuery.sizeOf(context);
     final dockW = aiDockWidth(size.width);
     // 竖着拿平板时同时开着侧栏和 AI 对话框，页面会挤得比手机还窄：这时侧栏先收成一窄条
     final open =
         prefs.sidebarOpen &&
         (!docked ||
-            reading ||
+            covered ||
             size.width - sidebarWidth - dockW >= minPaneWidth);
-    final sideW = reading ? 0.0 : (open ? sidebarWidth : sidebarRailWidth);
+    final sideW = covered ? 0.0 : (open ? sidebarWidth : sidebarRailWidth);
+    final gap = moving ? sideW : 0.0;
     final middle = prefs.aiDock == AiDockSide.middle;
     // 几栏一直按同样的顺序放着（宽度为 0 时不显示），页面导航那一栏的位置不变，不会被重建
     final dockMiddleW = docked && middle ? dockW : 0.0;
@@ -108,7 +115,7 @@ class _TabletFrameState extends ConsumerState<TabletFrame> {
             child: _Pane(
               left: sideW + dockMiddleW > 0,
               right: dockRightW > 0,
-              child: pages,
+              child: ReaderGap(width: gap, child: pages),
             ),
           ),
           SizedBox(width: dockRightW, child: dockRightW == 0 ? null : dock()),
