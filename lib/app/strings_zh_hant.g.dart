@@ -2667,6 +2667,13 @@ class StringsZhHant extends StringsZhHans {
   String get aiIncludeNotesHint => '關掉後，書房助手只知道每本書有幾條筆記，看不到內容';
 
   @override
+  String get aiSpoilerGuard => '問這本書時防劇透';
+
+  @override
+  String get aiSpoilerGuardHint =>
+      '選中的資源型別只發讀到的地方之前的內容，AI 也不說後面的情節；沒選中的發全文（太長時只發一部分），適合論文、網頁。';
+
+  @override
   String get aiShowFab => '顯示 AI 助手按鈕';
 
   @override

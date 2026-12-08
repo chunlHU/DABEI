@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../../data/app_paths.dart';
+import '../../data/resource_kind.dart';
 
 /// AI 问答用的接口格式：大多数服务商兼容 OpenAI 的 Chat Completions；Claude 用 Anthropic 的 Messages。
 enum AiApi { openai, anthropic }
@@ -357,6 +358,7 @@ class AiSettings {
     this.defaultId,
     this.imageDefaultId,
     this.includeNotes = true,
+    this.spoilerGuard = defaultSpoilerGuard,
     this.showFab = true,
     this.fabLeft = false,
     this.fabY = 1,
@@ -389,6 +391,14 @@ class AiSettings {
   /// 阅读外的问答里带上笔记全文（关掉时只带笔记数量和所属的书）
   final bool includeNotes;
 
+  /// 哪些资源类型问 AI 时防剧透（存 [ResourceKind.name]）：只发读到的地方之前的内容，
+  /// 并让模型别说后面的情节。小说要防；论文、网页要的是全文理解，默认不防
+  final Set<String> spoilerGuard;
+
+  static const defaultSpoilerGuard = {'book'};
+
+  bool guardsSpoilers(ResourceKind k) => spoilerGuard.contains(k.name);
+
   /// 提问时用的模型：默认的那个；还没有时是一个没填好的空设置
   AiConfig get active {
     final list = chatModels;
@@ -411,6 +421,7 @@ class AiSettings {
     String? defaultId,
     String? imageDefaultId,
     bool? includeNotes,
+    Set<String>? spoilerGuard,
     bool? showFab,
     bool? fabLeft,
     double? fabY,
@@ -419,6 +430,7 @@ class AiSettings {
     defaultId: defaultId ?? this.defaultId,
     imageDefaultId: imageDefaultId ?? this.imageDefaultId,
     includeNotes: includeNotes ?? this.includeNotes,
+    spoilerGuard: spoilerGuard ?? this.spoilerGuard,
     showFab: showFab ?? this.showFab,
     fabLeft: fabLeft ?? this.fabLeft,
     fabY: fabY ?? this.fabY,
@@ -430,6 +442,10 @@ class AiSettings {
     'defaultId': ?defaultId,
     'imageDefaultId': ?imageDefaultId,
     'includeNotes': includeNotes,
+    'spoilerGuard': [
+      for (final k in ResourceKind.values)
+        if (spoilerGuard.contains(k.name)) k.name,
+    ],
     'showFab': showFab,
     'fabLeft': fabLeft,
     'fabY': fabY,
@@ -438,6 +454,13 @@ class AiSettings {
   /// 也认得 0.9.4 之前只存一个模型的格式（整个文件就是一个 [AiConfig]）
   factory AiSettings.fromJson(Map<String, Object?> j) {
     final includeNotes = j['includeNotes'] as bool? ?? true;
+    final guard = switch (j['spoilerGuard']) {
+      final List<Object?> l => {
+        for (final k in l)
+          if (k is String) k,
+      },
+      _ => AiSettings.defaultSpoilerGuard,
+    };
     final showFab = j['showFab'] as bool? ?? true;
     final fabLeft = j['fabLeft'] as bool? ?? false;
     final fabY = ((j['fabY'] as num?)?.toDouble() ?? 1).clamp(0.0, 1.0);
@@ -449,6 +472,7 @@ class AiSettings {
         models: keep ? [old.copyWith(id: 'm1')] : const [],
         defaultId: keep ? 'm1' : null,
         includeNotes: includeNotes,
+        spoilerGuard: guard,
         showFab: showFab,
         fabLeft: fabLeft,
         fabY: fabY,
@@ -469,6 +493,7 @@ class AiSettings {
       defaultId: j['defaultId'] as String?,
       imageDefaultId: j['imageDefaultId'] as String?,
       includeNotes: includeNotes,
+      spoilerGuard: guard,
       showFab: showFab,
       fabLeft: fabLeft,
       fabY: fabY,
@@ -536,6 +561,7 @@ class AiSettingsNotifier extends Notifier<AiSettings> {
         defaultId: image ? s.defaultId : def,
         imageDefaultId: image ? def : s.imageDefaultId,
         includeNotes: s.includeNotes,
+        spoilerGuard: s.spoilerGuard,
         showFab: s.showFab,
         fabLeft: s.fabLeft,
         fabY: s.fabY,
@@ -561,6 +587,7 @@ class AiSettingsNotifier extends Notifier<AiSettings> {
             ? next.imageModels.firstOrNull?.id
             : s.imageDefaultId,
         includeNotes: s.includeNotes,
+        spoilerGuard: s.spoilerGuard,
         showFab: s.showFab,
         fabLeft: s.fabLeft,
         fabY: s.fabY,
@@ -581,6 +608,14 @@ class AiSettingsNotifier extends Notifier<AiSettings> {
   }
 
   void setIncludeNotes(bool v) => _save(state.copyWith(includeNotes: v));
+
+  void setSpoilerGuard(ResourceKind k, bool on) => _save(
+    state.copyWith(
+      spoilerGuard: on
+          ? {...state.spoilerGuard, k.name}
+          : ({...state.spoilerGuard}..remove(k.name)),
+    ),
+  );
 
   void setShowFab(bool v) => _save(state.copyWith(showFab: v));
 

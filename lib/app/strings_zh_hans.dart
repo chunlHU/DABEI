@@ -1190,6 +1190,9 @@ class StringsZhHans {
   String get aiSaved => '已保存';
   String get aiIncludeNotes => '问答时附带笔记全文';
   String get aiIncludeNotesHint => '关掉后，书房助手只知道每本书有几条笔记，看不到内容';
+  String get aiSpoilerGuard => '问这本书时防剧透';
+  String get aiSpoilerGuardHint =>
+      '选中的资源类型只发读到的地方之前的内容，AI 也不说后面的情节；没选中的发全文（太长时只发一部分），适合论文、网页。';
   String get aiShowFab => '显示 AI 助手按钮';
   String get aiShowFabHint => '浮在书库、书架、笔记页上，按住可以拖到别处；关掉后从"我的"页进入';
   String get aiFormat => '接口格式';

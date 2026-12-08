@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/builtin_labels.dart';
 import '../../app/pills.dart';
 import '../../app/strings.dart';
 import '../../app/tablet.dart';
 import '../../app/theme.dart';
 import '../../app/toast.dart';
+import '../../data/resource_kind.dart';
 import 'ai_client.dart';
 import 'ai_config.dart';
 
@@ -90,6 +92,31 @@ class AiSettingsBody extends ConsumerWidget {
           value: s.includeNotes,
           onChanged: notifier.setIncludeNotes,
         ),
+        // 问这本书时防不防剧透：按资源类型分开设（小说要防，论文、网页要全文）
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(S.aiSpoilerGuard, style: const TextStyle(fontSize: 16)),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 10),
+          child: Text(
+            S.aiSpoilerGuardHint,
+            style: TextStyle(fontSize: 12.5, height: 1.5, color: pal.inkFaint),
+          ),
+        ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final k in ResourceKind.values)
+              SelectPill(
+                label: builtinLabel(k.label),
+                selected: s.guardsSpoilers(k),
+                onTap: () => notifier.setSpoilerGuard(k, !s.guardsSpoilers(k)),
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
         // 浮着的小按钮：不想要时关掉，"我的"页里多一行入口
         SwitchListTile(
           contentPadding: EdgeInsets.zero,

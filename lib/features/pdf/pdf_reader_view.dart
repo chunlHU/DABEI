@@ -26,6 +26,7 @@ import '../notes/note_repository.dart';
 import '../notes/note_sheet.dart';
 import '../notes/notes_list.dart';
 import '../notes/paper_meta_page.dart';
+import '../reader/reader_ai.dart' show spoilerGuardOf;
 import '../reader/reader_chrome.dart';
 import '../reader/reader_route.dart';
 import '../reader/reader_system.dart';
@@ -741,7 +742,8 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
 
   // ---------------- AI ----------------
 
-  /// 问这本书：从当前页往前取文字层（扫描版没有文字，只能问书名、目录）
+  /// 问这本书：从当前页往前取文字层（扫描版没有文字，只能问书名、目录）；
+  /// 这种资源类型关了防剧透时（文献默认关）也往后取
   void _ask() {
     _setMenu(false);
     final title = widget.book.title;
@@ -761,24 +763,45 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
   Future<BookAskInfo> _collectAsk() async {
     const maxChars = 400000;
     const maxTime = Duration(seconds: 4);
+    final guard = await spoilerGuardOf(ref, _bookId);
     final clock = Stopwatch()..start();
+    Future<ReadSection?> section(int p) async {
+      final text = (await _pageText(p))?.text.trim() ?? '';
+      if (text.isEmpty) return null;
+      return ReadSection(
+        '${_chapterOf(p)?.title ?? ''} ${S.pdfPageN(p + 1)}'.trim(),
+        text,
+      );
+    }
+
     final reversed = <ReadSection>[];
     var chars = 0;
     var p = _page;
     for (; p >= 0; p--) {
       if (chars >= maxChars || clock.elapsed > maxTime) break;
-      final t = await _pageText(p);
-      final text = t?.text.trim() ?? '';
-      if (text.isEmpty) continue;
-      chars += text.length;
-      reversed.add(
-        ReadSection(
-          '${_chapterOf(p)?.title ?? ''} ${S.pdfPageN(p + 1)}'.trim(),
-          text,
-        ),
-      );
+      final s = await section(p);
+      if (s == null) continue;
+      chars += s.text.length;
+      reversed.add(s);
+    }
+    final after = <ReadSection>[];
+    var q = _page + 1;
+    final n = _engine?.pageCount ?? 0;
+    if (!guard) {
+      chars = 0;
+      clock.reset();
+      for (; q < n; q++) {
+        if (chars >= maxChars || clock.elapsed > maxTime) break;
+        final s = await section(q);
+        if (s == null) continue;
+        chars += s.text.length;
+        after.add(s);
+      }
     }
     return BookAskInfo(
+      spoilerGuard: guard,
+      after: after,
+      toEnd: guard || q >= n,
       title: widget.book.title,
       author: widget.book.author,
       percent: _percent,

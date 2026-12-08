@@ -3030,6 +3030,13 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get aiIncludeNotesHint =>
       'When off, the library assistant only sees how many notes each book has';
+
+  @override
+  String get aiSpoilerGuard => 'No spoilers when asking about a book';
+
+  @override
+  String get aiSpoilerGuardHint =>
+      'For the selected types, only the part you’ve read is sent and the AI won’t reveal what comes later. Other types send the full text (trimmed if too long) — handy for papers and web pages.';
   @override
   String get aiShowFab => 'Show the AI button';
   @override

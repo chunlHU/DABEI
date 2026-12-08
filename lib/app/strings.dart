@@ -1030,6 +1030,8 @@ abstract final class S {
   static String get aiSaved => _t.aiSaved;
   static String get aiIncludeNotes => _t.aiIncludeNotes;
   static String get aiIncludeNotesHint => _t.aiIncludeNotesHint;
+  static String get aiSpoilerGuard => _t.aiSpoilerGuard;
+  static String get aiSpoilerGuardHint => _t.aiSpoilerGuardHint;
   static String get aiShowFab => _t.aiShowFab;
   static String get aiShowFabHint => _t.aiShowFabHint;
   static String get aiFormat => _t.aiFormat;
