@@ -9,6 +9,7 @@ import 'package:dabeidushu/data/database.dart';
 import 'package:dabeidushu/features/bookshelf/import/import_service.dart';
 import 'package:dabeidushu/features/notes/note_repository.dart';
 import 'package:dabeidushu/features/pdf/engine/pdf_engine.dart';
+import 'package:dabeidushu/features/pdf/pdf_prefs.dart';
 import 'package:dabeidushu/features/pdf/pdf_reader_view.dart';
 import 'package:dabeidushu/features/pdf/pdf_surface.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -232,6 +233,14 @@ void main() {
       expect(crop.left, closeTo(0.3, 0.01));
       expect(crop.right, closeTo(0.7, 0.01));
       expect(find.text(S.pdfFixWidthReset), findsOneWidget);
+      // 固定后只能上下拖（左右不晃），左右划照常翻页
+      final iv = tester.widget<InteractiveViewer>(
+        find.byType(InteractiveViewer).first,
+      );
+      expect(iv.panAxis, PanAxis.vertical);
+      await tester.fling(find.byType(PageView), const Offset(-250, 0), 1500);
+      await tester.pumpAndSettle();
+      expect(find.text('2 / 3'), findsOneWidget);
 
       await tester.tap(find.text(S.pdfFixWidthReset));
       await settle(tester);
@@ -239,6 +248,51 @@ void main() {
       // 4 秒后按钮自己收起
       await tester.pump(const Duration(seconds: 5));
       expect(find.text(S.pdfFixWidth), findsNothing);
+      await app.unmount(tester);
+      await settle(tester);
+    });
+
+    testWidgets('上下连续时从笔记"跳到原文"打开：停在笔记那一页、框在屏幕里，不回到上次读到的页', (tester) async {
+      final engine = FakePdfEngine(pages: 6);
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await app.addBook('p', '说明书', format: 'pdf');
+      final repo = BookRepository(app.db, app.paths);
+      await repo.setSetting(
+        PdfPrefsController.key,
+        jsonEncode({'scroll': true}),
+      );
+      await repo.savePdfPage('p', 1, 6);
+      const box = Rect.fromLTRB(0.1, 0.6, 0.9, 0.7);
+      final id = await NoteRepository(app.db, app.paths).add(
+        bookId: 'p',
+        kind: NoteKind.text,
+        anchor: NoteAnchor.pdfRegion(4, box),
+        quote: '',
+        tags: const ['摘录'],
+      );
+      final book = await app.db.select(app.db.books).getSingle();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...app.overrides,
+            pdfEngineOpenerProvider.overrideWithValue(engine.opener()),
+          ],
+          child: MaterialApp(
+            home: PdfReaderView(book: book, noteId: id),
+          ),
+        ),
+      );
+      await settle(tester, 10);
+      expect(find.byType(PdfScrollSurface), findsOneWidget);
+      expect(find.text('5 / 6'), findsOneWidget);
+      final surface = tester.state<PdfScrollSurfaceState>(
+        find.byType(PdfScrollSurface),
+      );
+      final page = surface.pageRect(4)!;
+      final y = page.top + box.center.dy * page.height;
+      expect(y, inInclusiveRange(0, surface.viewSize.height));
       await app.unmount(tester);
       await settle(tester);
     });

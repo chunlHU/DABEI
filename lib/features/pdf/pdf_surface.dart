@@ -443,9 +443,23 @@ class PdfPagedSurfaceState extends State<PdfPagedSurface>
 
   TransformationController _zoomOf(int page) => _zooms.putIfAbsent(page, () {
     final c = TransformationController(_base(page));
-    c.addListener(_moved.ping);
+    c
+      ..addListener(() => _keepInCrop(page, c))
+      ..addListener(_moved.ping);
     return c;
   });
+
+  bool _fixing = false;
+
+  /// 固定了宽度时，任何移动（包括松手后的惯性滑动）都不能露出切掉的左右空白
+  void _keepInCrop(int page, TransformationController c) {
+    if (widget.crop == null || _fixing || _view.isEmpty) return;
+    final m = _clamp(page, c.value);
+    if (m == c.value) return;
+    _fixing = true;
+    c.value = m;
+    _fixing = false;
+  }
 
   @override
   void didUpdateWidget(PdfPagedSurface oldWidget) {
@@ -478,8 +492,10 @@ class PdfPagedSurfaceState extends State<PdfPagedSurface>
   Listenable get moved => _moved;
 
   @override
-  bool get zoomed =>
-      _zoomOf(_current).value.getMaxScaleOnAxis() > _minScale(_current) * 1.01;
+  bool get zoomed => _zoomedAt(_current);
+
+  bool _zoomedAt(int page) =>
+      _zoomOf(page).value.getMaxScaleOnAxis() > _minScale(page) * 1.01;
 
   /// 这一页不放大时在屏幕上的大小、位置
   Rect _fit(int page) {
@@ -641,8 +657,8 @@ class PdfPagedSurfaceState extends State<PdfPagedSurface>
       final locked = widget.crop != null;
       return PageView.builder(
         controller: _pages,
-        // 固定了宽度时页面能上下拖，左右划翻页由下面自己判断（不然拖动和翻页抢手势）
-        physics: !widget.interactive || zoomed || locked
+        // 固定了宽度、没再放大时：页面只能上下拖（见下面的 panAxis），左右划还是照常翻页
+        physics: !widget.interactive || zoomed
             ? const NeverScrollableScrollPhysics()
             : const PageScrollPhysics(),
         onPageChanged: _onPage,
@@ -657,6 +673,7 @@ class PdfPagedSurfaceState extends State<PdfPagedSurface>
             panEnabled:
                 widget.interactive &&
                 (locked || c.value.getMaxScaleOnAxis() > 1.01),
+            panAxis: locked && !_zoomedAt(i) ? PanAxis.vertical : PanAxis.free,
             scaleEnabled: widget.interactive,
             onInteractionStart: (_) {
               _startScale = c.value.getMaxScaleOnAxis();
@@ -669,7 +686,7 @@ class PdfPagedSurfaceState extends State<PdfPagedSurface>
               final scale = c.value.getMaxScaleOnAxis();
               if ((scale - _startScale).abs() > 0.01) {
                 widget.onZoomed?.call();
-              } else if (locked && d.pointerCount <= 1) {
+              } else if (locked && _zoomedAt(i) && d.pointerCount <= 1) {
                 // 左右已经拖到头了还在划：翻页
                 final v = d.velocity.pixelsPerSecond;
                 final stuck = (c.value.getTranslation().x - _startX).abs() < 2;
@@ -754,12 +771,34 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
   double _layoutWidth = -1;
   bool _positioned = false;
 
+  /// 第一次摆好之前要跳去的地方（从笔记"跳到原文"打开时）：摆好时用它代替 [PdfScrollSurface.initialPage]，
+  /// 不然摆好时会跳回上次读到的页，盖掉这次跳转
+  (int, Rect?)? _pendingJump;
+  bool _ready = false;
+
+  /// 正在把位置拉回固定宽度的范围里（自己改位置时不再触发）
+  bool _fixing = false;
+
   static const gap = 8.0;
 
   @override
   void initState() {
     super.initState();
-    _zoom.addListener(_onMoved);
+    _zoom
+      ..addListener(_keepInCrop)
+      ..addListener(_onMoved);
+  }
+
+  /// 固定了宽度时，任何移动（包括松手后的惯性滑动）都不能露出切掉的左右空白
+  void _keepInCrop() {
+    if (widget.crop == null || _fixing || _tops.isEmpty || _view.isEmpty) {
+      return;
+    }
+    final m = _clamp(_zoom.value);
+    if (m == _zoom.value) return;
+    _fixing = true;
+    _zoom.value = m;
+    _fixing = false;
   }
 
   @override
@@ -885,7 +924,10 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
 
   @override
   void jumpTo(int page, {Rect? focus}) {
-    if (_tops.isEmpty) return;
+    if (!_ready || _tops.isEmpty || _view.isEmpty) {
+      _pendingJump = (page, focus);
+      return;
+    }
     final s = _scale;
     var y = _tops[page];
     if (focus != null) {
@@ -983,8 +1025,11 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
         _positioned = true;
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
+          _ready = true;
           if (widget.crop != null) _rebase();
-          jumpTo(widget.initialPage);
+          final (page, focus) = _pendingJump ?? (widget.initialPage, null);
+          _pendingJump = null;
+          jumpTo(page, focus: focus);
         });
       }
       return InteractiveViewer.builder(
@@ -993,6 +1038,10 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
         maxScale: _maxScale,
         panEnabled: widget.interactive,
         scaleEnabled: widget.interactive,
+        // 固定了宽度、没再放大时左右已经铺满：只能上下拖，不会左右晃
+        panAxis: widget.crop != null && !zoomed
+            ? PanAxis.vertical
+            : PanAxis.free,
         boundaryMargin: EdgeInsets.zero,
         onInteractionStart: (_) => _startScale = _scale,
         onInteractionUpdate: (_) {
@@ -1000,6 +1049,7 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
         },
         onInteractionEnd: (_) {
           if ((_scale - _startScale).abs() > 0.01) widget.onZoomed?.call();
+          setState(() {});
         },
         builder: (context, viewport) {
           final xs = [

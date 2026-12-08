@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/strings.dart';
 import '../../app/theme.dart';
+import '../../data/book_repository.dart';
 import '../ai/ai_entries.dart' show AiMark;
 
 // 阅读页的菜单（左上角返回键、底部面板）、目录、计时标签（TXT 和 EPUB 共用）。
@@ -367,14 +368,17 @@ class TocItem<T> {
   final T target;
 }
 
-/// 目录列表：分级显示，有下一级的项可以折叠 / 展开，顶上可以一键"显示到第几级"；
-/// 高亮当前章节（它被折起来时高亮露在外面的上一级）、打开时滚到当前章节。点击后返回该项的 [TocItem.target]。
+/// 目录列表：分级显示（每项前一个小圆点，下一级挂在一条细竖线上），有下一级的项可以折叠 / 展开，
+/// 顶上可以一键"显示到第几级"；高亮当前章节（它被折起来时高亮露在外面的上一级）、打开时滚到当前章节。
+/// 点击后返回该项的 [TocItem.target]。
 class TocList<T> extends StatefulWidget {
   const TocList({
     super.key,
     required this.items,
     required this.current,
     required this.height,
+    this.savedLevel,
+    this.onLevel,
   });
 
   final List<TocItem<T>> items;
@@ -383,9 +387,24 @@ class TocList<T> extends StatefulWidget {
   final int current;
   final double height;
 
+  /// 上次一键选的"显示到第几级"（0 是全部；null 是没选过，按目录长短给默认）
+  final int? savedLevel;
+
+  /// 一键选了显示到第几级（0 是全部）：阅读页记下来，下次打开目录还是这样
+  final ValueChanged<int>? onLevel;
+
   @override
   State<TocList<T>> createState() => _TocListState<T>();
 }
+
+/// 这本书的目录上次显示到第几级（0 是全部；没选过是 null）
+Future<int?> loadTocLevel(BookRepository repo, String bookId) async =>
+    int.tryParse(await repo.getSetting(_tocLevelKey(bookId)) ?? '');
+
+Future<void> saveTocLevel(BookRepository repo, String bookId, int level) =>
+    repo.setSetting(_tocLevelKey(bookId), '$level');
+
+String _tocLevelKey(String bookId) => 'toc.level.$bookId';
 
 /// 目录的层级结构：每项的上一级、有没有下一级、是第几层（按出现过的层级排，从 0 开始）
 class TocTree {
@@ -435,6 +454,21 @@ class TocTree {
     for (var i = 0; i < depth.length; i++)
       if (!ancestors(i).any(collapsed.contains)) i,
   ];
+
+  /// 画竖线用：[visible] 里每项的每个上一级在这一行要不要画线、画到哪。
+  /// 结果是 visible 的每一行 → { 上一级的层（depth）: 这一行是不是这一支的最后一行 }
+  List<Map<int, bool>> guides(List<int> visible) {
+    final last = <int, int>{}; // 上一级 → 它露出来的最后一个下级在第几行
+    for (var k = 0; k < visible.length; k++) {
+      for (final a in ancestors(visible[k])) {
+        last[a] = k;
+      }
+    }
+    return [
+      for (var k = 0; k < visible.length; k++)
+        {for (final a in ancestors(visible[k])) depth[a]: last[a] == k},
+    ];
+  }
 }
 
 class _TocListState<T> extends State<TocList<T>> {
@@ -444,13 +478,22 @@ class _TocListState<T> extends State<TocList<T>> {
   /// 一键选的层级（null：自己展开折叠过，或者"全部"）
   int? _shown;
 
-  static const _itemExtent = 48.0;
+  static const _itemExtent = 46.0;
+
+  /// 每深一层缩进多少；第 d 层的小圆点在 [_dotX]
+  static const _indent = 18.0;
+  static double _dotX(int depth) => 22.0 + _indent * min(depth, 4);
 
   @override
   void initState() {
     super.initState();
-    // 目录很长、层级多时（三层以上、两百项以上），一开始只展开当前章节所在的那一支
-    if (_tree.depths >= 3 && widget.items.length > 200) _showTo(2);
+    final saved = widget.savedLevel;
+    if (saved != null) {
+      if (saved > 0 && saved < _tree.depths) _showTo(saved);
+    } else if (_tree.depths >= 3 && widget.items.length > 200) {
+      // 目录很长、层级多时（三层以上、两百项以上），一开始只展开当前章节所在的那一支
+      _showTo(2);
+    }
   }
 
   void _showTo(int? n) {
@@ -474,6 +517,7 @@ class _TocListState<T> extends State<TocList<T>> {
   Widget build(BuildContext context) {
     final items = widget.items;
     final visible = _tree.visible(_collapsed);
+    final guides = _tree.guides(visible);
     // 当前章节被折起来了：高亮露在外面的那一级
     var current = items.isEmpty
         ? -1
@@ -486,6 +530,7 @@ class _TocListState<T> extends State<TocList<T>> {
     final at = max(0, visible.indexOf(current));
     final p = context.palette;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
@@ -515,7 +560,10 @@ class _TocListState<T> extends State<TocList<T>> {
                       selected:
                           _shown == n && (n != null || _collapsed.isEmpty),
                       visualDensity: VisualDensity.compact,
-                      onSelected: (_) => setState(() => _showTo(n)),
+                      onSelected: (_) {
+                        setState(() => _showTo(n));
+                        widget.onLevel?.call(n ?? 0);
+                      },
                     ),
                   ),
               ],
@@ -537,34 +585,59 @@ class _TocListState<T> extends State<TocList<T>> {
               final depth = _tree.depth[i];
               final top = depth == 0 && _tree.depths > 1;
               final folded = _collapsed.contains(i);
-              return ListTile(
-                dense: true,
-                selected: i == current,
-                contentPadding: EdgeInsets.only(
-                  left: 16.0 + 16.0 * min(depth, 4),
-                  right: 4,
+              final here = i == current;
+              final open = _tree.hasChildren[i] && !folded;
+              return Semantics(
+                selected: here,
+                child: InkWell(
+                  onTap: () => Navigator.pop(context, item.target),
+                  child: CustomPaint(
+                    painter: _TocGuides(
+                      dotX: _dotX(depth),
+                      lineXs: {
+                        for (final e in guides[k].entries)
+                          _dotX(e.key): e.value,
+                      },
+                      // 展开着、下一级露在下面：从圆点往下接上竖线
+                      down: open,
+                      dot: here ? p.accent : p.inkSoft,
+                      line: p.hairline,
+                      wash: here ? p.accentWash : null,
+                    ),
+                    child: Padding(
+                      padding: EdgeInsets.only(left: _dotX(depth) + 14),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              item.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: top ? 15 : 14,
+                                fontWeight: top ? AppWeights.semibold : null,
+                                color: here ? p.accent : p.ink,
+                              ),
+                            ),
+                          ),
+                          if (_tree.hasChildren[i])
+                            IconButton(
+                              tooltip: folded ? S.tocExpand : S.tocCollapse,
+                              icon: Icon(
+                                folded
+                                    ? Icons.chevron_right_rounded
+                                    : Icons.expand_more_rounded,
+                                color: p.inkSoft,
+                              ),
+                              onPressed: () => _toggle(i),
+                            )
+                          else
+                            const SizedBox(width: 48),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
-                title: Text(
-                  item.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: top
-                      ? TextStyle(fontWeight: AppWeights.semibold)
-                      : null,
-                ),
-                trailing: _tree.hasChildren[i]
-                    ? IconButton(
-                        tooltip: folded ? S.tocExpand : S.tocCollapse,
-                        icon: Icon(
-                          folded
-                              ? Icons.chevron_right_rounded
-                              : Icons.expand_more_rounded,
-                          color: p.inkSoft,
-                        ),
-                        onPressed: () => _toggle(i),
-                      )
-                    : const SizedBox(width: 48),
-                onTap: () => Navigator.pop(context, item.target),
               );
             },
           ),
@@ -572,6 +645,69 @@ class _TocListState<T> extends State<TocList<T>> {
       ],
     );
   }
+}
+
+/// 目录一行前面的小圆点和竖线：[lineXs] 是各个上一级的竖线位置（值为 true 时这一支到这一行为止，只画上半截多一点）
+class _TocGuides extends CustomPainter {
+  _TocGuides({
+    required this.dotX,
+    required this.lineXs,
+    required this.down,
+    required this.dot,
+    required this.line,
+    this.wash,
+  });
+
+  final double dotX;
+  final Map<double, bool> lineXs;
+  final bool down;
+  final Color dot;
+  final Color line;
+  final Color? wash;
+
+  static const _r = 3.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final midY = size.height / 2;
+    if (wash case final w?) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTRB(dotX - 10, 4, size.width - 6, size.height - 4),
+          const Radius.circular(6),
+        ),
+        Paint()..color = w,
+      );
+    }
+    final pen = Paint()
+      ..color = line
+      ..strokeWidth = 1;
+    for (final MapEntry(key: x, value: end) in lineXs.entries) {
+      canvas.drawLine(
+        Offset(x, 0),
+        Offset(x, end ? midY + 8 : size.height),
+        pen,
+      );
+    }
+    if (down) {
+      canvas.drawLine(
+        Offset(dotX, midY + _r + 4),
+        Offset(dotX, size.height),
+        pen,
+      );
+    }
+    canvas.drawCircle(Offset(dotX, midY), _r, Paint()..color = dot);
+  }
+
+  @override
+  bool shouldRepaint(_TocGuides old) =>
+      old.dotX != dotX ||
+      old.down != down ||
+      old.dot != dot ||
+      old.line != line ||
+      old.wash != wash ||
+      old.lineXs.length != lineXs.length ||
+      old.lineXs.entries.any((e) => lineXs[e.key] != e.value);
 }
 
 /// 弹出目录面板；[child] 通常是 [TocList]，也可以是"目录生成中"的进度。

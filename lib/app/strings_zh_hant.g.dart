@@ -856,6 +856,9 @@ class StringsZhHant extends StringsZhHans {
       '目錄生成中… $percent%（已找到 $found 章）';
 
   @override
+  String get pdfThumbs => '縮圖';
+
+  @override
   String get tocShowTo => '顯示到';
 
   @override

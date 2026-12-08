@@ -986,6 +986,9 @@ class StringsEn extends StringsZhHans {
       'Building contents… $percent% ($found chapters found)';
 
   @override
+  String get pdfThumbs => 'Pages';
+
+  @override
   String get tocShowTo => 'Show';
   @override
   String get tocAllLevels => 'All';

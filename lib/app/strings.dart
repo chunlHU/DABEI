@@ -331,6 +331,7 @@ abstract final class S {
   static String get readerToc => _t.readerToc;
   static String readerTocBuilding(int percent, int found) =>
       _t.readerTocBuilding(percent, found);
+  static String get pdfThumbs => _t.pdfThumbs;
   static String get tocShowTo => _t.tocShowTo;
   static String get tocAllLevels => _t.tocAllLevels;
   static String tocLevel(int n) => _t.tocLevel(n);

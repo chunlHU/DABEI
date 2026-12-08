@@ -424,10 +424,12 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
 
   // ---------------- 目录 ----------------
 
-  void _showToc() {
+  Future<void> _showToc() async {
     _setMenu(false);
     final engine = _engine;
     if (engine == null) return;
+    final level = await loadTocLevel(_repo, _bookId);
+    if (!mounted) return;
     if (_toc.isEmpty) {
       unawaited(
         showTocSheet<int>(
@@ -471,6 +473,8 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
                 ],
                 current: max(0, current),
                 height: height,
+                savedLevel: level,
+                onLevel: (n) => unawaited(saveTocLevel(_repo, _bookId, n)),
               ),
             ),
           ],
@@ -605,10 +609,20 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
     );
   }
 
-  void _jumpToNote(Note note) {
+  void _jumpToNote(Note note, {int tries = 0}) {
     final a = note.anchor?.pdf;
     if (a == null) return;
-    _surface?.jumpTo(a.page, focus: a.rect);
+    final surface = _surface;
+    if (surface == null) {
+      // 页面还没摆出来（刚打开、刚换翻页方式）：等下一帧再跳
+      if (tries < 20) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _jumpToNote(note, tries: tries + 1);
+        });
+      }
+      return;
+    }
+    surface.jumpTo(a.page, focus: a.rect);
     _onPage(a.page);
     if (a.rect != fullPage) _flash(a.page, a.rect);
   }
@@ -1069,7 +1083,7 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
                 onJump: engine.pageCount <= 1
                     ? null
                     : (v) => _jump((v * (engine.pageCount - 1)).round()),
-                onToc: _showToc,
+                onToc: () => unawaited(_showToc()),
                 onNotes: _showNotes,
                 onSettings: () => unawaited(_showSettings(theme, sideNotes)),
                 onAsk: _ask,
@@ -1225,71 +1239,89 @@ class _PageStripState extends State<_PageStrip> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return LayoutBuilder(
-      builder: (context, box) {
-        final w = box.maxWidth - 20;
-        final extent = w * 1.42 + 26;
-        return ListView.builder(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          itemExtent: extent,
-          controller: ScrollController(
-            initialScrollOffset: max(
-              0,
-              widget.current * extent - box.maxHeight * 0.3,
-            ),
+    // 顶上的"缩略图"和右边的"目录"齐平；下面的列表单独裁切，滚上去不会盖住标题
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 16, 4, 8),
+          child: Text(
+            S.pdfThumbs,
+            maxLines: 1,
+            overflow: TextOverflow.fade,
+            softWrap: false,
+            style: Theme.of(context).textTheme.titleMedium,
           ),
-          itemCount: widget.engine.pageCount,
-          itemBuilder: (context, i) {
-            final s = fitPage(widget.engine.pageSizes[i], Size(w, w * 1.42));
-            final here = i == widget.current;
-            return GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => widget.onPick(i),
-              child: Semantics(
-                button: true,
-                label: S.pdfPageN(i + 1),
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: Center(
-                        child: Container(
-                          width: s.width,
-                          height: s.height,
-                          decoration: BoxDecoration(
-                            border: Border.all(
-                              color: here ? p.accent : p.hairline,
-                              width: here ? 2 : 1,
-                            ),
-                          ),
-                          child: PdfPageLayer(
-                            page: i,
-                            images: _images,
-                            decor: _decor,
-                            scale: 1,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    ExcludeSemantics(
-                      child: Text(
-                        '${i + 1}',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: here ? p.accent : p.inkSoft,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
+        ),
+        Expanded(child: ClipRect(child: _list(p))),
+      ],
     );
   }
+
+  Widget _list(Palette p) => LayoutBuilder(
+    builder: (context, box) {
+      final w = box.maxWidth - 20;
+      final extent = w * 1.42 + 26;
+      return ListView.builder(
+        padding: const EdgeInsets.only(top: 4, bottom: 12),
+        itemExtent: extent,
+        controller: ScrollController(
+          initialScrollOffset: max(
+            0,
+            widget.current * extent - box.maxHeight * 0.3,
+          ),
+        ),
+        itemCount: widget.engine.pageCount,
+        itemBuilder: (context, i) {
+          final s = fitPage(widget.engine.pageSizes[i], Size(w, w * 1.42));
+          final here = i == widget.current;
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => widget.onPick(i),
+            child: Semantics(
+              button: true,
+              label: S.pdfPageN(i + 1),
+              child: Column(
+                children: [
+                  Expanded(
+                    child: Center(
+                      child: Container(
+                        width: s.width,
+                        height: s.height,
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: here ? p.accent : p.hairline,
+                            width: here ? 2 : 1,
+                          ),
+                        ),
+                        child: PdfPageLayer(
+                          page: i,
+                          images: _images,
+                          decor: _decor,
+                          scale: 1,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  ExcludeSemantics(
+                    child: Text(
+                      '${i + 1}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: here ? p.accent : p.inkSoft,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+    },
+  );
 }
 
 /// 平板横屏时 PDF 旁边的笔记栏：这本书的笔记卡片，点一条打开、"跳到原文"翻到那一页

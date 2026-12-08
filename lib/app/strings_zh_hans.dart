@@ -343,6 +343,7 @@ class StringsZhHans {
   String get readerToc => '目录';
   String readerTocBuilding(int percent, int found) =>
       '目录生成中… $percent%（已找到 $found 章）';
+  String get pdfThumbs => '缩略图';
   String get tocShowTo => '显示到';
   String get tocAllLevels => '全部';
   String tocLevel(int n) => '$n 级';
