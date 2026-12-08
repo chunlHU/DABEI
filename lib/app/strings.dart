@@ -60,6 +60,7 @@ abstract final class S {
   static String get pdfErrorBroken => _t.pdfErrorBroken;
   static String pdfPageOf(int n, int total) => _t.pdfPageOf(n, total);
   static String get importErrorMobi => _t.importErrorMobi;
+  static String get importErrorHtml => _t.importErrorHtml;
   static String get importErrorDrm => _t.importErrorDrm;
   static String get importErrorKfx => _t.importErrorKfx;
   static String get importErrorTooLarge => _t.importErrorTooLarge;

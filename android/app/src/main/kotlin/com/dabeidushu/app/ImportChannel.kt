@@ -134,7 +134,7 @@ class ImportChannel(private val activity: Activity, messenger: BinaryMessenger) 
             type = "*/*"
             putExtra(
                 Intent.EXTRA_MIME_TYPES,
-                // TXT、EPUB、MOBI / AZW3、PDF；AZW3 多数没有登记类型，按 octet-stream 来
+                // TXT、EPUB、MOBI / AZW3、PDF、网页；AZW3 多数没有登记类型，按 octet-stream 来
                 arrayOf(
                     "text/plain",
                     "application/epub+zip",
@@ -142,6 +142,8 @@ class ImportChannel(private val activity: Activity, messenger: BinaryMessenger) 
                     "application/vnd.amazon.ebook",
                     "application/vnd.amazon.mobi8-ebook",
                     "application/pdf",
+                    "text/html",
+                    "application/xhtml+xml",
                     "application/octet-stream",
                 ),
             )

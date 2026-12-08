@@ -105,7 +105,7 @@ class StringsEn extends StringsZhHans {
 
   @override
   String get importErrorFormat =>
-      'This format is not supported yet (TXT, EPUB, MOBI, AZW3 and PDF are supported)';
+      'This format is not supported yet (TXT, EPUB, MOBI, AZW3, PDF and HTML are supported)';
   @override
   String get pdfErrorPassword =>
       'This PDF is password-protected and cannot be opened yet';
@@ -119,6 +119,9 @@ class StringsEn extends StringsZhHans {
   @override
   String get importErrorMobi =>
       'The MOBI / AZW3 file is damaged or unrecognized';
+
+  @override
+  String get importErrorHtml => 'Couldn’t read this web page file';
   @override
   String get importErrorDrm =>
       'This book is DRM-protected and cannot be opened. Only DRM-free files can be imported';
@@ -2846,7 +2849,8 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get wifiNone => 'Nothing received yet';
   @override
-  String get wifiFormats => 'TXT, EPUB, PDF, MOBI and AZW3, up to 1 GB each';
+  String get wifiFormats =>
+      'TXT, EPUB, PDF, MOBI, AZW3 and HTML, up to 1 GB each';
   @override
   String get scanTitle => 'Scan results';
   @override
@@ -2879,6 +2883,7 @@ Contents: reading progress, booklists and settings for $books books; $notes note
     'TXT',
     'PDF',
     'MOBI / AZW3',
+    'Web pages',
   ];
   @override
   String get scanSourceWechat => 'WeChat';
@@ -2896,7 +2901,7 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get storageBody =>
       'Scanning needs "All files access" to see books in Download, WeChat, QQ and other folders.\n\n'
-      'The app only looks for books (TXT, EPUB, PDF, MOBI, AZW3), reads only names and sizes, and never uploads anything. '
+      'The app only looks for books (TXT, EPUB, PDF, MOBI, AZW3, HTML), reads only names and sizes, and never uploads anything. '
       'You can turn this off in system settings at any time.';
   @override
   String get storageGo => 'Turn on';

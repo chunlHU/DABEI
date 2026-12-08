@@ -12,10 +12,12 @@ import 'title_parser.dart';
 /// 只看文件名和大小，不读内容（几千个文件也几秒扫完）；导入时照常按内容指纹去重。
 
 /// 扫描找哪些扩展名（和导入支持的一样）
-const scanExtensions = {'txt', 'epub', 'pdf', 'mobi', 'azw3', 'azw', 'prc'};
+const scanExtensions = {
+  'txt', 'epub', 'pdf', 'mobi', 'azw3', 'azw', 'prc', 'html', 'htm', //
+};
 
-/// 分组：EPUB、TXT、PDF、MOBI / AZW3
-enum ScanGroup { epub, txt, pdf, mobi }
+/// 分组：EPUB、TXT、PDF、MOBI / AZW3、网页
+enum ScanGroup { epub, txt, pdf, mobi, html }
 
 ScanGroup? scanGroupOf(String name) =>
     switch (p.extension(name).toLowerCase()) {
@@ -23,6 +25,7 @@ ScanGroup? scanGroupOf(String name) =>
       '.txt' => ScanGroup.txt,
       '.pdf' => ScanGroup.pdf,
       '.mobi' || '.azw3' || '.azw' || '.prc' => ScanGroup.mobi,
+      '.html' || '.htm' => ScanGroup.html,
       _ => null,
     };
 
@@ -55,9 +58,10 @@ class FoundBook {
 
   ScanGroup get group => scanGroupOf(name) ?? ScanGroup.txt;
 
-  /// 默认勾不勾：书架上已有的、太小的 TXT 不勾
+  /// 默认勾不勾：书架上已有的、太小的 TXT 不勾；网页也不勾（手机里有很多不是文章的网页文件，要用户自己挑）
   bool get suggested =>
       !onShelf &&
+      group != ScanGroup.html &&
       !(group == ScanGroup.txt && size >= 0 && size < smallTxtBytes);
 
   /// 从哪里来（微信、QQ、下载……），显示成一个小标签；认不出时为 null

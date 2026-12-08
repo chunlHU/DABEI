@@ -42,12 +42,13 @@ class StringsZhHans {
       '${failed > 0 ? '，$failed 本失败' : ''}';
   String get importHintDeleteOriginal => '书已复制到 App 内，手机里原来的文件可以删除以节省空间';
   String get importErrorEmpty => '文件是空的';
-  String get importErrorFormat => '暂不支持这种格式（支持 TXT、EPUB、MOBI、AZW3、PDF）';
+  String get importErrorFormat => '暂不支持这种格式（支持 TXT、EPUB、MOBI、AZW3、PDF、HTML）';
   // PDF 简化版
   String get pdfErrorPassword => '这个 PDF 设了打开密码，暂时打不开';
   String get pdfErrorBroken => 'PDF 文件损坏或无法识别';
   String pdfPageOf(int n, int total) => '第 $n / $total 页';
   String get importErrorMobi => 'MOBI / AZW3 文件损坏或无法识别';
+  String get importErrorHtml => '网页文件读不出来';
   String get importErrorDrm => '这本书有版权保护（DRM），打不开。只能导入没有 DRM 的文件';
   String get importErrorKfx => '暂不支持 KFX 格式。可以用电脑上的 Calibre 转成 EPUB 再导入';
   String get importErrorTooLarge => '文件超过 1 GB，暂不支持';
@@ -1082,7 +1083,7 @@ class StringsZhHans {
   String get wifiRestart => '重新开启';
   String get wifiReceived => '已收到';
   String get wifiNone => '还没有收到书';
-  String get wifiFormats => '支持 TXT、EPUB、PDF、MOBI、AZW3，单个文件最大 1 GB';
+  String get wifiFormats => '支持 TXT、EPUB、PDF、MOBI、AZW3、HTML，单个文件最大 1 GB';
   String get scanTitle => '扫描结果';
   String get scanSmartTitle => '智能扫描';
   String get scanScanning => '正在扫描…';
@@ -1101,6 +1102,7 @@ class StringsZhHans {
     'TXT',
     'PDF',
     'MOBI / AZW3',
+    '网页',
   ];
   String get scanSourceWechat => '微信';
   String get scanSourceQq => 'QQ';
@@ -1110,7 +1112,7 @@ class StringsZhHans {
   String get storageTitle => '允许读取手机存储';
   String get storageBody =>
       '扫描需要"所有文件访问权限"，才能看到下载、微信、QQ 等文件夹里的书。\n\n'
-      '大备读书只找书（TXT、EPUB、PDF、MOBI、AZW3），只看文件名和大小，不读也不上传别的文件。'
+      '大备读书只找书（TXT、EPUB、PDF、MOBI、AZW3、HTML），只看文件名和大小，不读也不上传别的文件。'
       '这个权限随时可以在系统设置里关掉。';
   String get storageGo => '去开启';
   String get storageDenied => '没有开启权限，可以改用系统的文件夹选择器选一个文件夹';

@@ -63,7 +63,7 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- "用其他应用打开"：文件管理器、微信、QQ、浏览器下载里的 TXT / EPUB / MOBI / AZW3 / PDF。
+            <!-- "用其他应用打开"：文件管理器、微信、QQ、浏览器下载里的 TXT / EPUB / MOBI / AZW3 / PDF / 网页。
                  微信等常把 .epub 标成 application/octet-stream，所以也接收；不支持的格式在 App 内提示。 -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
@@ -76,6 +76,7 @@
                 <data android:mimeType="application/vnd.amazon.ebook"/>
                 <data android:mimeType="application/vnd.amazon.mobi8-ebook"/>
                 <data android:mimeType="application/pdf"/>
+                <data android:mimeType="text/html"/>
                 <data android:mimeType="application/octet-stream"/>
             </intent-filter>
             <!-- 分享过来的文件 -->
@@ -89,6 +90,7 @@
                 <data android:mimeType="application/vnd.amazon.ebook"/>
                 <data android:mimeType="application/vnd.amazon.mobi8-ebook"/>
                 <data android:mimeType="application/pdf"/>
+                <data android:mimeType="text/html"/>
                 <data android:mimeType="application/octet-stream"/>
             </intent-filter>
         </activity>
