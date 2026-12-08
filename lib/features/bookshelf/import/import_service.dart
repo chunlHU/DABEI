@@ -76,10 +76,18 @@ sealed class ImportOutcome {
 
 /// 新导入的书
 class Imported extends ImportOutcome {
-  const Imported(super.bookId, super.title, {this.subjects = const []});
+  const Imported(
+    super.bookId,
+    super.title, {
+    this.subjects = const [],
+    this.isPdf = false,
+  });
 
   /// EPUB 自带的分类（导入后问用户要不要当标签用）
   final List<String> subjects;
+
+  /// PDF 既可能是书也可能是论文，导入后问用户是哪一种
+  final bool isPdf;
 }
 
 /// 同一个文件已经在书架上
@@ -254,7 +262,12 @@ class ImportService {
           updatedAt: now,
         ),
       );
-      return Imported(id, title, subjects: subjects);
+      return Imported(
+        id,
+        title,
+        subjects: subjects,
+        isPdf: format == BookFormat.pdf,
+      );
     } catch (e) {
       await _deleteQuietly(paths.abs(rel));
       if (e is ImportError) rethrow;

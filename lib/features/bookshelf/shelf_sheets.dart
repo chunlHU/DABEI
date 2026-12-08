@@ -13,6 +13,7 @@ import '../../data/app_paths.dart';
 import '../../data/book_repository.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
+import '../../data/resource_kind.dart';
 import '../../data/tags.dart';
 import '../notes/paper_meta.dart';
 import '../notes/paper_meta_page.dart';
@@ -626,6 +627,54 @@ Future<void> offerSuggestedTags(
   }
 }
 
+/// 刚导入的 PDF 问一句是书籍还是文献（一次问完这批）。不选就按书籍算（资源类型留空）。
+Future<void> askPdfKind(
+  BuildContext context,
+  WidgetRef ref,
+  List<(String, String)> pdfs,
+) async {
+  final kind = await showDialog<ResourceKind>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(S.pdfKindTitle(pdfs.length)),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final (_, title) in pdfs.take(6))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                '《$title》',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          const SizedBox(height: 6),
+          Text(
+            S.pdfKindHint,
+            style: TextStyle(fontSize: 13, color: ctx.palette.inkSoft),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, ResourceKind.book),
+          child: Text(builtinLabel(ResourceKind.book.label)),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(ctx, ResourceKind.paper),
+          child: Text(builtinLabel(ResourceKind.paper.label)),
+        ),
+      ],
+    ),
+  );
+  if (kind == null) return;
+  await ref.read(bookRepositoryProvider).setKind([
+    for (final (id, _) in pdfs) id,
+  ], kind.name);
+}
+
 /// 改书名和作者（多选里只选了一本时）。改了返回 true。
 Future<bool> renameBook(BuildContext context, WidgetRef ref, Book book) async {
   final r = await showDialog<(String, String)>(
@@ -753,6 +802,7 @@ Future<void> showBookInfoSheet(
     ),
     (S.meBooklists, inLists.isEmpty ? '—' : inLists.join('、')),
   ];
+  var kind = ResourceKind.of(b);
   return showSheet<void>(
     context,
     builder: (ctx) {
@@ -788,40 +838,83 @@ Future<void> showBookInfoSheet(
                     ],
                   ),
                 ),
-              // 文献信息：导出笔记到 Obsidian 时带上（论文用）
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    final file = b.filePath;
-                    final open = ref.read(pdfEngineOpenerProvider);
-                    final abs = file == null
-                        ? null
-                        : ref.read(appPathsProvider).abs(file);
-                    unawaited(
-                      showPaperMetaPage(
-                        context,
-                        b,
-                        fromPdf: b.format != 'pdf' || abs == null
-                            ? null
-                            : () async {
-                                final e = await open(abs);
-                                try {
-                                  return await readPaperMeta(e);
-                                } finally {
-                                  await e.close();
-                                }
-                              },
+              // 资源类型：书籍 / 文献 / 网页（分组筛选、AI 防剧透默认值、文献信息按钮都看它）
+              StatefulBuilder(
+                builder: (ctx, setLocal) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 7),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 76,
+                            child: Text(
+                              S.resourceKind,
+                              style: TextStyle(fontSize: 13, color: p.inkFaint),
+                            ),
+                          ),
+                          Expanded(
+                            child: Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                for (final k in ResourceKind.values)
+                                  SelectPill(
+                                    label: builtinLabel(k.label),
+                                    selected: k == kind,
+                                    dense: true,
+                                    onTap: () {
+                                      if (k == kind) return;
+                                      setLocal(() => kind = k);
+                                      unawaited(
+                                        ref
+                                            .read(bookRepositoryProvider)
+                                            .setKind([b.id], k.name),
+                                      );
+                                    },
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                    );
-                  },
-                  icon: const Icon(Icons.school_outlined, size: 18),
-                  label: Text(
-                    PaperMeta.decode(b.paperMeta) == null
-                        ? S.citeAdd
-                        : S.citeEdit,
-                  ),
+                    ),
+                    // 文献信息：导出笔记到 Obsidian 时带上（只有文献才需要）
+                    if (kind == ResourceKind.paper)
+                      TextButton.icon(
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          final file = b.filePath;
+                          final open = ref.read(pdfEngineOpenerProvider);
+                          final abs = file == null
+                              ? null
+                              : ref.read(appPathsProvider).abs(file);
+                          unawaited(
+                            showPaperMetaPage(
+                              context,
+                              b,
+                              fromPdf: b.format != 'pdf' || abs == null
+                                  ? null
+                                  : () async {
+                                      final e = await open(abs);
+                                      try {
+                                        return await readPaperMeta(e);
+                                      } finally {
+                                        await e.close();
+                                      }
+                                    },
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.school_outlined, size: 18),
+                        label: Text(
+                          PaperMeta.decode(b.paperMeta) == null
+                              ? S.citeAdd
+                              : S.citeEdit,
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ],

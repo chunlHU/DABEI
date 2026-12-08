@@ -622,7 +622,15 @@ class StringsZhHans {
   String get filterGroupBy => '分类方式';
   String get filterOnly => '只看';
   String get filterAll => '全部';
-  List<String> get groupByNames => const ['不分类', '标签', '作者', '状态', '字数', '书单'];
+  List<String> get groupByNames => const [
+    '不分类',
+    '资源类型',
+    '标签',
+    '作者',
+    '状态',
+    '字数',
+    '书单',
+  ];
   String get filterSort => '排序';
   List<String> get sortNames => const ['加入时间', '最近阅读', '进度', '书名', '字数'];
 
@@ -662,6 +670,11 @@ class StringsZhHans {
   String get suggestTagsTitle => '使用书自带的分类标签？';
   String get suggestTagsUse => '使用';
   String get suggestTagsSkip => '不用';
+  String pdfKindTitle(int n) =>
+      n == 1 ? '这份 PDF 是书籍还是文献？' : '这 $n 份 PDF 是书籍还是文献？';
+  String get pdfKindHint => '文献可以填文献信息、导出引用，问 AI 时默认不防剧透。以后可在书的详情里改。';
+  String get resourceKind => '资源类型';
+  String resourceKindSet(String kind) => '已设为$kind';
   String get confirm => '确定';
   String get done => '完成';
 

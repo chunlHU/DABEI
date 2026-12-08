@@ -597,6 +597,10 @@ abstract final class S {
   static String get suggestTagsTitle => _t.suggestTagsTitle;
   static String get suggestTagsUse => _t.suggestTagsUse;
   static String get suggestTagsSkip => _t.suggestTagsSkip;
+  static String pdfKindTitle(int n) => _t.pdfKindTitle(n);
+  static String get pdfKindHint => _t.pdfKindHint;
+  static String get resourceKind => _t.resourceKind;
+  static String resourceKindSet(String kind) => _t.resourceKindSet(kind);
   static String get confirm => _t.confirm;
   static String get done => _t.done;
   static String notesCount(int n) => _t.notesCount(n);

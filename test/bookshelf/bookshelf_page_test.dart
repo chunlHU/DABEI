@@ -342,6 +342,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(S.bookInfoAdded), findsOneWidget);
     expect(find.text('林远'), findsWidgets);
+    // 资源类型默认是书籍，书籍没有"文献信息"；改成文献后才有，并存进库
+    expect(find.text(S.resourceKind), findsOneWidget);
+    expect(find.text(S.citeAdd), findsNothing);
+    await tester.tap(find.text('文献'));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 30)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(S.citeAdd), findsOneWidget);
+    final kinded = await tester.runAsync(
+      () => app.db.select(app.db.books).getSingle(),
+    );
+    expect(kinded!.kind, 'paper');
     await back(tester);
 
     await tester.tap(find.text(S.bookRename));

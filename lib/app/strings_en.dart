@@ -1588,6 +1588,7 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   List<String> get groupByNames => const [
     'None',
+    'Type',
     'Tag',
     'Author',
     'Status',
@@ -1694,6 +1695,21 @@ Contents: reading progress, booklists and settings for $books books; $notes note
 
   @override
   String get suggestTagsSkip => 'Skip';
+
+  @override
+  String pdfKindTitle(int n) => n == 1
+      ? 'Is this PDF a book or a paper?'
+      : 'Are these $n PDFs books or papers?';
+
+  @override
+  String get pdfKindHint =>
+      'Papers get citation info and export, and AI answers aren’t spoiler-limited by default. You can change this later in the book’s details.';
+
+  @override
+  String get resourceKind => 'Type';
+
+  @override
+  String resourceKindSet(String kind) => 'Set to $kind';
 
   @override
   String get confirm => 'OK';

@@ -1462,7 +1462,15 @@ class StringsZhHant extends StringsZhHans {
   String get filterGroupBy => '分類方式';
 
   @override
-  List<String> get groupByNames => const ['不分類', '標籤', '作者', '狀態', '字數', '書單'];
+  List<String> get groupByNames => const [
+    '不分類',
+    '資源型別',
+    '標籤',
+    '作者',
+    '狀態',
+    '字數',
+    '書單',
+  ];
 
   @override
   List<String> get sortNames => const ['加入時間', '最近閱讀', '進度', '書名', '字數'];
@@ -1540,6 +1548,19 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get suggestTagsTitle => '使用書自帶的分類標籤？';
+
+  @override
+  String pdfKindTitle(int n) =>
+      n == 1 ? '這份 PDF 是書籍還是文獻？' : '這 $n 份 PDF 是書籍還是文獻？';
+
+  @override
+  String get pdfKindHint => '文獻可以填文獻資訊、匯出引用，問 AI 時預設不防劇透。以後可在書的詳情裡改。';
+
+  @override
+  String get resourceKind => '資源型別';
+
+  @override
+  String resourceKindSet(String kind) => '已設為$kind';
 
   @override
   String get confirm => '確定';

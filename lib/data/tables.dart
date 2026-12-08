@@ -42,6 +42,10 @@ class Books extends Table {
   /// 文献信息（JSON：标题、作者、年份、期刊、DOI、citekey 等，见 `PaperMeta`），导出笔记时写进 Obsidian 的属性。
   /// 主要给 PDF 论文用；为空表示没填过。跟着账号同步
   TextColumn get paperMeta => text().nullable()();
+
+  /// 资源类型：book（书籍）/ paper（文献）/ web（网页）。为空时按格式算（HTML 是网页，其他是书籍），
+  /// 导入 PDF 时问一次。决定书架上"资源类型"怎么分、有没有文献信息、AI 防不防剧透。跟着账号同步
+  TextColumn get kind => text().nullable()();
   IntColumn get addedAt => integer()();
   IntColumn get lastReadAt => integer().nullable()();
   IntColumn get updatedAt => integer()();

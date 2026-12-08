@@ -15,6 +15,7 @@ import '../../data/app_paths.dart';
 import '../../data/book_repository.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
+import '../../data/resource_kind.dart';
 import '../ai/ai_chat_sheet.dart';
 import '../ai/ai_context.dart';
 import '../ai/ai_data.dart';
@@ -789,16 +790,19 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
 
   // ---------------- 设置 ----------------
 
-  void _showSettings(ReaderTheme theme, bool sideNotes) {
+  Future<void> _showSettings(ReaderTheme theme, bool sideNotes) async {
     _setMenu(false);
-    unawaited(
-      showPdfSettings(
-        context,
-        theme: theme,
-        bookId: _bookId,
-        sideNotes: sideNotes,
-        onPaperMeta: _openPaperMeta,
-      ),
+    // 资源类型可能刚在书的详情里改过，按库里最新的算
+    final book = await _repo.byId(_bookId) ?? widget.book;
+    if (!mounted) return;
+    await showPdfSettings(
+      context,
+      theme: theme,
+      bookId: _bookId,
+      sideNotes: sideNotes,
+      onPaperMeta: ResourceKind.of(book) == ResourceKind.paper
+          ? _openPaperMeta
+          : null,
     );
   }
 
@@ -1044,7 +1048,7 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
                     : (v) => _jump((v * (engine.pageCount - 1)).round()),
                 onToc: _showToc,
                 onNotes: _showNotes,
-                onSettings: () => _showSettings(theme, sideNotes),
+                onSettings: () => unawaited(_showSettings(theme, sideNotes)),
                 onAsk: _ask,
                 onAutoRead: _toggleAuto,
                 autoReading: _auto,

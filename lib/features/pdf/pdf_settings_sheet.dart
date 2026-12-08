@@ -13,13 +13,13 @@ import '../settings/reader_settings.dart';
 import 'pdf_prefs.dart';
 
 /// PDF 阅读设置（点屏幕中间 → 设置）：背景、页面颜色、翻页方式、编辑工具、自动阅读速度、
-/// 平板横屏时笔记栏在哪边，还有文献信息的入口。背景不变暗，改了马上能在上面的页面看到效果。
+/// 平板横屏时笔记栏在哪边，还有文献信息的入口（只有资源类型是文献时才有，[onPaperMeta] 为 null 时不显示）。背景不变暗，改了马上能在上面的页面看到效果。
 Future<void> showPdfSettings(
   BuildContext context, {
   required ReaderTheme theme,
   required String bookId,
   required bool sideNotes,
-  required VoidCallback onPaperMeta,
+  VoidCallback? onPaperMeta,
 }) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
@@ -46,12 +46,12 @@ class _PdfSettings extends ConsumerWidget {
   const _PdfSettings({
     required this.bookId,
     required this.sideNotes,
-    required this.onPaperMeta,
+    this.onPaperMeta,
   });
 
   final String bookId;
   final bool sideNotes;
-  final VoidCallback onPaperMeta;
+  final VoidCallback? onPaperMeta;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -184,18 +184,19 @@ class _PdfSettings extends ConsumerWidget {
                     (v) => change((x) => x.copyWith(notesLeft: v)),
                   ),
                 ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () {
-                    Navigator.pop(context);
-                    onPaperMeta();
-                  },
-                  style: TextButton.styleFrom(foregroundColor: p.inkSoft),
-                  icon: const Icon(Icons.school_outlined, size: 18),
-                  label: Text(S.citeTitle),
+              if (onPaperMeta case final meta?)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      meta();
+                    },
+                    style: TextButton.styleFrom(foregroundColor: p.inkSoft),
+                    icon: const Icon(Icons.school_outlined, size: 18),
+                    label: Text(S.citeTitle),
+                  ),
                 ),
-              ),
             ],
           ),
         ),

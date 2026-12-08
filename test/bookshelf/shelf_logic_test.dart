@@ -2,10 +2,12 @@ import 'dart:convert';
 
 import 'package:dabeidushu/data/book_repository.dart';
 import 'package:dabeidushu/data/database.dart';
+import 'package:dabeidushu/data/resource_kind.dart';
 import 'package:dabeidushu/features/bookshelf/library.dart';
 import 'package:dabeidushu/features/bookshelf/shelf_grouping.dart';
 import 'package:dabeidushu/features/bookshelf/title_keywords.dart';
 import 'package:dabeidushu/features/bookshelf/widgets/book_cover.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 
 ShelfItem item(
@@ -176,6 +178,35 @@ void main() {
       final s = groupShelf([item('b'), item('a')], ShelfGroupBy.none);
       expect([for (final i in s.single.items) i.book.id], ['b', 'a']);
     });
+  });
+
+  test('按资源类型分：没设过的按格式推断，顺序是书籍、文献、网页', () {
+    ShelfItem kinded(String id, String? kind, {String format = 'pdf'}) {
+      final i = item(id, format: format);
+      return ShelfItem(
+        book: i.book.copyWith(kind: Value(kind)),
+        percent: null,
+        coverFile: null,
+        missingFile: false,
+      );
+    }
+
+    final items = [
+      kinded('w', null, format: 'html'),
+      kinded('p', 'paper'),
+      kinded('b', null),
+      kinded('e', 'book', format: 'epub'),
+      kinded('x', 'web'),
+    ];
+    final g = groupShelf(items, ShelfGroupBy.kind);
+    expect(g.map((s) => s.label), ['书籍', '文献', '网页']);
+    expect(g[0].items.map((i) => i.book.id), ['b', 'e']);
+    expect(g[1].items.map((i) => i.book.id), ['p']);
+    expect(g[2].items.map((i) => i.book.id), ['w', 'x']);
+    expect(g[1].key, 'kind:文献');
+    // 存设置按名字：旧版本存的分类方式加了新项后仍然读得回来
+    expect(ShelfGroupBy.values.byName('tag'), ShelfGroupBy.tag);
+    expect(ResourceKind.of(items[1].book), ResourceKind.paper);
   });
 
   group('书架排序', () {

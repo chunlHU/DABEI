@@ -171,6 +171,7 @@ class SyncStore {
                     'tags': decodeTags(b.tags),
                     'readState': b.readState,
                     'paperMeta': b.paperMeta,
+                    'kind': b.kind,
                   },
           ),
         );
@@ -462,6 +463,7 @@ class SyncStore {
               tags: Value(encodeTags(tagsFromSync(c.data['tags']) ?? const [])),
               readState: Value(_readState(c)),
               paperMeta: Value(_strOrNull(c, 'paperMeta')),
+              kind: Value(_kind(c)),
               addedAt: _int(c, 'addedAt'),
               updatedAt: c.updatedAt,
             ),
@@ -499,6 +501,15 @@ class SyncStore {
           paperMeta: c.data.containsKey('paperMeta')
               ? Value(_strOrNull(c, 'paperMeta'))
               : const Value.absent(),
+          // 旧版 App 传来的没有资源类型、新版传来本机不认识的类型：本机的不动
+          kind: !c.data.containsKey('kind')
+              ? const Value.absent()
+              : c.data['kind'] == null
+              ? const Value(null)
+              : switch (_kind(c)) {
+                  final k? => Value(k),
+                  null => const Value.absent(),
+                },
           deletedAt: const Value(null),
           updatedAt: Value(c.updatedAt),
         ),
@@ -673,6 +684,12 @@ class SyncStore {
   /// 自己设的阅读状态；认不出的当成没设
   static String? _readState(SyncChange c) => switch (c.data['readState']) {
     final String s when const {'reading', 'unread', 'done'}.contains(s) => s,
+    _ => null,
+  };
+
+  /// 资源类型：只认识的几种，别的当成没设（按格式算）
+  static String? _kind(SyncChange c) => switch (c.data['kind']) {
+    final String s when const {'book', 'paper', 'web'}.contains(s) => s,
     _ => null,
   };
 

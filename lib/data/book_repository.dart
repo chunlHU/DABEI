@@ -174,6 +174,12 @@ class BookRepository {
         BooksCompanion(paperMeta: Value(json), updatedAt: Value(_now())),
       );
 
+  /// 改资源类型（书籍 / 文献 / 网页，见 `ResourceKind`）
+  Future<void> setKind(Iterable<String> ids, String kind) =>
+      (db.update(db.books)..where((b) => b.id.isIn(ids.toList()))).write(
+        BooksCompanion(kind: Value(kind), updatedAt: Value(_now())),
+      );
+
   /// 从书架删除（软删除，以后同步给其他设备）。[deleteFile] 为 true 时同时删除导入的书籍文件。
   Future<void> delete(String id, {required bool deleteFile}) async {
     final book = await byId(id);

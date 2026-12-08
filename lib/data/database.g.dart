@@ -154,6 +154,15 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _addedAtMeta = const VerificationMeta(
     'addedAt',
   );
@@ -225,6 +234,7 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
     tags,
     readState,
     paperMeta,
+    kind,
     addedAt,
     lastReadAt,
     updatedAt,
@@ -340,6 +350,12 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
         paperMeta.isAcceptableOrUnknown(data['paper_meta']!, _paperMetaMeta),
       );
     }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    }
     if (data.containsKey('added_at')) {
       context.handle(
         _addedAtMeta,
@@ -442,6 +458,10 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
         DriftSqlType.string,
         data['${effectivePrefix}paper_meta'],
       ),
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      ),
       addedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}added_at'],
@@ -502,6 +522,10 @@ class Book extends DataClass implements Insertable<Book> {
   /// 文献信息（JSON：标题、作者、年份、期刊、DOI、citekey 等，见 `PaperMeta`），导出笔记时写进 Obsidian 的属性。
   /// 主要给 PDF 论文用；为空表示没填过。跟着账号同步
   final String? paperMeta;
+
+  /// 资源类型：book（书籍）/ paper（文献）/ web（网页）。为空时按格式算（HTML 是网页，其他是书籍），
+  /// 导入 PDF 时问一次。决定书架上"资源类型"怎么分、有没有文献信息、AI 防不防剧透。跟着账号同步
+  final String? kind;
   final int addedAt;
   final int? lastReadAt;
   final int updatedAt;
@@ -525,6 +549,7 @@ class Book extends DataClass implements Insertable<Book> {
     required this.tags,
     this.readState,
     this.paperMeta,
+    this.kind,
     required this.addedAt,
     this.lastReadAt,
     required this.updatedAt,
@@ -563,6 +588,9 @@ class Book extends DataClass implements Insertable<Book> {
     }
     if (!nullToAbsent || paperMeta != null) {
       map['paper_meta'] = Variable<String>(paperMeta);
+    }
+    if (!nullToAbsent || kind != null) {
+      map['kind'] = Variable<String>(kind);
     }
     map['added_at'] = Variable<int>(addedAt);
     if (!nullToAbsent || lastReadAt != null) {
@@ -610,6 +638,7 @@ class Book extends DataClass implements Insertable<Book> {
       paperMeta: paperMeta == null && nullToAbsent
           ? const Value.absent()
           : Value(paperMeta),
+      kind: kind == null && nullToAbsent ? const Value.absent() : Value(kind),
       addedAt: Value(addedAt),
       lastReadAt: lastReadAt == null && nullToAbsent
           ? const Value.absent()
@@ -644,6 +673,7 @@ class Book extends DataClass implements Insertable<Book> {
       tags: serializer.fromJson<String>(json['tags']),
       readState: serializer.fromJson<String?>(json['readState']),
       paperMeta: serializer.fromJson<String?>(json['paperMeta']),
+      kind: serializer.fromJson<String?>(json['kind']),
       addedAt: serializer.fromJson<int>(json['addedAt']),
       lastReadAt: serializer.fromJson<int?>(json['lastReadAt']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
@@ -669,6 +699,7 @@ class Book extends DataClass implements Insertable<Book> {
       'tags': serializer.toJson<String>(tags),
       'readState': serializer.toJson<String?>(readState),
       'paperMeta': serializer.toJson<String?>(paperMeta),
+      'kind': serializer.toJson<String?>(kind),
       'addedAt': serializer.toJson<int>(addedAt),
       'lastReadAt': serializer.toJson<int?>(lastReadAt),
       'updatedAt': serializer.toJson<int>(updatedAt),
@@ -692,6 +723,7 @@ class Book extends DataClass implements Insertable<Book> {
     String? tags,
     Value<String?> readState = const Value.absent(),
     Value<String?> paperMeta = const Value.absent(),
+    Value<String?> kind = const Value.absent(),
     int? addedAt,
     Value<int?> lastReadAt = const Value.absent(),
     int? updatedAt,
@@ -712,6 +744,7 @@ class Book extends DataClass implements Insertable<Book> {
     tags: tags ?? this.tags,
     readState: readState.present ? readState.value : this.readState,
     paperMeta: paperMeta.present ? paperMeta.value : this.paperMeta,
+    kind: kind.present ? kind.value : this.kind,
     addedAt: addedAt ?? this.addedAt,
     lastReadAt: lastReadAt.present ? lastReadAt.value : this.lastReadAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -738,6 +771,7 @@ class Book extends DataClass implements Insertable<Book> {
       tags: data.tags.present ? data.tags.value : this.tags,
       readState: data.readState.present ? data.readState.value : this.readState,
       paperMeta: data.paperMeta.present ? data.paperMeta.value : this.paperMeta,
+      kind: data.kind.present ? data.kind.value : this.kind,
       addedAt: data.addedAt.present ? data.addedAt.value : this.addedAt,
       lastReadAt: data.lastReadAt.present
           ? data.lastReadAt.value
@@ -765,6 +799,7 @@ class Book extends DataClass implements Insertable<Book> {
           ..write('tags: $tags, ')
           ..write('readState: $readState, ')
           ..write('paperMeta: $paperMeta, ')
+          ..write('kind: $kind, ')
           ..write('addedAt: $addedAt, ')
           ..write('lastReadAt: $lastReadAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -790,6 +825,7 @@ class Book extends DataClass implements Insertable<Book> {
     tags,
     readState,
     paperMeta,
+    kind,
     addedAt,
     lastReadAt,
     updatedAt,
@@ -814,6 +850,7 @@ class Book extends DataClass implements Insertable<Book> {
           other.tags == this.tags &&
           other.readState == this.readState &&
           other.paperMeta == this.paperMeta &&
+          other.kind == this.kind &&
           other.addedAt == this.addedAt &&
           other.lastReadAt == this.lastReadAt &&
           other.updatedAt == this.updatedAt &&
@@ -836,6 +873,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
   final Value<String> tags;
   final Value<String?> readState;
   final Value<String?> paperMeta;
+  final Value<String?> kind;
   final Value<int> addedAt;
   final Value<int?> lastReadAt;
   final Value<int> updatedAt;
@@ -857,6 +895,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
     this.tags = const Value.absent(),
     this.readState = const Value.absent(),
     this.paperMeta = const Value.absent(),
+    this.kind = const Value.absent(),
     this.addedAt = const Value.absent(),
     this.lastReadAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -879,6 +918,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
     this.tags = const Value.absent(),
     this.readState = const Value.absent(),
     this.paperMeta = const Value.absent(),
+    this.kind = const Value.absent(),
     required int addedAt,
     this.lastReadAt = const Value.absent(),
     required int updatedAt,
@@ -907,6 +947,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
     Expression<String>? tags,
     Expression<String>? readState,
     Expression<String>? paperMeta,
+    Expression<String>? kind,
     Expression<int>? addedAt,
     Expression<int>? lastReadAt,
     Expression<int>? updatedAt,
@@ -929,6 +970,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
       if (tags != null) 'tags': tags,
       if (readState != null) 'read_state': readState,
       if (paperMeta != null) 'paper_meta': paperMeta,
+      if (kind != null) 'kind': kind,
       if (addedAt != null) 'added_at': addedAt,
       if (lastReadAt != null) 'last_read_at': lastReadAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -953,6 +995,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
     Value<String>? tags,
     Value<String?>? readState,
     Value<String?>? paperMeta,
+    Value<String?>? kind,
     Value<int>? addedAt,
     Value<int?>? lastReadAt,
     Value<int>? updatedAt,
@@ -975,6 +1018,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
       tags: tags ?? this.tags,
       readState: readState ?? this.readState,
       paperMeta: paperMeta ?? this.paperMeta,
+      kind: kind ?? this.kind,
       addedAt: addedAt ?? this.addedAt,
       lastReadAt: lastReadAt ?? this.lastReadAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -1029,6 +1073,9 @@ class BooksCompanion extends UpdateCompanion<Book> {
     if (paperMeta.present) {
       map['paper_meta'] = Variable<String>(paperMeta.value);
     }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
     if (addedAt.present) {
       map['added_at'] = Variable<int>(addedAt.value);
     }
@@ -1067,6 +1114,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
           ..write('tags: $tags, ')
           ..write('readState: $readState, ')
           ..write('paperMeta: $paperMeta, ')
+          ..write('kind: $kind, ')
           ..write('addedAt: $addedAt, ')
           ..write('lastReadAt: $lastReadAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -7368,6 +7416,7 @@ typedef $$BooksTableCreateCompanionBuilder = BooksCompanion Function({
   Value<String> tags,
   Value<String?> readState,
   Value<String?> paperMeta,
+  Value<String?> kind,
   required int addedAt,
   Value<int?> lastReadAt,
   required int updatedAt,
@@ -7390,6 +7439,7 @@ typedef $$BooksTableUpdateCompanionBuilder = BooksCompanion Function({
   Value<String> tags,
   Value<String?> readState,
   Value<String?> paperMeta,
+  Value<String?> kind,
   Value<int> addedAt,
   Value<int?> lastReadAt,
   Value<int> updatedAt,
@@ -7473,6 +7523,11 @@ class $$BooksTableFilterComposer extends Composer<_$AppDatabase, $BooksTable> {
 
   ColumnFilters<String> get paperMeta => $composableBuilder(
     column: $table.paperMeta,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7581,6 +7636,11 @@ class $$BooksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get addedAt => $composableBuilder(
     column: $table.addedAt,
     builder: (column) => ColumnOrderings(column),
@@ -7662,6 +7722,9 @@ class $$BooksTableAnnotationComposer
   GeneratedColumn<String> get paperMeta =>
       $composableBuilder(column: $table.paperMeta, builder: (column) => column);
 
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
   GeneratedColumn<int> get addedAt =>
       $composableBuilder(column: $table.addedAt, builder: (column) => column);
 
@@ -7722,6 +7785,7 @@ class $$BooksTableTableManager
                 Value<String> tags = const Value.absent(),
                 Value<String?> readState = const Value.absent(),
                 Value<String?> paperMeta = const Value.absent(),
+                Value<String?> kind = const Value.absent(),
                 Value<int> addedAt = const Value.absent(),
                 Value<int?> lastReadAt = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
@@ -7743,6 +7807,7 @@ class $$BooksTableTableManager
                 tags: tags,
                 readState: readState,
                 paperMeta: paperMeta,
+                kind: kind,
                 addedAt: addedAt,
                 lastReadAt: lastReadAt,
                 updatedAt: updatedAt,
@@ -7766,6 +7831,7 @@ class $$BooksTableTableManager
                 Value<String> tags = const Value.absent(),
                 Value<String?> readState = const Value.absent(),
                 Value<String?> paperMeta = const Value.absent(),
+                Value<String?> kind = const Value.absent(),
                 required int addedAt,
                 Value<int?> lastReadAt = const Value.absent(),
                 required int updatedAt,
@@ -7787,6 +7853,7 @@ class $$BooksTableTableManager
                 tags: tags,
                 readState: readState,
                 paperMeta: paperMeta,
+                kind: kind,
                 addedAt: addedAt,
                 lastReadAt: lastReadAt,
                 updatedAt: updatedAt,

@@ -627,6 +627,37 @@ void main() {
       );
     });
 
+    test('资源类型：上传、合并；不认识的值、旧版传来的没有这一项时本机的不动', () async {
+      await addBook('b1', 'fp1');
+      await store.start();
+      await books.setKind(['b1'], 'paper');
+      final p = await store.pending();
+      expect(p.changes.firstWhere((c) => c.key == 'fp1').data['kind'], 'paper');
+      await p.done();
+
+      await store.apply([
+        SyncChange(
+          entity: SyncEntity.book,
+          key: 'fp1',
+          updatedAt: 1 << 50,
+          data: {...remoteBook('fp1', 1 << 50).data, 'kind': 'web'},
+        ),
+      ]);
+      expect((await books.byFingerprint('fp1'))!.kind, 'web');
+      await store.apply([
+        SyncChange(
+          entity: SyncEntity.book,
+          key: 'fp1',
+          updatedAt: (1 << 50) + 1,
+          data: {...remoteBook('fp1', (1 << 50) + 1).data, 'kind': 'video'},
+        ),
+      ]);
+      expect((await books.byFingerprint('fp1'))!.kind, 'web');
+      await books.setKind(['b1'], 'paper');
+      await store.apply([remoteBook('fp1', 1 << 51)]);
+      expect((await books.byFingerprint('fp1'))!.kind, 'paper');
+    });
+
     test('内容不完整的跳过，不影响其他的', () async {
       final n = await store.apply([
         const SyncChange(
