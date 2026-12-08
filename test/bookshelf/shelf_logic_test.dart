@@ -180,7 +180,7 @@ void main() {
     });
   });
 
-  test('按资源类型分：没设过的按格式推断，顺序是书籍、文献、网页', () {
+  test('按资源类型分：没设过的算书籍，顺序是书籍、文献、网页', () {
     ShelfItem kinded(String id, String? kind, {String format = 'pdf'}) {
       final i = item(id, format: format);
       return ShelfItem(
@@ -192,7 +192,7 @@ void main() {
     }
 
     final items = [
-      kinded('w', null, format: 'html'),
+      kinded('w', 'web', format: 'epub'),
       kinded('p', 'paper'),
       kinded('b', null),
       kinded('e', 'book', format: 'epub'),
@@ -200,7 +200,10 @@ void main() {
     ];
     final g = groupShelf(items, ShelfGroupBy.kind);
     expect(g.map((s) => s.label), ['书籍', '文献', '网页']);
-    expect(g[0].items.map((i) => i.book.id), ['b', 'e']);
+    expect(g[0].items.map((i) => i.book.id), [
+      'b',
+      'e',
+    ], reason: '没设过的 PDF 算书籍');
     expect(g[1].items.map((i) => i.book.id), ['p']);
     expect(g[2].items.map((i) => i.book.id), ['w', 'x']);
     expect(g[1].key, 'kind:文献');

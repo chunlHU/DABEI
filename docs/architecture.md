@@ -15,11 +15,10 @@
 |---|---|
 | `lib/app/` | 入口、路由、主题配色、界面文案（简体 / 繁体 / 英文）、通用小组件、zip 打包 |
 | `lib/data/` | 数据库的表和升级、书和进度的读写、App 私有文件夹的路径 |
-| `lib/features/bookshelf/` | 书架、导入（TXT / EPUB / MOBI / AZW3 / PDF / HTML）、书单、筛选和排序、书架语录、内置封面 |
+| `lib/features/bookshelf/` | 书架、导入（TXT / EPUB / MOBI / AZW3 / PDF）、书单、筛选和排序、书架语录、内置封面 |
 | `lib/features/txt/` | TXT 引擎：编码识别（含 GB18030、Big5 码表）、按字节范围读取、分章、段落整理 |
 | `lib/features/epub/` | EPUB：zip 按需读取、OPF / 目录（nav、NCX）、XHTML 和 CSS 转成内容块 |
 | `lib/features/mobi/` | MOBI / AZW3：解析并在导入时转成 EPUB |
-| `lib/features/html/` | 网页（HTML）：导入时取出正文转成 EPUB |
 | `lib/features/pdf/` | PDF 阅读页（PDFium 渲染）、框选摘录、涂鸦、平板横屏的笔记栏 |
 | `lib/features/reader/` | 阅读页：排版和分页（`render/`）、翻页动画、选文字、菜单和设置面板 |
 | `lib/features/purify/` | 净化：广告识别、隐藏规则 |
@@ -69,14 +68,11 @@
   翻页的拖动从系统手势区（`systemGestureInsets`）开始的不跟手；拖到一半被取消的（手势识别会把它当成松手，
   所以从原始触摸事件里看）书页马上回原位，不会拉出半张上一页跟着阅读页滑出去。
 
-## EPUB、MOBI / AZW3、网页、PDF
+## EPUB、MOBI / AZW3、PDF
 
 - **EPUB**：只读 zip 的中央目录，用到哪个文件才解压哪个（单个条目解压后最大 64 MB，防止恶意文件撑爆内存）；
   XHTML 用 `html` 包解析，常用的 CSS（缩进、对齐、字号、粗斜体、段距、居中等）转成段落样式；可以切换"统一样式 / 书籍自带样式"。
 - **MOBI / AZW3**：按公开的格式说明解析（PalmDOC 解压、KF8 的骨架和片段、EXTH 元数据、图片），导入时转成一个标准 EPUB 存起来，之后和 EPUB 走同一条路。有 DRM 的书会提示打不开。
-- **网页（HTML）**：导入时用 `html` 包解析，有 `<article>` / `<main>` 就只取那一块，去掉脚本、样式、导航、表单；
-  只留文件里自带的图片（data: 地址），外链图片和站外链接都去掉（不联网）。按 h1–h3 生成目录，正文长时在大标题处分章，
-  再用和 MOBI 一样的 `buildEpub` 打包成 EPUB，资源类型记成"网页"。
 - **PDF**：用 PDFium（通过 pdfrx_engine 的 Dart 接口，它在自己的后台 Isolate 里排队调用，不卡界面）渲染页面、取文字层、读目录。
   所有对 PDF 的访问都经过 `engine/pdf_engine.dart` 的 `PdfEngine` 接口（测试里换成假的）。读文档信息时直接用 ffi 调 `FPDF_GetMetaText`。
   - 两种翻页：左右翻页（`PageView`，每页自己能放大）、上下连续（`InteractiveViewer.builder`，只画看得见的页）；页面图片按屏幕宽度渲染、
@@ -92,7 +88,7 @@
 
 ## 资源类型（`lib/data/resource_kind.dart`）
 
-- 书籍 / 文献 / 网页，存在 `books.kind`（第 10 版表结构加的，会同步）；空着时按格式算：HTML 是网页，其余是书籍。导入 PDF 时问一次。
+- 书籍 / 文献 / 网页，存在 `books.kind`（第 10 版表结构加的，会同步）；空着时算书籍。导入 PDF 时问一次；网页由用户在书的信息里设。
 - 它决定：书架"资源类型"分组；有没有"文献信息"入口（只有文献有）；问这本书时防不防剧透
   （设置 → AI 助手里按类型开关，默认只对书籍开；关掉时 `BookAskInfo.after` 里带上当前页之后的内容，提示词也不再要求回避）。
 

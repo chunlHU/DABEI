@@ -105,7 +105,7 @@ class StringsEn extends StringsZhHans {
 
   @override
   String get importErrorFormat =>
-      'This format is not supported yet (TXT, EPUB, MOBI, AZW3, PDF and HTML are supported)';
+      'This format is not supported yet (TXT, EPUB, MOBI, AZW3 and PDF are supported)';
   @override
   String get pdfErrorPassword =>
       'This PDF is password-protected and cannot be opened yet';
@@ -119,9 +119,6 @@ class StringsEn extends StringsZhHans {
   @override
   String get importErrorMobi =>
       'The MOBI / AZW3 file is damaged or unrecognized';
-
-  @override
-  String get importErrorHtml => 'Couldn’t read this web page file';
   @override
   String get importErrorDrm =>
       'This book is DRM-protected and cannot be opened. Only DRM-free files can be imported';
@@ -2849,8 +2846,7 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get wifiNone => 'Nothing received yet';
   @override
-  String get wifiFormats =>
-      'TXT, EPUB, PDF, MOBI, AZW3 and HTML, up to 1 GB each';
+  String get wifiFormats => 'TXT, EPUB, PDF, MOBI and AZW3, up to 1 GB each';
   @override
   String get scanTitle => 'Scan results';
   @override

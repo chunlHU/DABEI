@@ -14,10 +14,7 @@ class ParsedTitle {
   String toString() => 'ParsedTitle($title, $author)';
 }
 
-final _ext = RegExp(
-  r'\.(txt|epub|mobi|azw3?|prc|pdf|html?|xhtml|shtml)$',
-  caseSensitive: false,
-);
+final _ext = RegExp(r'\.(txt|epub|mobi|azw3?|prc|pdf)$', caseSensitive: false);
 
 // 网址、域名
 final _url = RegExp(

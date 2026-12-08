@@ -2,7 +2,7 @@ import 'database.dart';
 
 /// 资源类型：书籍、文献（论文、报告）、网页。
 ///
-/// 存在 `books.kind`；没设过时按格式算：HTML 是网页，其他都是书籍（PDF 导入时会问一次）。
+/// 存在 `books.kind`；没设过时算书籍（PDF 导入时会问一次，网页类型由用户在书的信息里设）。
 /// 文献才有"文献信息"；AI 问答防剧透默认只对书籍开。
 enum ResourceKind {
   book('书籍'),
@@ -18,6 +18,6 @@ enum ResourceKind {
     'book' => book,
     'paper' => paper,
     'web' => web,
-    _ => b.format == 'html' ? web : book,
+    _ => book,
   };
 }

@@ -12,7 +12,6 @@ import '../../../data/book_repository.dart';
 import '../../../data/database.dart';
 import '../../epub/epub_metadata.dart';
 import '../../epub/zip_reader.dart';
-import '../../html/html_to_epub.dart';
 import '../../mobi/mobi_reader.dart';
 import '../../mobi/mobi_to_epub.dart';
 import '../../txt/txt_reader.dart';
@@ -111,18 +110,9 @@ class ImportError implements Exception {
   String toString() => message;
 }
 
-/// 导入的文件格式。MOBI / AZW3、网页（HTML）导入时转成 EPUB，书架上存的格式是 epub；
-/// PDF 原样存。网页的资源类型记成"网页"。
-enum BookFormat { txt, epub, mobi, pdf, html }
-
-const _htmlExtensions = {'.html', '.htm', '.xhtml', '.shtml'};
-
-/// 文件开头像网页：`<!doctype html`、`<html`（前面可以有 BOM 和空白）
-bool _looksLikeHtml(Uint8List head) {
-  final s = String.fromCharCodes(head.take(512)).trimLeft().toLowerCase();
-  final t = s.startsWith('\u00ef\u00bb\u00bf') ? s.substring(3).trimLeft() : s;
-  return t.startsWith('<!doctype html') || t.startsWith('<html');
-}
+/// 导入的文件格式。MOBI / AZW3 导入时转成 EPUB，书架上存的格式是 epub；
+/// PDF 原样存（简化版：只显示页面）。
+enum BookFormat { txt, epub, mobi, pdf }
 
 const _mobiExtensions = {'.mobi', '.azw3', '.azw', '.prc'};
 
@@ -133,7 +123,6 @@ BookFormat? detectFormat(String name, Uint8List head) {
   if (ext == '.epub') return BookFormat.epub;
   if (_mobiExtensions.contains(ext)) return BookFormat.mobi;
   if (ext == '.pdf') return BookFormat.pdf;
-  if (_htmlExtensions.contains(ext)) return BookFormat.html;
   if (head.length >= 5 && String.fromCharCodes(head.sublist(0, 5)) == '%PDF-') {
     return BookFormat.pdf;
   }
@@ -149,7 +138,6 @@ BookFormat? detectFormat(String name, Uint8List head) {
       head[2] == 3 &&
       head[3] == 4;
   if (isZip) return BookFormat.epub;
-  if (_looksLikeHtml(head)) return BookFormat.html;
   // 没有扩展名或扩展名不认识：内容像文本就按 TXT 处理（UTF-16 有 BOM，其余编码不会出现 0 字节）
   final utf16 =
       head.length >= 2 &&
@@ -270,7 +258,6 @@ class ImportService {
           filePath: Value(rel),
           fileSize: src.size,
           encoding: Value(encoding),
-          kind: Value(format == BookFormat.html ? 'web' : null),
           addedAt: now,
           updatedAt: now,
         ),
@@ -287,7 +274,6 @@ class ImportService {
       throw ImportError(switch (format) {
         BookFormat.epub => S.importErrorEpub,
         BookFormat.mobi => S.importErrorMobi,
-        BookFormat.html => S.importErrorHtml,
         BookFormat.txt || BookFormat.pdf => '${S.importErrorGeneric}：$e',
       });
     }
@@ -337,19 +323,13 @@ class ImportService {
     BookFormat format,
     void Function(int, int)? onProgress,
   ) async {
-    // 先看空间够不够：复制一份；MOBI / AZW3、网页转换时原文件和转出来的 EPUB 同时在
+    // 先看空间够不够：复制一份；MOBI / AZW3 转换时原文件和转出来的 EPUB 同时在
     final free = await freeSpace?.call();
-    final need =
-        (src.size *
-                (format == BookFormat.mobi || format == BookFormat.html
-                    ? 3
-                    : 1.2))
-            .ceil();
+    final need = (src.size * (format == BookFormat.mobi ? 3 : 1.2)).ceil();
     if (free != null && free >= 0 && free < need + (20 << 20)) {
       throw ImportError(S.importErrorNoSpace);
     }
     final rel = await _copy(src, id, format, onProgress);
-    if (format == BookFormat.html) return _convertHtml(rel, id, src.name);
     if (format != BookFormat.mobi) return rel;
     final epubRel = p.join(AppPaths.booksDir, '$id.epub');
     final from = paths.abs(rel), to = paths.abs(epubRel);
@@ -366,22 +346,6 @@ class ImportService {
     } catch (_) {
       await _deleteQuietly(to);
       throw ImportError(S.importErrorMobi);
-    } finally {
-      await _deleteQuietly(from);
-    }
-  }
-
-  /// 网页在后台转成 EPUB（原文件不留），返回 EPUB 的相对路径
-  Future<String> _convertHtml(String rel, String id, String name) async {
-    final epubRel = p.join(AppPaths.booksDir, '$id.epub');
-    final from = paths.abs(rel), to = paths.abs(epubRel);
-    final title = parseTxtFileName(name).title;
-    try {
-      await Isolate.run(() => convertHtmlFile(from, to, title));
-      return epubRel;
-    } catch (_) {
-      await _deleteQuietly(to);
-      throw ImportError(S.importErrorHtml);
     } finally {
       await _deleteQuietly(from);
     }

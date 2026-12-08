@@ -94,7 +94,7 @@ class StringsZhHant extends StringsZhHans {
   String get importErrorEmpty => '檔案是空的';
 
   @override
-  String get importErrorFormat => '暫不支援這種格式（支援 TXT、EPUB、MOBI、AZW3、PDF、HTML）';
+  String get importErrorFormat => '暫不支援這種格式（支援 TXT、EPUB、MOBI、AZW3、PDF）';
 
   @override
   String get pdfErrorPassword => '這個 PDF 設了開啟密碼，暫時打不開';
@@ -107,9 +107,6 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get importErrorMobi => 'MOBI / AZW3 檔案損壞或無法識別';
-
-  @override
-  String get importErrorHtml => '網頁檔案讀不出來';
 
   @override
   String get importErrorDrm => '這本書有版權保護（DRM），打不開。只能匯入沒有 DRM 的檔案';
@@ -2465,7 +2462,7 @@ class StringsZhHant extends StringsZhHans {
   String get wifiNone => '還沒有收到書';
 
   @override
-  String get wifiFormats => '支援 TXT、EPUB、PDF、MOBI、AZW3、HTML，單個檔案最大 1 GB';
+  String get wifiFormats => '支援 TXT、EPUB、PDF、MOBI、AZW3，單個檔案最大 1 GB';
 
   @override
   String get scanTitle => '掃描結果';

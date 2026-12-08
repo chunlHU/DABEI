@@ -12,7 +12,6 @@ import 'title_parser.dart';
 /// 只看文件名和大小，不读内容（几千个文件也几秒扫完）；导入时照常按内容指纹去重。
 
 /// 扫描找哪些扩展名（和导入支持的一样）
-/// 不找网页：手机里的网页文件多半不是文章（帮助页、缓存），要导入网页请用"从本机选文件"
 const scanExtensions = {'txt', 'epub', 'pdf', 'mobi', 'azw3', 'azw', 'prc'};
 
 /// 分组：EPUB、TXT、PDF、MOBI / AZW3

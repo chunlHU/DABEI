@@ -10,7 +10,7 @@ import 'import_service.dart';
 /// Wi-Fi 传书：手机在局域网里开一个传书网页，同一个 Wi-Fi 下的电脑用浏览器打开，把书拖进去。
 ///
 /// - 只在传书页开着时运行，离开页面、或者 [idleTimeout] 内没有人传就关掉
-/// - 只收支持的格式（TXT、EPUB、PDF、MOBI / AZW3、网页），单个文件最大 1 GB；收到的文件先放在 App 的临时文件夹，
+/// - 只收支持的格式（TXT、EPUB、PDF、MOBI / AZW3），单个文件最大 1 GB；收到的文件先放在 App 的临时文件夹，
 ///   交给导入队列（和"从本机导入"一样查重、转换），导入完就删
 /// - 不需要外网，也不连任何服务器；网页本身也由手机提供
 class WifiTransferServer {
@@ -304,9 +304,9 @@ const wifiTransferPage = r'''<!DOCTYPE html>
 <main>
   <h1>大备读书 · Wi-Fi 传书</h1>
   <p class="sub">把书拖到下面，或点一下选择文件。传完后手机上会自动导入书架。<br>
-  支持 TXT、EPUB、PDF、MOBI、AZW3、HTML 网页，单个文件最大 1 GB。传书时请让手机停在"Wi-Fi 传书"这一页。</p>
+  支持 TXT、EPUB、PDF、MOBI、AZW3，单个文件最大 1 GB。传书时请让手机停在"Wi-Fi 传书"这一页。</p>
   <div id="drop"><b>拖到这里</b><span>或点一下选择文件（可以多选）</span></div>
-  <input id="pick" type="file" multiple accept=".txt,.epub,.pdf,.mobi,.azw3,.azw,.prc,.html,.htm" hidden>
+  <input id="pick" type="file" multiple accept=".txt,.epub,.pdf,.mobi,.azw3,.azw,.prc" hidden>
   <ul id="list"></ul>
   <footer>只在同一个 Wi-Fi 里能打开；手机离开这一页后就关了。</footer>
 </main>
@@ -314,7 +314,7 @@ const wifiTransferPage = r'''<!DOCTYPE html>
 const drop = document.getElementById('drop'), pick = document.getElementById('pick'),
       list = document.getElementById('list');
 const queue = []; let busy = false;
-const ok = /\.(txt|epub|pdf|mobi|azw3|azw|prc|html?)$/i;
+const ok = /\.(txt|epub|pdf|mobi|azw3|azw|prc)$/i;
 function size(n) { return n > 1048576 ? (n/1048576).toFixed(1)+' MB' : Math.max(1, Math.round(n/1024))+' KB'; }
 function add(files) {
   for (const f of files) {

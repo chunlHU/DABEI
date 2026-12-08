@@ -28,7 +28,7 @@
 - **Huge files open instantly**: a TXT file of several hundred MB shows text in about 0.7 s on first open; the table of contents is built in the background (about 2 s for 200 MB and 50,000+ chapters).
 - **Smart text handling**: detects GBK / GB18030 / Big5 / UTF-8; finds chapters ("第一章", "卷一", "Chapter 1" …) and splits books without headings into sections; rejoins lines that were hard-wrapped at a fixed width.
 - **Careful CJK typesetting**: TXT and EPUB share one layout engine with a consistent line grid, punctuation compression, justification, first-line indent and CJK–Latin spacing. Font, size, weight, line and paragraph spacing and margins are all adjustable.
-- **Formats**: TXT, EPUB, MOBI / AZW3 and HTML web pages (converted to EPUB on import; web pages keep only the article text, offline), PDF (original pages, paging, zoom, excerpts and doodles).
+- **Formats**: TXT, EPUB, MOBI / AZW3 (converted to EPUB on import), PDF (original pages, paging, zoom, excerpts and doodles).
 - **Clean-up**: hides ads, URLs and repeated promotional lines mixed into the text of some files; you can always reveal the original, mark "not an ad", or add your own rules.
 - **Listen**: reads aloud with the phone's text-to-speech engine, after normalising numbers and symbols for Chinese speech; highlights the current sentence, turns pages, works with the lock screen and headphones, has a sleep timer.
 - **Notes**: text or voice notes on selected text; underline, wavy line, highlight; categories and colours; links between notes; export as a Markdown folder that Obsidian opens directly, or as image cards (optionally with an illustration painted from your own photo by a vision model you set up yourself).
