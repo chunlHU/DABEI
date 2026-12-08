@@ -92,6 +92,48 @@ void main() {
     ]);
   });
 
+  test('公众号文章：正文在 #js_content 里，排版工具放在 svg 里的文字也留下', () {
+    final b = readHtmlBook(
+      Uint8List.fromList(
+        utf8.encode('''<html><head><meta charset="utf-8">
+<meta property="og:title" content="公众号的一篇文章">
+<meta name="author" content="某作者"></head><body>
+<div id="js_article"><div class="rich_media_area_primary">
+<h1 class="rich_media_title">公众号的一篇文章</h1>
+<div id="meta_content">某公众号 2025年1月1日</div>
+<div class="rich_media_content" id="js_content" style="visibility: visible;">
+<section><p>第一段正文。</p></section>
+<section><svg viewBox="0 0 100 100"><foreignObject width="100" height="100">
+<section><p>藏在 svg 里的第二段。</p></section></foreignObject></svg></section>
+<svg><rect width="10" height="10"/></svg>
+<p><img data-src="https://mmbiz.qpic.cn/x.jpg" class="rich_pages"></p>
+<p>第三段正文。</p>
+</div></div></div>
+<div id="js_pc_qr_code">扫码关注</div>
+</body></html>'''),
+      ),
+    );
+    expect(b.title, '公众号的一篇文章');
+    final x = b.parts.single;
+    expect(x, contains('第一段正文。'));
+    expect(x, contains('藏在 svg 里的第二段。'));
+    expect(x, contains('第三段正文。'));
+    expect(x, isNot(contains('扫码关注')));
+    expect(x, isNot(contains('<svg')));
+  });
+
+  test('article 里只有一点点字（摘要）时不信它，用整页', () {
+    final b = readHtmlBook(
+      Uint8List.fromList(
+        utf8.encode(
+          '<html><body><article><p>摘要</p></article>'
+          '<div><p>${'正文很长。' * 50}</p></div></body></html>',
+        ),
+      ),
+    );
+    expect(b.parts.single, contains('正文很长。'));
+  });
+
   test('按声明的编码解码（GBK）', () {
     final bytes = Uint8List.fromList([
       ...ascii.encode('<html><head><meta charset="gbk"></head><body><p>'),

@@ -25,6 +25,30 @@ const _drop = {
   'audio', 'svg', 'link', 'meta', 'nav', 'dialog',
 };
 
+/// 文章区域：公众号文章的正文、通用的 article / main（按这个顺序找）
+const _contentSelectors = [
+  '#js_content', '.rich_media_content', 'article', 'main', '[role=main]', //
+];
+
+int _len(dom.Element e) => e.text.replaceAll(RegExp(r'\s+'), '').length;
+
+/// 有些排版工具（公众号常见）把整段正文放在 `<svg><foreignObject>` 里：把里面的 HTML 拿出来，不然会随 svg 一起丢掉
+void _unwrapSvgText(dom.Element root) {
+  for (final svg in root.querySelectorAll('svg').toList()) {
+    if (svg.parent == null) continue;
+    final inner = [
+      for (final f in svg.querySelectorAll('*'))
+        if (f.localName?.toLowerCase() == 'foreignobject') ...f.nodes,
+    ];
+    if (inner.isEmpty) continue;
+    final box = dom.Element.tag('div');
+    for (final n in inner) {
+      box.append(n);
+    }
+    svg.replaceWith(box);
+  }
+}
+
 /// 在后台 Isolate 里用：读 [src]（HTML），把 EPUB 写到 [dst]。[name] 是网页里找不到标题时用的名字。
 /// 返回标题（给调试用）。
 String convertHtmlFile(String src, String dst, String name) {
@@ -59,19 +83,24 @@ MobiBook readHtmlBook(Uint8List bytes, {String name = ''}) {
       meta('name', 'description') ?? meta('property', 'og:description');
   final lang = doc.documentElement?.attributes['lang'];
 
-  // 正文：有 article / main 就只要那一块（网站的页头页脚、侧栏不要）
-  var root =
-      doc.querySelector('article') ??
-      doc.querySelector('main') ??
-      doc.querySelector('[role=main]') ??
-      doc.body ??
-      doc.documentElement!;
-  for (final e in root.querySelectorAll('*').toList()) {
+  final page = doc.body ?? doc.documentElement!;
+  _unwrapSvgText(page);
+  for (final e in page.querySelectorAll('*').toList()) {
     if (_drop.contains(e.localName) ||
         e.attributes['role'] == 'navigation' ||
-        e.attributes['hidden'] != null ||
-        e.attributes['aria-hidden'] == 'true') {
+        e.attributes['hidden'] != null) {
       e.remove();
+    }
+  }
+  // 正文：认得出文章区域就只要那一块（网站的页头页脚、侧栏不要）。
+  // 但这一块的字太少（比如 article 只是一段摘要）时不信它，用整页
+  final all = _len(page);
+  var root = page;
+  for (final sel in _contentSelectors) {
+    final c = page.querySelector(sel);
+    if (c != null && _len(c) > 0 && _len(c) >= all * 0.3) {
+      root = c;
+      break;
     }
   }
   // 只有一层套一层的 div 时往里走，分章时能看到标题
