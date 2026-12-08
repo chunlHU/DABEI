@@ -9,6 +9,7 @@ import '../../data/app_paths.dart';
 import '../../data/database.dart';
 import 'note_audio.dart';
 import 'note_entry.dart';
+import 'note_image.dart';
 import 'note_repository.dart';
 import 'note_sheet.dart';
 
@@ -106,19 +107,41 @@ class NoteCard extends StatelessWidget {
                         left: BorderSide(color: p.accentSoft, width: 1.5),
                       ),
                     ),
-                    child: Text(
-                      note.quote,
-                      maxLines: full ? null : 8,
-                      overflow: full ? null : TextOverflow.ellipsis,
-                      // 原文比我的随笔小一号、颜色淡一点
-                      style: TextStyle(
-                        fontFamily: context.titleFont,
-                        fontSize: 13,
-                        height: 1.75,
-                        letterSpacing: 0.3,
-                        color: p.inkSoft,
-                      ),
-                    ),
+                    child: noteHasImage(note)
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              NoteImage(note, maxHeight: full ? 480 : 220),
+                              if (note.quote.trim().isNotEmpty) ...[
+                                const SizedBox(height: 8),
+                                Text(
+                                  note.quote,
+                                  maxLines: full ? null : 6,
+                                  overflow: full ? null : TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: context.titleFont,
+                                    fontSize: 13,
+                                    height: 1.75,
+                                    letterSpacing: 0.3,
+                                    color: p.inkSoft,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          )
+                        : Text(
+                            note.quote,
+                            maxLines: full ? null : 8,
+                            overflow: full ? null : TextOverflow.ellipsis,
+                            // 原文比我的随笔小一号、颜色淡一点
+                            style: TextStyle(
+                              fontFamily: context.titleFont,
+                              fontSize: 13,
+                              height: 1.75,
+                              letterSpacing: 0.3,
+                              color: p.inkSoft,
+                            ),
+                          ),
                   ),
                   if (mine) ...[
                     const SizedBox(height: 12),

@@ -5,8 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/builtin_labels.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
+import '../../data/database.dart';
 import 'note_card.dart';
 import 'note_entry.dart' show NoteColors;
+import 'note_image.dart';
 import 'note_labels.dart';
 import 'note_repository.dart';
 import 'note_sheet.dart' show formatDuration;
@@ -157,19 +159,22 @@ class NoteListTile extends StatelessWidget {
                               ),
                               const SizedBox(height: 6),
                             ],
-                            // 原文：斜体、小一号、一行
-                            Text(
-                              n.quote.replaceAll('\n', ' ').trim(),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontFamily: context.titleFont,
-                                fontStyle: FontStyle.italic,
-                                fontSize: 12,
-                                height: 1.5,
-                                color: p.inkSoft,
+                            // PDF 笔记的原文是一张图片：放一张小图
+                            if (noteHasImage(n)) NoteImage(n, maxHeight: 72),
+                            // 原文：斜体、小一号、一行（PDF 笔记是誊写的字，可能没有）
+                            if (!noteHasImage(n) || n.quote.trim().isNotEmpty)
+                              Text(
+                                n.quote.replaceAll('\n', ' ').trim(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontFamily: context.titleFont,
+                                  fontStyle: FontStyle.italic,
+                                  fontSize: 12,
+                                  height: 1.5,
+                                  color: p.inkSoft,
+                                ),
                               ),
-                            ),
                             if (n.hasText) ...[
                               const SizedBox(height: 5),
                               Text(
@@ -289,13 +294,18 @@ class NoteGridTile extends StatelessWidget {
                     Expanded(
                       child: Padding(
                         padding: EdgeInsets.only(right: selecting ? 16 : 0),
-                        child: _GridBody(
-                          quote: n.quote.replaceAll('\n', ' ').trim(),
-                          body: n.hasText ? n.body!.trim() : null,
-                          voice: voice,
-                          quoteFirst:
-                              tags.contains('摘录') || tags.contains('划线'),
-                        ),
+                        child: noteHasImage(n)
+                            ? _GridImage(
+                                n,
+                                body: n.hasText ? n.body!.trim() : null,
+                              )
+                            : _GridBody(
+                                quote: n.quote.replaceAll('\n', ' ').trim(),
+                                body: n.hasText ? n.body!.trim() : null,
+                                voice: voice,
+                                quoteFirst:
+                                    tags.contains('摘录') || tags.contains('划线'),
+                              ),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -340,6 +350,44 @@ class NoteGridTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 网格卡片上的 PDF 笔记：上面是原文图片，下面最多两行随笔
+class _GridImage extends StatelessWidget {
+  const _GridImage(this.note, {required this.body});
+
+  final Note note;
+  final String? body;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: NoteImage(
+            note,
+            maxHeight: c.maxHeight,
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
+          ),
+        ),
+        if (body case final b?) ...[
+          const SizedBox(height: 4),
+          Text(
+            b,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11.5,
+              height: 1.5,
+              color: context.palette.ink,
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
 }
 
 /// 网格卡片中间的字：按卡片的高度分配原文和随笔的行数，不留大块空白。

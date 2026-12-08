@@ -210,7 +210,7 @@ class _QuickSettingsState extends ConsumerState<_QuickSettings> {
                       for (final t in group)
                         Padding(
                           padding: const EdgeInsets.only(right: 12),
-                          child: _Swatch(
+                          child: ReaderThemeSwatch(
                             theme: t,
                             selected: t == s.effectiveTheme(app),
                             onTap: () => _change((s) => s.withTheme(t, app)),
@@ -381,8 +381,10 @@ class _SizeButton extends StatelessWidget {
   );
 }
 
-class _Swatch extends StatelessWidget {
-  const _Swatch({
+/// 背景主题的小圆（阅读设置、PDF 设置共用）
+class ReaderThemeSwatch extends StatelessWidget {
+  const ReaderThemeSwatch({
+    super.key,
     required this.theme,
     required this.selected,
     required this.onTap,

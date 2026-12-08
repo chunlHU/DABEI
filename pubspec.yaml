@@ -28,6 +28,9 @@ dependencies:
   html: ^0.15.7                 # MIT（EPUB 正文解析）
   record: ^7.2.0                # BSD-3-Clause（语音笔记录音）
   just_audio: ^0.10.6           # MIT，内含 ExoPlayer（Apache-2.0）（语音笔记播放）
+  pdfrx_engine: ^0.10.5         # MIT（PDF 渲染、取字、目录；内含 PDFium，BSD-3-Clause / Apache-2.0）
+  pdfium_flutter: ^0.4.4        # MIT（把 PDFium 打包进安卓 / iOS）
+  ffi: ^2.2.0                   # BSD-3-Clause（读 PDF 文档信息时直接调 PDFium）
 
 dev_dependencies:
   flutter_test:
@@ -46,6 +49,8 @@ flutter:
         - asset: assets/fonts/Inter-Latin.ttf
   assets:
     - assets/fonts/Inter-OFL.txt
+    # PDFium 和它带的库的许可证全文（来自 pdfium-binaries 发布包，在"开源许可"里列出）
+    - assets/licenses/pdfium/
     # 阅读背景图（纸纹）：去掉了生成工具的水印、缩到约 800×1300，共约 1.6 MB
     - assets/paper/
     # 大备书库内置的书（公有领域原文 + 大备读书的排版，源文件在 library/，用 tools/library/ 生成）

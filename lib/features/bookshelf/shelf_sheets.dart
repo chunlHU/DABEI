@@ -9,10 +9,15 @@ import '../../app/pills.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../../app/toast.dart';
+import '../../data/app_paths.dart';
 import '../../data/book_repository.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../data/tags.dart';
+import '../notes/paper_meta.dart';
+import '../notes/paper_meta_page.dart';
+import '../pdf/engine/pdf_engine.dart';
+import '../pdf/pdf_paper_meta.dart';
 import 'library.dart';
 import 'shelf_grouping.dart';
 
@@ -783,6 +788,42 @@ Future<void> showBookInfoSheet(
                     ],
                   ),
                 ),
+              // 文献信息：导出笔记到 Obsidian 时带上（论文用）
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    final file = b.filePath;
+                    final open = ref.read(pdfEngineOpenerProvider);
+                    final abs = file == null
+                        ? null
+                        : ref.read(appPathsProvider).abs(file);
+                    unawaited(
+                      showPaperMetaPage(
+                        context,
+                        b,
+                        fromPdf: b.format != 'pdf' || abs == null
+                            ? null
+                            : () async {
+                                final e = await open(abs);
+                                try {
+                                  return await readPaperMeta(e);
+                                } finally {
+                                  await e.close();
+                                }
+                              },
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.school_outlined, size: 18),
+                  label: Text(
+                    PaperMeta.decode(b.paperMeta) == null
+                        ? S.citeAdd
+                        : S.citeEdit,
+                  ),
+                ),
+              ),
             ],
           ),
         ),

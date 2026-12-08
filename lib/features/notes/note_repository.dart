@@ -33,15 +33,15 @@ class NoteAnchor {
     this.pdf,
   });
 
-  /// PDF 卡片上的笔记：第几页、卡片在页面上的位置（0–1 的比例坐标）。
-  /// 按位置而不是按"第几张卡"记：以后切卡片的算法改了，笔记还是对得上原页面的那一块
-  factory NoteAnchor.pdfCard(
+  /// PDF 上的笔记：第几页、框在页面上的位置（0–1 的比例坐标）。
+  /// 框选摘录是框住的那一块，涂鸦是整页（0, 0, 1, 1）
+  factory NoteAnchor.pdfRegion(
     int page,
     Rect rect, {
     String? chapter,
     double? percent,
   }) {
-    // 排序用：页、卡片顶部（万分之一）
+    // 排序用：页、框的顶部（万分之一）
     final key = page * 100000 + (rect.top * 10000).round();
     return NoteAnchor(
       start: ParaPosition(key),
@@ -54,7 +54,7 @@ class NoteAnchor {
 
   final int? spine;
 
-  /// 不为 null 时是 PDF 卡片上的笔记
+  /// 不为 null 时是 PDF 上的笔记（原文是一张图片，见 [NoteRepository.imagePathFor]）
   final ({int page, Rect rect})? pdf;
   final ParaPosition start;
   final ParaPosition end;
@@ -187,6 +187,11 @@ class NoteRepository {
   /// 录音 / 合成语音文件的相对路径
   String audioPathFor(String noteId, {String ext = 'm4a'}) =>
       p.join(AppPaths.notesDir, '$noteId.$ext');
+
+  /// PDF 笔记的原文图片（框选摘录框住的那一块、涂鸦那一页的截图）。按笔记 id 命名、不记进数据库：
+  /// 图片不同步，另一台手机上有这本 PDF 时按位置（和笔迹）重新画一张
+  static String imagePathFor(String noteId) =>
+      p.join(AppPaths.notesDir, '$noteId.png');
 
   /// 一本书的笔记，按在书里的先后顺序（实时更新）。
   Stream<List<Note>> watchBook(String bookId) =>
@@ -378,6 +383,12 @@ class NoteRepository {
     return n;
   });
 
+  /// 改原文：PDF 笔记的原文誊写（从文字层提取、AI 誊写或者自己改）
+  Future<void> setQuote(String id, String quote) =>
+      (db.update(db.notes)..where((n) => n.id.equals(id))).write(
+        NotesCompanion(quote: Value(quote), updatedAt: Value(_now())),
+      );
+
   /// 改文字内容（文字笔记的内容，或以后语音转写出的文字）。
   Future<void> setBody(String id, String? body) =>
       (db.update(db.notes)..where((n) => n.id.equals(id))).write(
@@ -426,8 +437,9 @@ class NoteRepository {
             NoteLinksCompanion(deletedAt: Value(now), updatedAt: Value(now)),
           );
     });
-    // 数据库写好以后再删录音
+    // 数据库写好以后再删录音、原文图片
     if (path != null) _deleteFile(path);
+    if (n?.anchor?.isPdf ?? false) _deleteFile(imagePathFor(id));
   }
 
   /// 删文件失败（被占用、权限）不影响数据：最多留下一个没用的文件

@@ -103,9 +103,6 @@ class StringsZhHant extends StringsZhHans {
   String get pdfErrorBroken => 'PDF 檔案損壞或無法識別';
 
   @override
-  String get pdfErrorUnsupported => '這臺裝置上暫時不能開啟 PDF';
-
-  @override
   String pdfPageOf(int n, int total) => '第 $n / $total 頁';
 
   @override
@@ -2186,43 +2183,147 @@ class StringsZhHant extends StringsZhHans {
   String get coverSampleTitle => '山中歲月';
 
   @override
-  String get pdfModePages => '原頁';
-
-  @override
   String pdfPageN(int n) => '第 $n 頁';
 
   @override
-  String get pdfRawHint => '這一頁建議原版看';
+  String get pdfNoToc => '這個 PDF 沒有目錄，點一頁跳過去';
 
   @override
-  String get pdfLowResPage => '這份掃描件解析度偏低，按原頁看更清楚';
+  String get pdfExcerpt => '摘錄';
 
   @override
-  String pdfLowRes(int dpi) => '這份掃描件解析度偏低（約 $dpi dpi），放大後會糊，按原頁看、雙指放大更清楚';
+  String get pdfExcerptSaved => '已存為摘錄筆記';
 
   @override
-  String get pdfUnjoin => '拆開';
+  String get pdfTools => '編輯工具';
 
   @override
-  String get pdfNoteHint => '在這張卡片上記一筆…';
+  String get pdfToolSelect => '框選摘錄';
 
   @override
-  String get pdfNoteSaved => '記下了';
+  String get pdfToolPen => '塗鴉筆';
 
   @override
-  String pdfCardQuote(int page) => '第 $page 頁的一張卡片';
+  String get pdfSelectHint => '拖出一個框，框住要摘錄的內容';
 
   @override
-  String get pdfOriginalHint => '原頁面上框出的就是這張卡片，內容沒有改動';
+  String get pdfPageColor => '頁面顏色';
 
   @override
-  String get pdfMinimap => '這一頁的全貌：框出的是現在讀到的卡片';
+  String get pdfPageTinted => '跟隨背景';
 
   @override
-  String get pdfAnalyzing => '正在切分這一頁…';
+  String get pdfPageOriginal => '原樣';
 
   @override
-  String get pdfCardsHint => '卡片閱讀：按閱讀順序把頁面切成一張張卡片，卡片就是原頁面的截圖。長按卡片看它在原頁的位置';
+  String get pdfFlowPaged => '左右翻頁';
+
+  @override
+  String get pdfFlowScroll => '上下連續';
+
+  @override
+  String get pdfToolsExpanded => '展開';
+
+  @override
+  String get pdfToolsFolded => '摺疊';
+
+  @override
+  String get pdfAutoSpeed => '自動閱讀速度';
+
+  @override
+  String get pdfNotesSide => '筆記欄';
+
+  @override
+  String get pdfNotesRight => '在右邊';
+
+  @override
+  String get pdfNotesLeft => '在左邊';
+
+  @override
+  String get noteImageMissing => '摘錄圖片還沒生成，開啟這本書後會自動補上';
+
+  @override
+  String get noteTranscript => '原文謄寫';
+
+  @override
+  String get noteNoTextLayer => '這一頁沒有文字層（掃描件），可以用 AI 謄寫';
+
+  @override
+  String get noteAiTranscribe => 'AI 謄寫';
+
+  @override
+  String get noteTranscriptHint => '把圖片裡的文字記在這裡，方便搜尋和匯出';
+
+  @override
+  String get noteTranscriptReplace => '替換已有的謄寫？';
+
+  @override
+  String get noteTranscriptReplaceOk => '替換';
+
+  @override
+  String get transcribeNoAi => '先在設定裡配置 AI（需要能看圖的模型）';
+
+  @override
+  String transcribeFailed(String error) => '謄寫失敗：$error';
+
+  @override
+  String get transcribeUploadTitle => '把這張圖片發給 AI？';
+
+  @override
+  String transcribeUploadBody(String provider) =>
+      'AI 謄寫會把摘錄的圖片發給你配置的 $provider，由它識別文字。只在你點按鈕時傳送，同意一次以後不再詢問。';
+
+  @override
+  String get citeTitle => '文獻資訊';
+
+  @override
+  String get citeAdd => '新增文獻資訊';
+
+  @override
+  String get citeEdit => '文獻資訊';
+
+  @override
+  String get citeIntro =>
+      '論文、報告這類書可以記下文獻資訊：匯出到 Obsidian 時寫進筆記的屬性，附上引用鍵，方便和 Zotero 等文獻庫對上。';
+
+  @override
+  String get citePaste => '貼上 BibTeX / RIS';
+
+  @override
+  String get citePasteTitle => '貼上 BibTeX 或 RIS';
+
+  @override
+  String get citePasteOk => '識別';
+
+  @override
+  String get citePasteBad => '沒認出來，請確認是 BibTeX 或 RIS 格式';
+
+  @override
+  String get citeFromPdf => '從 PDF 讀取';
+
+  @override
+  String get citePdfEmpty => 'PDF 裡沒有找到文獻資訊';
+
+  @override
+  String get citePdfFilled => '已從 PDF 填入空著的項';
+
+  @override
+  String get citeSaved => '已儲存';
+
+  @override
+  String get citeFieldTitle => '標題';
+
+  @override
+  String get citeFieldAuthorsHint => '一行一位，或用分號隔開';
+
+  @override
+  String get citeFieldPages => '頁碼';
+
+  @override
+  String get citeFieldJournal => '期刊 / 會議';
+
+  @override
+  String get citeFieldUrl => '網址';
 
   @override
   String get importFromDevice => '從本機匯入';

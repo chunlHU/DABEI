@@ -1,0 +1,582 @@
+import 'dart:math';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/strings.dart';
+import '../../app/theme.dart';
+import 'pdf_ink.dart';
+import 'pdf_surface.dart';
+
+/// PDF 页面底部的编辑工具
+enum PdfTool { select, pen, eraser }
+
+/// 用编辑工具时盖在页面上的一层：一根手指交给工具（框选、画、擦），两根手指缩放、拖动页面。
+/// 不参与手势竞争（只看原始触摸），页面本身这时不接手势。
+class PdfToolLayer extends StatefulWidget {
+  const PdfToolLayer({
+    super.key,
+    required this.tool,
+    required this.surface,
+    required this.decor,
+    required this.pen,
+    required this.penWidth,
+    required this.onInkChanged,
+    required this.onSelected,
+  });
+
+  final PdfTool tool;
+  final PdfSurface Function() surface;
+  final PdfDecor decor;
+  final Color pen;
+  final double penWidth;
+
+  /// 这一页的涂鸦改了（画完一笔、擦掉了）
+  final ValueChanged<int> onInkChanged;
+
+  /// 框好了（松手）：第几页、框（0–1）
+  final void Function(int page, Rect rect) onSelected;
+
+  @override
+  State<PdfToolLayer> createState() => _PdfToolLayerState();
+}
+
+class _PdfToolLayerState extends State<PdfToolLayer> {
+  final _pointers = <int, Offset>{};
+
+  /// 一根手指的这一下在哪一页
+  int? _page;
+  InkStroke? _stroke;
+  Offset? _selectFrom;
+
+  /// 拖着框选框的哪个角（0 左上、1 右上、2 右下、3 左下），或者整个框（4）
+  int? _handle;
+  Rect? _handleStart;
+  Offset? _handleFrom;
+  bool _erased = false;
+
+  /// 两根手指上一刻的距离、中点
+  double? _span;
+  Offset? _mid;
+
+  PdfSurface get _surface => widget.surface();
+
+  void _down(PointerDownEvent e) {
+    _pointers[e.pointer] = e.localPosition;
+    if (_pointers.length == 2) {
+      _cancelSingle();
+      final pts = _pointers.values.toList();
+      _span = (pts[0] - pts[1]).distance;
+      _mid = (pts[0] + pts[1]) / 2;
+      return;
+    }
+    if (_pointers.length > 2) return;
+    final hit = _surface.locate(e.localPosition);
+    if (hit == null) return;
+    final (page, at) = hit;
+    if (at.dx < -0.02 || at.dx > 1.02 || at.dy < -0.02 || at.dy > 1.02) {
+      return;
+    }
+    _page = page;
+    switch (widget.tool) {
+      case PdfTool.pen:
+        final s = InkStroke(widget.pen, widget.penWidth, [_clamp(at)]);
+        _stroke = s;
+        (widget.decor.ink[page] ??= []).add(s);
+        widget.decor.changed();
+      case PdfTool.eraser:
+        _erased = false;
+        _erase(page, at);
+      case PdfTool.select:
+        final sel = widget.decor.selection;
+        final corner = sel == null || sel.$1 != page
+            ? null
+            : _handleAt(e.localPosition, page, sel.$2);
+        if (corner != null) {
+          _handle = corner;
+          _handleStart = sel!.$2;
+          _handleFrom = at;
+        } else {
+          _selectFrom = _clamp(at);
+          widget.decor.selection = (
+            page,
+            Rect.fromPoints(_selectFrom!, _selectFrom!),
+          );
+          widget.decor.changed();
+        }
+    }
+  }
+
+  /// 按下的地方是不是框选框的一个角（屏幕上 28 像素以内），或者框里面
+  int? _handleAt(Offset screen, int page, Rect sel) {
+    final r = _surface.pageRect(page);
+    if (r == null) return null;
+    Offset toScreen(Offset o) =>
+        Offset(r.left + o.dx * r.width, r.top + o.dy * r.height);
+    final corners = [
+      sel.topLeft,
+      sel.topRight,
+      sel.bottomRight,
+      sel.bottomLeft,
+    ];
+    for (var i = 0; i < 4; i++) {
+      if ((toScreen(corners[i]) - screen).distance < 28) return i;
+    }
+    final inside = Rect.fromPoints(
+      toScreen(sel.topLeft),
+      toScreen(sel.bottomRight),
+    );
+    return inside.contains(screen) ? 4 : null;
+  }
+
+  static Offset _clamp(Offset o) =>
+      Offset(o.dx.clamp(0.0, 1.0), o.dy.clamp(0.0, 1.0));
+
+  void _move(PointerMoveEvent e) {
+    if (!_pointers.containsKey(e.pointer)) return;
+    _pointers[e.pointer] = e.localPosition;
+    if (_pointers.length >= 2) {
+      final pts = _pointers.values.take(2).toList();
+      final span = (pts[0] - pts[1]).distance;
+      final mid = (pts[0] + pts[1]) / 2;
+      final s0 = _span, m0 = _mid;
+      if (s0 != null && m0 != null && s0 > 0) {
+        _surface.transformBy(span / s0, m0, mid - m0);
+      }
+      _span = span;
+      _mid = mid;
+      return;
+    }
+    final page = _page;
+    if (page == null) return;
+    final r = _surface.pageRect(page);
+    if (r == null || r.isEmpty) return;
+    final at = Offset(
+      (e.localPosition.dx - r.left) / r.width,
+      (e.localPosition.dy - r.top) / r.height,
+    );
+    switch (widget.tool) {
+      case PdfTool.pen:
+        final s = _stroke;
+        if (s == null) return;
+        final last = s.points.last;
+        // 点太密时不记（屏幕上不到 1.5 像素）
+        if ((Offset(
+              (at.dx - last.dx) * r.width,
+              (at.dy - last.dy) * r.height,
+            )).distance <
+            1.5) {
+          return;
+        }
+        s.points.add(_clamp(at));
+        widget.decor.changed();
+      case PdfTool.eraser:
+        _erase(page, at);
+      case PdfTool.select:
+        if (_handle case final h?) {
+          final start = _handleStart!, from = _handleFrom!;
+          final d = at - from;
+          final next = switch (h) {
+            0 => Rect.fromPoints(start.topLeft + d, start.bottomRight),
+            1 => Rect.fromPoints(start.topRight + d, start.bottomLeft),
+            2 => Rect.fromPoints(start.topLeft, start.bottomRight + d),
+            3 => Rect.fromPoints(start.bottomLeft + d, start.topRight),
+            _ => start.shift(d),
+          };
+          widget.decor.selection = (page, _clampRect(next));
+        } else if (_selectFrom case final from?) {
+          widget.decor.selection = (page, Rect.fromPoints(from, _clamp(at)));
+        }
+        widget.decor.changed();
+    }
+  }
+
+  static Rect _clampRect(Rect r) => Rect.fromLTRB(
+    r.left.clamp(0.0, 1.0),
+    r.top.clamp(0.0, 1.0),
+    r.right.clamp(0.0, 1.0),
+    r.bottom.clamp(0.0, 1.0),
+  );
+
+  void _erase(int page, Offset at) {
+    final list = widget.decor.ink[page];
+    if (list == null || list.isEmpty) return;
+    final size = _surface.pageRect(page);
+    final aspect = size == null || size.width == 0
+        ? 1.4
+        : size.height / size.width;
+    final before = list.length;
+    list.removeWhere((s) => s.hits(at, InkPens.eraser, aspect));
+    if (list.length != before) {
+      _erased = true;
+      widget.decor.changed();
+    }
+  }
+
+  void _up(PointerEvent e) {
+    _pointers.remove(e.pointer);
+    if (_pointers.length == 1) {
+      // 两根手指松开一根：剩下那根不再算工具操作
+      _span = null;
+      _mid = null;
+      return;
+    }
+    if (_pointers.isNotEmpty) return;
+    _span = null;
+    _mid = null;
+    final page = _page;
+    _page = null;
+    if (page == null) return;
+    switch (widget.tool) {
+      case PdfTool.pen:
+        if (_stroke != null) widget.onInkChanged(page);
+        _stroke = null;
+      case PdfTool.eraser:
+        if (_erased) widget.onInkChanged(page);
+      case PdfTool.select:
+        _selectFrom = null;
+        _handle = null;
+        final sel = widget.decor.selection;
+        if (sel == null) return;
+        final r = sel.$2;
+        final pr = _surface.pageRect(sel.$1);
+        // 太小（屏幕上不到 16 像素）当成点了一下：不算
+        if (pr == null ||
+            r.width * pr.width < 16 ||
+            r.height * pr.height < 16) {
+          widget.decor.selection = null;
+          widget.decor.changed();
+          return;
+        }
+        widget.onSelected(sel.$1, r);
+    }
+  }
+
+  /// 第二根手指按下：刚开始的这一笔 / 框不算
+  void _cancelSingle() {
+    final page = _page;
+    if (page != null && _stroke != null) {
+      widget.decor.ink[page]?.remove(_stroke);
+      widget.decor.changed();
+    }
+    if (widget.tool == PdfTool.select && _selectFrom != null) {
+      widget.decor.selection = null;
+      widget.decor.changed();
+    }
+    _stroke = null;
+    _selectFrom = null;
+    _handle = null;
+    _page = null;
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    behavior: HitTestBehavior.opaque,
+    onPointerDown: _down,
+    onPointerMove: _move,
+    onPointerUp: _up,
+    onPointerCancel: _up,
+    child: const SizedBox.expand(),
+  );
+}
+
+/// 框选好以后框旁边的"取消 / 摘录"，和四个角的把手（跟着页面放大拖动走）
+class PdfSelectionActions extends StatelessWidget {
+  const PdfSelectionActions({
+    super.key,
+    required this.surface,
+    required this.decor,
+    required this.onCancel,
+    required this.onConfirm,
+  });
+
+  final PdfSurface surface;
+  final PdfDecor decor;
+  final VoidCallback onCancel;
+  final VoidCallback onConfirm;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([surface.moved, decor]),
+    builder: (context, _) {
+      final sel = decor.selection;
+      if (sel == null) return const SizedBox.shrink();
+      final pr = surface.pageRect(sel.$1);
+      if (pr == null) return const SizedBox.shrink();
+      final r = Rect.fromLTRB(
+        pr.left + sel.$2.left * pr.width,
+        pr.top + sel.$2.top * pr.height,
+        pr.left + sel.$2.right * pr.width,
+        pr.top + sel.$2.bottom * pr.height,
+      );
+      return LayoutBuilder(
+        builder: (context, box) {
+          const barH = 44.0;
+          // 框下面放得下就放下面，否则放上面，再不行放框里
+          var top = r.bottom + 10;
+          if (top + barH > box.maxHeight - 16) top = r.top - barH - 10;
+          if (top < 16) {
+            top = min(r.bottom - barH - 8, box.maxHeight - barH - 16);
+          }
+          final left = (r.center.dx - 90)
+              .clamp(8.0, max(8.0, box.maxWidth - 188))
+              .toDouble();
+          final p = context.palette;
+          return Stack(
+            children: [
+              for (final c in [
+                r.topLeft,
+                r.topRight,
+                r.bottomRight,
+                r.bottomLeft,
+              ])
+                Positioned(
+                  left: c.dx - 7,
+                  top: c.dy - 7,
+                  child: IgnorePointer(
+                    child: Container(
+                      width: 14,
+                      height: 14,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: const Color(0xFF2E9C8F),
+                          width: 2,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              Positioned(
+                left: left,
+                top: top,
+                child: Material(
+                  color: p.surface,
+                  elevation: 3,
+                  borderRadius: BorderRadius.circular(22),
+                  child: SizedBox(
+                    height: barH,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        TextButton(
+                          onPressed: onCancel,
+                          style: TextButton.styleFrom(
+                            foregroundColor: p.inkSoft,
+                          ),
+                          child: Text(S.noteCancel),
+                        ),
+                        FilledButton.icon(
+                          onPressed: onConfirm,
+                          icon: const Icon(Icons.crop_rounded, size: 18),
+                          label: Text(S.pdfExcerpt),
+                        ),
+                        const SizedBox(width: 4),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      );
+    },
+  );
+}
+
+/// 页面底部的编辑工具：框选摘录、涂鸦笔、橡皮。展开时一排按钮常驻；
+/// 折叠时是一个小圆钮，点开才展开（用完收回去）。按钮半透明，和背景贴合
+class PdfToolBar extends StatelessWidget {
+  const PdfToolBar({
+    super.key,
+    required this.tool,
+    required this.expanded,
+    required this.opacity,
+    required this.background,
+    required this.foreground,
+    required this.pen,
+    required this.penWidth,
+    required this.onTool,
+    required this.onExpand,
+    required this.onPen,
+    required this.onPenWidth,
+  });
+
+  final PdfTool? tool;
+
+  /// 现在是不是展开着（设置里是展开，或者折叠时点开了）
+  final bool expanded;
+  final double opacity;
+  final Color background;
+  final Color foreground;
+  final Color pen;
+  final double penWidth;
+  final ValueChanged<PdfTool?> onTool;
+
+  /// 折叠时点小圆钮（展开 / 收回）
+  final VoidCallback? onExpand;
+  final ValueChanged<Color> onPen;
+  final ValueChanged<double> onPenWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    // 不在用工具时按设置的透明度；用着工具时看得清楚一些
+    final alpha = tool == null ? opacity : max(opacity, 0.9);
+    Widget round(
+      IconData icon,
+      String label,
+      bool on,
+      VoidCallback onTap, {
+      double size = 44,
+    }) => Semantics(
+      button: true,
+      selected: on,
+      label: label,
+      child: Tooltip(
+        message: label,
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            width: size,
+            height: size,
+            margin: const EdgeInsets.symmetric(horizontal: 5),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: on
+                  ? const Color(0xFF2E9C8F).withValues(alpha: alpha)
+                  : background.withValues(alpha: alpha),
+              border: Border.all(
+                color: foreground.withValues(alpha: 0.25 * alpha),
+                width: hairlineWidth * 2,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.12 * alpha),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Icon(
+              icon,
+              size: size * 0.46,
+              color: on ? Colors.white : foreground.withValues(alpha: alpha),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    if (!expanded) {
+      return round(Icons.edit_rounded, S.pdfTools, false, onExpand ?? () {});
+    }
+    final buttons = [
+      for (final (t, icon, label) in [
+        (PdfTool.select, Icons.crop_rounded, S.pdfToolSelect),
+        (PdfTool.pen, Icons.draw_rounded, S.pdfToolPen),
+        (PdfTool.eraser, Icons.auto_fix_normal_rounded, S.pdfToolEraser),
+      ])
+        round(icon, label, tool == t, () => onTool(tool == t ? null : t)),
+      if (tool != null)
+        round(Icons.check_rounded, S.pdfToolDone, false, () => onTool(null))
+      else if (onExpand != null)
+        round(Icons.close_rounded, S.pdfToolsFold, false, onExpand!, size: 34),
+    ];
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (tool == PdfTool.pen)
+          Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            decoration: BoxDecoration(
+              color: background.withValues(alpha: 0.92),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color: foreground.withValues(alpha: 0.2),
+                width: hairlineWidth * 2,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final c in InkPens.colors)
+                  GestureDetector(
+                    onTap: () => onPen(c),
+                    child: Container(
+                      width: 24,
+                      height: 24,
+                      margin: const EdgeInsets.symmetric(horizontal: 4),
+                      decoration: BoxDecoration(
+                        color: c,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: c == pen ? foreground : Colors.transparent,
+                          width: 2,
+                        ),
+                      ),
+                    ),
+                  ),
+                Container(
+                  width: hairlineWidth * 2,
+                  height: 18,
+                  margin: const EdgeInsets.symmetric(horizontal: 6),
+                  color: foreground.withValues(alpha: 0.25),
+                ),
+                for (final (i, w) in InkPens.widths.indexed)
+                  GestureDetector(
+                    onTap: () => onPenWidth(w),
+                    child: Container(
+                      width: 28,
+                      height: 28,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: w == penWidth
+                              ? foreground.withValues(alpha: 0.6)
+                              : Colors.transparent,
+                        ),
+                      ),
+                      child: Container(
+                        width: 4.0 + i * 4,
+                        height: 4.0 + i * 4,
+                        decoration: BoxDecoration(
+                          color: pen,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        if (tool == PdfTool.select)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: _Hint(S.pdfSelectHint, background, foreground),
+          ),
+        Row(mainAxisSize: MainAxisSize.min, children: buttons),
+      ],
+    );
+  }
+}
+
+class _Hint extends StatelessWidget {
+  const _Hint(this.text, this.background, this.foreground);
+
+  final String text;
+  final Color background;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    decoration: BoxDecoration(
+      color: background.withValues(alpha: 0.92),
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Text(text, style: TextStyle(fontSize: 12, color: foreground)),
+  );
+}

@@ -46,7 +46,6 @@ class StringsZhHans {
   // PDF 简化版
   String get pdfErrorPassword => '这个 PDF 设了打开密码，暂时打不开';
   String get pdfErrorBroken => 'PDF 文件损坏或无法识别';
-  String get pdfErrorUnsupported => '这台设备上暂时不能打开 PDF';
   String pdfPageOf(int n, int total) => '第 $n / $total 页';
   String get importErrorMobi => 'MOBI / AZW3 文件损坏或无法识别';
   String get importErrorDrm => '这本书有版权保护（DRM），打不开。只能导入没有 DRM 的文件';
@@ -959,24 +958,69 @@ class StringsZhHans {
   String get coverSampleTitle => '山中岁月';
   String get coverSampleAuthor => '作者';
 
-  // PDF 卡片阅读
-  String get pdfModeLabel => '方式';
-  String get pdfModePages => '原页';
-  String get pdfModeCards => '卡片';
+  // PDF 阅读、编辑工具、笔记图片、文献信息
   String pdfPageN(int n) => '第 $n 页';
-  String get pdfRawHint => '这一页建议原版看';
-  String get pdfLowResPage => '这份扫描件分辨率偏低，按原页看更清楚';
-  String pdfLowRes(int dpi) => '这份扫描件分辨率偏低（约 $dpi dpi），放大后会糊，按原页看、双指放大更清楚';
-  String get pdfJoin => '接上';
-  String get pdfJoinSuggest => '像是同一段，接上？';
-  String get pdfUnjoin => '拆开';
-  String get pdfNoteHint => '在这张卡片上记一笔…';
-  String get pdfNoteSaved => '记下了';
-  String pdfCardQuote(int page) => '第 $page 页的一张卡片';
-  String get pdfOriginalHint => '原页面上框出的就是这张卡片，内容没有改动';
-  String get pdfMinimap => '这一页的全貌：框出的是现在读到的卡片';
-  String get pdfAnalyzing => '正在切分这一页…';
-  String get pdfCardsHint => '卡片阅读：按阅读顺序把页面切成一张张卡片，卡片就是原页面的截图。长按卡片看它在原页的位置';
+  String get pdfNoToc => '这个 PDF 没有目录，点一页跳过去';
+  String get pdfExcerpt => '摘录';
+  String get pdfExcerptSaved => '已存为摘录笔记';
+  String get pdfTools => '编辑工具';
+  String get pdfToolSelect => '框选摘录';
+  String get pdfToolPen => '涂鸦笔';
+  String get pdfToolEraser => '橡皮';
+  String get pdfToolDone => '完成';
+  String get pdfToolsFold => '收起';
+  String get pdfSelectHint => '拖出一个框，框住要摘录的内容';
+  String get pdfPageColor => '页面颜色';
+  String get pdfPageTinted => '跟随背景';
+  String get pdfPageOriginal => '原样';
+  String get pdfFlowPaged => '左右翻页';
+  String get pdfFlowScroll => '上下连续';
+  String get pdfToolsExpanded => '展开';
+  String get pdfToolsFolded => '折叠';
+  String get pdfToolOpacity => '工具透明度';
+  String get pdfAutoSpeed => '自动阅读速度';
+  String get pdfNotesSide => '笔记栏';
+  String get pdfNotesRight => '在右边';
+  String get pdfNotesLeft => '在左边';
+  String get noteImageMissing => '摘录图片还没生成，打开这本书后会自动补上';
+  String get noteTranscript => '原文誊写';
+  String get noteExtractText => '提取文字';
+  String get noteNoTextLayer => '这一页没有文字层（扫描件），可以用 AI 誊写';
+  String get noteAiTranscribe => 'AI 誊写';
+  String get noteTranscriptHint => '把图片里的文字记在这里，方便搜索和导出';
+  String get noteTranscriptReplace => '替换已有的誊写？';
+  String get noteTranscriptReplaceOk => '替换';
+  String get transcribeNoAi => '先在设置里配置 AI（需要能看图的模型）';
+  String transcribeFailed(String error) => '誊写失败：$error';
+  String get transcribeUploadTitle => '把这张图片发给 AI？';
+  String transcribeUploadBody(String provider) =>
+      'AI 誊写会把摘录的图片发给你配置的 $provider，由它识别文字。只在你点按钮时发送，同意一次以后不再询问。';
+  String get citeTitle => '文献信息';
+  String get citeAdd => '添加文献信息';
+  String get citeEdit => '文献信息';
+  String get citeIntro =>
+      '论文、报告这类书可以记下文献信息：导出到 Obsidian 时写进笔记的属性，附上引用键，方便和 Zotero 等文献库对上。';
+  String get citePaste => '粘贴 BibTeX / RIS';
+  String get citePasteTitle => '粘贴 BibTeX 或 RIS';
+  String get citePasteHint => '@article{...} 或 TY  - JOUR ...';
+  String get citePasteOk => '识别';
+  String get citePasteBad => '没认出来，请确认是 BibTeX 或 RIS 格式';
+  String get citeFilled => '已填入';
+  String get citeFromPdf => '从 PDF 读取';
+  String get citePdfEmpty => 'PDF 里没有找到文献信息';
+  String get citePdfFilled => '已从 PDF 填入空着的项';
+  String get citeSaved => '已保存';
+  String get citeFieldTitle => '标题';
+  String get citeFieldAuthors => '作者';
+  String get citeFieldAuthorsHint => '一行一位，或用分号隔开';
+  String get citeFieldYear => '年份';
+  String get citeFieldPages => '页码';
+  String get citeFieldJournal => '期刊 / 会议';
+  String get citeFieldVolume => '卷';
+  String get citeFieldIssue => '期';
+  String get citeFieldPublisher => '出版者';
+  String get citeFieldUrl => '网址';
+  String citeCitekeyAuto(String key) => '留空就用 $key';
 
   // ---------------- 导入方式 ----------------
   String get importFromDevice => '从本机导入';

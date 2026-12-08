@@ -143,6 +143,17 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _paperMetaMeta = const VerificationMeta(
+    'paperMeta',
+  );
+  @override
+  late final GeneratedColumn<String> paperMeta = GeneratedColumn<String>(
+    'paper_meta',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _addedAtMeta = const VerificationMeta(
     'addedAt',
   );
@@ -213,6 +224,7 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
     groupId,
     tags,
     readState,
+    paperMeta,
     addedAt,
     lastReadAt,
     updatedAt,
@@ -322,6 +334,12 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
         readState.isAcceptableOrUnknown(data['read_state']!, _readStateMeta),
       );
     }
+    if (data.containsKey('paper_meta')) {
+      context.handle(
+        _paperMetaMeta,
+        paperMeta.isAcceptableOrUnknown(data['paper_meta']!, _paperMetaMeta),
+      );
+    }
     if (data.containsKey('added_at')) {
       context.handle(
         _addedAtMeta,
@@ -420,6 +438,10 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
         DriftSqlType.string,
         data['${effectivePrefix}read_state'],
       ),
+      paperMeta: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}paper_meta'],
+      ),
       addedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}added_at'],
@@ -476,6 +498,10 @@ class Book extends DataClass implements Insertable<Book> {
   /// 自己设的阅读状态：reading（在读）/ unread（未读）/ done（读完）；
   /// 为空时按进度算（没打开过是未读，98% 以上是读完）。跟着账号同步。
   final String? readState;
+
+  /// 文献信息（JSON：标题、作者、年份、期刊、DOI、citekey 等，见 `PaperMeta`），导出笔记时写进 Obsidian 的属性。
+  /// 主要给 PDF 论文用；为空表示没填过。跟着账号同步
+  final String? paperMeta;
   final int addedAt;
   final int? lastReadAt;
   final int updatedAt;
@@ -498,6 +524,7 @@ class Book extends DataClass implements Insertable<Book> {
     this.groupId,
     required this.tags,
     this.readState,
+    this.paperMeta,
     required this.addedAt,
     this.lastReadAt,
     required this.updatedAt,
@@ -533,6 +560,9 @@ class Book extends DataClass implements Insertable<Book> {
     map['tags'] = Variable<String>(tags);
     if (!nullToAbsent || readState != null) {
       map['read_state'] = Variable<String>(readState);
+    }
+    if (!nullToAbsent || paperMeta != null) {
+      map['paper_meta'] = Variable<String>(paperMeta);
     }
     map['added_at'] = Variable<int>(addedAt);
     if (!nullToAbsent || lastReadAt != null) {
@@ -577,6 +607,9 @@ class Book extends DataClass implements Insertable<Book> {
       readState: readState == null && nullToAbsent
           ? const Value.absent()
           : Value(readState),
+      paperMeta: paperMeta == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paperMeta),
       addedAt: Value(addedAt),
       lastReadAt: lastReadAt == null && nullToAbsent
           ? const Value.absent()
@@ -610,6 +643,7 @@ class Book extends DataClass implements Insertable<Book> {
       groupId: serializer.fromJson<String?>(json['groupId']),
       tags: serializer.fromJson<String>(json['tags']),
       readState: serializer.fromJson<String?>(json['readState']),
+      paperMeta: serializer.fromJson<String?>(json['paperMeta']),
       addedAt: serializer.fromJson<int>(json['addedAt']),
       lastReadAt: serializer.fromJson<int?>(json['lastReadAt']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
@@ -634,6 +668,7 @@ class Book extends DataClass implements Insertable<Book> {
       'groupId': serializer.toJson<String?>(groupId),
       'tags': serializer.toJson<String>(tags),
       'readState': serializer.toJson<String?>(readState),
+      'paperMeta': serializer.toJson<String?>(paperMeta),
       'addedAt': serializer.toJson<int>(addedAt),
       'lastReadAt': serializer.toJson<int?>(lastReadAt),
       'updatedAt': serializer.toJson<int>(updatedAt),
@@ -656,6 +691,7 @@ class Book extends DataClass implements Insertable<Book> {
     Value<String?> groupId = const Value.absent(),
     String? tags,
     Value<String?> readState = const Value.absent(),
+    Value<String?> paperMeta = const Value.absent(),
     int? addedAt,
     Value<int?> lastReadAt = const Value.absent(),
     int? updatedAt,
@@ -675,6 +711,7 @@ class Book extends DataClass implements Insertable<Book> {
     groupId: groupId.present ? groupId.value : this.groupId,
     tags: tags ?? this.tags,
     readState: readState.present ? readState.value : this.readState,
+    paperMeta: paperMeta.present ? paperMeta.value : this.paperMeta,
     addedAt: addedAt ?? this.addedAt,
     lastReadAt: lastReadAt.present ? lastReadAt.value : this.lastReadAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -700,6 +737,7 @@ class Book extends DataClass implements Insertable<Book> {
       groupId: data.groupId.present ? data.groupId.value : this.groupId,
       tags: data.tags.present ? data.tags.value : this.tags,
       readState: data.readState.present ? data.readState.value : this.readState,
+      paperMeta: data.paperMeta.present ? data.paperMeta.value : this.paperMeta,
       addedAt: data.addedAt.present ? data.addedAt.value : this.addedAt,
       lastReadAt: data.lastReadAt.present
           ? data.lastReadAt.value
@@ -726,6 +764,7 @@ class Book extends DataClass implements Insertable<Book> {
           ..write('groupId: $groupId, ')
           ..write('tags: $tags, ')
           ..write('readState: $readState, ')
+          ..write('paperMeta: $paperMeta, ')
           ..write('addedAt: $addedAt, ')
           ..write('lastReadAt: $lastReadAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -750,6 +789,7 @@ class Book extends DataClass implements Insertable<Book> {
     groupId,
     tags,
     readState,
+    paperMeta,
     addedAt,
     lastReadAt,
     updatedAt,
@@ -773,6 +813,7 @@ class Book extends DataClass implements Insertable<Book> {
           other.groupId == this.groupId &&
           other.tags == this.tags &&
           other.readState == this.readState &&
+          other.paperMeta == this.paperMeta &&
           other.addedAt == this.addedAt &&
           other.lastReadAt == this.lastReadAt &&
           other.updatedAt == this.updatedAt &&
@@ -794,6 +835,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
   final Value<String?> groupId;
   final Value<String> tags;
   final Value<String?> readState;
+  final Value<String?> paperMeta;
   final Value<int> addedAt;
   final Value<int?> lastReadAt;
   final Value<int> updatedAt;
@@ -814,6 +856,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
     this.groupId = const Value.absent(),
     this.tags = const Value.absent(),
     this.readState = const Value.absent(),
+    this.paperMeta = const Value.absent(),
     this.addedAt = const Value.absent(),
     this.lastReadAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -835,6 +878,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
     this.groupId = const Value.absent(),
     this.tags = const Value.absent(),
     this.readState = const Value.absent(),
+    this.paperMeta = const Value.absent(),
     required int addedAt,
     this.lastReadAt = const Value.absent(),
     required int updatedAt,
@@ -862,6 +906,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
     Expression<String>? groupId,
     Expression<String>? tags,
     Expression<String>? readState,
+    Expression<String>? paperMeta,
     Expression<int>? addedAt,
     Expression<int>? lastReadAt,
     Expression<int>? updatedAt,
@@ -883,6 +928,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
       if (groupId != null) 'group_id': groupId,
       if (tags != null) 'tags': tags,
       if (readState != null) 'read_state': readState,
+      if (paperMeta != null) 'paper_meta': paperMeta,
       if (addedAt != null) 'added_at': addedAt,
       if (lastReadAt != null) 'last_read_at': lastReadAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -906,6 +952,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
     Value<String?>? groupId,
     Value<String>? tags,
     Value<String?>? readState,
+    Value<String?>? paperMeta,
     Value<int>? addedAt,
     Value<int?>? lastReadAt,
     Value<int>? updatedAt,
@@ -927,6 +974,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
       groupId: groupId ?? this.groupId,
       tags: tags ?? this.tags,
       readState: readState ?? this.readState,
+      paperMeta: paperMeta ?? this.paperMeta,
       addedAt: addedAt ?? this.addedAt,
       lastReadAt: lastReadAt ?? this.lastReadAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -978,6 +1026,9 @@ class BooksCompanion extends UpdateCompanion<Book> {
     if (readState.present) {
       map['read_state'] = Variable<String>(readState.value);
     }
+    if (paperMeta.present) {
+      map['paper_meta'] = Variable<String>(paperMeta.value);
+    }
     if (addedAt.present) {
       map['added_at'] = Variable<int>(addedAt.value);
     }
@@ -1015,6 +1066,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
           ..write('groupId: $groupId, ')
           ..write('tags: $tags, ')
           ..write('readState: $readState, ')
+          ..write('paperMeta: $paperMeta, ')
           ..write('addedAt: $addedAt, ')
           ..write('lastReadAt: $lastReadAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -7315,6 +7367,7 @@ typedef $$BooksTableCreateCompanionBuilder = BooksCompanion Function({
   Value<String?> groupId,
   Value<String> tags,
   Value<String?> readState,
+  Value<String?> paperMeta,
   required int addedAt,
   Value<int?> lastReadAt,
   required int updatedAt,
@@ -7336,6 +7389,7 @@ typedef $$BooksTableUpdateCompanionBuilder = BooksCompanion Function({
   Value<String?> groupId,
   Value<String> tags,
   Value<String?> readState,
+  Value<String?> paperMeta,
   Value<int> addedAt,
   Value<int?> lastReadAt,
   Value<int> updatedAt,
@@ -7414,6 +7468,11 @@ class $$BooksTableFilterComposer extends Composer<_$AppDatabase, $BooksTable> {
 
   ColumnFilters<String> get readState => $composableBuilder(
     column: $table.readState,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paperMeta => $composableBuilder(
+    column: $table.paperMeta,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7517,6 +7576,11 @@ class $$BooksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get paperMeta => $composableBuilder(
+    column: $table.paperMeta,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get addedAt => $composableBuilder(
     column: $table.addedAt,
     builder: (column) => ColumnOrderings(column),
@@ -7595,6 +7659,9 @@ class $$BooksTableAnnotationComposer
   GeneratedColumn<String> get readState =>
       $composableBuilder(column: $table.readState, builder: (column) => column);
 
+  GeneratedColumn<String> get paperMeta =>
+      $composableBuilder(column: $table.paperMeta, builder: (column) => column);
+
   GeneratedColumn<int> get addedAt =>
       $composableBuilder(column: $table.addedAt, builder: (column) => column);
 
@@ -7654,6 +7721,7 @@ class $$BooksTableTableManager
                 Value<String?> groupId = const Value.absent(),
                 Value<String> tags = const Value.absent(),
                 Value<String?> readState = const Value.absent(),
+                Value<String?> paperMeta = const Value.absent(),
                 Value<int> addedAt = const Value.absent(),
                 Value<int?> lastReadAt = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
@@ -7674,6 +7742,7 @@ class $$BooksTableTableManager
                 groupId: groupId,
                 tags: tags,
                 readState: readState,
+                paperMeta: paperMeta,
                 addedAt: addedAt,
                 lastReadAt: lastReadAt,
                 updatedAt: updatedAt,
@@ -7696,6 +7765,7 @@ class $$BooksTableTableManager
                 Value<String?> groupId = const Value.absent(),
                 Value<String> tags = const Value.absent(),
                 Value<String?> readState = const Value.absent(),
+                Value<String?> paperMeta = const Value.absent(),
                 required int addedAt,
                 Value<int?> lastReadAt = const Value.absent(),
                 required int updatedAt,
@@ -7716,6 +7786,7 @@ class $$BooksTableTableManager
                 groupId: groupId,
                 tags: tags,
                 readState: readState,
+                paperMeta: paperMeta,
                 addedAt: addedAt,
                 lastReadAt: lastReadAt,
                 updatedAt: updatedAt,

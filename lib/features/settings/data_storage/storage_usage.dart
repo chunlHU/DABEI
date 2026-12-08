@@ -47,7 +47,13 @@ Future<StorageUsage> measureStorage(AppPaths paths) {
 
 StorageUsage measureStorageSync(String base) {
   final (books, bookFiles) = _dir(p.join(base, AppPaths.booksDir));
-  final (voice, voiceFiles) = _dir(p.join(base, AppPaths.notesDir));
+  // notes/ 里的 .png 是 PDF 摘录、涂鸦的截图：算在图片里，录音的条数不数它们
+  bool isImage(String path) => path.endsWith('.png');
+  final (voice, voiceFiles) = _dir(
+    p.join(base, AppPaths.notesDir),
+    skip: isImage,
+  );
+  final (noteImages, _) = _dir(p.join(base, AppPaths.notesDir), only: isImage);
   final (covers, _) = _dir(p.join(base, AppPaths.coversDir));
   final (profile, _) = _dir(p.join(base, profileDir));
   final (fonts, _) = _dir(p.join(base, 'fonts'));
@@ -63,7 +69,7 @@ StorageUsage measureStorageSync(String base) {
     database: db,
     voice: voice,
     voiceFiles: voiceFiles,
-    images: covers + profile,
+    images: covers + profile + noteImages,
     fonts: fonts,
   );
 }
@@ -75,13 +81,19 @@ const profileDir = 'profile';
 const databaseSuffixes = ['', '-journal', '-wal', '-shm'];
 
 /// 文件夹里（含子文件夹）所有文件的总大小和个数；以"."开头的临时文件不算个数
-(int, int) _dir(String path) {
+(int, int) _dir(
+  String path, {
+  bool Function(String path)? skip,
+  bool Function(String path)? only,
+}) {
   final d = Directory(path);
   if (!d.existsSync()) return (0, 0);
   var size = 0;
   var count = 0;
   for (final e in d.listSync(recursive: true, followLinks: false)) {
     if (e is! File) continue;
+    if (skip != null && skip(e.path)) continue;
+    if (only != null && !only(e.path)) continue;
     try {
       size += e.lengthSync();
       if (!p.basename(e.path).startsWith('.')) count++;

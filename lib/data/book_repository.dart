@@ -168,6 +168,12 @@ class BookRepository {
     );
   }
 
+  /// 改文献信息（JSON，见 PaperMeta；null 表示清空）。会同步给其他设备
+  Future<void> setPaperMeta(String id, String? json) =>
+      (db.update(db.books)..where((b) => b.id.equals(id))).write(
+        BooksCompanion(paperMeta: Value(json), updatedAt: Value(_now())),
+      );
+
   /// 从书架删除（软删除，以后同步给其他设备）。[deleteFile] 为 true 时同时删除导入的书籍文件。
   Future<void> delete(String id, {required bool deleteFile}) async {
     final book = await byId(id);

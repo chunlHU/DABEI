@@ -493,6 +493,28 @@ void main() {
       expect(gone.deletedAt, isNotNull);
     });
 
+    test('PDF 的涂鸦（样式 ink）照收，连着它的涂鸦笔记', () async {
+      await addBook('b1', 'fp1');
+      final n = await store.apply([
+        const SyncChange(
+          entity: SyncEntity.mark,
+          key: 'k1',
+          updatedAt: 10,
+          data: {
+            'bookFingerprint': 'fp1',
+            'locator': '{"t":"pdf","pg":2,"rc":[0,0,10000,10000],"ink":[]}',
+            'style': 'ink',
+            'color': 'plum',
+            'createdAt': 1,
+            'noteId': 'n-doodle',
+          },
+        ),
+      ]);
+      expect(n, 1);
+      final m = await db.select(db.marks).getSingle();
+      expect((m.style, m.noteId), ('ink', 'n-doodle'));
+    });
+
     test('笔记关联：按 uuid 收下、删除标记照收', () async {
       final n = await store.apply([
         const SyncChange(

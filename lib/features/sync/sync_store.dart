@@ -170,6 +170,7 @@ class SyncStore {
                     'addedAt': b.addedAt,
                     'tags': decodeTags(b.tags),
                     'readState': b.readState,
+                    'paperMeta': b.paperMeta,
                   },
           ),
         );
@@ -460,6 +461,7 @@ class SyncStore {
               groupId: Value(_strOrNull(c, 'groupId')),
               tags: Value(encodeTags(tagsFromSync(c.data['tags']) ?? const [])),
               readState: Value(_readState(c)),
+              paperMeta: Value(_strOrNull(c, 'paperMeta')),
               addedAt: _int(c, 'addedAt'),
               updatedAt: c.updatedAt,
             ),
@@ -492,6 +494,10 @@ class SyncStore {
           // 旧版 App 传来的没有阅读状态：本机的不动
           readState: c.data.containsKey('readState')
               ? Value(_readState(c))
+              : const Value.absent(),
+          // 旧版 App 传来的没有文献信息：本机的不动
+          paperMeta: c.data.containsKey('paperMeta')
+              ? Value(_strOrNull(c, 'paperMeta'))
               : const Value.absent(),
           deletedAt: const Value(null),
           updatedAt: Value(c.updatedAt),
@@ -592,7 +598,7 @@ class SyncStore {
     return true;
   }
 
-  /// 划线、波浪线、高亮：按 uuid 对应
+  /// 划线、波浪线、高亮、PDF 的涂鸦（ink）：按 uuid 对应
   Future<bool> _mark(SyncChange c) async {
     final local = await (db.select(
       db.marks,
@@ -611,7 +617,7 @@ class SyncStore {
     final book = await _bookByFingerprint(c.data['bookFingerprint']);
     if (book == null) return false;
     final style = _str(c, 'style');
-    if (!const {'line', 'wave', 'highlight'}.contains(style)) {
+    if (!const {'line', 'wave', 'highlight', 'ink'}.contains(style)) {
       throw const _BadData();
     }
     await db

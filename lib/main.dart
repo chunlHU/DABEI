@@ -23,6 +23,8 @@ Future<void> main() async {
       'Inter',
     ], await rootBundle.loadString('assets/fonts/Inter-OFL.txt'));
   });
+  // PDF 渲染用的 PDFium 是编译好的原生库（不是 Dart 包），它和它带的库的许可证单独列出
+  LicenseRegistry.addLicense(_pdfiumLicenses);
   // 注意：用户同意隐私政策之前，不得在这里初始化任何会采集数据的 SDK。
   final String base;
   try {
@@ -83,5 +85,24 @@ class _StartupError extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// PDFium 及其自带的第三方库的许可证（assets/licenses/pdfium/，文件名就是库名）
+Stream<LicenseEntry> _pdfiumLicenses() async* {
+  final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+  final files = manifest.listAssets().where(
+    (a) => a.startsWith('assets/licenses/pdfium/'),
+  );
+  for (final path in files) {
+    final name = path.split('/').last.split('.').first;
+    final package = switch (name) {
+      'pdfium' => 'PDFium',
+      'pdfium-binaries' => 'PDFium（pdfium-binaries 构建）',
+      _ => 'PDFium · $name',
+    };
+    yield LicenseEntryWithLineBreaks([
+      package,
+    ], await rootBundle.loadString(path));
   }
 }

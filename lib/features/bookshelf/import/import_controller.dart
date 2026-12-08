@@ -8,8 +8,8 @@ import '../../../app/strings.dart';
 import '../../../data/app_paths.dart';
 import '../../../data/providers.dart';
 import '../../../platform/import_channel.dart';
-import '../../../platform/pdf_channel.dart';
 import '../../../platform/platform_info.dart';
+import '../../pdf/engine/pdf_engine.dart';
 import '../library.dart';
 import 'import_service.dart';
 
@@ -155,7 +155,7 @@ class ImportController extends Notifier<ImportState> {
     final service = ImportService(
       repo: ref.read(bookRepositoryProvider),
       paths: ref.read(appPathsProvider),
-      pdfCover: PdfChannel.coverPng,
+      pdfCover: pdfCoverPng,
       freeSpace: () => PlatformInfo.freeSpace(ref.read(appPathsProvider).base),
     );
     while (_queue.isNotEmpty) {

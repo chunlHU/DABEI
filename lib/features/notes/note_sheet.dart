@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,8 +15,11 @@ import '../../app/theme.dart';
 import '../../app/toast.dart';
 import '../../data/app_paths.dart';
 import '../../data/database.dart';
+import '../ai/ai_transcribe.dart';
 import '../bookshelf/shelf_sheets.dart' show askName;
+import 'marks.dart' show excerptNoteTag;
 import 'note_audio.dart';
+import 'note_image.dart';
 import 'note_labels.dart';
 import 'note_link_views.dart';
 import 'note_links.dart';
@@ -30,9 +34,18 @@ typedef NoteDraft = ({
 });
 
 /// 新建笔记：文字笔记直接打字，语音笔记点一下开始录、再点一下结束（最长 5 分钟）。
+/// [image] 不为 null 时是 PDF 的框选摘录：原文是这张图片（PNG），下面可以填原文誊写；
+/// [extractText] 从 PDF 文字层取出框里的字（没有文字层时不传）。
 /// 保存了返回 true。
-Future<bool> showNewNoteSheet(BuildContext context, NoteDraft draft) =>
-    _show(context, _NoteSheet(draft: draft));
+Future<bool> showNewNoteSheet(
+  BuildContext context,
+  NoteDraft draft, {
+  Uint8List? image,
+  Future<String?> Function()? extractText,
+}) => _show(
+  context,
+  _NoteSheet(draft: draft, image: image, extractText: extractText),
+);
 
 /// 查看 / 编辑一条笔记：播放录音、改文字、重录、文字转语音、删除；
 /// [onJump] 不为 null 时显示"跳到原文"（从笔记列表打开时）。
@@ -40,7 +53,11 @@ Future<bool> showNoteSheet(
   BuildContext context,
   Note note, {
   VoidCallback? onJump,
-}) => _show(context, _NoteSheet(note: note, onJump: onJump));
+  Future<String?> Function()? extractText,
+}) => _show(
+  context,
+  _NoteSheet(note: note, onJump: onJump, extractText: extractText),
+);
 
 Future<bool> _show(BuildContext context, Widget sheet) async {
   final saved = await showModalBottomSheet<bool>(
@@ -66,12 +83,21 @@ String formatDuration(Duration d) {
 }
 
 class _NoteSheet extends ConsumerStatefulWidget {
-  const _NoteSheet({this.draft, this.note, this.onJump})
-    : assert((draft == null) != (note == null));
+  const _NoteSheet({
+    this.draft,
+    this.note,
+    this.onJump,
+    this.image,
+    this.extractText,
+  }) : assert((draft == null) != (note == null));
 
   final NoteDraft? draft;
   final Note? note;
   final VoidCallback? onJump;
+
+  /// 新建的框选摘录的图片
+  final Uint8List? image;
+  final Future<String?> Function()? extractText;
 
   @override
   ConsumerState<_NoteSheet> createState() => _NoteSheetState();
@@ -108,9 +134,13 @@ class _NoteSheetState extends ConsumerState<_NoteSheet> {
   bool _done = false;
   String? _error;
 
-  /// 新建笔记时选的类别、颜色、关联的笔记；颜色默认玫红，语音笔记的类别默认"想法"
-  late final List<String> _initialTags = _isNew && _kind == NoteKind.voice
+  /// 新建笔记时选的类别、颜色、关联的笔记；颜色默认玫红，语音笔记的类别默认"想法"，框选摘录默认"摘录"
+  late final List<String> _initialTags = !_isNew
+      ? const []
+      : _kind == NoteKind.voice
       ? const [voiceNoteTag]
+      : _isImage
+      ? const [excerptNoteTag]
       : const [];
   late final _tags = [..._initialTags];
   static final _defaultColor = NoteColor.rose.name;
@@ -121,6 +151,16 @@ class _NoteSheetState extends ConsumerState<_NoteSheet> {
   _Extra _open = _Extra.tags;
 
   bool get _isNew => widget.note == null;
+
+  /// 原文是一张图片（PDF 的框选摘录、涂鸦）：原文誊写可以改
+  late final bool _isImage =
+      widget.image != null ||
+      (widget.note != null && noteHasImage(widget.note!));
+  late final _quoteCtl = TextEditingController(text: _quote);
+  late final String _initialQuote = _quoteCtl.text;
+
+  /// 正在提取文字 / AI 誊写
+  bool _transcribing = false;
   NoteKind get _kind => widget.draft?.kind ?? widget.note!.noteKind;
   String get _quote => widget.draft?.quote ?? widget.note!.quote;
   String? get _audioRel => _pending ?? _savedAudio;
@@ -131,6 +171,7 @@ class _NoteSheetState extends ConsumerState<_NoteSheet> {
       _pending != null ||
       _recording ||
       _body.text != _initialBody ||
+      (_isImage && _quoteCtl.text != _initialQuote) ||
       !listEquals(_tags, _initialTags) ||
       _color != _defaultColor ||
       _links.isNotEmpty;
@@ -138,10 +179,12 @@ class _NoteSheetState extends ConsumerState<_NoteSheet> {
   bool get _canSave {
     if (_recording) return false;
     if (_isNew) {
+      // 框选摘录：图片本身就是内容，不写字也能存
+      if (_isImage) return true;
       return _kind == NoteKind.text ? _text.isNotEmpty : _pending != null;
     }
-    // 语音笔记的录音不能删光；文字笔记的文字可以清空（只要还有语音）
-    if (_text.isEmpty && _audioRel == null) return false;
+    // 语音笔记的录音不能删光；文字笔记的文字可以清空（只要还有语音或者原文图片）
+    if (_text.isEmpty && _audioRel == null && !_isImage) return false;
     return _dirty;
   }
 
@@ -152,6 +195,7 @@ class _NoteSheetState extends ConsumerState<_NoteSheet> {
     _audio = ref.read(noteAudioProvider);
     _paths = ref.read(appPathsProvider);
     _body.addListener(() => setState(() {}));
+    _quoteCtl.addListener(() => setState(() {}));
   }
 
   @override
@@ -162,6 +206,7 @@ class _NoteSheetState extends ConsumerState<_NoteSheet> {
     // 没保存就关掉：新录的文件删掉
     if (!_done) _deleteFile(_pending);
     _body.dispose();
+    _quoteCtl.dispose();
     super.dispose();
   }
 
@@ -336,12 +381,19 @@ class _NoteSheetState extends ConsumerState<_NoteSheet> {
     final body = _text.isEmpty ? null : _text;
     final draft = widget.draft;
     if (draft != null && !_added) {
+      // 图片先写好再记进数据库：列表里一出现就有图
+      if (widget.image case final png?) {
+        final f = File(_paths.abs(NoteRepository.imagePathFor(_id)));
+        await f.parent.create(recursive: true);
+        await f.writeAsBytes(png, flush: true);
+        noteImageChanged();
+      }
       await _repo.add(
         id: _id,
         bookId: draft.bookId,
         kind: draft.kind,
         anchor: draft.anchor,
-        quote: draft.quote,
+        quote: _isImage ? _quoteCtl.text.trim() : draft.quote,
         body: body,
         audioPath: _pending,
         audioMs: _pendingMs,
@@ -358,6 +410,9 @@ class _NoteSheetState extends ConsumerState<_NoteSheet> {
       }
     } else {
       if (_body.text != _initialBody) await _repo.setBody(_id, body);
+      if (_isImage && _quoteCtl.text != _initialQuote) {
+        await _repo.setQuote(_id, _quoteCtl.text.trim());
+      }
       if (_pending != null) await _repo.setAudio(_id, _pending, _pendingMs);
     }
   }
@@ -441,7 +496,10 @@ class _NoteSheetState extends ConsumerState<_NoteSheet> {
                 ],
               ),
               const SizedBox(height: 8),
-              NoteQuote(_quote, maxLines: 4),
+              if (_isImage)
+                ..._imageQuote()
+              else
+                NoteQuote(_quote, maxLines: 4),
               const SizedBox(height: 12),
               if (hasAudioArea) ...[
                 _audioArea(theme),
@@ -508,6 +566,125 @@ class _NoteSheetState extends ConsumerState<_NoteSheet> {
         ),
       ),
     );
+  }
+
+  /// 原文图片 + 原文誊写（可以从文字层提取、让 AI 誊写，也可以自己打）
+  List<Widget> _imageQuote() {
+    final p = context.palette;
+    final png = widget.image;
+    Widget button(IconData icon, String label, Future<void> Function() go) =>
+        TextButton.icon(
+          onPressed: _transcribing ? null : () => unawaited(go()),
+          style: TextButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            foregroundColor: p.inkSoft,
+          ),
+          icon: Icon(icon, size: 16),
+          label: Text(label),
+        );
+    return [
+      Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          border: Border.all(color: p.hairline, width: hairlineWidth),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: png != null
+            ? ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 200),
+                child: Image.memory(png, fit: BoxFit.contain),
+              )
+            : NoteImage(
+                widget.note!,
+                maxHeight: 200,
+                alignment: Alignment.center,
+              ),
+      ),
+      const SizedBox(height: 4),
+      Row(
+        children: [
+          Text(
+            S.noteTranscript,
+            style: TextStyle(fontSize: 12, color: p.inkSoft),
+          ),
+          const Spacer(),
+          if (_transcribing)
+            const Padding(
+              padding: EdgeInsets.only(right: 8),
+              child: SizedBox.square(
+                dimension: 14,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ),
+          if (widget.extractText case final extract?)
+            button(Icons.text_fields_rounded, S.noteExtractText, () async {
+              await _fillQuote(extract, empty: S.noteNoTextLayer);
+            }),
+          button(Icons.auto_awesome_outlined, S.noteAiTranscribe, () async {
+            await _fillQuote(() async {
+              final bytes = png ?? await _savedImage();
+              if (bytes == null || !mounted) return null;
+              return transcribeWithAi(context, ref, bytes);
+            });
+          }),
+        ],
+      ),
+      TextField(
+        controller: _quoteCtl,
+        minLines: 1,
+        maxLines: 6,
+        style: const TextStyle(fontSize: 13.5),
+        decoration: InputDecoration(
+          hintText: S.noteTranscriptHint,
+          isDense: true,
+          border: const OutlineInputBorder(),
+        ),
+      ),
+    ];
+  }
+
+  Future<Uint8List?> _savedImage() async {
+    final f = File(_paths.abs(NoteRepository.imagePathFor(_id)));
+    return f.existsSync() ? f.readAsBytes() : null;
+  }
+
+  /// 原文誊写框里填上取到的字；框里已经有字时先问一下要不要换掉
+  Future<void> _fillQuote(
+    Future<String?> Function() get, {
+    String? empty,
+  }) async {
+    setState(() => _transcribing = true);
+    String? text;
+    try {
+      text = await get();
+    } finally {
+      if (mounted) setState(() => _transcribing = false);
+    }
+    if (!mounted || text == null) return;
+    if (text.trim().isEmpty) {
+      if (empty != null) unawaited(showToast(context, empty));
+      return;
+    }
+    if (_quoteCtl.text.trim().isNotEmpty && _quoteCtl.text.trim() != text) {
+      final replace = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          content: Text(S.noteTranscriptReplace),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(S.noteTranscriptReplaceOk),
+            ),
+          ],
+        ),
+      );
+      if (replace != true || !mounted) return;
+    }
+    _quoteCtl.text = text.trim();
   }
 
   /// 新建时加一个自定义类别（加进候选，并选上）

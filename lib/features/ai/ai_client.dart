@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'ai_config.dart';
 
@@ -127,7 +128,37 @@ class AiClient {
   Stream<String> chat({
     required String system,
     required List<AiMessage> messages,
-  }) async* {
+  }) => _send(_body(system, messages));
+
+  /// 带一张图片问一次（PDF 框选摘录的"AI 誊写"）。模型要能看图，不能看图的服务商会报错
+  Stream<String> chatWithImage({
+    required String system,
+    required String prompt,
+    required Uint8List png,
+  }) {
+    final data = base64Encode(png);
+    final content = switch (config.api) {
+      AiApi.openai => [
+        {
+          'type': 'image_url',
+          'image_url': {'url': 'data:image/png;base64,$data'},
+        },
+        {'type': 'text', 'text': prompt},
+      ],
+      AiApi.anthropic => [
+        {
+          'type': 'image',
+          'source': {'type': 'base64', 'media_type': 'image/png', 'data': data},
+        },
+        {'type': 'text', 'text': prompt},
+      ],
+    };
+    final body = _body(system, const []);
+    (body['messages']! as List).add({'role': 'user', 'content': content});
+    return _send(body);
+  }
+
+  Stream<String> _send(Map<String, Object?> body) async* {
     if (!config.ready) throw const AiError('还没有设置 AI：先在 设置 → AI 助手 里填好');
     final uri = _endpoint();
     _input = null;
@@ -145,7 +176,7 @@ class AiClient {
         if (config.api == AiApi.anthropic && _supportsFallbacks) {
           req.headers.set('anthropic-beta', 'server-side-fallback-2026-07-01');
         }
-        req.add(utf8.encode(jsonEncode(_body(system, messages))));
+        req.add(utf8.encode(jsonEncode(body)));
         res = await req.close();
       } on SocketException {
         throw const AiError('连不上服务器，请检查网络和接口地址');

@@ -1,12 +1,10 @@
 import Flutter
-import PDFKit
 import PhotosUI
 import UIKit
 import UniformTypeIdentifiers
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
-  private var pdfChannel: PdfChannel?
   private var importChannel: ImportChannelIOS?
   private var readerChannel: ReaderChannelIOS?
 
@@ -34,10 +32,6 @@ import UniformTypeIdentifiers
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     let registry = engineBridge.pluginRegistry
-    // PDF 简化版：用 iOS 自带的 PDFKit 渲染页面，不引入第三方库
-    if let registrar = registry.registrar(forPlugin: "DabeiPdfChannel") {
-      pdfChannel = PdfChannel(messenger: registrar.messenger())
-    }
     // 导入书：文件选择器、"用其他应用打开"；选头像图片
     if let registrar = registry.registrar(forPlugin: "DabeiImportChannel") {
       let channel = ImportChannelIOS(messenger: registrar.messenger())
@@ -265,102 +259,3 @@ final class ReaderChannelIOS {
   }
 }
 
-// MARK: - PDF
-
-/// PDF 打开、渲染（Dart 侧见 lib/platform/pdf_channel.dart，安卓见 PdfChannel.kt）。
-/// open(path) → {id, widths, heights}；render(id, page, width) → {width, height, pixels(RGBA)}；close(id)。
-/// 所有操作在同一个后台队列里排队做（PDFDocument 不是线程安全的），不卡界面。
-final class PdfChannel {
-  private let channel: FlutterMethodChannel
-  private let queue = DispatchQueue(label: "com.dabeidushu.pdf")
-  private var docs: [Int: PDFDocument] = [:]
-  private var nextId = 1
-
-  init(messenger: FlutterBinaryMessenger) {
-    channel = FlutterMethodChannel(name: "dabeidushu/pdf", binaryMessenger: messenger)
-    channel.setMethodCallHandler { [weak self] call, result in
-      guard let self = self else { return }
-      let args = call.arguments as? [String: Any] ?? [:]
-      self.queue.async {
-        let reply: Any?
-        switch call.method {
-        case "open":
-          reply = self.open(args["path"] as? String)
-        case "render":
-          reply = self.render(
-            args["id"] as? Int ?? 0,
-            args["page"] as? Int ?? 0,
-            args["width"] as? Int ?? 1080
-          )
-        case "close":
-          self.docs.removeValue(forKey: args["id"] as? Int ?? 0)
-          reply = nil
-        // TODO(iOS): renderRegion（卡片阅读只画页面上的一块）；没实现时 Dart 侧整页渲染后裁出来
-        default:
-          reply = FlutterMethodNotImplemented
-        }
-        DispatchQueue.main.async { result(reply) }
-      }
-    }
-  }
-
-  private func open(_ path: String?) -> Any {
-    guard let path = path, let doc = PDFDocument(url: URL(fileURLWithPath: path)) else {
-      return FlutterError(code: "broken", message: "cannot open", details: nil)
-    }
-    if doc.isLocked {
-      return FlutterError(code: "password", message: "locked", details: nil)
-    }
-    var widths: [Double] = []
-    var heights: [Double] = []
-    for i in 0..<doc.pageCount {
-      let box = doc.page(at: i)?.bounds(for: .mediaBox) ?? CGRect(x: 0, y: 0, width: 1, height: 1)
-      widths.append(Double(box.width))
-      heights.append(Double(box.height))
-    }
-    let id = nextId
-    nextId += 1
-    docs[id] = doc
-    return ["id": id, "widths": widths, "heights": heights]
-  }
-
-  private func render(_ id: Int, _ index: Int, _ width: Int) -> Any {
-    guard let page = docs[id]?.page(at: index) else {
-      return FlutterError(code: "broken", message: "no page", details: nil)
-    }
-    let box = page.bounds(for: .mediaBox)
-    let pw = max(box.width, 1)
-    let ph = max(box.height, 1)
-    let w = max(16, min(4096, width))
-    let h = max(16, min(8192, Int((CGFloat(w) * ph / pw).rounded())))
-    let bytesPerRow = w * 4
-    var pixels = [UInt8](repeating: 255, count: bytesPerRow * h)
-    let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
-      guard
-        let ctx = CGContext(
-          data: buffer.baseAddress,
-          width: w,
-          height: h,
-          bitsPerComponent: 8,
-          bytesPerRow: bytesPerRow,
-          space: CGColorSpaceCreateDeviceRGB(),
-          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        )
-      else { return false }
-      // 白底，再按比例画这一页
-      ctx.setFillColor(UIColor.white.cgColor)
-      ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
-      ctx.scaleBy(x: CGFloat(w) / pw, y: CGFloat(h) / ph)
-      page.draw(with: .mediaBox, to: ctx)
-      return true
-    }
-    if !drawn {
-      return FlutterError(code: "broken", message: "no context", details: nil)
-    }
-    return [
-      "width": w,
-      "height": h,
-      "pixels": FlutterStandardTypedData(bytes: Data(pixels)),
-    ]
-  }
-}
