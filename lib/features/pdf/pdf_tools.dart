@@ -385,15 +385,16 @@ class PdfSelectionActions extends StatelessWidget {
   );
 }
 
-/// 三个工具各自的颜色：一眼分得清
-const _toolColors = {
-  PdfTool.select: Color(0xFF2E9C8F),
-  PdfTool.pen: Color(0xFF3D6FC6),
-  PdfTool.eraser: Color(0xFFD9822B),
-};
+/// 编辑工具按钮的颜色（三个工具统一用框选摘录的青绿色）
+const _toolColor = Color(0xFF2E9C8F);
+
+/// 工具按钮的大小（"完成"的对号、"收起"的叉号也一样大）
+const _buttonSize = 44.0;
 
 /// 页面右边竖着一列的编辑工具：框选摘录、涂鸦笔、橡皮。展开时三个按钮常驻；
 /// 折叠时是一个小圆钮，点开才展开（用完收回去）。按钮半透明，和背景贴合。
+/// 三个按钮下面总留着一格：用着工具时放"完成"，折叠后点开时放"收起"，都不用时空着——
+/// 这样点了工具、出现"完成"时三个按钮不会往上挪。
 /// 用涂鸦笔时上面多一列选颜色、粗细；框选时左边有一句提示。
 class PdfToolBar extends StatelessWidget {
   const PdfToolBar({
@@ -437,7 +438,7 @@ class PdfToolBar extends StatelessWidget {
       Color color,
       bool on,
       VoidCallback onTap, {
-      double size = 44,
+      double size = _buttonSize,
     }) => Semantics(
       button: true,
       selected: on,
@@ -483,7 +484,7 @@ class PdfToolBar extends StatelessWidget {
       return round(
         (c, s) => Icon(Icons.edit_rounded, size: s, color: c),
         S.pdfTools,
-        foreground,
+        _toolColor,
         false,
         onExpand ?? () {},
       );
@@ -501,7 +502,7 @@ class PdfToolBar extends StatelessWidget {
             PdfTool.eraser => EraserIcon(color: c, size: s),
           },
           label,
-          _toolColors[t]!,
+          _toolColor,
           tool == t,
           () => onTool(tool == t ? null : t),
         ),
@@ -509,7 +510,7 @@ class PdfToolBar extends StatelessWidget {
         round(
           (c, s) => Icon(Icons.check_rounded, size: s, color: c),
           S.pdfToolDone,
-          foreground,
+          _toolColor,
           false,
           () => onTool(null),
         )
@@ -517,11 +518,13 @@ class PdfToolBar extends StatelessWidget {
         round(
           (c, s) => Icon(Icons.close_rounded, size: s, color: c),
           S.pdfToolsFold,
-          foreground,
+          _toolColor,
           false,
           onExpand!,
-          size: 34,
-        ),
+        )
+      else
+        // 空着的一格（见类的说明）
+        const SizedBox(width: _buttonSize, height: _buttonSize + 10),
     ];
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -645,10 +648,10 @@ class _NibPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final s = size.width;
     canvas.save();
-    // 笔尖斜着朝左下（45°），波浪线画在左下角
-    canvas.translate(s * 0.6, s * 0.38);
+    // 和橡皮一样大、放在同一个地方（中心、长宽、45° 斜放），笔尖朝左下
+    canvas.translate(s * _iconCenter.dx, s * _iconCenter.dy);
     canvas.rotate(pi / 4);
-    final w = s * 0.42, h = s * 0.8;
+    final w = s * _iconThick, h = s * _iconLong;
     // 笔尖：上面是方的笔握，下面收成尖
     final nib = Path()
       ..moveTo(-w / 2, -h / 2)
@@ -674,17 +677,17 @@ class _NibPainter extends CustomPainter {
       cut..strokeWidth = s * 0.035,
     );
     canvas.restore();
-    // 波浪线
-    final wave = Path()..moveTo(s * 0.04, s * 0.9);
-    const n = 3;
-    final seg = s * 0.5 / n;
+    // 波浪线：和橡皮底下那道线一样的位置、长短、粗细
+    const n = 4;
+    final seg = s * (_baseRight - _baseLeft) / n;
+    final wave = Path()..moveTo(s * _baseLeft, s * _baseY);
     for (var i = 0; i < n; i++) {
-      final x = s * 0.04 + seg * i;
+      final x = s * _baseLeft + seg * i;
       wave.quadraticBezierTo(
         x + seg / 2,
-        s * (i.isEven ? 0.8 : 1.0),
+        s * (_baseY + (i.isEven ? -0.07 : 0.07)),
         x + seg,
-        s * 0.9,
+        s * _baseY,
       );
     }
     canvas.drawPath(
@@ -692,14 +695,24 @@ class _NibPainter extends CustomPainter {
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke
-        ..strokeWidth = s * 0.07
-        ..strokeCap = StrokeCap.round,
+        ..strokeWidth = s * _baseStroke
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
     );
   }
 
   @override
   bool shouldRepaint(_NibPainter old) => old.color != color;
 }
+
+// 笔和橡皮两个图标共用的比例（按图标边长算）：主体的中心、长、宽，底下那道线的位置、粗细
+const _iconCenter = Offset(0.54, 0.42);
+const _iconLong = 0.8;
+const _iconThick = 0.38;
+const _baseLeft = 0.12;
+const _baseRight = 0.88;
+const _baseY = 0.9;
+const _baseStroke = 0.065;
 
 /// 常见的橡皮：斜放的一块，前端一截颜色不同
 class EraserIcon extends StatelessWidget {
@@ -722,9 +735,9 @@ class _EraserPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final s = size.width;
     canvas.save();
-    canvas.translate(s * 0.52, s * 0.44);
+    canvas.translate(s * _iconCenter.dx, s * _iconCenter.dy);
     canvas.rotate(-pi / 4);
-    final w = s * 0.82, h = s * 0.4;
+    final w = s * _iconLong, h = s * _iconThick;
     final body = RRect.fromRectAndRadius(
       Rect.fromCenter(center: Offset.zero, width: w, height: h),
       Radius.circular(s * 0.07),
@@ -732,7 +745,7 @@ class _EraserPainter extends CustomPainter {
     final line = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = s * 0.07
+      ..strokeWidth = s * 0.065
       ..strokeJoin = StrokeJoin.round;
     // 擦的那一头（左边约四成）涂满，另一头空心
     canvas.save();
@@ -743,11 +756,11 @@ class _EraserPainter extends CustomPainter {
     canvas.restore();
     // 底下擦过的一道线
     canvas.drawLine(
-      Offset(s * 0.1, s * 0.92),
-      Offset(s * 0.9, s * 0.92),
+      Offset(s * _baseLeft, s * _baseY),
+      Offset(s * _baseRight, s * _baseY),
       Paint()
         ..color = color
-        ..strokeWidth = s * 0.06
+        ..strokeWidth = s * _baseStroke
         ..strokeCap = StrokeCap.round,
     );
   }

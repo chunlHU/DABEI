@@ -3038,6 +3038,10 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get aiSpoilerGuard => 'No spoilers when asking about a book';
 
   @override
+  String get aiSpoilerGuardCost =>
+      'Note: without the spoiler guard every question carries a lot of text (up to about 20,000 characters); for long books only the part around the current page is sent. Asking often can use up a lot of AI quota, so keep the guard on for long novels.';
+
+  @override
   String get aiSpoilerGuardHint =>
       'For the selected types, only the part you’ve read is sent and the AI won’t reveal what comes later. Other types send the full text (trimmed if too long) — handy for papers and web pages.';
   @override

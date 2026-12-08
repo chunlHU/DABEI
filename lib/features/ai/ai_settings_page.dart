@@ -116,7 +116,33 @@ class AiSettingsBody extends ConsumerWidget {
               ),
           ],
         ),
-        const SizedBox(height: 6),
+        // 不防剧透时每次都带上大段正文：提醒一下额度
+        Padding(
+          padding: const EdgeInsets.only(top: 10, bottom: 6),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 1, right: 6),
+                child: Icon(
+                  Icons.info_outline_rounded,
+                  size: 16,
+                  color: pal.inkFaint,
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  S.aiSpoilerGuardCost,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    height: 1.5,
+                    color: pal.inkFaint,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
         // 浮着的小按钮：不想要时关掉，"我的"页里多一行入口
         SwitchListTile(
           contentPadding: EdgeInsets.zero,

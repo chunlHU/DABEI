@@ -2673,6 +2673,10 @@ class StringsZhHant extends StringsZhHans {
   String get aiSpoilerGuard => '問這本書時防劇透';
 
   @override
+  String get aiSpoilerGuardCost =>
+      '注意：不防劇透時每次提問都會帶上大量正文（最多約兩萬字），書很長時也只發當前頁附近的一部分。問得多時很容易用掉很多 AI 額度，長篇小說建議保持防劇透。';
+
+  @override
   String get aiSpoilerGuardHint =>
       '選中的資源型別只發讀到的地方之前的內容，AI 也不說後面的情節；沒選中的發全文（太長時只發一部分），適合論文、網頁。';
 
