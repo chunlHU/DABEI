@@ -475,7 +475,8 @@ void main() {
     await tester.tap(find.byTooltip(S.aiAskBook));
     await tester.pumpAndSettle();
     await tester.tap(find.text(S.aiBookQuick.first));
-    await waitFor(tester, () async => log.systems.isNotEmpty);
+    // 往后一章章读到书尾，测试里每读一章要等一轮真实 IO；CI 机器慢，多给些轮数
+    await waitFor(tester, () async => log.systems.isNotEmpty, rounds: 1500);
     await tester.pumpAndSettle();
     final system = log.systems.single;
     expect(system, contains('片刻之后，白露推开了北境的旧书'));
