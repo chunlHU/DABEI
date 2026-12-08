@@ -986,6 +986,16 @@ class StringsEn extends StringsZhHans {
       'Building contents… $percent% ($found chapters found)';
 
   @override
+  String get tocShowTo => 'Show';
+  @override
+  String get tocAllLevels => 'All';
+  @override
+  String tocLevel(int n) => 'Level $n';
+  @override
+  String get tocExpand => 'Expand';
+  @override
+  String get tocCollapse => 'Collapse';
+  @override
   String get readerTocFailed =>
       'Couldn’t build the contents; you can use the progress bar for now';
 
@@ -2553,6 +2563,21 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get pdfNoToc => 'This PDF has no outline. Tap a page to jump to it';
 
   @override
+  String get pdfFixWidth => 'Fix width';
+  @override
+  String get pdfFixWidthAgain => 'Fix this width';
+  @override
+  String get pdfFixWidthReset => 'Reset';
+  @override
+  String get pdfFixWidthDone =>
+      'Width fixed: zooming out stops here, and you can still zoom in';
+  @override
+  String get pdfFixWidthNeedZoom =>
+      'Zoom in until the text fills the width, then fix it';
+  @override
+  String get pdfFixWidthResetDone =>
+      'Reset: you can zoom out to the whole page';
+  @override
   String get pdfExcerpt => 'Excerpt';
 
   @override
@@ -2632,6 +2657,10 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get noteAiTranscribe => 'AI transcribe';
 
+  @override
+  String get noteTranscriptMore => 'More';
+  @override
+  String get noteTranscriptLess => 'Less';
   @override
   String get noteTranscriptHint =>
       'Type the text in the image here for search and export';

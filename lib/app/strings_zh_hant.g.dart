@@ -856,6 +856,18 @@ class StringsZhHant extends StringsZhHans {
       '目錄生成中… $percent%（已找到 $found 章）';
 
   @override
+  String get tocShowTo => '顯示到';
+
+  @override
+  String tocLevel(int n) => '$n 級';
+
+  @override
+  String get tocExpand => '展開';
+
+  @override
+  String get tocCollapse => '摺疊';
+
+  @override
   String get readerTocFailed => '目錄生成失敗，可以先按進度條閱讀';
 
   @override
@@ -2189,6 +2201,24 @@ class StringsZhHant extends StringsZhHans {
   String get pdfNoToc => '這個 PDF 沒有目錄，點一頁跳過去';
 
   @override
+  String get pdfFixWidth => '固定寬度';
+
+  @override
+  String get pdfFixWidthAgain => '按現在的寬度固定';
+
+  @override
+  String get pdfFixWidthReset => '恢復預設';
+
+  @override
+  String get pdfFixWidthDone => '已固定：以後縮小到這個寬度為止，仍然可以再放大';
+
+  @override
+  String get pdfFixWidthNeedZoom => '先放大到左右正好鋪滿正文，再點固定';
+
+  @override
+  String get pdfFixWidthResetDone => '已恢復：可以縮小到整頁';
+
+  @override
   String get pdfExcerpt => '摘錄';
 
   @override
@@ -2250,6 +2280,9 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get noteAiTranscribe => 'AI 謄寫';
+
+  @override
+  String get noteTranscriptMore => '展開';
 
   @override
   String get noteTranscriptHint => '把圖片裡的文字記在這裡，方便搜尋和匯出';

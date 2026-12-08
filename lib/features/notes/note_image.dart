@@ -87,3 +87,64 @@ class NoteImage extends ConsumerWidget {
     );
   }
 }
+
+/// 原文誊写：默认最多 [maxLines] 行，超出时右下角"展开 / 收起"
+class TranscriptText extends StatefulWidget {
+  const TranscriptText(
+    this.text, {
+    super.key,
+    required this.style,
+    this.maxLines = 2,
+  });
+
+  final String text;
+  final TextStyle style;
+  final int maxLines;
+
+  @override
+  State<TranscriptText> createState() => _TranscriptTextState();
+}
+
+class _TranscriptTextState extends State<TranscriptText> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final painter = TextPainter(
+        text: TextSpan(text: widget.text, style: widget.style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: widget.maxLines,
+      )..layout(maxWidth: box.maxWidth);
+      final long = painter.didExceedMaxLines;
+      painter.dispose();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            widget.text,
+            maxLines: _open ? null : widget.maxLines,
+            overflow: _open ? null : TextOverflow.ellipsis,
+            style: widget.style,
+          ),
+          if (long)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => setState(() => _open = !_open),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  foregroundColor: context.palette.inkSoft,
+                ),
+                child: Text(
+                  _open ? S.noteTranscriptLess : S.noteTranscriptMore,
+                ),
+              ),
+            ),
+        ],
+      );
+    },
+  );
+}

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -9,6 +10,7 @@ import 'package:dabeidushu/features/bookshelf/import/import_service.dart';
 import 'package:dabeidushu/features/notes/note_repository.dart';
 import 'package:dabeidushu/features/pdf/engine/pdf_engine.dart';
 import 'package:dabeidushu/features/pdf/pdf_reader_view.dart';
+import 'package:dabeidushu/features/pdf/pdf_surface.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -189,10 +191,54 @@ void main() {
       expect(find.textContaining('第一章 起步'), findsOneWidget);
       await tester.tap(find.text(S.readerToc).first);
       await tester.pumpAndSettle();
+      // 左边有页面缩略图
+      Finder thumb(int n) => find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('$n'),
+      );
+      expect(thumb(1), findsOneWidget);
       await tester.tap(find.text('第二章 深入'));
       await tester.pumpAndSettle();
       await settle(tester);
       expect(find.text('4 / 6'), findsOneWidget);
+      // 缩略图点一页跳过去
+      await openMenu(tester);
+      await tester.tap(find.text(S.readerToc).first);
+      await tester.pumpAndSettle();
+      await tester.tap(thumb(2));
+      await tester.pumpAndSettle();
+      await settle(tester);
+      expect(find.text('2 / 6'), findsOneWidget);
+      await app.unmount(tester);
+      await settle(tester);
+    });
+
+    testWidgets('双击放大后右上角出现"固定宽度"：固定后按这本书记住，恢复默认就删掉', (tester) async {
+      await open(tester, FakePdfEngine());
+      final r = tester.getRect(find.byType(PdfReaderView));
+      expect(find.text(S.pdfFixWidth), findsNothing);
+      await tester.tapAt(r.center);
+      await tester.pump(const Duration(milliseconds: 80));
+      await tester.tapAt(r.center);
+      await tester.pump();
+      expect(find.text(S.pdfFixWidth), findsOneWidget);
+
+      await tester.tap(find.text(S.pdfFixWidth));
+      await settle(tester);
+      final repo = BookRepository(app.db, app.paths);
+      final raw = await repo.getSetting('pdf.crop.p');
+      final crop = PdfCrop.fromJson(jsonDecode(raw!))!;
+      // 以屏幕中间放大 2.5 倍：看到的是页宽中间的四成
+      expect(crop.left, closeTo(0.3, 0.01));
+      expect(crop.right, closeTo(0.7, 0.01));
+      expect(find.text(S.pdfFixWidthReset), findsOneWidget);
+
+      await tester.tap(find.text(S.pdfFixWidthReset));
+      await settle(tester);
+      expect(await repo.getSetting('pdf.crop.p'), isNull);
+      // 4 秒后按钮自己收起
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.text(S.pdfFixWidth), findsNothing);
       await app.unmount(tester);
       await settle(tester);
     });

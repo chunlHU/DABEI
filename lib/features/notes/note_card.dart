@@ -114,10 +114,9 @@ class NoteCard extends StatelessWidget {
                               NoteImage(note, maxHeight: full ? 480 : 220),
                               if (note.quote.trim().isNotEmpty) ...[
                                 const SizedBox(height: 8),
-                                Text(
+                                // 原文誊写默认两行，可以展开
+                                TranscriptText(
                                   note.quote,
-                                  maxLines: full ? null : 6,
-                                  overflow: full ? null : TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontFamily: context.titleFont,
                                     fontSize: 13,

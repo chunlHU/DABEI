@@ -331,6 +331,11 @@ abstract final class S {
   static String get readerToc => _t.readerToc;
   static String readerTocBuilding(int percent, int found) =>
       _t.readerTocBuilding(percent, found);
+  static String get tocShowTo => _t.tocShowTo;
+  static String get tocAllLevels => _t.tocAllLevels;
+  static String tocLevel(int n) => _t.tocLevel(n);
+  static String get tocExpand => _t.tocExpand;
+  static String get tocCollapse => _t.tocCollapse;
   static String get readerTocFailed => _t.readerTocFailed;
   static String get readerPrevChapter => _t.readerPrevChapter;
   static String get readerNextChapter => _t.readerNextChapter;
@@ -856,6 +861,12 @@ abstract final class S {
   static String get coverSampleAuthor => _t.coverSampleAuthor;
   static String pdfPageN(int n) => _t.pdfPageN(n);
   static String get pdfNoToc => _t.pdfNoToc;
+  static String get pdfFixWidth => _t.pdfFixWidth;
+  static String get pdfFixWidthAgain => _t.pdfFixWidthAgain;
+  static String get pdfFixWidthReset => _t.pdfFixWidthReset;
+  static String get pdfFixWidthDone => _t.pdfFixWidthDone;
+  static String get pdfFixWidthNeedZoom => _t.pdfFixWidthNeedZoom;
+  static String get pdfFixWidthResetDone => _t.pdfFixWidthResetDone;
   static String get pdfExcerpt => _t.pdfExcerpt;
   static String get pdfExcerptSaved => _t.pdfExcerptSaved;
   static String get pdfTools => _t.pdfTools;
@@ -882,6 +893,8 @@ abstract final class S {
   static String get noteExtractText => _t.noteExtractText;
   static String get noteNoTextLayer => _t.noteNoTextLayer;
   static String get noteAiTranscribe => _t.noteAiTranscribe;
+  static String get noteTranscriptMore => _t.noteTranscriptMore;
+  static String get noteTranscriptLess => _t.noteTranscriptLess;
   static String get noteTranscriptHint => _t.noteTranscriptHint;
   static String get noteTranscriptReplace => _t.noteTranscriptReplace;
   static String get noteTranscriptReplaceOk => _t.noteTranscriptReplaceOk;

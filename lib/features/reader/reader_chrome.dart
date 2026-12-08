@@ -367,8 +367,9 @@ class TocItem<T> {
   final T target;
 }
 
-/// 目录列表：高亮当前章节、自动滚到当前章节。点击后返回该项的 [TocItem.target]。
-class TocList<T> extends StatelessWidget {
+/// 目录列表：分级显示，有下一级的项可以折叠 / 展开，顶上可以一键"显示到第几级"；
+/// 高亮当前章节（它被折起来时高亮露在外面的上一级）、打开时滚到当前章节。点击后返回该项的 [TocItem.target]。
+class TocList<T> extends StatefulWidget {
   const TocList({
     super.key,
     required this.items,
@@ -382,50 +383,195 @@ class TocList<T> extends StatelessWidget {
   final int current;
   final double height;
 
+  @override
+  State<TocList<T>> createState() => _TocListState<T>();
+}
+
+/// 目录的层级结构：每项的上一级、有没有下一级、是第几层（按出现过的层级排，从 0 开始）
+class TocTree {
+  TocTree(List<int> levels)
+    : parent = List.filled(levels.length, -1),
+      hasChildren = List.filled(levels.length, false),
+      depth = List.filled(levels.length, 0),
+      depths = 0 {
+    final distinct = levels.toSet().toList()..sort();
+    final rank = {for (final (i, l) in distinct.indexed) l: i};
+    depths = distinct.length;
+    final stack = <int>[];
+    for (var i = 0; i < levels.length; i++) {
+      while (stack.isNotEmpty && levels[stack.last] >= levels[i]) {
+        stack.removeLast();
+      }
+      if (stack.isNotEmpty) {
+        parent[i] = stack.last;
+        hasChildren[stack.last] = true;
+      }
+      depth[i] = rank[levels[i]]!;
+      stack.add(i);
+    }
+  }
+
+  final List<int> parent;
+  final List<bool> hasChildren;
+  final List<int> depth;
+
+  /// 一共有几层
+  int depths;
+
+  Iterable<int> ancestors(int i) sync* {
+    for (var p = parent[i]; p >= 0; p = parent[p]) {
+      yield p;
+    }
+  }
+
+  /// "显示到第 [n] 层"（从 1 开始）时要折起来的项
+  Set<int> collapsedAt(int n) => {
+    for (var i = 0; i < depth.length; i++)
+      if (hasChildren[i] && depth[i] >= n - 1) i,
+  };
+
+  /// 折起 [collapsed] 里的项后还看得见的项
+  List<int> visible(Set<int> collapsed) => [
+    for (var i = 0; i < depth.length; i++)
+      if (!ancestors(i).any(collapsed.contains)) i,
+  ];
+}
+
+class _TocListState<T> extends State<TocList<T>> {
+  late final _tree = TocTree([for (final e in widget.items) e.level]);
+  late Set<int> _collapsed = {};
+
+  /// 一键选的层级（null：自己展开折叠过，或者"全部"）
+  int? _shown;
+
   static const _itemExtent = 48.0;
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      Padding(
-        padding: const EdgeInsets.all(16),
-        child: Text(
-          '${S.readerToc}（${items.where((e) => e.level >= 2).length}）',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-      ),
-      Expanded(
-        child: ListView.builder(
-          itemCount: items.length,
-          itemExtent: _itemExtent,
-          controller: ScrollController(
-            initialScrollOffset: max(0, current * _itemExtent - height * 0.3),
+  void initState() {
+    super.initState();
+    // 目录很长、层级多时（三层以上、两百项以上），一开始只展开当前章节所在的那一支
+    if (_tree.depths >= 3 && widget.items.length > 200) _showTo(2);
+  }
+
+  void _showTo(int? n) {
+    _shown = n;
+    _collapsed = n == null ? {} : _tree.collapsedAt(n);
+    // 当前章节所在的那一支展开（不然找不到自己读到哪了）
+    if (widget.items.isNotEmpty && n != null) {
+      final c = widget.current.clamp(0, widget.items.length - 1);
+      for (final a in _tree.ancestors(c)) {
+        if (_tree.depth[a] < n - 1) _collapsed.remove(a);
+      }
+    }
+  }
+
+  void _toggle(int i) => setState(() {
+    _shown = null;
+    if (!_collapsed.remove(i)) _collapsed.add(i);
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final items = widget.items;
+    final visible = _tree.visible(_collapsed);
+    // 当前章节被折起来了：高亮露在外面的那一级
+    var current = items.isEmpty
+        ? -1
+        : widget.current.clamp(0, items.length - 1);
+    if (current >= 0 && !visible.contains(current)) {
+      current = _tree
+          .ancestors(current)
+          .firstWhere(visible.contains, orElse: () => -1);
+    }
+    final at = max(0, visible.indexOf(current));
+    final p = context.palette;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: Text(
+            '${S.readerToc}（${items.where((e) => e.level >= 2).length}）',
+            style: Theme.of(context).textTheme.titleMedium,
           ),
-          itemBuilder: (context, k) {
-            final item = items[k];
-            final volume = item.level == 1;
-            return ListTile(
-              dense: true,
-              selected: k == current,
-              contentPadding: EdgeInsets.only(
-                left: 16.0 * min(item.level, 4),
-                right: 16,
-              ),
-              title: Text(
-                item.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: volume
-                    ? TextStyle(fontWeight: AppWeights.semibold)
-                    : null,
-              ),
-              onTap: () => Navigator.pop(context, item.target),
-            );
-          },
         ),
-      ),
-    ],
-  );
+        if (_tree.depths > 1)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Row(
+              children: [
+                Text(
+                  S.tocShowTo,
+                  style: TextStyle(fontSize: 12.5, color: p.inkSoft),
+                ),
+                for (final n in [
+                  for (var d = 1; d < _tree.depths; d++) d,
+                  null,
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: ChoiceChip(
+                      label: Text(n == null ? S.tocAllLevels : S.tocLevel(n)),
+                      selected:
+                          _shown == n && (n != null || _collapsed.isEmpty),
+                      visualDensity: VisualDensity.compact,
+                      onSelected: (_) => setState(() => _showTo(n)),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        Expanded(
+          child: ListView.builder(
+            itemCount: visible.length,
+            itemExtent: _itemExtent,
+            controller: ScrollController(
+              initialScrollOffset: max(
+                0,
+                at * _itemExtent - widget.height * 0.3,
+              ),
+            ),
+            itemBuilder: (context, k) {
+              final i = visible[k];
+              final item = items[i];
+              final depth = _tree.depth[i];
+              final top = depth == 0 && _tree.depths > 1;
+              final folded = _collapsed.contains(i);
+              return ListTile(
+                dense: true,
+                selected: i == current,
+                contentPadding: EdgeInsets.only(
+                  left: 16.0 + 16.0 * min(depth, 4),
+                  right: 4,
+                ),
+                title: Text(
+                  item.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: top
+                      ? TextStyle(fontWeight: AppWeights.semibold)
+                      : null,
+                ),
+                trailing: _tree.hasChildren[i]
+                    ? IconButton(
+                        tooltip: folded ? S.tocExpand : S.tocCollapse,
+                        icon: Icon(
+                          folded
+                              ? Icons.chevron_right_rounded
+                              : Icons.expand_more_rounded,
+                          color: p.inkSoft,
+                        ),
+                        onPressed: () => _toggle(i),
+                      )
+                    : const SizedBox(width: 48),
+                onTap: () => Navigator.pop(context, item.target),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 /// 弹出目录面板；[child] 通常是 [TocList]，也可以是"目录生成中"的进度。

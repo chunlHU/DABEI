@@ -343,6 +343,11 @@ class StringsZhHans {
   String get readerToc => '目录';
   String readerTocBuilding(int percent, int found) =>
       '目录生成中… $percent%（已找到 $found 章）';
+  String get tocShowTo => '显示到';
+  String get tocAllLevels => '全部';
+  String tocLevel(int n) => '$n 级';
+  String get tocExpand => '展开';
+  String get tocCollapse => '折叠';
   String get readerTocFailed => '目录生成失败，可以先按进度条阅读';
   String get readerPrevChapter => '上一章';
   String get readerNextChapter => '下一章';
@@ -961,6 +966,12 @@ class StringsZhHans {
   // PDF 阅读、编辑工具、笔记图片、文献信息
   String pdfPageN(int n) => '第 $n 页';
   String get pdfNoToc => '这个 PDF 没有目录，点一页跳过去';
+  String get pdfFixWidth => '固定宽度';
+  String get pdfFixWidthAgain => '按现在的宽度固定';
+  String get pdfFixWidthReset => '恢复默认';
+  String get pdfFixWidthDone => '已固定：以后缩小到这个宽度为止，仍然可以再放大';
+  String get pdfFixWidthNeedZoom => '先放大到左右正好铺满正文，再点固定';
+  String get pdfFixWidthResetDone => '已恢复：可以缩小到整页';
   String get pdfExcerpt => '摘录';
   String get pdfExcerptSaved => '已存为摘录笔记';
   String get pdfTools => '编辑工具';
@@ -987,6 +998,8 @@ class StringsZhHans {
   String get noteExtractText => '提取文字';
   String get noteNoTextLayer => '这一页没有文字层（扫描件），可以用 AI 誊写';
   String get noteAiTranscribe => 'AI 誊写';
+  String get noteTranscriptMore => '展开';
+  String get noteTranscriptLess => '收起';
   String get noteTranscriptHint => '把图片里的文字记在这里，方便搜索和导出';
   String get noteTranscriptReplace => '替换已有的誊写？';
   String get noteTranscriptReplaceOk => '替换';

@@ -67,12 +67,11 @@ class InkStroke {
 
 /// 涂鸦笔的颜色（红、蓝、黑、绿、黄）和粗细
 abstract final class InkPens {
+  /// 红、蓝、黑三种就够了（旧笔迹里的其他颜色照样显示）
   static const colors = [
     Color(0xFFD9534F),
     Color(0xFF3D7FC6),
     Color(0xFF222222),
-    Color(0xFF2E9C8F),
-    Color(0xFFF2B33A),
   ];
 
   /// 细、中、粗（页面宽度的比例）

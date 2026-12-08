@@ -4,6 +4,7 @@ import 'package:dabeidushu/features/pdf/engine/pdf_engine.dart';
 import 'package:dabeidushu/features/pdf/pdf_ink.dart';
 import 'package:dabeidushu/features/pdf/pdf_paper_meta.dart';
 import 'package:dabeidushu/features/pdf/pdf_prefs.dart';
+import 'package:dabeidushu/features/pdf/pdf_surface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -207,5 +208,37 @@ ER  -
     expect(cleanTranscript('```markdown\n第一行\n第二行\n```'), '第一行\n第二行');
     expect(cleanTranscript('  （无文字） '), '');
     expect(cleanTranscript('原样'), '原样');
+  });
+
+  group('固定宽度', () {
+    test('屏幕上看到的左右范围；整页都看得到时不算；存取', () {
+      const view = Size(360, 640);
+      // 页宽 900、左边在 -270：看到的是 0.3–0.7
+      final c = PdfCrop.visible(const Rect.fromLTWH(-270, 0, 900, 1200), view)!;
+      expect(c.left, closeTo(0.3, 1e-9));
+      expect(c.right, closeTo(0.7, 1e-9));
+      expect(
+        PdfCrop.visible(const Rect.fromLTWH(0, 80, 360, 480), view),
+        isNull,
+      );
+      expect(PdfCrop.fromJson(c.toJson()), c);
+      expect(PdfCrop.fromJson({'l': 4000, 'r': 4500}), isNull, reason: '太窄');
+      expect(PdfCrop.fromJson('x'), isNull);
+    });
+
+    test('拖动范围：只能在固定的那一段里左右拖，比屏幕窄时居中；倍数不小于最小倍数', () {
+      const view = Size(360, 640);
+      const region = Rect.fromLTRB(90, 0, 270, 2000);
+      final m = clampTransform(
+        Matrix4.identity()..translateByDouble(50, -100, 0, 1),
+        view,
+        region,
+        minScale: 2,
+      );
+      expect(m.getMaxScaleOnAxis(), 2);
+      // 180 宽 × 2 = 360：左边正好是固定段的左边
+      expect(m.getTranslation().x, -180);
+      expect(m.getTranslation().y, -100);
+    });
   });
 }

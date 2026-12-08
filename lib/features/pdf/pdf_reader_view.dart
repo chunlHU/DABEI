@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/scheduler.dart';
@@ -108,6 +109,56 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
   late String? _pendingNote = widget.noteId;
   Timer? _flashTimer;
 
+  // ---------------- 固定宽度 ----------------
+
+  /// 固定的左右范围（这本书的；null 是没固定）
+  PdfCrop? _crop;
+  bool _zoomHint = false;
+  Timer? _zoomHintTimer;
+
+  String get _cropKey => 'pdf.crop.$_bookId';
+
+  Future<PdfCrop?> _loadCrop() async {
+    final raw = await _repo.getSetting(_cropKey);
+    if (raw == null) return null;
+    try {
+      return PdfCrop.fromJson(jsonDecode(raw));
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// 放大缩小过：右上角的按钮出现，最后一次缩放后停 4 秒
+  void _onZoomed() {
+    _zoomHintTimer?.cancel();
+    _zoomHintTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted) setState(() => _zoomHint = false);
+    });
+    if (!_zoomHint) setState(() => _zoomHint = true);
+  }
+
+  /// 把现在屏幕上左右看到的范围固定下来：以后缩到最小就是这样（还能再放大）
+  void _lockWidth() {
+    final s = _surface;
+    final r = s?.pageRect(s.current);
+    final crop = r == null ? null : PdfCrop.visible(r, s!.viewSize);
+    if (crop == null) {
+      unawaited(showToast(context, S.pdfFixWidthNeedZoom));
+      return;
+    }
+    setState(() => _crop = crop);
+    _onZoomed();
+    unawaited(_repo.setSetting(_cropKey, jsonEncode(crop.toJson())));
+    unawaited(showToast(context, S.pdfFixWidthDone));
+  }
+
+  void _resetWidth() {
+    setState(() => _crop = null);
+    _onZoomed();
+    unawaited(_repo.deleteSetting(_cropKey));
+    unawaited(showToast(context, S.pdfFixWidthResetDone));
+  }
+
   // ---------------- 自动阅读 ----------------
 
   bool _auto = false;
@@ -166,6 +217,7 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
         return;
       }
       final saved = await _repo.loadPdfPage(_bookId);
+      final crop = await _loadCrop();
       if (!mounted) {
         unawaited(engine.close());
         return;
@@ -173,6 +225,7 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
       setState(() {
         _engine = engine;
         _images = PdfImages(engine);
+        _crop = crop;
         _page = (saved ?? 0).clamp(0, max(0, engine.pageCount - 1));
       });
       final stats = ref.read(readingStatsRepositoryProvider);
@@ -230,6 +283,7 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _tapWait?.cancel();
+    _zoomHintTimer?.cancel();
     _saveTimer?.cancel();
     _flashTimer?.cancel();
     _autoTimer?.cancel();
@@ -391,14 +445,33 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
     unawaited(
       showTocSheet<int>(
         context,
-        (ctx, height) => TocList<int>(
-          items: [
-            for (final e in _toc)
-              // PDF 的第一层当成"章"（不加粗），更深的往里缩
-              TocItem(e.title, min(e.level + 1, 4), e.page),
+        // 左边一窄条页面缩略图（快速翻到某一页），右边是分级目录
+        (ctx, height) => Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              width: max(76, MediaQuery.sizeOf(ctx).width * 0.21),
+              child: _PageStrip(
+                engine: engine,
+                current: _page,
+                onPick: (p) => Navigator.pop(ctx, p),
+              ),
+            ),
+            VerticalDivider(
+              width: hairlineWidth,
+              thickness: hairlineWidth,
+              color: ctx.palette.hairline,
+            ),
+            Expanded(
+              child: TocList<int>(
+                items: [
+                  for (final e in _toc) TocItem(e.title, e.level, e.page),
+                ],
+                current: max(0, current),
+                height: height,
+              ),
+            ),
           ],
-          current: max(0, current),
-          height: height,
         ),
       ).then((p) {
         if (p != null && mounted) _jump(p);
@@ -535,15 +608,25 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
     if (a == null) return;
     _surface?.jumpTo(a.page, focus: a.rect);
     _onPage(a.page);
-    if (a.rect != fullPage) {
-      _decor.flash = (a.page, a.rect);
+    if (a.rect != fullPage) _flash(a.page, a.rect);
+  }
+
+  /// 框短闪两下：亮、灭、亮、灭（每段 [step]）
+  void _flash(int page, Rect rect) {
+    const step = Duration(milliseconds: 260);
+    _flashTimer?.cancel();
+    var tick = 0;
+    void show(bool on) {
+      _decor.flash = on ? (page, rect) : null;
       _decor.changed();
-      _flashTimer?.cancel();
-      _flashTimer = Timer(const Duration(milliseconds: 1600), () {
-        _decor.flash = null;
-        _decor.changed();
-      });
     }
+
+    show(true);
+    _flashTimer = Timer.periodic(step, (t) {
+      tick++;
+      show(tick.isEven);
+      if (tick >= 3) t.cancel();
+    });
   }
 
   void _showNotes() {
@@ -601,7 +684,10 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
       image: png,
       extractText: text == null ? null : () async => text.textIn(rect),
     );
-    if (saved && mounted) unawaited(showToast(context, S.pdfExcerptSaved));
+    if (!saved || !mounted) return;
+    // 存好了：收起框选，回到阅读
+    _setTool(null);
+    unawaited(showToast(context, S.pdfExcerptSaved));
   }
 
   // ---------------- 自动阅读 ----------------
@@ -806,6 +892,8 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
               interactive: _tool == null,
               onPage: _onPage,
               tint: tint,
+              crop: _crop,
+              onZoomed: _onZoomed,
             )
           : PdfPagedSurface(
               key: _surfaceKey,
@@ -816,6 +904,8 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
               interactive: _tool == null,
               onPage: _onPage,
               tint: tint,
+              crop: _crop,
+              onZoomed: _onZoomed,
             );
     }
     final toolsExpanded = prefs.toolsExpanded || _toolsOpen || _tool != null;
@@ -878,6 +968,18 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
                 onConfirm: () => unawaited(_excerpt()),
               ),
             ),
+          // 缩放过：右上角"固定宽度 / 恢复默认"，停几秒自己收起
+          if (engine != null && _zoomHint && !_menu)
+            Positioned(
+              right: 10 + pad.right,
+              top: 8 + pad.top,
+              child: _ZoomLockButtons(
+                theme: theme,
+                locked: _crop != null,
+                onLock: _lockWidth,
+                onReset: _crop == null ? null : _resetWidth,
+              ),
+            ),
           // 页码（不呼出菜单时也有，淡淡的）
           if (engine != null && !_menu)
             Positioned(
@@ -890,13 +992,13 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
                 ),
               ),
             ),
-          // 编辑工具
+          // 编辑工具：右边竖着一列（页码上面）
           if (engine != null && !_menu)
             Positioned(
-              left: 0,
-              right: 0,
-              bottom: 22 + pad.bottom,
-              child: Center(
+              right: 12 + pad.right,
+              bottom: 28 + pad.bottom,
+              child: Align(
+                alignment: Alignment.bottomRight,
                 child: PdfToolBar(
                   tool: _tool,
                   expanded: toolsExpanded,
@@ -1065,6 +1167,104 @@ class _PageGridState extends State<_PageGrid> {
   }
 }
 
+/// 目录左边的一窄条缩略图：竖着一页一页，当前页有框，点一页跳过去
+class _PageStrip extends StatefulWidget {
+  const _PageStrip({
+    required this.engine,
+    required this.current,
+    required this.onPick,
+  });
+
+  final PdfEngine engine;
+  final int current;
+  final ValueChanged<int> onPick;
+
+  @override
+  State<_PageStrip> createState() => _PageStripState();
+}
+
+class _PageStripState extends State<_PageStrip> {
+  // 缩略图用自己的缓存，不挤掉阅读页正在用的大图
+  late final _images = PdfImages(widget.engine);
+  final _decor = PdfDecor();
+
+  @override
+  void dispose() {
+    _images.dispose();
+    _decor.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final w = box.maxWidth - 20;
+        final extent = w * 1.42 + 26;
+        return ListView.builder(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          itemExtent: extent,
+          controller: ScrollController(
+            initialScrollOffset: max(
+              0,
+              widget.current * extent - box.maxHeight * 0.3,
+            ),
+          ),
+          itemCount: widget.engine.pageCount,
+          itemBuilder: (context, i) {
+            final s = fitPage(widget.engine.pageSizes[i], Size(w, w * 1.42));
+            final here = i == widget.current;
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => widget.onPick(i),
+              child: Semantics(
+                button: true,
+                label: S.pdfPageN(i + 1),
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: Center(
+                        child: Container(
+                          width: s.width,
+                          height: s.height,
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: here ? p.accent : p.hairline,
+                              width: here ? 2 : 1,
+                            ),
+                          ),
+                          child: PdfPageLayer(
+                            page: i,
+                            images: _images,
+                            decor: _decor,
+                            scale: 1,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    ExcludeSemantics(
+                      child: Text(
+                        '${i + 1}',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: here ? p.accent : p.inkSoft,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
 /// 平板横屏时 PDF 旁边的笔记栏：这本书的笔记卡片，点一条打开、"跳到原文"翻到那一页
 class _SideNotes extends StatelessWidget {
   const _SideNotes({
@@ -1100,4 +1300,75 @@ class _SideNotes extends StatelessWidget {
       ),
     ],
   );
+}
+
+/// 缩放后右上角的两个小钮：把现在的左右宽度固定成最小缩放、恢复成整页
+class _ZoomLockButtons extends StatelessWidget {
+  const _ZoomLockButtons({
+    required this.theme,
+    required this.locked,
+    required this.onLock,
+    required this.onReset,
+  });
+
+  final ReaderTheme theme;
+  final bool locked;
+  final VoidCallback onLock;
+  final VoidCallback? onReset;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget pill(IconData icon, String label, VoidCallback onTap) => Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          margin: const EdgeInsets.only(left: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            color: theme.background.withValues(alpha: 0.9),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: theme.text.withValues(alpha: 0.2),
+              width: hairlineWidth * 2,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.1),
+                blurRadius: 6,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 16, color: theme.text.withValues(alpha: 0.8)),
+              const SizedBox(width: 5),
+              ExcludeSemantics(
+                child: Text(
+                  label,
+                  style: TextStyle(fontSize: 12.5, color: theme.text),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (onReset case final reset?)
+          pill(Icons.fit_screen_rounded, S.pdfFixWidthReset, reset),
+        pill(
+          Icons.width_full_rounded,
+          locked ? S.pdfFixWidthAgain : S.pdfFixWidth,
+          onLock,
+        ),
+      ],
+    );
+  }
 }

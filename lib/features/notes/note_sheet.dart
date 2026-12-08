@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show listEquals;
@@ -157,6 +158,11 @@ class _NoteSheetState extends ConsumerState<_NoteSheet> {
       widget.image != null ||
       (widget.note != null && noteHasImage(widget.note!));
   late final _quoteCtl = TextEditingController(text: _quote);
+  final _quoteFocus = FocusNode();
+
+  /// 原文誊写展开了（默认只显示两行）
+  bool _quoteOpen = false;
+
   late final String _initialQuote = _quoteCtl.text;
 
   /// 正在提取文字 / AI 誊写
@@ -196,6 +202,7 @@ class _NoteSheetState extends ConsumerState<_NoteSheet> {
     _paths = ref.read(appPathsProvider);
     _body.addListener(() => setState(() {}));
     _quoteCtl.addListener(() => setState(() {}));
+    _quoteFocus.addListener(() => setState(() {}));
   }
 
   @override
@@ -207,6 +214,7 @@ class _NoteSheetState extends ConsumerState<_NoteSheet> {
     if (!_done) _deleteFile(_pending);
     _body.dispose();
     _quoteCtl.dispose();
+    _quoteFocus.dispose();
     super.dispose();
   }
 
@@ -629,16 +637,53 @@ class _NoteSheetState extends ConsumerState<_NoteSheet> {
           }),
         ],
       ),
-      TextField(
-        controller: _quoteCtl,
-        minLines: 1,
-        maxLines: 6,
-        style: const TextStyle(fontSize: 13.5),
-        decoration: InputDecoration(
-          hintText: S.noteTranscriptHint,
-          isDense: true,
-          border: const OutlineInputBorder(),
-        ),
+      // 默认最多两行（长的可以展开）；点进去改的时候自动展开
+      LayoutBuilder(
+        builder: (context, box) {
+          const style = TextStyle(fontSize: 13.5);
+          // 量一下两行放不放得下（输入框左右各约 12 的内边距）
+          final painter = TextPainter(
+            text: TextSpan(text: _quoteCtl.text, style: style),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+            maxLines: 2,
+          )..layout(maxWidth: max(0, box.maxWidth - 26));
+          final long = painter.didExceedMaxLines;
+          painter.dispose();
+          final editing = _quoteFocus.hasFocus;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: _quoteCtl,
+                focusNode: _quoteFocus,
+                minLines: 1,
+                maxLines: _quoteOpen || editing ? 10 : 2,
+                style: style,
+                decoration: InputDecoration(
+                  hintText: S.noteTranscriptHint,
+                  isDense: true,
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              if (long && !editing)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => setState(() => _quoteOpen = !_quoteOpen),
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      foregroundColor: p.inkSoft,
+                    ),
+                    child: Text(
+                      _quoteOpen ? S.noteTranscriptLess : S.noteTranscriptMore,
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     ];
   }

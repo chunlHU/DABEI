@@ -385,8 +385,16 @@ class PdfSelectionActions extends StatelessWidget {
   );
 }
 
-/// 页面底部的编辑工具：框选摘录、涂鸦笔、橡皮。展开时一排按钮常驻；
-/// 折叠时是一个小圆钮，点开才展开（用完收回去）。按钮半透明，和背景贴合
+/// 三个工具各自的颜色：一眼分得清
+const _toolColors = {
+  PdfTool.select: Color(0xFF2E9C8F),
+  PdfTool.pen: Color(0xFF3D6FC6),
+  PdfTool.eraser: Color(0xFFD9822B),
+};
+
+/// 页面右边竖着一列的编辑工具：框选摘录、涂鸦笔、橡皮。展开时三个按钮常驻；
+/// 折叠时是一个小圆钮，点开才展开（用完收回去）。按钮半透明，和背景贴合。
+/// 用涂鸦笔时上面多一列选颜色、粗细；框选时左边有一句提示。
 class PdfToolBar extends StatelessWidget {
   const PdfToolBar({
     super.key,
@@ -424,8 +432,9 @@ class PdfToolBar extends StatelessWidget {
     // 不在用工具时按设置的透明度；用着工具时看得清楚一些
     final alpha = tool == null ? opacity : max(opacity, 0.9);
     Widget round(
-      IconData icon,
+      Widget Function(Color color, double size) icon,
       String label,
+      Color color,
       bool on,
       VoidCallback onTap, {
       double size = 44,
@@ -440,14 +449,17 @@ class PdfToolBar extends StatelessWidget {
           child: Container(
             width: size,
             height: size,
-            margin: const EdgeInsets.symmetric(horizontal: 5),
+            margin: const EdgeInsets.symmetric(vertical: 5),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: on
-                  ? const Color(0xFF2E9C8F).withValues(alpha: alpha)
-                  : background.withValues(alpha: alpha),
+                  ? color.withValues(alpha: alpha)
+                  : Color.alphaBlend(
+                      color.withValues(alpha: 0.12),
+                      background,
+                    ).withValues(alpha: alpha),
               border: Border.all(
-                color: foreground.withValues(alpha: 0.25 * alpha),
+                color: color.withValues(alpha: 0.45 * alpha),
                 width: hairlineWidth * 2,
               ),
               boxShadow: [
@@ -458,109 +470,139 @@ class PdfToolBar extends StatelessWidget {
                 ),
               ],
             ),
-            child: Icon(
-              icon,
-              size: size * 0.46,
-              color: on ? Colors.white : foreground.withValues(alpha: alpha),
+            alignment: Alignment.center,
+            child: icon(
+              on ? Colors.white : color.withValues(alpha: alpha),
+              size * 0.5,
             ),
           ),
         ),
       ),
     );
-
     if (!expanded) {
-      return round(Icons.edit_rounded, S.pdfTools, false, onExpand ?? () {});
+      return round(
+        (c, s) => Icon(Icons.edit_rounded, size: s, color: c),
+        S.pdfTools,
+        foreground,
+        false,
+        onExpand ?? () {},
+      );
     }
     final buttons = [
-      for (final (t, icon, label) in [
-        (PdfTool.select, Icons.crop_rounded, S.pdfToolSelect),
-        (PdfTool.pen, Icons.draw_rounded, S.pdfToolPen),
-        (PdfTool.eraser, Icons.auto_fix_normal_rounded, S.pdfToolEraser),
+      for (final (t, label) in [
+        (PdfTool.select, S.pdfToolSelect),
+        (PdfTool.pen, S.pdfToolPen),
+        (PdfTool.eraser, S.pdfToolEraser),
       ])
-        round(icon, label, tool == t, () => onTool(tool == t ? null : t)),
+        round(
+          (c, s) => switch (t) {
+            PdfTool.select => Icon(Icons.crop_free_rounded, size: s, color: c),
+            PdfTool.pen => PenNibIcon(color: c, size: s),
+            PdfTool.eraser => EraserIcon(color: c, size: s),
+          },
+          label,
+          _toolColors[t]!,
+          tool == t,
+          () => onTool(tool == t ? null : t),
+        ),
       if (tool != null)
-        round(Icons.check_rounded, S.pdfToolDone, false, () => onTool(null))
+        round(
+          (c, s) => Icon(Icons.check_rounded, size: s, color: c),
+          S.pdfToolDone,
+          foreground,
+          false,
+          () => onTool(null),
+        )
       else if (onExpand != null)
-        round(Icons.close_rounded, S.pdfToolsFold, false, onExpand!, size: 34),
+        round(
+          (c, s) => Icon(Icons.close_rounded, size: s, color: c),
+          S.pdfToolsFold,
+          foreground,
+          false,
+          onExpand!,
+          size: 34,
+        ),
     ];
-    return Column(
+    return Row(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        if (tool == PdfTool.pen)
-          Container(
-            margin: const EdgeInsets.only(bottom: 8),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            decoration: BoxDecoration(
-              color: background.withValues(alpha: 0.92),
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(
-                color: foreground.withValues(alpha: 0.2),
-                width: hairlineWidth * 2,
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final c in InkPens.colors)
-                  GestureDetector(
-                    onTap: () => onPen(c),
-                    child: Container(
-                      width: 24,
-                      height: 24,
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                      decoration: BoxDecoration(
-                        color: c,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: c == pen ? foreground : Colors.transparent,
-                          width: 2,
-                        ),
-                      ),
-                    ),
-                  ),
-                Container(
-                  width: hairlineWidth * 2,
-                  height: 18,
-                  margin: const EdgeInsets.symmetric(horizontal: 6),
-                  color: foreground.withValues(alpha: 0.25),
-                ),
-                for (final (i, w) in InkPens.widths.indexed)
-                  GestureDetector(
-                    onTap: () => onPenWidth(w),
-                    child: Container(
-                      width: 28,
-                      height: 28,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: w == penWidth
-                              ? foreground.withValues(alpha: 0.6)
-                              : Colors.transparent,
-                        ),
-                      ),
-                      child: Container(
-                        width: 4.0 + i * 4,
-                        height: 4.0 + i * 4,
-                        decoration: BoxDecoration(
-                          color: pen,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
         if (tool == PdfTool.select)
           Padding(
-            padding: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.only(right: 8, bottom: 8),
             child: _Hint(S.pdfSelectHint, background, foreground),
           ),
-        Row(mainAxisSize: MainAxisSize.min, children: buttons),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [if (tool == PdfTool.pen) _palette(), ...buttons],
+        ),
       ],
     );
   }
+
+  /// 涂鸦笔的颜色、粗细：竖着一列，在按钮上面
+  Widget _palette() => Container(
+    margin: const EdgeInsets.only(bottom: 6),
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+    decoration: BoxDecoration(
+      color: background.withValues(alpha: 0.92),
+      borderRadius: BorderRadius.circular(22),
+      border: Border.all(
+        color: foreground.withValues(alpha: 0.2),
+        width: hairlineWidth * 2,
+      ),
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final c in InkPens.colors)
+          GestureDetector(
+            onTap: () => onPen(c),
+            child: Container(
+              width: 24,
+              height: 24,
+              margin: const EdgeInsets.symmetric(vertical: 4),
+              decoration: BoxDecoration(
+                color: c,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: c == pen ? foreground : Colors.transparent,
+                  width: 2,
+                ),
+              ),
+            ),
+          ),
+        Container(
+          width: 18,
+          height: hairlineWidth * 2,
+          margin: const EdgeInsets.symmetric(vertical: 6),
+          color: foreground.withValues(alpha: 0.25),
+        ),
+        for (final (i, w) in InkPens.widths.indexed)
+          GestureDetector(
+            onTap: () => onPenWidth(w),
+            child: Container(
+              width: 28,
+              height: 28,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: w == penWidth
+                      ? foreground.withValues(alpha: 0.6)
+                      : Colors.transparent,
+                ),
+              ),
+              child: Container(
+                width: 4.0 + i * 4,
+                height: 4.0 + i * 4,
+                decoration: BoxDecoration(color: pen, shape: BoxShape.circle),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 class _Hint extends StatelessWidget {
@@ -572,6 +614,7 @@ class _Hint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(maxWidth: 200),
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
     decoration: BoxDecoration(
       color: background.withValues(alpha: 0.92),
@@ -579,4 +622,136 @@ class _Hint extends StatelessWidget {
     ),
     child: Text(text, style: TextStyle(fontSize: 12, color: foreground)),
   );
+}
+
+/// 钢笔笔尖，笔尖下面一道波浪线（涂鸦笔）
+class PenNibIcon extends StatelessWidget {
+  const PenNibIcon({super.key, required this.color, this.size = 22});
+
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(size: Size.square(size), painter: _NibPainter(color));
+}
+
+class _NibPainter extends CustomPainter {
+  _NibPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width;
+    canvas.save();
+    // 笔尖斜着朝左下（45°），波浪线画在左下角
+    canvas.translate(s * 0.6, s * 0.38);
+    canvas.rotate(pi / 4);
+    final w = s * 0.42, h = s * 0.8;
+    // 笔尖：上面是方的笔握，下面收成尖
+    final nib = Path()
+      ..moveTo(-w / 2, -h / 2)
+      ..lineTo(w / 2, -h / 2)
+      ..lineTo(w / 2, -h * 0.05)
+      ..quadraticBezierTo(w * 0.45, h * 0.22, 0, h / 2)
+      ..quadraticBezierTo(-w * 0.45, h * 0.22, -w / 2, -h * 0.05)
+      ..close();
+    canvas.drawPath(nib, Paint()..color = color);
+    final cut = Paint()
+      ..color = color.computeLuminance() > 0.5
+          ? Colors.black.withValues(alpha: 0.35)
+          : Colors.white
+      ..strokeWidth = s * 0.05
+      ..strokeCap = StrokeCap.round;
+    // 中间的缝和气孔
+    canvas.drawLine(Offset(0, h * 0.04), Offset(0, h * 0.4), cut);
+    canvas.drawCircle(Offset(0, h * 0.02), s * 0.05, cut);
+    // 笔握和笔尖的分界
+    canvas.drawLine(
+      Offset(-w / 2, -h * 0.2),
+      Offset(w / 2, -h * 0.2),
+      cut..strokeWidth = s * 0.035,
+    );
+    canvas.restore();
+    // 波浪线
+    final wave = Path()..moveTo(s * 0.04, s * 0.9);
+    const n = 3;
+    final seg = s * 0.5 / n;
+    for (var i = 0; i < n; i++) {
+      final x = s * 0.04 + seg * i;
+      wave.quadraticBezierTo(
+        x + seg / 2,
+        s * (i.isEven ? 0.8 : 1.0),
+        x + seg,
+        s * 0.9,
+      );
+    }
+    canvas.drawPath(
+      wave,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = s * 0.07
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_NibPainter old) => old.color != color;
+}
+
+/// 常见的橡皮：斜放的一块，前端一截颜色不同
+class EraserIcon extends StatelessWidget {
+  const EraserIcon({super.key, required this.color, this.size = 22});
+
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(size: Size.square(size), painter: _EraserPainter(color));
+}
+
+class _EraserPainter extends CustomPainter {
+  _EraserPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width;
+    canvas.save();
+    canvas.translate(s * 0.52, s * 0.44);
+    canvas.rotate(-pi / 4);
+    final w = s * 0.82, h = s * 0.4;
+    final body = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: Offset.zero, width: w, height: h),
+      Radius.circular(s * 0.07),
+    );
+    final line = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = s * 0.07
+      ..strokeJoin = StrokeJoin.round;
+    // 擦的那一头（左边约四成）涂满，另一头空心
+    canvas.save();
+    canvas.clipRect(Rect.fromLTRB(-w / 2, -h, -w / 2 + w * 0.42, h));
+    canvas.drawRRect(body, Paint()..color = color);
+    canvas.restore();
+    canvas.drawRRect(body, line);
+    canvas.restore();
+    // 底下擦过的一道线
+    canvas.drawLine(
+      Offset(s * 0.1, s * 0.92),
+      Offset(s * 0.9, s * 0.92),
+      Paint()
+        ..color = color
+        ..strokeWidth = s * 0.06
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_EraserPainter old) => old.color != color;
 }
