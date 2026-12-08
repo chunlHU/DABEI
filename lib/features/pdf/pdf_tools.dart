@@ -385,8 +385,14 @@ class PdfSelectionActions extends StatelessWidget {
   );
 }
 
-/// 编辑工具按钮的颜色（三个工具统一用框选摘录的青绿色）
-const _toolColor = Color(0xFF2E9C8F);
+/// 编辑工具按钮的颜色：三个工具用 App 的鼠尾草绿；"完成"的对号、"收起"的叉号用勃艮第红，和工具一眼分开。
+/// 深色背景上各用浅一档的，看得清
+Color _toolColorOn(Color background) =>
+    background.computeLuminance() < 0.3 ? Sage.s400 : Sage.s600;
+
+Color _doneColorOn(Color background) => background.computeLuminance() < 0.3
+    ? const Color(0xFFB4536A)
+    : const Color(0xFF800020);
 
 /// 工具按钮的大小（"完成"的对号、"收起"的叉号也一样大）
 const _buttonSize = 44.0;
@@ -430,6 +436,8 @@ class PdfToolBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final toolColor = _toolColorOn(background);
+    final doneColor = _doneColorOn(background);
     // 不在用工具时按设置的透明度；用着工具时看得清楚一些
     final alpha = tool == null ? opacity : max(opacity, 0.9);
     Widget round(
@@ -484,7 +492,7 @@ class PdfToolBar extends StatelessWidget {
       return round(
         (c, s) => Icon(Icons.edit_rounded, size: s, color: c),
         S.pdfTools,
-        _toolColor,
+        toolColor,
         false,
         onExpand ?? () {},
       );
@@ -502,7 +510,7 @@ class PdfToolBar extends StatelessWidget {
             PdfTool.eraser => EraserIcon(color: c, size: s),
           },
           label,
-          _toolColor,
+          toolColor,
           tool == t,
           () => onTool(tool == t ? null : t),
         ),
@@ -510,7 +518,7 @@ class PdfToolBar extends StatelessWidget {
         round(
           (c, s) => Icon(Icons.check_rounded, size: s, color: c),
           S.pdfToolDone,
-          _toolColor,
+          doneColor,
           false,
           () => onTool(null),
         )
@@ -518,7 +526,7 @@ class PdfToolBar extends StatelessWidget {
         round(
           (c, s) => Icon(Icons.close_rounded, size: s, color: c),
           S.pdfToolsFold,
-          _toolColor,
+          doneColor,
           false,
           onExpand!,
         )

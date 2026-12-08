@@ -2504,15 +2504,6 @@ class StringsZhHant extends StringsZhHans {
   String get scanSortTime => '按時間';
 
   @override
-  List<String> get scanGroupNames => const [
-    'EPUB',
-    'TXT',
-    'PDF',
-    'MOBI / AZW3',
-    '網頁',
-  ];
-
-  @override
   String get scanSourceDownload => '下載';
 
   @override
@@ -2527,7 +2518,7 @@ class StringsZhHant extends StringsZhHans {
   @override
   String get storageBody =>
       '掃描需要"所有檔案訪問許可權"，才能看到下載、微信、QQ 等資料夾裡的書。\n\n'
-      '大備讀書只找書（TXT、EPUB、PDF、MOBI、AZW3、HTML），只看檔名和大小，不讀也不上傳別的檔案。'
+      '大備讀書只找書（TXT、EPUB、PDF、MOBI、AZW3），只看檔名和大小，不讀也不上傳別的檔案。'
       '這個許可權隨時可以在系統設定裡關掉。';
 
   @override

@@ -2883,7 +2883,6 @@ Contents: reading progress, booklists and settings for $books books; $notes note
     'TXT',
     'PDF',
     'MOBI / AZW3',
-    'Web pages',
   ];
   @override
   String get scanSourceWechat => 'WeChat';
@@ -2901,7 +2900,7 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get storageBody =>
       'Scanning needs "All files access" to see books in Download, WeChat, QQ and other folders.\n\n'
-      'The app only looks for books (TXT, EPUB, PDF, MOBI, AZW3, HTML), reads only names and sizes, and never uploads anything. '
+      'The app only looks for books (TXT, EPUB, PDF, MOBI, AZW3), reads only names and sizes, and never uploads anything. '
       'You can turn this off in system settings at any time.';
   @override
   String get storageGo => 'Turn on';

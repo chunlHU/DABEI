@@ -21,6 +21,7 @@ void main() {
     file('Books/a/b/深处.mobi', 2000);
     file('Books/论文.pdf', 4000);
     file('Books/照片.jpg', 4000);
+    file('Books/帮助.html', 4000); // 网页不扫（要导入请自己选文件）
     file('.hidden/秘密.epub', 1000);
     file('Android/data/com.x/内部.epub', 1000);
     file('DCIM/截图.txt', 1000);
