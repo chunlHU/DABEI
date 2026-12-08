@@ -8,8 +8,8 @@ import '../../../app/strings.dart';
 import '../../../data/app_paths.dart';
 import '../../../data/providers.dart';
 import '../../../platform/import_channel.dart';
-import '../../../platform/pdf_channel.dart';
 import '../../../platform/platform_info.dart';
+import '../../pdf/engine/pdf_engine.dart';
 import '../library.dart';
 import 'import_service.dart';
 
@@ -54,6 +54,7 @@ class ImportNotice {
     this.text, {
     this.openBookId,
     this.suggestedTags = const [],
+    this.newPdfs = const [],
   });
 
   final int serial;
@@ -62,6 +63,9 @@ class ImportNotice {
 
   /// 新导入的 EPUB 自带的分类：（书 id、书名、建议的标签）。导入后问用户要不要用
   final List<(String, String, List<String>)> suggestedTags;
+
+  /// 新导入的 PDF：（书 id、书名）。导入后问用户是书籍还是文献
+  final List<(String, String)> newPdfs;
 }
 
 class ImportState {
@@ -155,7 +159,7 @@ class ImportController extends Notifier<ImportState> {
     final service = ImportService(
       repo: ref.read(bookRepositoryProvider),
       paths: ref.read(appPathsProvider),
-      pdfCover: PdfChannel.coverPng,
+      pdfCover: pdfCoverPng,
       freeSpace: () => PlatformInfo.freeSpace(ref.read(appPathsProvider).base),
     );
     while (_queue.isNotEmpty) {
@@ -241,6 +245,10 @@ class ImportController extends Notifier<ImportState> {
         if (tagsFromSubjects(o.subjects) case final t when t.isNotEmpty)
           (o.bookId, o.title, t),
     ];
+    final pdfs = [
+      for (final o in _outcomes.whereType<Imported>())
+        if (o.isPdf) (o.bookId, o.title),
+    ];
     state = ImportState(
       tasks: const [],
       notice: ImportNotice(
@@ -248,6 +256,7 @@ class ImportController extends Notifier<ImportState> {
         text,
         openBookId: open,
         suggestedTags: suggested,
+        newPdfs: pdfs,
       ),
     );
   }

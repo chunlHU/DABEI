@@ -7,8 +7,9 @@ Future<void> waitFor(
   WidgetTester tester,
   Future<bool> Function() done, {
   String? reason,
+  int rounds = 200,
 }) async {
-  for (var i = 0; i < 200; i++) {
+  for (var i = 0; i < rounds; i++) {
     if (await done()) return;
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 10)),

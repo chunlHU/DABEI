@@ -4,6 +4,7 @@ import '../purify/purifier.dart' show objectCharacter;
 import 'note_labels.dart';
 import 'note_repository.dart';
 import 'note_sheet.dart' show formatDuration;
+import 'paper_meta.dart';
 
 // 导出到 Obsidian：一个文件夹，每本书一个文件、每条笔记一个文件，笔记之间用 [[链接]] 连起来。
 // 这里只生成文件内容（方便测试）；打包、保存、分享在 note_export.dart。
@@ -51,10 +52,30 @@ String _head(String s, int n) => s.length > n ? s.substring(0, n) : s;
 String _quoteText(Note n) =>
     n.quote.replaceAll(objectCharacter, '').replaceAll('\r', '').trim();
 
+/// 列表、关联里显示的一行：原文开头；PDF 笔记是页码（加上原文誊写的开头）
+String _labelOf(Note n) {
+  final q = _quoteText(n).replaceAll('\n', ' ');
+  if (!(n.anchor?.isPdf ?? false)) return q;
+  return q.isEmpty ? _pdfLabel(n) : '${_pdfLabel(n)} $q';
+}
+
+/// PDF 笔记的原文是图片：导出包里放在"附件"文件夹，笔记里嵌进去
+String vaultImagePath(Note n) => '$vaultRoot/附件/${n.id}.png';
+
+/// PDF 笔记（原文是图片）的说法："第 3 页 · 摘录"
+String _pdfLabel(Note n) {
+  final page = (n.anchor?.pdf?.page ?? 0) + 1;
+  final tag = n.tagList.firstOrNull;
+  return tag == null ? '第 $page 页' : '第 $page 页 · $tag';
+}
+
 /// 一条笔记的文件名（不带 .md）："书名 · 原文开头 (编号前 6 位)"。
 /// 原文选定后不会变，所以每次导出文件名都一样，再导出到同一个文件夹会覆盖成新的，链接不会断。
+/// PDF 笔记的原文誊写以后还会改：用页码起名
 String noteFileName(Note n, Book? book) {
-  final head = _quoteText(n).replaceAll('\n', ' ');
+  final head = n.anchor?.isPdf ?? false
+      ? _pdfLabel(n)
+      : _quoteText(n).replaceAll('\n', ' ');
   final short = head.length > 16 ? head.substring(0, 16) : head;
   final title = book?.title ?? '笔记';
   return safeFileName('$title · $short (${_head(n.id, 6)})');
@@ -138,7 +159,11 @@ List<VaultFile> buildVault({
         out.writeln('author: ${_yaml(b.author!.trim())}');
       }
       out.writeln('fingerprint: ${b.fingerprint}');
+      if (PaperMeta.decode(b.paperMeta)?.effectiveCitekey case final key?) {
+        out.writeln('citekey: ${_yaml(key)}');
+      }
     }
+    if (a?.pdf case final pdf?) out.writeln('page: ${pdf.page + 1}');
     final ch = chapter(n);
     if (ch.isNotEmpty) out.writeln('chapter: ${_yaml(ch)}');
     if (a?.percent case final p?) {
@@ -159,10 +184,19 @@ List<VaultFile> buildVault({
       ..writeln('updated: ${_dateTime(n.updatedAt)}')
       ..writeln('---')
       ..writeln();
-    for (final line in _quoteText(n).split('\n')) {
-      out.writeln('> ${line.trim()}');
+    if (a?.isPdf ?? false) {
+      // 原文是图片：嵌进来；原文誊写（有的话）接在下面
+      out
+        ..writeln('![[${vaultImagePath(n).substring(vaultRoot.length + 1)}]]')
+        ..writeln();
     }
-    out.writeln();
+    final quote = _quoteText(n);
+    if (quote.isNotEmpty) {
+      for (final line in quote.split('\n')) {
+        out.writeln('> ${line.trim()}');
+      }
+      out.writeln();
+    }
     if (n.hasText) {
       out
         ..writeln(n.body!.trim())
@@ -176,7 +210,7 @@ List<VaultFile> buildVault({
         ..writeln('## 关联')
         ..writeln();
       for (final t in targets) {
-        final label = _quoteText(t.note).replaceAll('\n', ' ');
+        final label = _labelOf(t.note);
         final short = label.length > 24 ? '${label.substring(0, 24)}…' : label;
         out.writeln(
           '- [[${fileOf(t)}|${short.replaceAll('|', ' ').replaceAll(']]', '')}]]',
@@ -207,11 +241,23 @@ List<VaultFile> buildVault({
       if (a2 != b2) return a2.compareTo(b2);
       return a3.compareTo(b3);
     });
+    final paper = PaperMeta.decode(b.paperMeta);
     final out = StringBuffer()
       ..writeln('---')
-      ..writeln('title: ${_yaml(b.title)}');
+      ..writeln('title: ${_yaml(paper?.title ?? b.title)}');
     if ((b.author ?? '').trim().isNotEmpty) {
       out.writeln('author: ${_yaml(b.author!.trim())}');
+    }
+    // 文献信息（论文）：作者、年份、期刊、DOI、citekey……和 Zotero 导出的属性同名
+    if (paper != null) {
+      for (final MapEntry(:key, :value) in paper.frontmatter().entries) {
+        if (key == 'title') continue;
+        out.writeln(
+          value is List
+              ? '$key: [${value.map((v) => _yaml('$v')).join(', ')}]'
+              : '$key: ${_yaml('$value')}',
+        );
+      }
     }
     out
       ..writeln('fingerprint: ${b.fingerprint}')
@@ -229,6 +275,17 @@ List<VaultFile> buildVault({
       ..writeln()
       ..writeln('# ${b.title}')
       ..writeln();
+    if (paper != null) {
+      out
+        ..writeln('> ${paper.citation()}')
+        ..writeln();
+      // 和 Zotero Integration / Citations 插件生成的文献笔记（默认文件名 @citekey）连起来
+      if (paper.effectiveCitekey case final key?) {
+        out
+          ..writeln('文献：[[@$key]]')
+          ..writeln();
+      }
+    }
     String? last;
     for (final item in list) {
       final ch = chapter(item.note);
@@ -239,7 +296,7 @@ List<VaultFile> buildVault({
           ..writeln();
         last = ch;
       }
-      final q = _quoteText(item.note).replaceAll('\n', ' ');
+      final q = _labelOf(item.note);
       final short = q.length > 30 ? '${q.substring(0, 30)}…' : q;
       out.writeln(
         '- [[${fileOf(item)}|${short.replaceAll('|', ' ').replaceAll(']]', '')}]]',

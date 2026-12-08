@@ -13,7 +13,6 @@ class MainActivity : AudioServiceActivity() {
     private var importChannel: ImportChannel? = null
     private var readerChannel: ReaderChannel? = null
     private var shareChannel: ShareChannel? = null
-    private var pdfChannel: PdfChannel? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -41,15 +40,6 @@ class MainActivity : AudioServiceActivity() {
         readerChannel = ReaderChannel(this, messenger)
         // 保存和分享：笔记卡片存相册、笔记导出 Markdown
         shareChannel = ShareChannel(this, messenger)
-        // PDF 简化版：系统自带的 PdfRenderer 渲染页面
-        pdfChannel?.dispose()
-        pdfChannel = PdfChannel(messenger)
-    }
-
-    override fun onDestroy() {
-        pdfChannel?.dispose()
-        pdfChannel = null
-        super.onDestroy()
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {

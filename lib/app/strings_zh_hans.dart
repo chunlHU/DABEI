@@ -46,7 +46,6 @@ class StringsZhHans {
   // PDF 简化版
   String get pdfErrorPassword => '这个 PDF 设了打开密码，暂时打不开';
   String get pdfErrorBroken => 'PDF 文件损坏或无法识别';
-  String get pdfErrorUnsupported => '这台设备上暂时不能打开 PDF';
   String pdfPageOf(int n, int total) => '第 $n / $total 页';
   String get importErrorMobi => 'MOBI / AZW3 文件损坏或无法识别';
   String get importErrorDrm => '这本书有版权保护（DRM），打不开。只能导入没有 DRM 的文件';
@@ -344,6 +343,12 @@ class StringsZhHans {
   String get readerToc => '目录';
   String readerTocBuilding(int percent, int found) =>
       '目录生成中… $percent%（已找到 $found 章）';
+  String get pdfThumbs => '缩略图';
+  String get tocShowTo => '显示到';
+  String get tocAllLevels => '全部';
+  String tocLevel(int n) => '$n 级';
+  String get tocExpand => '展开';
+  String get tocCollapse => '折叠';
   String get readerTocFailed => '目录生成失败，可以先按进度条阅读';
   String get readerPrevChapter => '上一章';
   String get readerNextChapter => '下一章';
@@ -618,7 +623,15 @@ class StringsZhHans {
   String get filterGroupBy => '分类方式';
   String get filterOnly => '只看';
   String get filterAll => '全部';
-  List<String> get groupByNames => const ['不分类', '标签', '作者', '状态', '字数', '书单'];
+  List<String> get groupByNames => const [
+    '不分类',
+    '资源类型',
+    '标签',
+    '作者',
+    '状态',
+    '字数',
+    '书单',
+  ];
   String get filterSort => '排序';
   List<String> get sortNames => const ['加入时间', '最近阅读', '进度', '书名', '字数'];
 
@@ -658,6 +671,11 @@ class StringsZhHans {
   String get suggestTagsTitle => '使用书自带的分类标签？';
   String get suggestTagsUse => '使用';
   String get suggestTagsSkip => '不用';
+  String pdfKindTitle(int n) =>
+      n == 1 ? '这份 PDF 是书籍还是文献？' : '这 $n 份 PDF 是书籍还是文献？';
+  String get pdfKindHint => '文献可以填文献信息、导出引用，问 AI 时默认不防剧透。以后可在书的详情里改。';
+  String get resourceKind => '资源类型';
+  String resourceKindSet(String kind) => '已设为$kind';
   String get confirm => '确定';
   String get done => '完成';
 
@@ -959,24 +977,77 @@ class StringsZhHans {
   String get coverSampleTitle => '山中岁月';
   String get coverSampleAuthor => '作者';
 
-  // PDF 卡片阅读
-  String get pdfModeLabel => '方式';
-  String get pdfModePages => '原页';
-  String get pdfModeCards => '卡片';
+  // PDF 阅读、编辑工具、笔记图片、文献信息
   String pdfPageN(int n) => '第 $n 页';
-  String get pdfRawHint => '这一页建议原版看';
-  String get pdfLowResPage => '这份扫描件分辨率偏低，按原页看更清楚';
-  String pdfLowRes(int dpi) => '这份扫描件分辨率偏低（约 $dpi dpi），放大后会糊，按原页看、双指放大更清楚';
-  String get pdfJoin => '接上';
-  String get pdfJoinSuggest => '像是同一段，接上？';
-  String get pdfUnjoin => '拆开';
-  String get pdfNoteHint => '在这张卡片上记一笔…';
-  String get pdfNoteSaved => '记下了';
-  String pdfCardQuote(int page) => '第 $page 页的一张卡片';
-  String get pdfOriginalHint => '原页面上框出的就是这张卡片，内容没有改动';
-  String get pdfMinimap => '这一页的全貌：框出的是现在读到的卡片';
-  String get pdfAnalyzing => '正在切分这一页…';
-  String get pdfCardsHint => '卡片阅读：按阅读顺序把页面切成一张张卡片，卡片就是原页面的截图。长按卡片看它在原页的位置';
+  String get pdfNoToc => '这个 PDF 没有目录，点一页跳过去';
+  String get pdfFixWidth => '固定宽度';
+  String get pdfFixWidthAgain => '按现在的宽度固定';
+  String get pdfFixWidthReset => '恢复默认';
+  String get pdfFixWidthDone => '已固定：以后缩小到这个宽度为止，仍然可以再放大';
+  String get pdfFixWidthNeedZoom => '先放大到左右正好铺满正文，再点固定';
+  String get pdfFixWidthResetDone => '已恢复：可以缩小到整页';
+  String get pdfExcerpt => '摘录';
+  String get pdfExcerptSaved => '已存为摘录笔记';
+  String get pdfTools => '编辑工具';
+  String get pdfToolSelect => '框选摘录';
+  String get pdfToolPen => '涂鸦笔';
+  String get pdfToolEraser => '橡皮';
+  String get pdfToolDone => '完成';
+  String get pdfToolsFold => '收起';
+  String get pdfSelectHint => '拖出一个框，框住要摘录的内容';
+  String get pdfPageColor => '页面颜色';
+  String get pdfPageTinted => '跟随背景';
+  String get pdfPageOriginal => '原样';
+  String get pdfFlowPaged => '左右翻页';
+  String get pdfFlowScroll => '上下连续';
+  String get pdfToolsExpanded => '展开';
+  String get pdfToolsFolded => '折叠';
+  String get pdfToolOpacity => '工具透明度';
+  String get pdfAutoSpeed => '自动阅读速度';
+  String get pdfNotesSide => '笔记栏';
+  String get pdfNotesRight => '在右边';
+  String get pdfNotesLeft => '在左边';
+  String get noteImageMissing => '摘录图片还没生成，打开这本书后会自动补上';
+  String get noteTranscript => '原文誊写';
+  String get noteExtractText => '提取文字';
+  String get noteNoTextLayer => '这一页没有文字层（扫描件），可以用 AI 誊写';
+  String get noteAiTranscribe => 'AI 誊写';
+  String get noteTranscriptMore => '展开';
+  String get noteTranscriptLess => '收起';
+  String get noteTranscriptHint => '把图片里的文字记在这里，方便搜索和导出';
+  String get noteTranscriptReplace => '替换已有的誊写？';
+  String get noteTranscriptReplaceOk => '替换';
+  String get transcribeNoAi => '先在设置里配置 AI（需要能看图的模型）';
+  String transcribeFailed(String error) => '誊写失败：$error';
+  String get transcribeUploadTitle => '把这张图片发给 AI？';
+  String transcribeUploadBody(String provider) =>
+      'AI 誊写会把摘录的图片发给你配置的 $provider，由它识别文字。只在你点按钮时发送，同意一次以后不再询问。';
+  String get citeTitle => '文献信息';
+  String get citeAdd => '添加文献信息';
+  String get citeEdit => '文献信息';
+  String get citeIntro =>
+      '论文、报告这类书可以记下文献信息：导出到 Obsidian 时写进笔记的属性，附上引用键，方便和 Zotero 等文献库对上。';
+  String get citePaste => '粘贴 BibTeX / RIS';
+  String get citePasteTitle => '粘贴 BibTeX 或 RIS';
+  String get citePasteHint => '@article{...} 或 TY  - JOUR ...';
+  String get citePasteOk => '识别';
+  String get citePasteBad => '没认出来，请确认是 BibTeX 或 RIS 格式';
+  String get citeFilled => '已填入';
+  String get citeFromPdf => '从 PDF 读取';
+  String get citePdfEmpty => 'PDF 里没有找到文献信息';
+  String get citePdfFilled => '已从 PDF 填入空着的项';
+  String get citeSaved => '已保存';
+  String get citeFieldTitle => '标题';
+  String get citeFieldAuthors => '作者';
+  String get citeFieldAuthorsHint => '一行一位，或用分号隔开';
+  String get citeFieldYear => '年份';
+  String get citeFieldPages => '页码';
+  String get citeFieldJournal => '期刊 / 会议';
+  String get citeFieldVolume => '卷';
+  String get citeFieldIssue => '期';
+  String get citeFieldPublisher => '出版者';
+  String get citeFieldUrl => '网址';
+  String citeCitekeyAuto(String key) => '留空就用 $key';
 
   // ---------------- 导入方式 ----------------
   String get importFromDevice => '从本机导入';
@@ -1120,6 +1191,11 @@ class StringsZhHans {
   String get aiSaved => '已保存';
   String get aiIncludeNotes => '问答时附带笔记全文';
   String get aiIncludeNotesHint => '关掉后，书房助手只知道每本书有几条笔记，看不到内容';
+  String get aiSpoilerGuard => '问这本书时防剧透';
+  String get aiSpoilerGuardCost =>
+      '注意：不防剧透时每次提问都会带上大量正文（最多约两万字），书很长时也只发当前页附近的一部分。问得多时很容易用掉很多 AI 额度，长篇小说建议保持防剧透。';
+  String get aiSpoilerGuardHint =>
+      '选中的资源类型只发读到的地方之前的内容，AI 也不说后面的情节；没选中的发全文（太长时只发一部分），适合论文。';
   String get aiShowFab => '显示 AI 助手按钮';
   String get aiShowFabHint => '浮在书库、书架、笔记页上，按住可以拖到别处；关掉后从"我的"页进入';
   String get aiFormat => '接口格式';

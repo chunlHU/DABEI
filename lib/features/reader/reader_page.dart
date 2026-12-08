@@ -81,8 +81,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
         book: book,
         noteId: widget.noteId,
       ),
-      // PDF 简化版：只显示页面
-      'pdf' => PdfReaderView(key: ValueKey(book.id), book: book),
+      'pdf' => PdfReaderView(
+        key: ValueKey(book.id),
+        book: book,
+        noteId: widget.noteId,
+      ),
       _ => TxtReaderView(
         key: ValueKey(book.id),
         book: book,

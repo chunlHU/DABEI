@@ -56,6 +56,24 @@ void main() {
     expect(progress.whereType<double>(), isNotEmpty);
   });
 
+  test('新导入的 PDF 列在提示里（导入后问是书籍还是文献），其他格式不问', () async {
+    final pdf = File(p.join(app.dir.path, 'src', '某篇论文.pdf'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync('%PDF-1.4\n%%EOF\n');
+    await controller().importSources([
+      (name: '某篇论文.pdf', open: () async => FileImportSource(pdf.path)),
+      src('test/fixtures/epub/epub3_basic.epub', 'b.epub'),
+    ]);
+    final n = notice()!;
+    expect(n.newPdfs, hasLength(1));
+    expect(n.newPdfs.single.$2, '某篇论文');
+    final row = await (app.db.select(
+      app.db.books,
+    )..where((b) => b.id.equals(n.newPdfs.single.$1))).getSingle();
+    expect(row.format, 'pdf');
+    expect(row.kind, isNull, reason: '没回答前按书籍算');
+  });
+
   test('"用其他应用打开"一个已在书架的文件：提示已在书架，并直接打开', () async {
     await controller().importSources([
       src('test/fixtures/txt/hui_classic.txt', 'a.txt'),

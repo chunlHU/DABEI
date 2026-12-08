@@ -1,22 +1,27 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
-import 'package:dabeidushu/app/feature_flags.dart';
 import 'package:dabeidushu/app/strings.dart';
 import 'package:dabeidushu/data/app_paths.dart';
 import 'package:dabeidushu/data/book_repository.dart';
 import 'package:dabeidushu/data/database.dart';
 import 'package:dabeidushu/features/bookshelf/import/import_service.dart';
+import 'package:dabeidushu/features/notes/note_repository.dart';
+import 'package:dabeidushu/features/pdf/engine/pdf_engine.dart';
+import 'package:dabeidushu/features/pdf/pdf_prefs.dart';
 import 'package:dabeidushu/features/pdf/pdf_reader_view.dart';
-import 'package:flutter/services.dart';
+import 'package:dabeidushu/features/pdf/pdf_surface.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import '../helpers/fake_pdf.dart';
 import '../helpers/test_app.dart';
 import '../helpers/test_db.dart';
 
-/// PDF 简化版：导入、记住页码、打开翻页（原生渲染用假的通道代替）。
+/// PDF：导入、记住页码、阅读页（菜单、目录、框选摘录、涂鸦）。PDFium 用假的引擎代替。
 void main() {
   group('导入和页码', () {
     late AppDatabase db;
@@ -104,58 +109,12 @@ void main() {
 
   group('阅读页', () {
     late TestApp app;
-    final calls = <MethodCall>[];
-    const channel = MethodChannel('dabeidushu/pdf');
 
-    setUp(() {
-      app = TestApp();
-      calls.clear();
-    });
-    tearDown(() async {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(channel, null);
-      await app.close();
-    });
+    setUp(() => app = TestApp());
+    tearDown(() => app.close());
 
-    void fakePdf({int pages = 3, String? error}) {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(channel, (call) async {
-            calls.add(call);
-            switch (call.method) {
-              case 'open':
-                if (error != null) throw PlatformException(code: error);
-                return {
-                  'id': 1,
-                  'widths': List.filled(pages, 600),
-                  'heights': List.filled(pages, 800),
-                };
-              case 'render':
-                final w = (call.arguments as Map)['width'] as int;
-                final h = w * 4 ~/ 3;
-                return {'width': w, 'height': h, 'pixels': _page(w, h)};
-              case 'renderRegion':
-                final w = (call.arguments as Map)['width'] as int;
-                return {
-                  'width': w,
-                  'height': w ~/ 2,
-                  'pixels': Uint8List(w * (w ~/ 2) * 4)
-                    ..fillRange(0, w * (w ~/ 2) * 4, 255),
-                };
-            }
-            return null;
-          });
-    }
-
-    Future<void> open(WidgetTester tester) async {
-      await app.addBook('p', '说明书', format: 'pdf');
-      final book = await app.db.select(app.db.books).getSingle();
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: app.overrides,
-          child: MaterialApp(home: PdfReaderView(book: book)),
-        ),
-      );
-      for (var i = 0; i < 5; i++) {
+    Future<void> settle(WidgetTester tester, [int n = 5]) async {
+      for (var i = 0; i < n; i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 20)),
         );
@@ -163,14 +122,46 @@ void main() {
       }
     }
 
-    testWidgets('打开显示第一页和页码；点右边翻到下一页并记住；点中间呼出菜单（页码、进度条）', (tester) async {
-      fakePdf();
-      await open(tester);
+    Future<void> open(
+      WidgetTester tester,
+      FakePdfEngine engine, {
+      PdfOpenProblem? error,
+    }) async {
+      // 手机竖屏（360×640）：页面 600×800 点按宽度铺满，上下居中
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await app.addBook('p', '说明书', format: 'pdf');
+      final book = await app.db.select(app.db.books).getSingle();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...app.overrides,
+            pdfEngineOpenerProvider.overrideWithValue(
+              engine.opener(error: error),
+            ),
+          ],
+          child: MaterialApp(home: PdfReaderView(book: book)),
+        ),
+      );
+      await settle(tester);
+    }
+
+    Future<void> openMenu(WidgetTester tester) async {
+      final size = tester.getSize(find.byType(PdfReaderView));
+      await tester.tapAt(Offset(size.width / 2, size.height / 3));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('打开显示第一页和页码；点右边翻到下一页并记住；点中间呼出菜单；关掉时关闭 PDF', (tester) async {
+      final engine = FakePdfEngine();
+      await open(tester, engine);
       expect(find.text('1 / 3'), findsOneWidget);
-      expect(calls.map((c) => c.method), containsAll(['open', 'render']));
+      expect(engine.calls, containsAll(['open', 'render']));
 
       final size = tester.getSize(find.byType(PdfReaderView));
-      await tester.tapAt(Offset(size.width * 0.9, size.height / 2));
+      await tester.tapAt(Offset(size.width * 0.9, size.height / 3));
       await tester.pumpAndSettle();
       expect(find.text('2 / 3'), findsOneWidget);
       // 记住页码（停一会儿才保存）
@@ -181,92 +172,224 @@ void main() {
       expect(await BookRepository(app.db, app.paths).loadPdfPage('p'), 1);
 
       // 中间点一下：等一下确认不是双击，再呼出菜单
-      await tester.tapAt(Offset(size.width / 2, size.height / 2));
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.pumpAndSettle();
-      expect(find.text('第 2 / 3 页'), findsOneWidget);
+      await openMenu(tester);
+      expect(find.textContaining('第 2 / 3 页'), findsOneWidget);
       expect(find.byType(Slider), findsOneWidget);
-      expect(find.text(S.pdfModeCards), findsNothing, reason: '卡片阅读暂不提供');
+      expect(find.text(S.listen), findsNothing, reason: 'PDF 没有听书');
 
       await app.unmount(tester);
-      expect(calls.last.method, 'close');
+      await settle(tester);
+      expect(engine.closed, isTrue);
     });
 
-    testWidgets('卡片阅读：菜单里换成"卡片"，页面切成卡片；卡片下面记笔记记在这张卡上；下次打开还是卡片', (tester) async {
-      FeatureFlags.pdfCards = true;
-      addTearDown(() => FeatureFlags.pdfCards = false);
-      fakePdf();
-      await open(tester);
-      final size = tester.getSize(find.byType(PdfReaderView));
-      Future<void> settle() async {
-        for (var i = 0; i < 20; i++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 20)),
-          );
-          await tester.pump();
-        }
-      }
-
-      await tester.tapAt(Offset(size.width / 2, size.height / 2));
-      await tester.pump(const Duration(milliseconds: 300));
+    testWidgets('有目录：菜单里显示章节名，目录点一项跳过去', (tester) async {
+      final engine = FakePdfEngine(
+        pages: 6,
+        toc: const [PdfTocEntry('第一章 起步', 1, 0), PdfTocEntry('第二章 深入', 1, 3)],
+      );
+      await open(tester, engine);
+      await openMenu(tester);
+      expect(find.textContaining('第一章 起步'), findsOneWidget);
+      await tester.tap(find.text(S.readerToc).first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('卡片'));
-      await settle();
-      expect(find.text('第 1 页'), findsOneWidget);
-      // 假页面上有两段字：每页切成两张卡，每张下面一个笔记框（屏幕上放得下不止一页）
-      expect(find.byType(TextField), findsAtLeastNWidgets(2));
-      final layout = find.byWidgetPredicate(
-        (w) => w is Text && w.data == '第 2 页',
+      // 左边有页面缩略图
+      Finder thumb(int n) => find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('$n'),
       );
-      expect(layout, findsOneWidget);
-      expect(
-        tester.getTopLeft(find.byType(TextField).at(1)).dy,
-        lessThan(tester.getTopLeft(layout).dy),
-        reason: '第 1 页有两张卡',
-      );
-
-      await tester.enterText(find.byType(TextField).first, '这一段要再看一遍');
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await settle();
-      final notes = await app.db.select(app.db.notes).get();
-      expect(notes.single.body, '这一段要再看一遍');
-      expect(notes.single.locator, contains('"t":"pdf"'));
-      expect(find.text('这一段要再看一遍'), findsOneWidget, reason: '笔记显示在卡片下面');
-      expect(
-        await BookRepository(app.db, app.paths).getSetting('pdf.mode.p'),
-        'cards',
-      );
+      expect(thumb(1), findsOneWidget);
+      await tester.tap(find.text('第二章 深入'));
+      await tester.pumpAndSettle();
+      await settle(tester);
+      expect(find.text('4 / 6'), findsOneWidget);
+      // 缩略图点一页跳过去
+      await openMenu(tester);
+      await tester.tap(find.text(S.readerToc).first);
+      await tester.pumpAndSettle();
+      await tester.tap(thumb(2));
+      await tester.pumpAndSettle();
+      await settle(tester);
+      expect(find.text('2 / 6'), findsOneWidget);
       await app.unmount(tester);
-      await tester.pump(const Duration(seconds: 3));
+      await settle(tester);
+    });
+
+    testWidgets('双击放大后右上角出现"固定宽度"：固定后按这本书记住，恢复默认就删掉', (tester) async {
+      await open(tester, FakePdfEngine());
+      final r = tester.getRect(find.byType(PdfReaderView));
+      expect(find.text(S.pdfFixWidth), findsNothing);
+      await tester.tapAt(r.center);
+      await tester.pump(const Duration(milliseconds: 80));
+      await tester.tapAt(r.center);
+      await tester.pump();
+      expect(find.text(S.pdfFixWidth), findsOneWidget);
+
+      await tester.tap(find.text(S.pdfFixWidth));
+      await settle(tester);
+      final repo = BookRepository(app.db, app.paths);
+      final raw = await repo.getSetting('pdf.crop.p');
+      final crop = PdfCrop.fromJson(jsonDecode(raw!))!;
+      // 以屏幕中间放大 2.5 倍：看到的是页宽中间的四成
+      expect(crop.left, closeTo(0.3, 0.01));
+      expect(crop.right, closeTo(0.7, 0.01));
+      expect(find.text(S.pdfFixWidthReset), findsOneWidget);
+      // 固定后只能上下拖（左右不晃），左右划照常翻页
+      final iv = tester.widget<InteractiveViewer>(
+        find.byType(InteractiveViewer).first,
+      );
+      expect(iv.panAxis, PanAxis.vertical);
+      await tester.fling(find.byType(PageView), const Offset(-250, 0), 1500);
+      await tester.pumpAndSettle();
+      expect(find.text('2 / 3'), findsOneWidget);
+
+      await tester.tap(find.text(S.pdfFixWidthReset));
+      await settle(tester);
+      expect(await repo.getSetting('pdf.crop.p'), isNull);
+      // 4 秒后按钮自己收起
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.text(S.pdfFixWidth), findsNothing);
+      await app.unmount(tester);
+      await settle(tester);
+    });
+
+    testWidgets('上下连续时从笔记"跳到原文"打开：停在笔记那一页、框在屏幕里，不回到上次读到的页', (tester) async {
+      final engine = FakePdfEngine(pages: 6);
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await app.addBook('p', '说明书', format: 'pdf');
+      final repo = BookRepository(app.db, app.paths);
+      await repo.setSetting(
+        PdfPrefsController.key,
+        jsonEncode({'scroll': true}),
+      );
+      await repo.savePdfPage('p', 1, 6);
+      const box = Rect.fromLTRB(0.1, 0.6, 0.9, 0.7);
+      final id = await NoteRepository(app.db, app.paths).add(
+        bookId: 'p',
+        kind: NoteKind.text,
+        anchor: NoteAnchor.pdfRegion(4, box),
+        quote: '',
+        tags: const ['摘录'],
+      );
+      final book = await app.db.select(app.db.books).getSingle();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...app.overrides,
+            pdfEngineOpenerProvider.overrideWithValue(engine.opener()),
+          ],
+          child: MaterialApp(
+            home: PdfReaderView(book: book, noteId: id),
+          ),
+        ),
+      );
+      await settle(tester, 10);
+      expect(find.byType(PdfScrollSurface), findsOneWidget);
+      expect(find.text('5 / 6'), findsOneWidget);
+      final surface = tester.state<PdfScrollSurfaceState>(
+        find.byType(PdfScrollSurface),
+      );
+      final page = surface.pageRect(4)!;
+      final y = page.top + box.center.dy * page.height;
+      expect(y, inInclusiveRange(0, surface.viewSize.height));
+      await app.unmount(tester);
+      await settle(tester);
     });
 
     testWidgets('有密码的 PDF：提示打不开，可以返回', (tester) async {
-      fakePdf(error: 'password');
-      await open(tester);
+      await open(tester, FakePdfEngine(), error: PdfOpenProblem.password);
       expect(find.text('这个 PDF 设了打开密码，暂时打不开'), findsOneWidget);
       expect(find.bySemanticsLabel('返回'), findsOneWidget);
       await app.unmount(tester);
     });
-  });
-}
 
-/// 假的页面：白底，上下两段"字"（一段四行，段间空一大块）
-Uint8List _page(int w, int h) {
-  final px = Uint8List(w * h * 4)..fillRange(0, w * h * 4, 255);
-  void bar(double l, double t, double r, double b) {
-    for (var y = (t * h).round(); y < (b * h).round(); y++) {
-      for (var x = (l * w).round(); x < (r * w).round(); x++) {
-        final i = (y * w + x) * 4;
-        px[i] = px[i + 1] = px[i + 2] = 20;
+    testWidgets('框选摘录：拖出一个框 → 摘录 → 新建笔记（带图片），能一键提取框里的文字', (tester) async {
+      // 文字层：页面上方一行字（占页宽 0.1–0.9，高 0.1–0.14）
+      const line = '框住的这一行字';
+      final engine = FakePdfEngine(
+        texts: {
+          0: PdfPageText(line, [
+            for (var i = 0; i < line.length; i++)
+              Rect.fromLTWH(0.1 + i * 0.1, 0.1, 0.08, 0.04),
+          ]),
+        },
+      );
+      await open(tester, engine);
+      await tester.tap(find.bySemanticsLabel(S.pdfToolSelect));
+      await tester.pumpAndSettle();
+      expect(find.text(S.pdfSelectHint), findsOneWidget);
+
+      final page = tester.getRect(find.byType(PdfReaderView));
+      final pageTop = page.top + (page.height - page.width * 4 / 3) / 2;
+      Offset at(double x, double y) =>
+          Offset(page.left + page.width * x, pageTop + page.width * 4 / 3 * y);
+      final g = await tester.startGesture(at(0.05, 0.05));
+      await g.moveTo(at(0.5, 0.1));
+      await g.moveTo(at(0.95, 0.2));
+      await g.up();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(S.pdfExcerpt));
+      await settle(tester, 10);
+      await tester.pumpAndSettle();
+
+      expect(find.text(S.noteTranscript), findsOneWidget);
+      await tester.tap(find.text(S.noteExtractText));
+      await settle(tester);
+      expect(find.text(line), findsOneWidget);
+      await tester.tap(find.text(S.noteSave));
+      await settle(tester, 10);
+
+      final note = (await app.db.select(app.db.notes).get()).single;
+      final a = NoteAnchor.parse(note.locator)!;
+      expect(a.pdf!.page, 0);
+      expect(a.pdf!.rect.left, closeTo(0.05, 0.02));
+      expect(note.quote, line);
+      expect(note.tags, contains('摘录'));
+      expect(
+        File(app.paths.abs(NoteRepository.imagePathFor(note.id))).existsSync(),
+        isTrue,
+        reason: '框住的一块存成图片',
+      );
+      await app.unmount(tester);
+      await settle(tester);
+    });
+
+    testWidgets('涂鸦：画一笔，这一页自动成为一条"涂鸦"笔记（整页截图）；橡皮擦掉后笔记也删掉', (tester) async {
+      final engine = FakePdfEngine();
+      await open(tester, engine);
+      await tester.tap(find.bySemanticsLabel(S.pdfToolPen));
+      await tester.pumpAndSettle();
+      final r = tester.getRect(find.byType(PdfReaderView));
+      final g = await tester.startGesture(r.center);
+      for (var i = 1; i <= 8; i++) {
+        await g.moveTo(r.center + Offset(i * 10, i * 4));
       }
-    }
-  }
+      await g.up();
+      await tester.pump(const Duration(seconds: 1));
+      await settle(tester, 10);
 
-  for (final top in [0.12, 0.5]) {
-    for (var k = 0; k < 4; k++) {
-      final y = top + k * 0.03;
-      bar(k == 0 ? 0.14 : 0.1, y, k == 3 ? 0.6 : 0.9, y + 0.018);
-    }
-  }
-  return px;
+      var notes = await app.db.select(app.db.notes).get();
+      expect(notes.single.tags, contains('涂鸦'));
+      expect(
+        File(app.paths.abs(NoteRepository.imagePathFor(notes.single.id)))
+            .existsSync(),
+        isTrue,
+      );
+      final marks = await app.db.select(app.db.marks).get();
+      expect(marks.single.style, 'ink');
+
+      await tester.tap(find.bySemanticsLabel(S.pdfToolEraser));
+      await tester.pumpAndSettle();
+      final e = await tester.startGesture(r.center + const Offset(40, 16));
+      await e.moveTo(r.center + const Offset(42, 17));
+      await e.up();
+      await tester.pump(const Duration(seconds: 1));
+      await settle(tester, 10);
+      notes = await app.db.select(app.db.notes).get();
+      expect(notes.where((n) => n.deletedAt == null), isEmpty);
+      await app.unmount(tester);
+      await settle(tester);
+    });
+  });
 }

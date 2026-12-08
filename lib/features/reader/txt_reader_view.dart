@@ -418,10 +418,17 @@ class _TxtReaderViewState extends ConsumerState<TxtReaderView>
     final s = _session, p = _pager;
     if (s == null || p == null) return;
     final current = p.section;
+    final level = await loadTocLevel(_repo, _bookId);
+    if (!mounted) return;
     final picked = await showTocSheet<int>(
       context,
-      (ctx, height) =>
-          _TxtToc(session: s, currentSection: current, height: height),
+      (ctx, height) => _TxtToc(
+        session: s,
+        currentSection: current,
+        height: height,
+        savedLevel: level,
+        onLevel: (n) => unawaited(saveTocLevel(_repo, _bookId, n)),
+      ),
     );
     if (picked != null) {
       setMenu(false);
@@ -541,7 +548,7 @@ class _TxtReaderViewState extends ConsumerState<TxtReaderView>
                     ).chapterAt(s.offsetOfPercent(v))]
                     .title,
       onJump: s == null ? null : (v) => unawaited(_jumpToPercent(v)),
-      onToc: _showToc,
+      onToc: () => unawaited(_showToc()),
       onNotes: () {
         setMenu(false);
         showBookNotes();
@@ -568,11 +575,15 @@ class _TxtToc extends StatelessWidget {
     required this.session,
     required this.currentSection,
     required this.height,
+    this.savedLevel,
+    this.onLevel,
   });
 
   final TxtSession session;
   final int currentSection;
   final double height;
+  final int? savedLevel;
+  final ValueChanged<int>? onLevel;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<IndexStatus>(
@@ -608,7 +619,13 @@ class _TxtToc extends StatelessWidget {
           for (var k = 0; k < items.length; k++) {
             if (items[k].target <= currentSection) current = k;
           }
-          return TocList(items: items, current: current, height: height);
+          return TocList(
+            items: items,
+            current: current,
+            height: height,
+            savedLevel: savedLevel,
+            onLevel: onLevel,
+          );
         },
       );
     },

@@ -7,8 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/app_paths.dart';
 import '../../data/providers.dart';
 import '../../platform/import_channel.dart';
-import '../../platform/pdf_channel.dart';
 import '../bookshelf/import/import_service.dart';
+import '../pdf/engine/pdf_engine.dart';
 import 'cloud_config.dart';
 import 'cloud_sync.dart';
 import 'sync_backend.dart';
@@ -241,7 +241,7 @@ class CloudSyncController extends Notifier<CloudSyncState> {
     final service = ImportService(
       repo: ref.read(bookRepositoryProvider),
       paths: paths,
-      pdfCover: PdfChannel.coverPng,
+      pdfCover: pdfCoverPng,
     );
     await engine.syncFiles(
       attach: service.attachFile,

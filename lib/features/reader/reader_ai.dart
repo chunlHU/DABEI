@@ -4,7 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/strings.dart';
+import '../../data/providers.dart';
+import '../../data/resource_kind.dart';
 import '../ai/ai_chat_sheet.dart';
+import '../ai/ai_config.dart';
 import '../ai/ai_context.dart';
 import '../ai/ai_data.dart';
 import '../ai/ai_dock.dart';
@@ -14,7 +17,8 @@ import 'render/content.dart';
 /// 阅读页的 AI 问答：底部菜单里自动阅读小按钮旁边的入口。
 ///
 /// 每次提问时从当前页往前收集已读的正文（用听书的章节来源，和页面上显示的一样，已净化），
-/// 只发到当前页为止，不剧透。往前收集有上限：书很长时只取后面一部分，再加上目录和与问题有关的段落。
+/// 防剧透时只发到当前页为止；这种资源类型在设置里关了防剧透时（文献默认关）也往后收集。
+/// 收集有上限：书很长时只取当前页附近的一部分，再加上目录和与问题有关的段落。
 mixin ReaderAi<T extends ConsumerStatefulWidget> on ReaderListen<T> {
   /// 读到全书的多少（0–1）；TXT / EPUB 阅读页里覆盖
   double? get readPercent => null;
@@ -84,7 +88,9 @@ mixin ReaderAi<T extends ConsumerStatefulWidget> on ReaderListen<T> {
     if (p == null || page == null) {
       return BookAskInfo(title: bookTitle, author: bookAuthor);
     }
+    final guard = await spoilerGuardOf(ref, bookId);
     var c = page.layout.content;
+    final cur = c;
     final end = p.pageEndOffset ?? c.end;
     final reversed = <ReadSection>[ReadSection(_title(c), textOf(c, end: end))];
     final book = createListenBook();
@@ -105,6 +111,30 @@ mixin ReaderAi<T extends ConsumerStatefulWidget> on ReaderListen<T> {
       chars += t.length;
       reversed.add(ReadSection(_title(c), t));
     }
+    // 不防剧透：接着往后收集（同样有上限）
+    final after = <ReadSection>[];
+    var toEnd = true;
+    if (!guard) {
+      final rest = textOf(cur, start: end);
+      if (rest.isNotEmpty) after.add(ReadSection(_title(cur), rest));
+      chars = rest.length;
+      var at = cur;
+      clock.reset();
+      while (true) {
+        final next = await book.after(at);
+        if (next == null) break;
+        if (after.length >= maxSections ||
+            chars >= maxChars ||
+            clock.elapsed > maxTime) {
+          toEnd = false;
+          break;
+        }
+        at = await book.content(next.section);
+        final t = textOf(at, start: next.from);
+        chars += t.length;
+        after.add(ReadSection(_title(at), t));
+      }
+    }
     return BookAskInfo(
       title: bookTitle,
       author: bookAuthor,
@@ -112,18 +142,29 @@ mixin ReaderAi<T extends ConsumerStatefulWidget> on ReaderListen<T> {
       chapter: _title(page.layout.content),
       sections: reversed.reversed.toList(),
       fromStart: fromStart,
+      spoilerGuard: guard,
+      after: after,
+      toEnd: toEnd,
     );
   }
 
   String? _title(SectionContent c) => listenChapterTitle(c);
 }
 
-/// 一节的纯文字（一段一行）；[end] 不为空时只取这个位置之前的段落
-String textOf(SectionContent c, {int? end}) {
+/// 这本书问 AI 时防不防剧透：按书的资源类型查设置（找不到书时按书籍算）
+Future<bool> spoilerGuardOf(WidgetRef ref, String bookId) async {
+  final b = await ref.read(bookRepositoryProvider).byId(bookId);
+  final kind = b == null ? ResourceKind.book : ResourceKind.of(b);
+  return ref.read(aiSettingsProvider).guardsSpoilers(kind);
+}
+
+/// 一节的纯文字（一段一行）；[end] 不为空时只取这个位置之前的段落，[start] 不为空时只取从这里起的段落
+String textOf(SectionContent c, {int? start, int? end}) {
   final buf = StringBuffer();
   for (final b in c.blocks) {
     if (b is! TextBlock) continue;
     if (end != null && b.offset >= end) break;
+    if (start != null && b.offset < start) continue;
     final t = b.text.replaceAll('￼', '').trim();
     if (t.isEmpty) continue;
     if (buf.isNotEmpty) buf.write('\n');

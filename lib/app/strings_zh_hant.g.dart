@@ -103,9 +103,6 @@ class StringsZhHant extends StringsZhHans {
   String get pdfErrorBroken => 'PDF 檔案損壞或無法識別';
 
   @override
-  String get pdfErrorUnsupported => '這臺裝置上暫時不能開啟 PDF';
-
-  @override
   String pdfPageOf(int n, int total) => '第 $n / $total 頁';
 
   @override
@@ -859,6 +856,21 @@ class StringsZhHant extends StringsZhHans {
       '目錄生成中… $percent%（已找到 $found 章）';
 
   @override
+  String get pdfThumbs => '縮圖';
+
+  @override
+  String get tocShowTo => '顯示到';
+
+  @override
+  String tocLevel(int n) => '$n 級';
+
+  @override
+  String get tocExpand => '展開';
+
+  @override
+  String get tocCollapse => '摺疊';
+
+  @override
   String get readerTocFailed => '目錄生成失敗，可以先按進度條閱讀';
 
   @override
@@ -1453,7 +1465,15 @@ class StringsZhHant extends StringsZhHans {
   String get filterGroupBy => '分類方式';
 
   @override
-  List<String> get groupByNames => const ['不分類', '標籤', '作者', '狀態', '字數', '書單'];
+  List<String> get groupByNames => const [
+    '不分類',
+    '資源型別',
+    '標籤',
+    '作者',
+    '狀態',
+    '字數',
+    '書單',
+  ];
 
   @override
   List<String> get sortNames => const ['加入時間', '最近閱讀', '進度', '書名', '字數'];
@@ -1531,6 +1551,19 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get suggestTagsTitle => '使用書自帶的分類標籤？';
+
+  @override
+  String pdfKindTitle(int n) =>
+      n == 1 ? '這份 PDF 是書籍還是文獻？' : '這 $n 份 PDF 是書籍還是文獻？';
+
+  @override
+  String get pdfKindHint => '文獻可以填文獻資訊、匯出引用，問 AI 時預設不防劇透。以後可在書的詳情裡改。';
+
+  @override
+  String get resourceKind => '資源型別';
+
+  @override
+  String resourceKindSet(String kind) => '已設為$kind';
 
   @override
   String get confirm => '確定';
@@ -2186,43 +2219,168 @@ class StringsZhHant extends StringsZhHans {
   String get coverSampleTitle => '山中歲月';
 
   @override
-  String get pdfModePages => '原頁';
-
-  @override
   String pdfPageN(int n) => '第 $n 頁';
 
   @override
-  String get pdfRawHint => '這一頁建議原版看';
+  String get pdfNoToc => '這個 PDF 沒有目錄，點一頁跳過去';
 
   @override
-  String get pdfLowResPage => '這份掃描件解析度偏低，按原頁看更清楚';
+  String get pdfFixWidth => '固定寬度';
 
   @override
-  String pdfLowRes(int dpi) => '這份掃描件解析度偏低（約 $dpi dpi），放大後會糊，按原頁看、雙指放大更清楚';
+  String get pdfFixWidthAgain => '按現在的寬度固定';
 
   @override
-  String get pdfUnjoin => '拆開';
+  String get pdfFixWidthReset => '恢復預設';
 
   @override
-  String get pdfNoteHint => '在這張卡片上記一筆…';
+  String get pdfFixWidthDone => '已固定：以後縮小到這個寬度為止，仍然可以再放大';
 
   @override
-  String get pdfNoteSaved => '記下了';
+  String get pdfFixWidthNeedZoom => '先放大到左右正好鋪滿正文，再點固定';
 
   @override
-  String pdfCardQuote(int page) => '第 $page 頁的一張卡片';
+  String get pdfFixWidthResetDone => '已恢復：可以縮小到整頁';
 
   @override
-  String get pdfOriginalHint => '原頁面上框出的就是這張卡片，內容沒有改動';
+  String get pdfExcerpt => '摘錄';
 
   @override
-  String get pdfMinimap => '這一頁的全貌：框出的是現在讀到的卡片';
+  String get pdfExcerptSaved => '已存為摘錄筆記';
 
   @override
-  String get pdfAnalyzing => '正在切分這一頁…';
+  String get pdfTools => '編輯工具';
 
   @override
-  String get pdfCardsHint => '卡片閱讀：按閱讀順序把頁面切成一張張卡片，卡片就是原頁面的截圖。長按卡片看它在原頁的位置';
+  String get pdfToolSelect => '框選摘錄';
+
+  @override
+  String get pdfToolPen => '塗鴉筆';
+
+  @override
+  String get pdfSelectHint => '拖出一個框，框住要摘錄的內容';
+
+  @override
+  String get pdfPageColor => '頁面顏色';
+
+  @override
+  String get pdfPageTinted => '跟隨背景';
+
+  @override
+  String get pdfPageOriginal => '原樣';
+
+  @override
+  String get pdfFlowPaged => '左右翻頁';
+
+  @override
+  String get pdfFlowScroll => '上下連續';
+
+  @override
+  String get pdfToolsExpanded => '展開';
+
+  @override
+  String get pdfToolsFolded => '摺疊';
+
+  @override
+  String get pdfAutoSpeed => '自動閱讀速度';
+
+  @override
+  String get pdfNotesSide => '筆記欄';
+
+  @override
+  String get pdfNotesRight => '在右邊';
+
+  @override
+  String get pdfNotesLeft => '在左邊';
+
+  @override
+  String get noteImageMissing => '摘錄圖片還沒生成，開啟這本書後會自動補上';
+
+  @override
+  String get noteTranscript => '原文謄寫';
+
+  @override
+  String get noteNoTextLayer => '這一頁沒有文字層（掃描件），可以用 AI 謄寫';
+
+  @override
+  String get noteAiTranscribe => 'AI 謄寫';
+
+  @override
+  String get noteTranscriptMore => '展開';
+
+  @override
+  String get noteTranscriptHint => '把圖片裡的文字記在這裡，方便搜尋和匯出';
+
+  @override
+  String get noteTranscriptReplace => '替換已有的謄寫？';
+
+  @override
+  String get noteTranscriptReplaceOk => '替換';
+
+  @override
+  String get transcribeNoAi => '先在設定裡配置 AI（需要能看圖的模型）';
+
+  @override
+  String transcribeFailed(String error) => '謄寫失敗：$error';
+
+  @override
+  String get transcribeUploadTitle => '把這張圖片發給 AI？';
+
+  @override
+  String transcribeUploadBody(String provider) =>
+      'AI 謄寫會把摘錄的圖片發給你配置的 $provider，由它識別文字。只在你點按鈕時傳送，同意一次以後不再詢問。';
+
+  @override
+  String get citeTitle => '文獻資訊';
+
+  @override
+  String get citeAdd => '新增文獻資訊';
+
+  @override
+  String get citeEdit => '文獻資訊';
+
+  @override
+  String get citeIntro =>
+      '論文、報告這類書可以記下文獻資訊：匯出到 Obsidian 時寫進筆記的屬性，附上引用鍵，方便和 Zotero 等文獻庫對上。';
+
+  @override
+  String get citePaste => '貼上 BibTeX / RIS';
+
+  @override
+  String get citePasteTitle => '貼上 BibTeX 或 RIS';
+
+  @override
+  String get citePasteOk => '識別';
+
+  @override
+  String get citePasteBad => '沒認出來，請確認是 BibTeX 或 RIS 格式';
+
+  @override
+  String get citeFromPdf => '從 PDF 讀取';
+
+  @override
+  String get citePdfEmpty => 'PDF 裡沒有找到文獻資訊';
+
+  @override
+  String get citePdfFilled => '已從 PDF 填入空著的項';
+
+  @override
+  String get citeSaved => '已儲存';
+
+  @override
+  String get citeFieldTitle => '標題';
+
+  @override
+  String get citeFieldAuthorsHint => '一行一位，或用分號隔開';
+
+  @override
+  String get citeFieldPages => '頁碼';
+
+  @override
+  String get citeFieldJournal => '期刊 / 會議';
+
+  @override
+  String get citeFieldUrl => '網址';
 
   @override
   String get importFromDevice => '從本機匯入';
@@ -2510,6 +2668,17 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get aiIncludeNotesHint => '關掉後，書房助手只知道每本書有幾條筆記，看不到內容';
+
+  @override
+  String get aiSpoilerGuard => '問這本書時防劇透';
+
+  @override
+  String get aiSpoilerGuardCost =>
+      '注意：不防劇透時每次提問都會帶上大量正文（最多約兩萬字），書很長時也只發當前頁附近的一部分。問得多時很容易用掉很多 AI 額度，長篇小說建議保持防劇透。';
+
+  @override
+  String get aiSpoilerGuardHint =>
+      '選中的資源型別只發讀到的地方之前的內容，AI 也不說後面的情節；沒選中的發全文（太長時只發一部分），適合論文。';
 
   @override
   String get aiShowFab => '顯示 AI 助手按鈕';

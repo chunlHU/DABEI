@@ -61,7 +61,7 @@ class AppDatabase extends _$AppDatabase {
   int get schemaVersion => currentSchema;
 
   /// 现在的数据库版本（备份里的版本比它新时不能恢复）
-  static const currentSchema = 8;
+  static const currentSchema = 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -143,6 +143,8 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(books, books.readState);
         await m.createTable(paperBooks);
       }
+      if (from < 9) await m.addColumn(books, books.paperMeta);
+      if (from < 10) await m.addColumn(books, books.kind);
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');

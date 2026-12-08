@@ -212,6 +212,16 @@ void main() {
       isTrue,
     );
     expect(await db.select(db.paperBooks).get(), isEmpty);
+    // 升到 9：书多了文献信息一列（原来的都是空）
+    expect(
+      (await db.select(db.books).get()).every((b) => b.paperMeta == null),
+      isTrue,
+    );
+    // 升到 10：书多了资源类型一列（原来的都是空，按格式推断）
+    expect(
+      (await db.select(db.books).get()).every((b) => b.kind == null),
+      isTrue,
+    );
     // 升级后索引还在
     final idx = await db
         .customSelect(

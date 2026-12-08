@@ -1,6 +1,7 @@
 /// 发给模型的背景资料：阅读中是这本书已经读过的部分，阅读外是书架、标签、笔记、阅读记录。
 ///
-/// 只发用户读到的地方之前的内容（不剧透，也省流量）；字数有上限，超过时只留最近读的和与问题有关的段落。
+/// 防剧透时只发用户读到的地方之前的内容（也省流量）；不防剧透时（文献默认如此，设置里可改）
+/// 也发当前页之后的部分。字数有上限，超过时只留当前页附近的和与问题有关的段落。
 library;
 
 /// 已读部分的一节（按阅读顺序）
@@ -20,6 +21,9 @@ class BookAskInfo {
     this.chapter,
     this.sections = const [],
     this.fromStart = true,
+    this.spoilerGuard = true,
+    this.after = const [],
+    this.toEnd = true,
   });
 
   final String title;
@@ -34,6 +38,15 @@ class BookAskInfo {
 
   /// [sections] 是不是从书的开头开始的（太长时只取了后面一部分）
   final bool fromStart;
+
+  /// 防剧透：只用读过的部分，也让模型别说后面的。关掉时 [after] 里是当前页之后的内容
+  final bool spoilerGuard;
+
+  /// 当前页之后的部分（从前往后；防剧透时总是空的）
+  final List<ReadSection> after;
+
+  /// [after] 是不是一直到书的末尾（太长时只取了前面一部分）
+  final bool toEnd;
 }
 
 /// 每次提问最多带多少字的正文：最近读的 + 和问题有关的段落
@@ -62,6 +75,7 @@ String bookSystemPrompt(
     }
     out.writeln('。');
   }
+  if (!b.spoilerGuard) return _openPrompt(out, b, question, recent, snippets);
   out
     ..writeln()
     ..writeln('回答要求：')
@@ -102,6 +116,90 @@ String bookSystemPrompt(
       ..writeln(recentText);
   }
   return out.toString().trimRight();
+}
+
+/// 不防剧透（文献等）：全文都可以用。放得下就发全文，放不下就发和问题有关的段落，
+/// 再加当前页前后的内容（前面多一些）
+String _openPrompt(
+  StringBuffer out,
+  BookAskInfo b,
+  String question,
+  int recent,
+  int snippets,
+) {
+  final all = [...b.sections, ...b.after];
+  out
+    ..writeln()
+    ..writeln('回答要求：')
+    ..writeln('- 以下面提供的内容为准，可以用到全文（包括用户还没读到的部分）。')
+    ..writeln('- 资料里没有、你也不确定的，直接说不知道，不要编造。')
+    ..writeln('- 用简洁的中文回答，可以分点，不要用表格。');
+  final toc = _toc(all);
+  if (toc.isNotEmpty) {
+    out
+      ..writeln()
+      ..writeln('【目录】')
+      ..writeln(toc);
+  }
+  final whole = b.fromStart && b.toEnd;
+  if (whole && _total(all) <= recent + snippets) {
+    out
+      ..writeln()
+      ..writeln('【全文】')
+      ..writeln(_forward(all, recent + snippets));
+    return out.toString().trimRight();
+  }
+  final head = b.after.isEmpty ? recent : recent * 2 ~/ 3;
+  final before = _recent(b.sections, head);
+  final next = _forward(b.after, recent - head);
+  final related = findSnippets(
+    all,
+    questionTerms(question),
+    budget: snippets,
+    exclude: '$before\n$next',
+  );
+  if (related.isNotEmpty) {
+    out
+      ..writeln()
+      ..writeln('【全文里和问题有关的段落（按书中顺序）】')
+      ..writeln(related.join('\n…\n'));
+  }
+  if (before.isNotEmpty) {
+    out
+      ..writeln()
+      ..writeln('【当前页和之前的内容】')
+      ..writeln(before);
+  }
+  if (next.isNotEmpty) {
+    out
+      ..writeln()
+      ..writeln('【当前页之后的内容】')
+      ..writeln(next);
+  }
+  return out.toString().trimRight();
+}
+
+/// 从头往后取 [budget] 个字（整段地取，带上章节名）
+String _forward(List<ReadSection> sections, int budget) {
+  final parts = <String>[];
+  var left = budget;
+  for (final s in sections) {
+    if (left <= 0) break;
+    var text = s.text.trim();
+    if (text.isEmpty) continue;
+    if (text.length > left) {
+      // 取到放得下的最后一整段
+      final nl = text.lastIndexOf('\n', left);
+      if (nl <= 0) break;
+      text = text.substring(0, nl);
+      left = 0;
+    } else {
+      left -= text.length;
+    }
+    final t = s.title?.trim();
+    parts.add(t == null || t.isEmpty ? text : '## $t\n$text');
+  }
+  return parts.join('\n\n');
 }
 
 int _total(List<ReadSection> s) =>

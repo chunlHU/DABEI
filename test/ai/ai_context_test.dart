@@ -52,6 +52,41 @@ void main() {
     expect(p, contains('这是开头。'));
   });
 
+  test('不防剧透：放得下时发全文，不叫模型回避后面的内容', () {
+    final p = bookSystemPrompt(
+      BookAskInfo(
+        title: '某篇论文',
+        sections: sections.take(1).toList(),
+        after: sections.skip(1).toList(),
+        spoilerGuard: false,
+      ),
+      '结论是什么',
+    );
+    expect(p, isNot(contains('不要透露')));
+    expect(p, contains('【全文】'));
+    expect(p, contains('这是开头。'));
+    expect(p, contains('她看着天线。'));
+  });
+
+  test('不防剧透、放不下时：当前页前后都取一些，再加和问题有关的段落', () {
+    final p = bookSystemPrompt(
+      BookAskInfo(
+        title: '某篇论文',
+        sections: sections.take(2).toList(),
+        after: sections.skip(2).toList(),
+        spoilerGuard: false,
+      ),
+      '史强是谁',
+      recent: 45,
+      snippets: 10,
+    );
+    expect(p, contains('【当前页和之前的内容】'));
+    expect(p, contains('倒计时出现在底片上。'));
+    expect(p, contains('【当前页之后的内容】'));
+    expect(p, contains('叶文洁在红岸基地工作。'));
+    expect(p, contains('史强叼着烟看他。'));
+  });
+
   test('阅读外：关掉笔记全文时只给数量', () {
     final info = ShelfAskInfo(
       books: [

@@ -7,9 +7,11 @@ import 'package:dabeidushu/features/notes/marks.dart';
 import 'package:dabeidushu/features/notes/note_repository.dart';
 import 'package:dabeidushu/features/notes/notes_grouping.dart';
 import 'package:dabeidushu/features/notes/obsidian_export.dart';
+import 'package:dabeidushu/features/notes/paper_meta.dart';
 import 'package:dabeidushu/features/reader/render/content.dart'
     show ParaPosition;
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/painting.dart' show Rect;
 import 'package:flutter_test/flutter_test.dart';
 
 Book book(
@@ -227,6 +229,51 @@ void main() {
         ),
       );
       expect(bookMd, contains('导出自「大备读书」 · 2026-11-18 09:30'));
+    });
+
+    test('PDF 笔记：嵌入原文图片、写页码；书有文献信息时每条笔记带引用键，书的笔记写文献属性', () {
+      final paper = book('p', '深度阅读').copyWith(
+        format: 'pdf',
+        paperMeta: Value(
+          const PaperMeta(
+            title: 'Deep Reading',
+            authors: ['Ann Lee'],
+            year: '2021',
+            doi: '10.1000/abc',
+          ).encode(),
+        ),
+      );
+      final base = note(paper, quote: '');
+      final pdfNote = (
+        note: base.note.copyWith(
+          locator: jsonEncode(
+            NoteAnchor.pdfRegion(
+              2,
+              const Rect.fromLTRB(0.1, 0.2, 0.9, 0.4),
+            ).toJson(),
+          ),
+          tags: jsonEncode(['摘录']),
+        ),
+        book: paper,
+      );
+      final files = buildVault(
+        notes: [pdfNote],
+        books: {'p': ExportBook(book: paper)},
+        links: const [],
+        everything: {pdfNote.note.id: pdfNote},
+        now: DateTime(2026, 12, 1),
+      );
+      final md = fileOf(files, '/笔记/');
+      expect(files.first.path, contains('第 3 页'));
+      expect(md, contains('citekey: "lee2021deep"'));
+      expect(md, contains('page: 3'));
+      expect(md, contains('![[附件/${pdfNote.note.id}.png]]'));
+      expect(md, isNot(contains('> ')), reason: '没有誊写就不写引用块');
+      expect(vaultImagePath(pdfNote.note), '大备读书笔记/附件/${pdfNote.note.id}.png');
+      final bookMd = fileOf(files, '/书/');
+      expect(bookMd, contains('doi: "10.1000/abc"'));
+      expect(bookMd, contains('url: "https://doi.org/10.1000/abc"'));
+      expect(bookMd, contains('[[@lee2021deep]]'));
     });
 
     test('摘录（没有随笔、只有原文）也能导出', () {

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:dabeidushu/app/strings.dart';
 import 'package:dabeidushu/data/app_paths.dart';
 import 'package:dabeidushu/data/providers.dart';
+import 'package:dabeidushu/data/resource_kind.dart';
 import 'package:dabeidushu/features/ai/ai_chat_sheet.dart';
 import 'package:dabeidushu/features/ai/ai_client.dart';
 import 'package:dabeidushu/features/ai/ai_config.dart';
@@ -135,6 +136,8 @@ void main() {
           )
           .first,
     );
+    await tester.ensureVisible(find.text(S.aiPrivacyTitle));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(S.aiPrivacyTitle));
     await tester.pumpAndSettle();
     expect(find.textContaining('你填写的接口地址'), findsOneWidget);
@@ -446,5 +449,51 @@ void main() {
     expect(system, isNot(contains('第五章 夜雨')));
     await app.unmount(tester);
     await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('文献默认不防剧透：当前页之后的内容也带上', (tester) async {
+    configure();
+    AiChatPanel.debugClient = (c) => FakeAiClient(c, log);
+    await app.addBook('b1', '青石镇旧事', author: '林远');
+    await tester.runAsync(
+      () => app.db.customStatement("UPDATE books SET kind = 'paper'"),
+    );
+    File(app.paths.abs(p.join(AppPaths.booksDir, 'b1.txt')))
+        .writeAsBytesSync(TxtFixtures.bytes('std_chinese_gbk'));
+    final book = await app.db.select(app.db.books).getSingle();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: app.overrides,
+        child: MaterialApp(home: TxtReaderView(book: book)),
+      ),
+    );
+    await waitFor(tester, () async => currentPainter(tester) != null);
+    final size = tester.getSize(find.byType(TxtReaderView));
+    await tester.tapAt(Offset(size.width / 2, size.height / 2));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byTooltip(S.aiAskBook));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(S.aiBookQuick.first));
+    // 往后一章章读到书尾，测试里每读一章要等一轮真实 IO；CI 机器慢，多给些轮数
+    await waitFor(tester, () async => log.systems.isNotEmpty, rounds: 1500);
+    await tester.pumpAndSettle();
+    final system = log.systems.single;
+    expect(system, contains('片刻之后，白露推开了北境的旧书'));
+    expect(system, contains('第五章 夜雨'));
+    expect(system, isNot(contains('不要透露用户还没读到的情节')));
+    await app.unmount(tester);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  test('防剧透设置：默认只对书籍开；按资源类型存取，旧设置文件没有这一项时用默认', () {
+    expect(const AiSettings().guardsSpoilers(ResourceKind.book), isTrue);
+    expect(const AiSettings().guardsSpoilers(ResourceKind.paper), isFalse);
+    final s = const AiSettings().copyWith(spoilerGuard: {'paper'});
+    final back = AiSettings.fromJson(
+      (jsonDecode(jsonEncode(s.toJson())) as Map).cast(),
+    );
+    expect(back.spoilerGuard, {'paper'});
+    expect(AiSettings.fromJson({'models': []}).spoilerGuard, {'book'});
   });
 }

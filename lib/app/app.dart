@@ -105,6 +105,10 @@ class _DabeiAppState extends ConsumerState<DabeiApp>
       if (next.suggestedTags.isNotEmpty && ctx != null) {
         unawaited(offerSuggestedTags(ctx, ref, next.suggestedTags));
       }
+      // 新导入的 PDF：问是书籍还是文献
+      if (next.newPdfs.isNotEmpty && ctx != null) {
+        unawaited(askPdfKind(ctx, ref, next.newPdfs));
+      }
     });
     // 界面字体（英文界面默认 Inter）
     final font = ref.watch(uiFontFamilyProvider);

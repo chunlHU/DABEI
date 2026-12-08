@@ -311,9 +311,17 @@ class _EpubReaderViewState extends ConsumerState<EpubReaderView>
       final itemSpine = t >= 0 ? s.book.toc[t].spine : -1 - t;
       if (itemSpine <= spine) current = k;
     }
+    final level = await loadTocLevel(_repo, _bookId);
+    if (!mounted) return;
     final picked = await showTocSheet<int>(
       context,
-      (ctx, height) => TocList(items: items, current: current, height: height),
+      (ctx, height) => TocList(
+        items: items,
+        current: current,
+        height: height,
+        savedLevel: level,
+        onLevel: (n) => unawaited(saveTocLevel(_repo, _bookId, n)),
+      ),
     );
     if (picked == null || !mounted) return;
     setMenu(false);

@@ -24,6 +24,7 @@ import '../settings/settings_pages.dart' show FontsPage;
 import '../txt/txt_index_store.dart';
 import 'ai_card.dart';
 import 'card_styles.dart';
+import 'note_image.dart';
 import 'note_link_views.dart';
 import 'note_links.dart';
 import 'note_repository.dart';
@@ -75,8 +76,15 @@ Future<void> exportNotes(
     links: links,
     now: now,
   );
+  final paths = ref.read(appPathsProvider);
   final zip = zipFiles({
     for (final f in vault.files) f.path: utf8.encode(f.content),
+    // PDF 笔记的原文图片
+    for (final n in chosen)
+      if (noteHasImage(n.note))
+        if (File(paths.abs(NoteRepository.imagePathFor(n.note.id))) case final f
+            when f.existsSync())
+          vaultImagePath(n.note): f.readAsBytesSync(),
   }, time: now);
   final titles = vault.bookTitles;
   final name = safeFileName(

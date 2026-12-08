@@ -74,7 +74,11 @@ class NoteShareCard extends ConsumerWidget {
         ? null
         : File(ref.watch(appPathsProvider).abs(photoPath));
     final body = n.hasText ? n.body!.trim() : null;
-    final quote = n.quote.trim();
+    // PDF 笔记的原文是图片（卡片上暂时不放图）：有誊写用誊写，没有就写第几页
+    final quote = switch ((n.quote.trim(), n.anchor?.pdf)) {
+      ('', final pdf?) => S.pdfPageN(pdf.page + 1),
+      (final q, _) => q,
+    };
     final me = ref.watch(myProfileProvider);
     final data = _CardData(
       title: b?.title ?? S.notesBookMissing,

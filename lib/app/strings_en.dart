@@ -112,8 +112,6 @@ class StringsEn extends StringsZhHans {
   @override
   String get pdfErrorBroken => 'The PDF file is damaged or unrecognized';
   @override
-  String get pdfErrorUnsupported => 'PDFs cannot be opened on this device yet';
-  @override
   String pdfPageOf(int n, int total) => 'Page $n of $total';
 
   @override
@@ -988,6 +986,19 @@ class StringsEn extends StringsZhHans {
       'Building contents… $percent% ($found chapters found)';
 
   @override
+  String get pdfThumbs => 'Pages';
+
+  @override
+  String get tocShowTo => 'Show';
+  @override
+  String get tocAllLevels => 'All';
+  @override
+  String tocLevel(int n) => 'Level $n';
+  @override
+  String get tocExpand => 'Expand';
+  @override
+  String get tocCollapse => 'Collapse';
+  @override
   String get readerTocFailed =>
       'Couldn’t build the contents; you can use the progress bar for now';
 
@@ -1580,6 +1591,7 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   List<String> get groupByNames => const [
     'None',
+    'Type',
     'Tag',
     'Author',
     'Status',
@@ -1686,6 +1698,21 @@ Contents: reading progress, booklists and settings for $books books; $notes note
 
   @override
   String get suggestTagsSkip => 'Skip';
+
+  @override
+  String pdfKindTitle(int n) => n == 1
+      ? 'Is this PDF a book or a paper?'
+      : 'Are these $n PDFs books or papers?';
+
+  @override
+  String get pdfKindHint =>
+      'Papers get citation info and export, and AI answers aren’t spoiler-limited by default. You can change this later in the book’s details.';
+
+  @override
+  String get resourceKind => 'Type';
+
+  @override
+  String resourceKindSet(String kind) => 'Set to $kind';
 
   @override
   String get confirm => 'OK';
@@ -2549,59 +2576,209 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get coverSampleAuthor => 'Author';
 
   @override
-  String get pdfModeLabel => 'Mode';
-
-  @override
-  String get pdfModePages => 'Pages';
-
-  @override
-  String get pdfModeCards => 'Cards';
-
-  @override
   String pdfPageN(int n) => 'Page $n';
 
   @override
-  String get pdfRawHint => 'This page reads better as the original';
+  String get pdfNoToc => 'This PDF has no outline. Tap a page to jump to it';
 
   @override
-  String get pdfLowResPage =>
-      'This scan is low resolution; the original page is clearer';
+  String get pdfFixWidth => 'Fix width';
+  @override
+  String get pdfFixWidthAgain => 'Fix this width';
+  @override
+  String get pdfFixWidthReset => 'Reset';
+  @override
+  String get pdfFixWidthDone =>
+      'Width fixed: zooming out stops here, and you can still zoom in';
+  @override
+  String get pdfFixWidthNeedZoom =>
+      'Zoom in until the text fills the width, then fix it';
+  @override
+  String get pdfFixWidthResetDone =>
+      'Reset: you can zoom out to the whole page';
+  @override
+  String get pdfExcerpt => 'Excerpt';
 
   @override
-  String pdfLowRes(int dpi) =>
-      'This scan is low resolution (about $dpi dpi). Enlarged cards would be blurry, so read the original pages and pinch to zoom.';
+  String get pdfExcerptSaved => 'Saved as an excerpt note';
 
   @override
-  String get pdfJoin => 'Join';
+  String get pdfTools => 'Tools';
 
   @override
-  String get pdfJoinSuggest => 'Looks like one paragraph — join?';
+  String get pdfToolSelect => 'Box excerpt';
 
   @override
-  String get pdfUnjoin => 'Split';
+  String get pdfToolPen => 'Pen';
 
   @override
-  String get pdfNoteHint => 'Note on this card…';
+  String get pdfToolEraser => 'Eraser';
 
   @override
-  String get pdfNoteSaved => 'Noted';
+  String get pdfToolDone => 'Done';
 
   @override
-  String pdfCardQuote(int page) => 'A card on page $page';
+  String get pdfToolsFold => 'Fold';
 
   @override
-  String get pdfOriginalHint =>
-      'The box marks this card on the original page; nothing was changed';
+  String get pdfSelectHint => 'Drag a box around what you want to excerpt';
 
   @override
-  String get pdfMinimap => 'This page: the box is the card you are reading';
+  String get pdfPageColor => 'Page color';
 
   @override
-  String get pdfAnalyzing => 'Splitting this page…';
+  String get pdfPageTinted => 'Match background';
 
   @override
-  String get pdfCardsHint =>
-      'Card reading splits pages into cards in reading order; each card is a crop of the original page. Long-press a card to see where it is.';
+  String get pdfPageOriginal => 'Original';
+
+  @override
+  String get pdfFlowPaged => 'Swipe pages';
+
+  @override
+  String get pdfFlowScroll => 'Continuous scroll';
+
+  @override
+  String get pdfToolsExpanded => 'Expanded';
+
+  @override
+  String get pdfToolsFolded => 'Folded';
+
+  @override
+  String get pdfToolOpacity => 'Tool opacity';
+
+  @override
+  String get pdfAutoSpeed => 'Auto-read speed';
+
+  @override
+  String get pdfNotesSide => 'Notes column';
+
+  @override
+  String get pdfNotesRight => 'Right';
+
+  @override
+  String get pdfNotesLeft => 'Left';
+
+  @override
+  String get noteImageMissing =>
+      'The excerpt image is not ready yet. It will be made when you open this book.';
+
+  @override
+  String get noteTranscript => 'Transcription';
+
+  @override
+  String get noteExtractText => 'Extract text';
+
+  @override
+  String get noteNoTextLayer =>
+      'This page has no text layer (scanned). Try AI transcription.';
+
+  @override
+  String get noteAiTranscribe => 'AI transcribe';
+
+  @override
+  String get noteTranscriptMore => 'More';
+  @override
+  String get noteTranscriptLess => 'Less';
+  @override
+  String get noteTranscriptHint =>
+      'Type the text in the image here for search and export';
+
+  @override
+  String get noteTranscriptReplace => 'Replace the existing transcription?';
+
+  @override
+  String get noteTranscriptReplaceOk => 'Replace';
+
+  @override
+  String get transcribeNoAi =>
+      'Set up AI in Settings first (a model that can read images)';
+
+  @override
+  String transcribeFailed(String error) => 'Transcription failed: $error';
+
+  @override
+  String get transcribeUploadTitle => 'Send this image to AI?';
+
+  @override
+  String transcribeUploadBody(String provider) =>
+      'AI transcription sends the excerpt image to $provider, which you configured, to read the text. It is only sent when you tap the button. You will not be asked again.';
+
+  @override
+  String get citeTitle => 'Paper info';
+
+  @override
+  String get citeAdd => 'Add paper info';
+
+  @override
+  String get citeEdit => 'Paper info';
+
+  @override
+  String get citeIntro =>
+      'For papers and reports, keep the citation details. They go into the note properties when exporting to Obsidian, with a citekey that matches libraries like Zotero.';
+
+  @override
+  String get citePaste => 'Paste BibTeX / RIS';
+
+  @override
+  String get citePasteTitle => 'Paste BibTeX or RIS';
+
+  @override
+  String get citePasteHint => '@article{...} or TY  - JOUR ...';
+
+  @override
+  String get citePasteOk => 'Read';
+
+  @override
+  String get citePasteBad => 'Could not read it. Is it BibTeX or RIS?';
+
+  @override
+  String get citeFilled => 'Filled in';
+
+  @override
+  String get citeFromPdf => 'Read from PDF';
+
+  @override
+  String get citePdfEmpty => 'No citation details found in the PDF';
+
+  @override
+  String get citePdfFilled => 'Filled the empty fields from the PDF';
+
+  @override
+  String get citeSaved => 'Saved';
+
+  @override
+  String get citeFieldTitle => 'Title';
+
+  @override
+  String get citeFieldAuthors => 'Authors';
+
+  @override
+  String get citeFieldAuthorsHint => 'One per line, or separated by semicolons';
+
+  @override
+  String get citeFieldYear => 'Year';
+
+  @override
+  String get citeFieldPages => 'Pages';
+
+  @override
+  String get citeFieldJournal => 'Journal / conference';
+
+  @override
+  String get citeFieldVolume => 'Volume';
+
+  @override
+  String get citeFieldIssue => 'Issue';
+
+  @override
+  String get citeFieldPublisher => 'Publisher';
+
+  @override
+  String get citeFieldUrl => 'URL';
+
+  @override
+  String citeCitekeyAuto(String key) => 'Leave empty to use $key';
 
   // ---------------- Import methods ----------------
   @override
@@ -2856,6 +3033,17 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get aiIncludeNotesHint =>
       'When off, the library assistant only sees how many notes each book has';
+
+  @override
+  String get aiSpoilerGuard => 'No spoilers when asking about a book';
+
+  @override
+  String get aiSpoilerGuardCost =>
+      'Note: without the spoiler guard every question carries a lot of text (up to about 20,000 characters); for long books only the part around the current page is sent. Asking often can use up a lot of AI quota, so keep the guard on for long novels.';
+
+  @override
+  String get aiSpoilerGuardHint =>
+      'For the selected types, only the part you’ve read is sent and the AI won’t reveal what comes later. Other types send the full text (trimmed if too long) — handy for papers.';
   @override
   String get aiShowFab => 'Show the AI button';
   @override

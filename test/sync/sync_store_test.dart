@@ -493,6 +493,28 @@ void main() {
       expect(gone.deletedAt, isNotNull);
     });
 
+    test('PDF 的涂鸦（样式 ink）照收，连着它的涂鸦笔记', () async {
+      await addBook('b1', 'fp1');
+      final n = await store.apply([
+        const SyncChange(
+          entity: SyncEntity.mark,
+          key: 'k1',
+          updatedAt: 10,
+          data: {
+            'bookFingerprint': 'fp1',
+            'locator': '{"t":"pdf","pg":2,"rc":[0,0,10000,10000],"ink":[]}',
+            'style': 'ink',
+            'color': 'plum',
+            'createdAt': 1,
+            'noteId': 'n-doodle',
+          },
+        ),
+      ]);
+      expect(n, 1);
+      final m = await db.select(db.marks).getSingle();
+      expect((m.style, m.noteId), ('ink', 'n-doodle'));
+    });
+
     test('笔记关联：按 uuid 收下、删除标记照收', () async {
       final n = await store.apply([
         const SyncChange(
@@ -603,6 +625,37 @@ void main() {
         )..where((p) => p.id.equals('p2'))).getSingle()).deletedAt,
         isNotNull,
       );
+    });
+
+    test('资源类型：上传、合并；不认识的值、旧版传来的没有这一项时本机的不动', () async {
+      await addBook('b1', 'fp1');
+      await store.start();
+      await books.setKind(['b1'], 'paper');
+      final p = await store.pending();
+      expect(p.changes.firstWhere((c) => c.key == 'fp1').data['kind'], 'paper');
+      await p.done();
+
+      await store.apply([
+        SyncChange(
+          entity: SyncEntity.book,
+          key: 'fp1',
+          updatedAt: 1 << 50,
+          data: {...remoteBook('fp1', 1 << 50).data, 'kind': 'book'},
+        ),
+      ]);
+      expect((await books.byFingerprint('fp1'))!.kind, 'book');
+      await store.apply([
+        SyncChange(
+          entity: SyncEntity.book,
+          key: 'fp1',
+          updatedAt: (1 << 50) + 1,
+          data: {...remoteBook('fp1', (1 << 50) + 1).data, 'kind': 'web'},
+        ),
+      ]);
+      expect((await books.byFingerprint('fp1'))!.kind, 'book');
+      await books.setKind(['b1'], 'paper');
+      await store.apply([remoteBook('fp1', 1 << 51)]);
+      expect((await books.byFingerprint('fp1'))!.kind, 'paper');
     });
 
     test('内容不完整的跳过，不影响其他的', () async {

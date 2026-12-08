@@ -1,10 +1,12 @@
 import '../../data/book_repository.dart';
 import '../../data/database.dart';
+import '../../data/resource_kind.dart';
 import '../../data/tags.dart';
 import 'library.dart';
 
-/// 书架怎么分类（筛选）：按标签、作者、状态、字数、书单；或者不分类。
-enum ShelfGroupBy { none, tag, author, status, size, booklist }
+/// 书架怎么分类（筛选）：按资源类型、标签、作者、状态、字数、书单；或者不分类。
+/// 存设置时按名字存，加新项不影响已存的选择。
+enum ShelfGroupBy { none, kind, tag, author, status, size, booklist }
 
 /// 每组里的书怎么排：加入时间、最近阅读、进度、书名、字数
 enum ShelfSort { added, recent, progress, title, size }
@@ -144,6 +146,11 @@ List<ShelfSection> groupShelf(
   switch (by) {
     case ShelfGroupBy.none:
       order = const [];
+    case ShelfGroupBy.kind:
+      for (final i in items) {
+        put(ResourceKind.of(i.book).label, i);
+      }
+      order = [for (final k in ResourceKind.values) k.label];
     case ShelfGroupBy.tag:
       for (final i in items) {
         final tags = i.book.tagList;
