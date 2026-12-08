@@ -689,7 +689,7 @@ class SyncStore {
 
   /// 资源类型：只认识的几种，别的当成没设（按格式算）
   static String? _kind(SyncChange c) => switch (c.data['kind']) {
-    final String s when const {'book', 'paper', 'web'}.contains(s) => s,
+    final String s when const {'book', 'paper'}.contains(s) => s,
     _ => null,
   };
 

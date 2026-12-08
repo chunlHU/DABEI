@@ -1195,7 +1195,7 @@ class StringsZhHans {
   String get aiSpoilerGuardCost =>
       '注意：不防剧透时每次提问都会带上大量正文（最多约两万字），书很长时也只发当前页附近的一部分。问得多时很容易用掉很多 AI 额度，长篇小说建议保持防剧透。';
   String get aiSpoilerGuardHint =>
-      '选中的资源类型只发读到的地方之前的内容，AI 也不说后面的情节；没选中的发全文（太长时只发一部分），适合论文、网页。';
+      '选中的资源类型只发读到的地方之前的内容，AI 也不说后面的情节；没选中的发全文（太长时只发一部分），适合论文。';
   String get aiShowFab => '显示 AI 助手按钮';
   String get aiShowFabHint => '浮在书库、书架、笔记页上，按住可以拖到别处；关掉后从"我的"页进入';
   String get aiFormat => '接口格式';

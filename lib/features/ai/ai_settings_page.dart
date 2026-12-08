@@ -92,7 +92,7 @@ class AiSettingsBody extends ConsumerWidget {
           value: s.includeNotes,
           onChanged: notifier.setIncludeNotes,
         ),
-        // 问这本书时防不防剧透：按资源类型分开设（小说要防，论文、网页要全文）
+        // 问这本书时防不防剧透：按资源类型分开设（小说要防，论文要全文）
         Padding(
           padding: const EdgeInsets.only(top: 8),
           child: Text(S.aiSpoilerGuard, style: const TextStyle(fontSize: 16)),

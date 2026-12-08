@@ -392,7 +392,7 @@ class AiSettings {
   final bool includeNotes;
 
   /// 哪些资源类型问 AI 时防剧透（存 [ResourceKind.name]）：只发读到的地方之前的内容，
-  /// 并让模型别说后面的情节。小说要防；论文、网页要的是全文理解，默认不防
+  /// 并让模型别说后面的情节。小说要防；论文要的是全文理解，默认不防
   final Set<String> spoilerGuard;
 
   static const defaultSpoilerGuard = {'book'};

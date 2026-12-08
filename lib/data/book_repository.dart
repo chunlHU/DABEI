@@ -174,7 +174,7 @@ class BookRepository {
         BooksCompanion(paperMeta: Value(json), updatedAt: Value(_now())),
       );
 
-  /// 改资源类型（书籍 / 文献 / 网页，见 `ResourceKind`）
+  /// 改资源类型（书籍 / 文献，见 `ResourceKind`）
   Future<void> setKind(Iterable<String> ids, String kind) =>
       (db.update(db.books)..where((b) => b.id.isIn(ids.toList()))).write(
         BooksCompanion(kind: Value(kind), updatedAt: Value(_now())),

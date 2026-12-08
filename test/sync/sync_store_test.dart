@@ -640,19 +640,19 @@ void main() {
           entity: SyncEntity.book,
           key: 'fp1',
           updatedAt: 1 << 50,
-          data: {...remoteBook('fp1', 1 << 50).data, 'kind': 'web'},
+          data: {...remoteBook('fp1', 1 << 50).data, 'kind': 'book'},
         ),
       ]);
-      expect((await books.byFingerprint('fp1'))!.kind, 'web');
+      expect((await books.byFingerprint('fp1'))!.kind, 'book');
       await store.apply([
         SyncChange(
           entity: SyncEntity.book,
           key: 'fp1',
           updatedAt: (1 << 50) + 1,
-          data: {...remoteBook('fp1', (1 << 50) + 1).data, 'kind': 'video'},
+          data: {...remoteBook('fp1', (1 << 50) + 1).data, 'kind': 'web'},
         ),
       ]);
-      expect((await books.byFingerprint('fp1'))!.kind, 'web');
+      expect((await books.byFingerprint('fp1'))!.kind, 'book');
       await books.setKind(['b1'], 'paper');
       await store.apply([remoteBook('fp1', 1 << 51)]);
       expect((await books.byFingerprint('fp1'))!.kind, 'paper');

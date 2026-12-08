@@ -2678,7 +2678,7 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get aiSpoilerGuardHint =>
-      '選中的資源型別只發讀到的地方之前的內容，AI 也不說後面的情節；沒選中的發全文（太長時只發一部分），適合論文、網頁。';
+      '選中的資源型別只發讀到的地方之前的內容，AI 也不說後面的情節；沒選中的發全文（太長時只發一部分），適合論文。';
 
   @override
   String get aiShowFab => '顯示 AI 助手按鈕';

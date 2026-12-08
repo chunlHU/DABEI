@@ -488,7 +488,6 @@ void main() {
   test('防剧透设置：默认只对书籍开；按资源类型存取，旧设置文件没有这一项时用默认', () {
     expect(const AiSettings().guardsSpoilers(ResourceKind.book), isTrue);
     expect(const AiSettings().guardsSpoilers(ResourceKind.paper), isFalse);
-    expect(const AiSettings().guardsSpoilers(ResourceKind.web), isFalse);
     final s = const AiSettings().copyWith(spoilerGuard: {'paper'});
     final back = AiSettings.fromJson(
       (jsonDecode(jsonEncode(s.toJson())) as Map).cast(),

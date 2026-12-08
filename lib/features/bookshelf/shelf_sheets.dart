@@ -838,7 +838,7 @@ Future<void> showBookInfoSheet(
                     ],
                   ),
                 ),
-              // 资源类型：书籍 / 文献 / 网页（分组筛选、AI 防剧透默认值、文献信息按钮都看它）
+              // 资源类型：书籍 / 文献（分组筛选、AI 防剧透默认值、文献信息按钮都看它）
               StatefulBuilder(
                 builder: (ctx, setLocal) => Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
