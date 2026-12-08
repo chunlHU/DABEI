@@ -9,6 +9,7 @@ This list is generated with `python3 tools/check_licenses.py --markdown` plus th
 
 | Package | Version | License |
 |---|---|---|
+| [archive](https://pub.dev/packages/archive) | 4.7.1 | MIT |
 | [args](https://pub.dev/packages/args) | 2.7.0 | BSD-3-Clause |
 | [async](https://pub.dev/packages/async) | 2.13.1 | BSD-3-Clause |
 | [audio_service](https://pub.dev/packages/audio_service) | 0.18.19 | MIT |
@@ -43,6 +44,7 @@ This list is generated with `python3 tools/check_licenses.py --markdown` plus th
 | [html](https://pub.dev/packages/html) | 0.15.7 | MIT |
 | [http](https://pub.dev/packages/http) | 1.6.0 | BSD-3-Clause |
 | [http_parser](https://pub.dev/packages/http_parser) | 4.1.2 | BSD-3-Clause |
+| [image](https://pub.dev/packages/image) | 4.13.1 | Apache-2.0 |
 | [intl](https://pub.dev/packages/intl) | 0.20.3 | BSD-3-Clause |
 | [jni](https://pub.dev/packages/jni) | 1.1.2 | BSD-3-Clause |
 | [jni_flutter](https://pub.dev/packages/jni_flutter) | 1.0.4+1 | BSD-3-Clause |
@@ -70,9 +72,13 @@ This list is generated with `python3 tools/check_licenses.py --markdown` plus th
 | [path_provider_linux](https://pub.dev/packages/path_provider_linux) | 2.2.2 | BSD-3-Clause |
 | [path_provider_platform_interface](https://pub.dev/packages/path_provider_platform_interface) | 2.1.3 | BSD-3-Clause |
 | [path_provider_windows](https://pub.dev/packages/path_provider_windows) | 2.3.0 | BSD-3-Clause |
+| [pdfium_dart](https://pub.dev/packages/pdfium_dart) | 0.4.4 | MIT |
+| [pdfium_flutter](https://pub.dev/packages/pdfium_flutter) | 0.4.4 | MIT |
+| [pdfrx_engine](https://pub.dev/packages/pdfrx_engine) | 0.10.5 | MIT |
 | [petitparser](https://pub.dev/packages/petitparser) | 7.1.0 | MIT |
 | [platform](https://pub.dev/packages/platform) | 3.2.0 | BSD-3-Clause |
 | [plugin_platform_interface](https://pub.dev/packages/plugin_platform_interface) | 2.1.8 | BSD-3-Clause |
+| [posix](https://pub.dev/packages/posix) | 6.5.4 | MIT |
 | [process](https://pub.dev/packages/process) | 5.0.6 | BSD-3-Clause |
 | [pub_semver](https://pub.dev/packages/pub_semver) | 2.2.1 | BSD-3-Clause |
 | [record](https://pub.dev/packages/record) | 7.2.0 | BSD-3-Clause |
@@ -113,6 +119,13 @@ This list is generated with `python3 tools/check_licenses.py --markdown` plus th
 
 `flutter` / `flutter_localizations` 等来自 Flutter SDK（BSD-3-Clause）。
 
+## PDF 渲染：PDFium
+
+PDF 的显示、取字、目录用的是 Google 的 [PDFium](https://pdfium.googlesource.com/pdfium/)（BSD-3-Clause / Apache-2.0），通过 pdfrx_engine、pdfium_flutter、pdfium_dart（MIT）调用。
+编译好的库来自 [bblanchon/pdfium-binaries](https://github.com/bblanchon/pdfium-binaries)（MIT，版本 chromium/8125）：构建 App 时由 pdfium_dart 下载，并按它写死的 SHA-256 校验。
+PDFium 里带的库：FreeType（按 FreeType License 使用）、HarfBuzz、ICU、libjpeg-turbo、OpenJPEG、libpng、zlib、Little CMS、Abseil、Highway 等，都是宽松许可证。
+这些许可证的全文在 `assets/licenses/pdfium/`（取自同一个发布包），App 的"开源许可"里也能看到。
+
 ## 安卓原生依赖
 
 插件在安卓上用到的系统支持库：AndroidX、Media3（ExoPlayer，语音笔记播放用）、Kotlin 标准库等，均为 Apache-2.0。
@@ -144,11 +157,10 @@ This list is generated with `python3 tools/check_licenses.py --markdown` plus th
 | 内容 | 来源 |
 |---|---|
 | GB18030 / Big5 解码表（`lib/features/txt/codec/tables.g.dart`） | 用 `tools/gen_codec_tables.py` 从 Python 标准库的编解码器生成 |
-| PDF 卡片阅读的测试页面（`test/fixtures/pdf/`） | 用 `tools/gen_pdf_fixtures.py` 生成：reportlab（BSD）排一篇随机假字的两栏"论文"，poppler 的 `pdftoppm`（单独的命令行工具）渲染成图片；都只在开发时使用，不进 App |
 | 繁体中文界面文案（`lib/app/strings_zh_hant.g.dart`） | 用 `tools/gen_strings.py` 调用 OpenCC（opencc-python-reimplemented，Apache-2.0）从简体转换；OpenCC 只在开发时使用，不进 App |
 
 ## 自己实现、没有使用第三方库的部分
 
 - MOBI / AZW3 解析和转换：按公开的格式说明实现，没有参考或使用 GPL 的 KindleUnpack、calibre 代码。
 - zip 读写（EPUB 读取、笔记导出、备份）。
-- PDF 显示：用系统自带的渲染（安卓 `PdfRenderer`、iOS PDFKit）。
+- PDF 的框选摘录、涂鸦、文献信息（BibTeX / RIS 解析）：自己实现；渲染和取字用上面的 PDFium。
