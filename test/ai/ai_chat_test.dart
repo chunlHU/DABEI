@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dabeidushu/app/strings.dart';
+import 'package:dabeidushu/app/tablet.dart';
 import 'package:dabeidushu/data/app_paths.dart';
 import 'package:dabeidushu/data/providers.dart';
 import 'package:dabeidushu/data/resource_kind.dart';
@@ -9,6 +10,7 @@ import 'package:dabeidushu/features/ai/ai_chat_sheet.dart';
 import 'package:dabeidushu/features/ai/ai_client.dart';
 import 'package:dabeidushu/features/ai/ai_config.dart';
 import 'package:dabeidushu/features/ai/ai_data.dart';
+import 'package:dabeidushu/features/ai/ai_dock.dart';
 import 'package:dabeidushu/features/ai/ai_entries.dart';
 import 'package:dabeidushu/features/ai/ai_settings_page.dart';
 import 'package:dabeidushu/features/notes/note_repository.dart';
@@ -341,6 +343,34 @@ void main() {
     expect(used, ['moonshot-v1-32k']);
     expect(savedSettings().byId('m2')!.usage.requests, 1);
     expect(savedSettings().byId('m1')!.usage.requests, 0);
+  });
+
+  testWidgets('平板停靠的对话框：只存了一个模型也能换成同一服务商的其他模型，还能去管理模型', (tester) async {
+    configure();
+    debugTabletLayout = true;
+    addTearDown(() => debugTabletLayout = false);
+    tester.view.physicalSize = const Size(2400, 1600);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await app.pump(tester);
+    ProviderScope.containerOf(tester.element(find.byType(MaterialApp)))
+        .read(aiDockProvider.notifier)
+        .open(request());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('deepseek-chat'));
+    await tester.pumpAndSettle();
+    expect(find.text(S.aiManageModels), findsOneWidget);
+    await tester.tap(find.text('deepseek-reasoner'));
+    await tester.pumpAndSettle();
+    expect(find.text('deepseek-reasoner'), findsOneWidget);
+    expect(savedSettings().models.single.model, 'deepseek-reasoner');
+
+    await tester.tap(find.text('deepseek-reasoner'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(S.aiManageModels));
+    await tester.pumpAndSettle();
+    expect(find.byType(AiSettingsPage), findsOneWidget);
+    await app.unmount(tester);
   });
 
   testWidgets('设置页：添加模型（选服务商自动填地址，点选模型，测试连接，保存），列表里设默认、看用量、删除', (tester) async {

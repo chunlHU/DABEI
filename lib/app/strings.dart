@@ -1054,6 +1054,7 @@ abstract final class S {
   static String get aiPrivacyTitle => _t.aiPrivacyTitle;
   static String aiPrivacy(String host) => _t.aiPrivacy(host);
   static String get aiNeedUrl => _t.aiNeedUrl;
+  static String get aiManageModels => _t.aiManageModels;
   static String get aiSwitchModel => _t.aiSwitchModel;
   static String get aiMyModels => _t.aiMyModels;
   static String get aiAddModel => _t.aiAddModel;

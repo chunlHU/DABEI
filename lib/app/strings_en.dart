@@ -3100,6 +3100,9 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get aiNeedUrl => 'Enter the address and model first';
   @override
+  String get aiManageModels => 'Manage models…';
+
+  @override
   String get aiSwitchModel => 'Switch model';
   @override
   String get aiMyModels => 'Language models';

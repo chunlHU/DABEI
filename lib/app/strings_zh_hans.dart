@@ -1231,6 +1231,7 @@ class StringsZhHans {
       '· API Key 和聊天记录只保存在这台手机上，不进备份、不跟着账号同步。\n'
       '· 费用由服务商按用量向你收取，与大备读书无关。';
   String get aiNeedUrl => '先填接口地址和模型';
+  String get aiManageModels => '管理模型…';
   String get aiSwitchModel => '换模型';
   String get aiMyModels => '语言模型';
   String get aiAddModel => '添加模型';
