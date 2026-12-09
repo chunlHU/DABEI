@@ -870,11 +870,17 @@ abstract final class S {
   static String get pdfExcerptSaved => _t.pdfExcerptSaved;
   static String get pdfTools => _t.pdfTools;
   static String get pdfToolSelect => _t.pdfToolSelect;
+  static String get pdfToolLasso => _t.pdfToolLasso;
   static String get pdfToolPen => _t.pdfToolPen;
   static String get pdfToolEraser => _t.pdfToolEraser;
   static String get pdfToolDone => _t.pdfToolDone;
   static String get pdfToolsFold => _t.pdfToolsFold;
   static String get pdfSelectHint => _t.pdfSelectHint;
+  static String get pdfLassoHint => _t.pdfLassoHint;
+  static String get pdfToolsPlace => _t.pdfToolsPlace;
+  static String get pdfToolsVertical => _t.pdfToolsVertical;
+  static String get pdfToolsHorizontal => _t.pdfToolsHorizontal;
+  static String get pdfAskNoText => _t.pdfAskNoText;
   static String get pdfPageColor => _t.pdfPageColor;
   static String get pdfPageTinted => _t.pdfPageTinted;
   static String get pdfPageOriginal => _t.pdfPageOriginal;

@@ -12,6 +12,7 @@ class PdfPrefs {
     this.scroll = false,
     this.horizontal = false,
     this.toolsExpanded = true,
+    this.toolsVertical = true,
     this.toolOpacity = 0.7,
     this.notesLeft = false,
     this.tintPages = true,
@@ -26,6 +27,9 @@ class PdfPrefs {
 
   /// 页面底部的编辑工具：展开成一排按钮，还是收成一个小圆钮（点开再展开）
   final bool toolsExpanded;
+
+  /// 编辑工具在页面右边竖着一列；false 是在底下横着一行
+  final bool toolsVertical;
 
   /// 编辑工具按钮的不透明度（0.3–1）
   final double toolOpacity;
@@ -52,6 +56,7 @@ class PdfPrefs {
     bool? scroll,
     bool? horizontal,
     bool? toolsExpanded,
+    bool? toolsVertical,
     double? toolOpacity,
     bool? notesLeft,
     bool? tintPages,
@@ -60,6 +65,7 @@ class PdfPrefs {
     scroll: scroll ?? this.scroll,
     horizontal: horizontal ?? this.horizontal,
     toolsExpanded: toolsExpanded ?? this.toolsExpanded,
+    toolsVertical: toolsVertical ?? this.toolsVertical,
     toolOpacity: toolOpacity ?? this.toolOpacity,
     notesLeft: notesLeft ?? this.notesLeft,
     tintPages: tintPages ?? this.tintPages,
@@ -70,6 +76,7 @@ class PdfPrefs {
     'scroll': scroll,
     'horizontal': horizontal,
     'toolsExpanded': toolsExpanded,
+    'toolsVertical': toolsVertical,
     'toolOpacity': toolOpacity,
     'notesLeft': notesLeft,
     'tintPages': tintPages,
@@ -83,6 +90,7 @@ class PdfPrefs {
       scroll: b('scroll', d.scroll),
       horizontal: b('horizontal', d.horizontal),
       toolsExpanded: b('toolsExpanded', d.toolsExpanded),
+      toolsVertical: b('toolsVertical', d.toolsVertical),
       toolOpacity: ((j['toolOpacity'] as num?)?.toDouble() ?? d.toolOpacity)
           .clamp(minOpacity, 1.0),
       notesLeft: b('notesLeft', d.notesLeft),

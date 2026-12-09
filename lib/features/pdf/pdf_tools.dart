@@ -8,7 +8,7 @@ import 'pdf_ink.dart';
 import 'pdf_surface.dart';
 
 /// PDF 页面底部的编辑工具
-enum PdfTool { select, pen, eraser }
+enum PdfTool { select, lasso, pen, eraser }
 
 /// 用编辑工具时盖在页面上的一层：一根手指交给工具（框选、画、擦），两根手指缩放、拖动页面。
 /// 不参与手势竞争（只看原始触摸），页面本身这时不接手势。
@@ -33,7 +33,7 @@ class PdfToolLayer extends StatefulWidget {
   /// 这一页的涂鸦改了（画完一笔、擦掉了）
   final ValueChanged<int> onInkChanged;
 
-  /// 框好了（松手）：第几页、框（0–1）
+  /// 框好了 / 圈好了（松手）：第几页、框（0–1；套索时是圈出形状的外框）
   final void Function(int page, Rect rect) onSelected;
 
   @override
@@ -86,6 +86,12 @@ class _PdfToolLayerState extends State<PdfToolLayer> {
       case PdfTool.eraser:
         _erased = false;
         _erase(page, at);
+      case PdfTool.lasso:
+        // 重新圈：之前圈好的不要了
+        widget.decor
+          ..selection = null
+          ..lasso = (page, [_clamp(at)])
+          ..changed();
       case PdfTool.select:
         final sel = widget.decor.selection;
         final corner = sel == null || sel.$1 != page
@@ -171,6 +177,19 @@ class _PdfToolLayerState extends State<PdfToolLayer> {
         widget.decor.changed();
       case PdfTool.eraser:
         _erase(page, at);
+      case PdfTool.lasso:
+        final points = widget.decor.lasso?.$2;
+        if (points == null) return;
+        final last = points.last;
+        if ((Offset(
+              (at.dx - last.dx) * r.width,
+              (at.dy - last.dy) * r.height,
+            )).distance <
+            3) {
+          return;
+        }
+        points.add(_clamp(at));
+        widget.decor.changed();
       case PdfTool.select:
         if (_handle case final h?) {
           final start = _handleStart!, from = _handleFrom!;
@@ -232,6 +251,25 @@ class _PdfToolLayerState extends State<PdfToolLayer> {
         _stroke = null;
       case PdfTool.eraser:
         if (_erased) widget.onInkChanged(page);
+      case PdfTool.lasso:
+        final lasso = widget.decor.lasso;
+        if (lasso == null) return;
+        final pr = _surface.pageRect(lasso.$1);
+        final r = lassoBounds(lasso.$2);
+        // 圈得太小（屏幕上不到 16 像素）或者只是点了一下：不算
+        if (pr == null ||
+            lasso.$2.length < 3 ||
+            r.width * pr.width < 16 ||
+            r.height * pr.height < 16) {
+          widget.decor
+            ..lasso = null
+            ..changed();
+          return;
+        }
+        widget.decor
+          ..selection = (lasso.$1, r)
+          ..changed();
+        widget.onSelected(lasso.$1, r);
       case PdfTool.select:
         _selectFrom = null;
         _handle = null;
@@ -262,6 +300,11 @@ class _PdfToolLayerState extends State<PdfToolLayer> {
       widget.decor.selection = null;
       widget.decor.changed();
     }
+    if (widget.tool == PdfTool.lasso && widget.decor.selection == null) {
+      widget.decor
+        ..lasso = null
+        ..changed();
+    }
     _stroke = null;
     _selectFrom = null;
     _handle = null;
@@ -279,7 +322,20 @@ class _PdfToolLayerState extends State<PdfToolLayer> {
   );
 }
 
-/// 框选好以后框旁边的"取消 / 摘录"，和四个角的把手（跟着页面放大拖动走）
+/// 套索圈出的形状的外框（页面上 0–1）
+Rect lassoBounds(List<Offset> points) {
+  if (points.isEmpty) return Rect.zero;
+  var l = points.first.dx, r = l, t = points.first.dy, b = t;
+  for (final o in points) {
+    l = min(l, o.dx);
+    r = max(r, o.dx);
+    t = min(t, o.dy);
+    b = max(b, o.dy);
+  }
+  return Rect.fromLTRB(l, t, r, b);
+}
+
+/// 框选好以后框旁边的"取消 / 摘录 / 问AI"，和四个角的把手（跟着页面放大拖动走）
 class PdfSelectionActions extends StatelessWidget {
   const PdfSelectionActions({
     super.key,
@@ -287,12 +343,16 @@ class PdfSelectionActions extends StatelessWidget {
     required this.decor,
     required this.onCancel,
     required this.onConfirm,
+    this.onAsk,
   });
 
   final PdfSurface surface;
   final PdfDecor decor;
   final VoidCallback onCancel;
   final VoidCallback onConfirm;
+
+  /// 框住的内容拿去问 AI
+  final VoidCallback? onAsk;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -317,36 +377,40 @@ class PdfSelectionActions extends StatelessWidget {
           if (top < 16) {
             top = min(r.bottom - barH - 8, box.maxHeight - barH - 16);
           }
-          final left = (r.center.dx - 90)
-              .clamp(8.0, max(8.0, box.maxWidth - 188))
+          final barW = onAsk == null ? 180.0 : 260.0;
+          final left = (r.center.dx - barW / 2)
+              .clamp(8.0, max(8.0, box.maxWidth - barW - 8))
               .toDouble();
           final p = context.palette;
+          // 套索圈的是不规则形状：不画四个角的把手（拖不了）
+          final corners = decor.lasso == null;
           return Stack(
             children: [
-              for (final c in [
-                r.topLeft,
-                r.topRight,
-                r.bottomRight,
-                r.bottomLeft,
-              ])
-                Positioned(
-                  left: c.dx - 7,
-                  top: c.dy - 7,
-                  child: IgnorePointer(
-                    child: Container(
-                      width: 14,
-                      height: 14,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: const Color(0xFF2E9C8F),
-                          width: 2,
+              if (corners)
+                for (final c in [
+                  r.topLeft,
+                  r.topRight,
+                  r.bottomRight,
+                  r.bottomLeft,
+                ])
+                  Positioned(
+                    left: c.dx - 7,
+                    top: c.dy - 7,
+                    child: IgnorePointer(
+                      child: Container(
+                        width: 14,
+                        height: 14,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: const Color(0xFF2E9C8F),
+                            width: 2,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
               Positioned(
                 left: left,
                 top: top,
@@ -371,6 +435,15 @@ class PdfSelectionActions extends StatelessWidget {
                           icon: const Icon(Icons.crop_rounded, size: 18),
                           label: Text(S.pdfExcerpt),
                         ),
+                        if (onAsk != null)
+                          TextButton.icon(
+                            onPressed: onAsk,
+                            icon: const Icon(
+                              Icons.auto_awesome_outlined,
+                              size: 18,
+                            ),
+                            label: Text(S.popAsk),
+                          ),
                         const SizedBox(width: 4),
                       ],
                     ),
@@ -397,11 +470,11 @@ Color _doneColorOn(Color background) => background.computeLuminance() < 0.3
 /// 工具按钮的大小（"完成"的对号、"收起"的叉号也一样大）
 const _buttonSize = 44.0;
 
-/// 页面右边竖着一列的编辑工具：框选摘录、涂鸦笔、橡皮。展开时三个按钮常驻；
+/// 页面右下角的编辑工具：框选摘录、套索摘录、涂鸦笔、橡皮，竖着一列或横着一行（设置里选）。展开时按钮常驻；
 /// 折叠时是一个小圆钮，点开才展开（用完收回去）。按钮半透明，和背景贴合。
-/// 三个按钮下面总留着一格：用着工具时放"完成"，折叠后点开时放"收起"，都不用时空着——
-/// 这样点了工具、出现"完成"时三个按钮不会往上挪。
-/// 用涂鸦笔时上面多一列选颜色、粗细；框选时左边有一句提示。
+/// 工具按钮后面总留着一格：用着工具时放"完成"，折叠后点开时放"收起"，都不用时空着——
+/// 这样点了工具、出现"完成"时按钮不会挪位置。
+/// 用涂鸦笔时多一排选颜色、粗细；框选、套索时旁边有一句提示。
 class PdfToolBar extends StatelessWidget {
   const PdfToolBar({
     super.key,
@@ -416,9 +489,13 @@ class PdfToolBar extends StatelessWidget {
     required this.onExpand,
     required this.onPen,
     required this.onPenWidth,
+    this.vertical = true,
   });
 
   final PdfTool? tool;
+
+  /// 竖着一列（在页面右边），否则横着一行（在页面底下）
+  final bool vertical;
 
   /// 现在是不是展开着（设置里是展开，或者折叠时点开了）
   final bool expanded;
@@ -458,7 +535,9 @@ class PdfToolBar extends StatelessWidget {
           child: Container(
             width: size,
             height: size,
-            margin: const EdgeInsets.symmetric(vertical: 5),
+            margin: vertical
+                ? const EdgeInsets.symmetric(vertical: 5)
+                : const EdgeInsets.symmetric(horizontal: 5),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: on
@@ -500,12 +579,14 @@ class PdfToolBar extends StatelessWidget {
     final buttons = [
       for (final (t, label) in [
         (PdfTool.select, S.pdfToolSelect),
+        (PdfTool.lasso, S.pdfToolLasso),
         (PdfTool.pen, S.pdfToolPen),
         (PdfTool.eraser, S.pdfToolEraser),
       ])
         round(
           (c, s) => switch (t) {
             PdfTool.select => Icon(Icons.crop_free_rounded, size: s, color: c),
+            PdfTool.lasso => LassoIcon(color: c, size: s),
             PdfTool.pen => PenNibIcon(color: c, size: s),
             PdfTool.eraser => EraserIcon(color: c, size: s),
           },
@@ -532,16 +613,38 @@ class PdfToolBar extends StatelessWidget {
         )
       else
         // 空着的一格（见类的说明）
-        const SizedBox(width: _buttonSize, height: _buttonSize + 10),
+        vertical
+            ? const SizedBox(width: _buttonSize, height: _buttonSize + 10)
+            : const SizedBox(width: _buttonSize + 10, height: _buttonSize),
     ];
+    final hint = switch (tool) {
+      PdfTool.select => S.pdfSelectHint,
+      PdfTool.lasso => S.pdfLassoHint,
+      _ => null,
+    };
+    if (!vertical) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          if (hint != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8, right: 4),
+              child: _Hint(hint, background, foreground),
+            ),
+          if (tool == PdfTool.pen) _palette(),
+          Row(mainAxisSize: MainAxisSize.min, children: buttons),
+        ],
+      );
+    }
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        if (tool == PdfTool.select)
+        if (hint != null)
           Padding(
             padding: const EdgeInsets.only(right: 8, bottom: 8),
-            child: _Hint(S.pdfSelectHint, background, foreground),
+            child: _Hint(hint, background, foreground),
           ),
         Column(
           mainAxisSize: MainAxisSize.min,
@@ -551,9 +654,11 @@ class PdfToolBar extends StatelessWidget {
     );
   }
 
-  /// 涂鸦笔的颜色、粗细：竖着一列，在按钮上面
+  /// 涂鸦笔的颜色、粗细：在按钮上面，竖着一列（工具竖放时）或横着一排
   Widget _palette() => Container(
-    margin: const EdgeInsets.only(bottom: 6),
+    margin: vertical
+        ? const EdgeInsets.only(bottom: 6)
+        : const EdgeInsets.only(bottom: 6, right: 4),
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
     decoration: BoxDecoration(
       color: background.withValues(alpha: 0.92),
@@ -563,7 +668,8 @@ class PdfToolBar extends StatelessWidget {
         width: hairlineWidth * 2,
       ),
     ),
-    child: Column(
+    child: Flex(
+      direction: vertical ? Axis.vertical : Axis.horizontal,
       mainAxisSize: MainAxisSize.min,
       children: [
         for (final c in InkPens.colors)
@@ -572,7 +678,9 @@ class PdfToolBar extends StatelessWidget {
             child: Container(
               width: 24,
               height: 24,
-              margin: const EdgeInsets.symmetric(vertical: 4),
+              margin: vertical
+                  ? const EdgeInsets.symmetric(vertical: 4)
+                  : const EdgeInsets.symmetric(horizontal: 4),
               decoration: BoxDecoration(
                 color: c,
                 shape: BoxShape.circle,
@@ -584,9 +692,11 @@ class PdfToolBar extends StatelessWidget {
             ),
           ),
         Container(
-          width: 18,
-          height: hairlineWidth * 2,
-          margin: const EdgeInsets.symmetric(vertical: 6),
+          width: vertical ? 18 : hairlineWidth * 2,
+          height: vertical ? hairlineWidth * 2 : 18,
+          margin: vertical
+              ? const EdgeInsets.symmetric(vertical: 6)
+              : const EdgeInsets.symmetric(horizontal: 6),
           color: foreground.withValues(alpha: 0.25),
         ),
         for (final (i, w) in InkPens.widths.indexed)
@@ -633,6 +743,54 @@ class _Hint extends StatelessWidget {
     ),
     child: Text(text, style: TextStyle(fontSize: 12, color: foreground)),
   );
+}
+
+/// 套索：一个虚线圈，下面拖一根绳头
+class LassoIcon extends StatelessWidget {
+  const LassoIcon({super.key, required this.color, this.size = 22});
+
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(size: Size.square(size), painter: _LassoPainter(color));
+}
+
+class _LassoPainter extends CustomPainter {
+  _LassoPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width;
+    final line = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = s * 0.075
+      ..strokeCap = StrokeCap.round;
+    // 斜着的椭圆圈，画成一段一段的虚线
+    final oval = Rect.fromCenter(
+      center: Offset(s * 0.52, s * 0.4),
+      width: s * 0.8,
+      height: s * 0.56,
+    );
+    const dashes = 9;
+    for (var i = 0; i < dashes; i++) {
+      final start = 2 * pi * i / dashes;
+      canvas.drawArc(oval, start, 2 * pi / dashes * 0.6, false, line);
+    }
+    // 绳头：从圈的左下角垂下来，打个小弯
+    final tail = Path()
+      ..moveTo(s * 0.26, s * 0.6)
+      ..quadraticBezierTo(s * 0.12, s * 0.78, s * 0.3, s * 0.86)
+      ..quadraticBezierTo(s * 0.42, s * 0.92, s * 0.34, s * 0.98);
+    canvas.drawPath(tail, line);
+  }
+
+  @override
+  bool shouldRepaint(_LassoPainter old) => old.color != color;
 }
 
 /// 钢笔笔尖，笔尖下面一道波浪线（涂鸦笔）

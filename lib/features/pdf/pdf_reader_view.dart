@@ -661,9 +661,11 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
       _stopAuto();
       _setMenu(false);
     }
-    if (_tool == PdfTool.select || t == null) {
-      _decor.selection = null;
-      _decor.changed();
+    if (_tool == PdfTool.select || _tool == PdfTool.lasso || t == null) {
+      _decor
+        ..selection = null
+        ..lasso = null
+        ..changed();
     }
     if (t == null) unawaited(_flushInk());
     setState(() {
@@ -680,9 +682,12 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
     final engine = _engine;
     if (sel == null || engine == null) return;
     final (page, rect) = sel;
-    _decor.selection = null;
-    _decor.changed();
-    final png = await regionPng(engine, page, rect);
+    final lasso = _decor.lasso?.$2;
+    _decor
+      ..selection = null
+      ..lasso = null
+      ..changed();
+    final png = await regionPng(engine, page, rect, lasso: lasso);
     final text = await _pageText(page);
     if (!mounted || png == null) return;
     final n = engine.pageCount;
@@ -700,12 +705,40 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
         kind: NoteKind.text,
       ),
       image: png,
-      extractText: text == null ? null : () async => text.textIn(rect),
+      extractText: text == null ? null : () async => _textOf(text, rect, lasso),
     );
     if (!saved || !mounted) return;
     // 存好了：收起框选，回到阅读
     _setTool(null);
     unawaited(showToast(context, S.pdfExcerptSaved));
+  }
+
+  /// 框住 / 圈住的字
+  static String _textOf(PdfPageText text, Rect rect, List<Offset>? lasso) {
+    if (lasso == null || lasso.length < 3) return text.textIn(rect);
+    final shape = lassoPath(
+      lasso,
+      const Rect.fromLTWH(0, 0, 1, 1),
+      const Size(1, 1),
+    );
+    return text.textWhere(shape.contains);
+  }
+
+  /// 框选好了，点了"问AI"：框住的字当引用打开"问这本书"；扫描页没有字，就引用第几页
+  Future<void> _askSelection() async {
+    final sel = _decor.selection;
+    if (sel == null) return;
+    final (page, rect) = sel;
+    final lasso = _decor.lasso?.$2;
+    final text = await _pageText(page);
+    if (!mounted) return;
+    var quote = text == null ? '' : _textOf(text, rect, lasso);
+    if (quote.trim().isEmpty) {
+      unawaited(showToast(context, S.pdfAskNoText));
+      quote = [?_chapterOf(page)?.title, S.pdfPageN(page + 1)].join(' ');
+    }
+    _setTool(null);
+    _ask(quote: quote);
   }
 
   // ---------------- 自动阅读 ----------------
@@ -760,7 +793,7 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
 
   /// 问这本书：从当前页往前取文字层（扫描版没有文字，只能问书名、目录）；
   /// 这种资源类型关了防剧透时（文献默认关）也往后取
-  void _ask() {
+  void _ask({String? quote}) {
     _setMenu(false);
     final title = widget.book.title;
     final r = AiChatRequest(
@@ -773,7 +806,9 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
       quickPrompts: S.aiBookQuickPrompts,
       system: (q) async => bookSystemPrompt(await _collectAsk(), q),
     );
-    unawaited(showAiChat(context, r, book: r, toggle: true));
+    unawaited(
+      showAiChat(context, r, book: r, toggle: quote == null, quote: quote),
+    );
   }
 
   Future<BookAskInfo> _collectAsk() async {
@@ -1000,16 +1035,18 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
                 onSelected: (_, _) => setState(() {}),
               ),
             ),
-          if (_tool == PdfTool.select && _surface != null)
+          if ((_tool == PdfTool.select || _tool == PdfTool.lasso) &&
+              _surface != null)
             Positioned.fill(
               child: PdfSelectionActions(
                 surface: _surface!,
                 decor: _decor,
-                onCancel: () {
-                  _decor.selection = null;
-                  _decor.changed();
-                },
+                onCancel: () => _decor
+                  ..selection = null
+                  ..lasso = null
+                  ..changed(),
                 onConfirm: () => unawaited(_excerpt()),
+                onAsk: () => unawaited(_askSelection()),
               ),
             ),
           // 缩放过：右上角"固定宽度 / 恢复默认"，停几秒自己收起
@@ -1045,6 +1082,7 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
                 alignment: Alignment.bottomRight,
                 child: PdfToolBar(
                   tool: _tool,
+                  vertical: prefs.toolsVertical,
                   expanded: toolsExpanded,
                   opacity: prefs.toolOpacity,
                   background: theme.background,

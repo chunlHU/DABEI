@@ -6,7 +6,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:ffi/ffi.dart';
-import 'package:flutter/painting.dart' show Rect;
+import 'package:flutter/painting.dart' show Offset, Rect;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pdfium_flutter/pdfium_flutter.dart' as pdfium;
 import 'package:pdfrx_engine/pdfrx_engine.dart' as rx;
@@ -41,7 +41,10 @@ class PdfPageText {
   bool get isEmpty => text.trim().isEmpty;
 
   /// 框 [region] 里的字：字的中心落在框里就算，按原来的先后顺序；跨行处保留换行。
-  String textIn(Rect region) {
+  String textIn(Rect region) => textWhere(region.contains);
+
+  /// 中心点让 [inside] 说算的字（套索圈出的不规则形状也用它）
+  String textWhere(bool Function(Offset center) inside) {
     final buf = StringBuffer();
     var lastIn = -2;
     for (var i = 0; i < text.length && i < boxes.length; i++) {
@@ -54,7 +57,7 @@ class PdfPageText {
         }
         continue;
       }
-      if (!region.contains(b.center)) continue;
+      if (!inside(b.center)) continue;
       // 中间隔着框外的字：另起一行（两栏排版时框只框住了一栏）
       if (lastIn >= 0 && lastIn < i - 1 && !buf.toString().endsWith('\n')) {
         buf.write('\n');

@@ -160,16 +160,48 @@ Future<Uint8List?> composeInkPng(
   }
 }
 
-/// 框选摘录的图片：框住的那一块，按大约 2.5 倍屏幕密度渲染（放大看也清楚），PNG
-Future<Uint8List?> regionPng(PdfEngine engine, int page, Rect region) async {
+/// 框选摘录的图片：框住的那一块，按大约 2.5 倍屏幕密度渲染（放大看也清楚），PNG。
+/// 套索摘录时 [lasso] 是圈出的形状（页面上 0–1 的点），形状外面留成透明
+Future<Uint8List?> regionPng(
+  PdfEngine engine,
+  int page,
+  Rect region, {
+  List<Offset>? lasso,
+}) async {
   final pageW = engine.pageSizes[page].width;
   // 页面宽按点算，×3 约 216 dpi；限制在 300–2400 像素之间
   final width = (pageW * region.width * 3).round().clamp(300, 2400);
-  final img = await engine.renderRegion(page, region, width);
+  var img = await engine.renderRegion(page, region, width);
   try {
+    if (lasso != null && lasso.length >= 3) {
+      final size = Size(img.width.toDouble(), img.height.toDouble());
+      final rec = ui.PictureRecorder();
+      Canvas(rec)
+        ..clipPath(lassoPath(lasso, region, size))
+        ..drawImage(img, Offset.zero, Paint());
+      final masked = await rec.endRecording().toImage(img.width, img.height);
+      img.dispose();
+      img = masked;
+    }
     final data = await img.toByteData(format: ui.ImageByteFormat.png);
     return data?.buffer.asUint8List();
   } finally {
     img.dispose();
   }
+}
+
+/// 套索的点（页面上 0–1）换成 [region] 这一块画成 [size] 大时的封闭路径
+Path lassoPath(List<Offset> points, Rect region, Size size) {
+  Offset map(Offset o) => Offset(
+    (o.dx - region.left) / region.width * size.width,
+    (o.dy - region.top) / region.height * size.height,
+  );
+  final path = Path()..fillType = PathFillType.nonZero;
+  if (points.isEmpty) return path;
+  path.moveTo(map(points.first).dx, map(points.first).dy);
+  for (final o in points.skip(1)) {
+    final m = map(o);
+    path.lineTo(m.dx, m.dy);
+  }
+  return path..close();
 }

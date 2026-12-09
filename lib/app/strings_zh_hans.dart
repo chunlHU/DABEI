@@ -984,11 +984,17 @@ class StringsZhHans {
   String get pdfExcerptSaved => '已存为摘录笔记';
   String get pdfTools => '编辑工具';
   String get pdfToolSelect => '框选摘录';
+  String get pdfToolLasso => '套索摘录';
   String get pdfToolPen => '涂鸦笔';
   String get pdfToolEraser => '橡皮';
   String get pdfToolDone => '完成';
   String get pdfToolsFold => '收起';
   String get pdfSelectHint => '拖出一个框，框住要摘录的内容';
+  String get pdfLassoHint => '按住画一圈，圈住要摘录的内容';
+  String get pdfToolsPlace => '工具位置';
+  String get pdfToolsVertical => '竖向';
+  String get pdfToolsHorizontal => '横向';
+  String get pdfAskNoText => '这一块没有文字层（扫描页），只能按页码来问';
   String get pdfPageColor => '页面颜色';
   String get pdfPageTinted => '跟随背景';
   String get pdfPageOriginal => '原样';

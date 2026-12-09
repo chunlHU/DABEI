@@ -77,8 +77,11 @@ class PdfDecor extends ChangeNotifier {
   final ink = <int, List<InkStroke>>{};
   final boxes = <int, List<PdfBox>>{};
 
-  /// 正在框选的框
+  /// 正在框选的框（套索时是圈出形状的外框，松手后才有）
   (int, Rect)? selection;
+
+  /// 套索圈的形状：第几页、页面上 0–1 的点（画着的时候就有）
+  (int, List<Offset>)? lasso;
 
   /// 跳到笔记时闪一下
   (int, Rect)? flash;
@@ -222,7 +225,38 @@ class _DecorPainter extends CustomPainter {
           ..strokeWidth = 3,
       );
     }
-    if (decor.selection case (final p, final rect) when p == page) {
+    final lasso = decor.lasso;
+    if (lasso != null && lasso.$1 == page) {
+      final path = lassoPath(lasso.$2, const Rect.fromLTWH(0, 0, 1, 1), size);
+      final line = Paint()
+        ..color = const Color(0xFF2E9C8F)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeJoin = StrokeJoin.round;
+      if (decor.selection?.$1 == page) {
+        // 圈好了：形状外蒙一层
+        canvas
+          ..save()
+          ..clipRect(Offset.zero & size)
+          ..drawPath(
+            Path()
+              ..fillType = PathFillType.evenOdd
+              ..addRect(Offset.zero & size)
+              ..addPath(path, Offset.zero),
+            Paint()..color = const Color(0x55000000),
+          )
+          ..restore()
+          ..drawPath(path, line);
+      } else {
+        // 还在圈：画出走过的线（不封口）
+        final open = Path();
+        for (final (i, o) in lasso.$2.indexed) {
+          final x = o.dx * size.width, y = o.dy * size.height;
+          i == 0 ? open.moveTo(x, y) : open.lineTo(x, y);
+        }
+        canvas.drawPath(open, line);
+      }
+    } else if (decor.selection case (final p, final rect) when p == page) {
       final r = scaled(rect);
       // 框外蒙一层，框里亮着（像截图）
       canvas

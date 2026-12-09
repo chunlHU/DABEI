@@ -2582,6 +2582,9 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get pdfToolSelect => 'Box excerpt';
 
   @override
+  String get pdfToolLasso => 'Lasso excerpt';
+
+  @override
   String get pdfToolPen => 'Pen';
 
   @override
@@ -2595,6 +2598,22 @@ Contents: reading progress, booklists and settings for $books books; $notes note
 
   @override
   String get pdfSelectHint => 'Drag a box around what you want to excerpt';
+
+  @override
+  String get pdfLassoHint => 'Draw a loop around what you want to excerpt';
+
+  @override
+  String get pdfToolsPlace => 'Tool layout';
+
+  @override
+  String get pdfToolsVertical => 'Column';
+
+  @override
+  String get pdfToolsHorizontal => 'Row';
+
+  @override
+  String get pdfAskNoText =>
+      'No text layer here (scanned page), so the question refers to the page number';
 
   @override
   String get pdfPageColor => 'Page color';

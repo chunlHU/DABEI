@@ -2241,10 +2241,25 @@ class StringsZhHant extends StringsZhHans {
   String get pdfToolSelect => '框選摘錄';
 
   @override
+  String get pdfToolLasso => '套索摘錄';
+
+  @override
   String get pdfToolPen => '塗鴉筆';
 
   @override
   String get pdfSelectHint => '拖出一個框，框住要摘錄的內容';
+
+  @override
+  String get pdfLassoHint => '按住畫一圈，圈住要摘錄的內容';
+
+  @override
+  String get pdfToolsVertical => '豎向';
+
+  @override
+  String get pdfToolsHorizontal => '橫向';
+
+  @override
+  String get pdfAskNoText => '這一塊沒有文字層（掃描頁），只能按頁碼來問';
 
   @override
   String get pdfPageColor => '頁面顏色';

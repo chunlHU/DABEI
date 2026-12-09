@@ -6,6 +6,7 @@ import 'package:dabeidushu/app/strings.dart';
 import 'package:dabeidushu/data/app_paths.dart';
 import 'package:dabeidushu/data/book_repository.dart';
 import 'package:dabeidushu/data/database.dart';
+import 'package:dabeidushu/features/ai/ai_chat_sheet.dart';
 import 'package:dabeidushu/features/bookshelf/import/import_service.dart';
 import 'package:dabeidushu/features/notes/note_repository.dart';
 import 'package:dabeidushu/features/pdf/engine/pdf_engine.dart';
@@ -393,6 +394,92 @@ void main() {
         isTrue,
         reason: '框住的一块存成图片',
       );
+      await app.unmount(tester);
+      await settle(tester);
+    });
+
+    testWidgets('套索摘录：画一圈 → 摘录 → 新建笔记（带图片），提取的字只算圈里的', (tester) async {
+      const line = '框住的这一行字';
+      final engine = FakePdfEngine(
+        texts: {
+          0: PdfPageText(line, [
+            for (var i = 0; i < line.length; i++)
+              Rect.fromLTWH(0.1 + i * 0.1, 0.1, 0.08, 0.04),
+          ]),
+        },
+      );
+      await open(tester, engine);
+      await tester.tap(find.bySemanticsLabel(S.pdfToolLasso));
+      await tester.pumpAndSettle();
+      expect(find.text(S.pdfLassoHint), findsOneWidget);
+
+      final page = tester.getRect(find.byType(PdfReaderView));
+      final pageTop = page.top + (page.height - page.width * 4 / 3) / 2;
+      Offset at(double x, double y) =>
+          Offset(page.left + page.width * x, pageTop + page.width * 4 / 3 * y);
+      // 圈住前三个字（中心在 0.14、0.24、0.34）：斜着的四边形，外框比圈大
+      final g = await tester.startGesture(at(0.08, 0.08));
+      for (final (x, y) in [
+        (0.25, 0.06),
+        (0.4, 0.09),
+        (0.42, 0.16),
+        (0.2, 0.18),
+        (0.07, 0.15),
+        (0.08, 0.09),
+      ]) {
+        await g.moveTo(at(x, y));
+      }
+      await g.up();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(S.pdfExcerpt));
+      await settle(tester, 10);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(S.noteExtractText));
+      await settle(tester);
+      expect(find.text('框住的'), findsOneWidget);
+      await tester.tap(find.text(S.noteSave));
+      await settle(tester, 10);
+
+      final note = (await app.db.select(app.db.notes).get()).single;
+      final a = NoteAnchor.parse(note.locator)!;
+      expect(a.pdf!.rect.left, closeTo(0.07, 0.02));
+      expect(a.pdf!.rect.right, closeTo(0.42, 0.02));
+      expect(
+        File(app.paths.abs(NoteRepository.imagePathFor(note.id))).existsSync(),
+        isTrue,
+      );
+      await app.unmount(tester);
+      await settle(tester);
+    });
+
+    testWidgets('框选后点"问AI"：框住的字带进"问这本书"当引用', (tester) async {
+      const line = '框住的这一行字';
+      final engine = FakePdfEngine(
+        texts: {
+          0: PdfPageText(line, [
+            for (var i = 0; i < line.length; i++)
+              Rect.fromLTWH(0.1 + i * 0.1, 0.1, 0.08, 0.04),
+          ]),
+        },
+      );
+      await open(tester, engine);
+      await tester.tap(find.bySemanticsLabel(S.pdfToolSelect));
+      await tester.pumpAndSettle();
+      final page = tester.getRect(find.byType(PdfReaderView));
+      final pageTop = page.top + (page.height - page.width * 4 / 3) / 2;
+      Offset at(double x, double y) =>
+          Offset(page.left + page.width * x, pageTop + page.width * 4 / 3 * y);
+      final g = await tester.startGesture(at(0.05, 0.05));
+      await g.moveTo(at(0.5, 0.1));
+      await g.moveTo(at(0.95, 0.2));
+      await g.up();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(S.popAsk));
+      await settle(tester);
+      await tester.pumpAndSettle();
+      final panel = tester.widget<AiChatPanel>(find.byType(AiChatPanel));
+      expect(panel.quote, line);
       await app.unmount(tester);
       await settle(tester);
     });
