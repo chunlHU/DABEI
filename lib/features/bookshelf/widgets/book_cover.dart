@@ -149,30 +149,53 @@ class BookCover extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             cover,
-            // 书脊的折痕：左边一道很淡的暗线和高光，图片封面也像一本书
-            const Positioned(
-              left: 0,
-              top: 0,
-              bottom: 0,
-              width: 7,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Color(0x26000000),
-                      Color(0x12FFFFFF),
-                      Color(0x00000000),
-                    ],
-                    stops: [0, 0.55, 1],
-                  ),
-                ),
-              ),
-            ),
+            // 书脊的折痕：左边一条压出来的槽（一道暗线紧跟一道高光），深色、浅色封面上都看得出来
+            const CustomPaint(painter: _SpineCrease()),
           ],
         ),
       ),
     );
   }
+}
+
+/// 封面左边的书脊折痕：靠边一小段压暗（书脊的弧度），再往里一道槽：暗线 + 高光。
+/// 槽的位置按封面宽度算（约 5%），小封面上也在同一个位置。
+class _SpineCrease extends CustomPainter {
+  const _SpineCrease();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final x = (w * 0.05).clamp(3.0, 9.0);
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, x, h),
+      Paint()
+        ..shader = const LinearGradient(
+          colors: [Color(0x38000000), Color(0x0A000000)],
+        ).createShader(Rect.fromLTWH(0, 0, x, h)),
+    );
+    final line = (w * 0.008).clamp(0.6, 1.4);
+    canvas.drawRect(
+      Rect.fromLTWH(x, 0, line, h),
+      Paint()..color = const Color(0x52000000),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(x + line, 0, line * 1.2, h),
+      Paint()..color = const Color(0x40FFFFFF),
+    );
+    // 槽右边一点余光，淡出
+    final glow = Rect.fromLTWH(x + line * 2.2, 0, x * 0.8, h);
+    canvas.drawRect(
+      glow,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: [Color(0x14FFFFFF), Color(0x00FFFFFF)],
+        ).createShader(glow),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SpineCrease old) => false;
 }
 
 /// 书脊（本次在读、阅读统计里读完的书）：竖排书名和作者，像图书馆书架上一本本立着的书。

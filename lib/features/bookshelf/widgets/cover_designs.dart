@@ -295,7 +295,8 @@ class CoverSeal extends StatelessWidget {
               ),
             ),
           CustomPaint(painter: _SealPainter(BookTones.hashOf('$seed#seal'))),
-          if (size >= 18)
+          // 和书库封面图一样：再小的印章上也有字（书架网格里印章只有十来个像素）
+          if (size >= 6)
             Center(
               child: Text(
                 '大备',
