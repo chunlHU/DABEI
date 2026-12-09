@@ -1410,7 +1410,8 @@ class StringsZhHant extends StringsZhHans {
   String get fontsTitle => '正文字型';
 
   @override
-  String get fontsIntro => '下載後所有書都能用。都是開源字型（SIL OFL），可以免費使用；字型檔案只存在這臺手機上。';
+  String get fontsIntro =>
+      '下載後所有書都能用。都是開源字型（SIL OFL 或 IPA 許可），可以免費使用；字型檔案只存在這臺手機上。';
 
   @override
   String fontDownloadTitle(String name) => '下載「$name」？';
@@ -1429,7 +1430,13 @@ class StringsZhHant extends StringsZhHans {
   String get fontDelete => '刪除字型';
 
   @override
-  String get fontLicense => 'OFL 開源';
+  String fontLicenseOf(String license) => '$license 開源';
+
+  @override
+  List<String> get fontGroupNames => const ['全部', '宋體', '楷體', '黑體', '其他'];
+
+  @override
+  String get fontMore => '更多字型';
 
   @override
   List<String> get shelfViewNames => const ['網格', '列表'];

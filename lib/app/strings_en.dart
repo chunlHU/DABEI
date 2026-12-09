@@ -1503,7 +1503,7 @@ Contents: reading progress, booklists and settings for $books books; $notes note
 
   @override
   String get fontsIntro =>
-      'Once downloaded, all books can use them. All are open-source fonts (SIL OFL), free to use; the font files stay on this phone.';
+      'Once downloaded, all books can use them. All are open-source fonts (SIL OFL or IPA license), free to use; the font files stay on this phone.';
 
   @override
   String fontDownloadTitle(String name) => 'Download “$name”?';
@@ -1528,7 +1528,17 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get fontDelete => 'Delete font';
 
   @override
-  String get fontLicense => 'OFL open source';
+  String fontLicenseOf(String license) => '$license open source';
+  @override
+  List<String> get fontGroupNames => const [
+    'All',
+    'Serif',
+    'Kai',
+    'Sans',
+    'Other',
+  ];
+  @override
+  String get fontMore => 'More fonts';
 
   @override
   String shelfCount(int n) => n == 1 ? '1 book' : '$n books';

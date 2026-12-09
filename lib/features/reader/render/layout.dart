@@ -31,6 +31,7 @@ class ReaderTypography {
     this.justify = true,
     this.dimImages = false,
     this.fontWeight = 330,
+    this.fakeBold = 0,
     this.letterSpacing = 0.02,
     this.titleStyle = TitleStyle.classic,
     this.titleTone = 0,
@@ -68,6 +69,24 @@ class ReaderTypography {
   final int fontWeight;
 
   FontWeight get _bodyWeight => FontWeight(fontWeight.clamp(100, 900));
+
+  /// 下载的字体只有常规体一个字重：引擎只在要 600 以上时整体加粗一次，细、标准、粗之间看不出差别。
+  /// 这时画页面时把正文再错开一点点叠画几遍（[boldPasses]）加粗：1–3 档，
+  /// 大致对应同一款字体的 Medium、SemiBold、Bold（按思源宋体几个字重的墨量比过）；0 不加粗。
+  final int fakeBold;
+
+  /// 叠画的几遍相对原位置错开多少（字号的倍数）
+  static const _boldPasses = [
+    <Offset>[],
+    [Offset(0.005, 0)],
+    [Offset(0.023, 0)],
+    [Offset(0.026, 0), Offset(0, 0.026)],
+  ];
+
+  /// 正文要再叠画的几遍（像素）
+  List<Offset> get boldPasses => [
+    for (final o in _boldPasses[fakeBold.clamp(0, 3)]) o * fontSize,
+  ];
 
   /// 标题、加粗：比正文粗两档（至少 600）
   FontWeight get boldWeight =>
@@ -125,6 +144,7 @@ class ReaderTypography {
       other.justify == justify &&
       other.dimImages == dimImages &&
       other.fontWeight == fontWeight &&
+      other.fakeBold == fakeBold &&
       other.letterSpacing == letterSpacing &&
       other.titleStyle == titleStyle &&
       other.titleTone == titleTone &&
@@ -146,6 +166,7 @@ class ReaderTypography {
     justify,
     dimImages,
     fontWeight,
+    fakeBold,
     letterSpacing,
     titleStyle,
     titleTone,

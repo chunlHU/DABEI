@@ -685,7 +685,7 @@ class _AppFontRow extends ConsumerWidget {
                       selected: current == null,
                       onTap: () => unawaited(pick(null)),
                     ),
-                    for (final f in readerFonts)
+                    for (final f in quickFonts(store, current))
                       SelectPill(
                         label: store.isReady(f)
                             ? builtinLabel(f.short)
@@ -736,14 +736,22 @@ Future<bool> confirmFontDownload(BuildContext context, ReaderFont f) async =>
     ) ==
     true;
 
-/// 正文字体：每种字体的样张、大小；下载、使用、删除。
-class FontsPage extends ConsumerWidget {
+/// 正文字体：每种字体的样张、大小；下载、使用、删除。顶上按宋体、楷体、黑体、其他分类看。
+class FontsPage extends ConsumerStatefulWidget {
   const FontsPage({super.key});
 
   static const sample = '春水初生，春林初盛，春风十里，不如你。';
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FontsPage> createState() => _FontsPageState();
+}
+
+class _FontsPageState extends ConsumerState<FontsPage> {
+  /// 看哪一类（null = 全部）
+  FontGroup? _group;
+
+  @override
+  Widget build(BuildContext context) {
     final s = ref.watch(readerSettingsProvider).value;
     final store = ref.watch(fontStoreProvider);
     final p = context.palette;
@@ -817,7 +825,7 @@ class FontsPage extends ConsumerWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  sample,
+                  FontsPage.sample,
                   style: TextStyle(
                     fontSize: 17,
                     height: 1.6,
@@ -844,87 +852,108 @@ class FontsPage extends ConsumerWidget {
                   ),
                 ),
               ),
-              card(
-                name: S.fontSystemFull,
-                meta: S.fontSystemMeta,
-                selected: current == null,
-                action: current == null
-                    ? _InUse()
-                    : TextButton(
-                        onPressed: () => use(null),
-                        child: Text(S.fontUse),
-                      ),
-              ),
-              for (final f in readerFonts)
-                () {
-                  final st = store.status(f);
-                  final ready = st.stage == FontStage.ready;
-                  final selected = current == f.id;
-                  final Widget action;
-                  if (st.busy) {
-                    action = TextButton(
-                      onPressed: () => store.cancel(f),
-                      child: Text(S.cancel),
-                    );
-                  } else if (!ready) {
-                    action = TextButton(
-                      onPressed: () async {
-                        if (await store.install(f)) use(f.id);
-                      },
-                      child: Text(S.fontDownloadSize(formatBytes(f.bytes))),
-                    );
-                  } else if (selected) {
-                    action = _InUse();
-                  } else {
-                    action = Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          tooltip: S.fontDelete,
-                          icon: Icon(
-                            Icons.delete_outline_rounded,
-                            size: 20,
-                            color: p.inkFaint,
-                          ),
-                          onPressed: () => unawaited(store.remove(f)),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final (i, name) in S.fontGroupNames.indexed)
+                      SelectPill(
+                        label: name,
+                        selected:
+                            (i == 0 ? null : FontGroup.values[i - 1]) == _group,
+                        onTap: () => setState(
+                          () =>
+                              _group = i == 0 ? null : FontGroup.values[i - 1],
                         ),
-                        TextButton(
-                          onPressed: () => use(f.id),
+                      ),
+                  ],
+                ),
+              ),
+              if (_group == null)
+                card(
+                  name: S.fontSystemFull,
+                  meta: S.fontSystemMeta,
+                  selected: current == null,
+                  action: current == null
+                      ? _InUse()
+                      : TextButton(
+                          onPressed: () => use(null),
                           child: Text(S.fontUse),
                         ),
-                      ],
-                    );
-                  }
-                  return card(
-                    name: builtinLabel(f.name),
-                    meta:
-                        '${builtinLabel(f.style)} · ${formatBytes(f.bytes)} · ${S.fontLicense}',
-                    family: store.isLoaded(f) ? f.family : null,
-                    selected: selected,
-                    action: action,
-                    progress: st.busy || st.stage == FontStage.failed
-                        ? Padding(
-                            padding: const EdgeInsets.only(top: 10),
-                            child: st.stage == FontStage.failed
-                                ? Text(
-                                    st.error ?? '',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .error,
+                ),
+              for (final f in readerFonts)
+                if (_group == null || f.group == _group)
+                  () {
+                    final st = store.status(f);
+                    final ready = st.stage == FontStage.ready;
+                    final selected = current == f.id;
+                    final Widget action;
+                    if (st.busy) {
+                      action = TextButton(
+                        onPressed: () => store.cancel(f),
+                        child: Text(S.cancel),
+                      );
+                    } else if (!ready) {
+                      action = TextButton(
+                        onPressed: () async {
+                          if (await store.install(f)) use(f.id);
+                        },
+                        child: Text(S.fontDownloadSize(formatBytes(f.bytes))),
+                      );
+                    } else if (selected) {
+                      action = _InUse();
+                    } else {
+                      action = Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: S.fontDelete,
+                            icon: Icon(
+                              Icons.delete_outline_rounded,
+                              size: 20,
+                              color: p.inkFaint,
+                            ),
+                            onPressed: () => unawaited(store.remove(f)),
+                          ),
+                          TextButton(
+                            onPressed: () => use(f.id),
+                            child: Text(S.fontUse),
+                          ),
+                        ],
+                      );
+                    }
+                    return card(
+                      name: builtinLabel(f.name),
+                      meta:
+                          '${builtinLabel(f.style)} · ${formatBytes(f.bytes)} · ${S.fontLicenseOf(f.license)}',
+                      family: store.isLoaded(f) ? f.family : null,
+                      selected: selected,
+                      action: action,
+                      progress: st.busy || st.stage == FontStage.failed
+                          ? Padding(
+                              padding: const EdgeInsets.only(top: 10),
+                              child: st.stage == FontStage.failed
+                                  ? Text(
+                                      st.error ?? '',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .error,
+                                      ),
+                                    )
+                                  : LinearProgressIndicator(
+                                      value: st.stage == FontStage.downloading
+                                          ? st.progress
+                                          : null,
+                                      minHeight: 2,
                                     ),
-                                  )
-                                : LinearProgressIndicator(
-                                    value: st.stage == FontStage.downloading
-                                        ? st.progress
-                                        : null,
-                                    minHeight: 2,
-                                  ),
-                          )
-                        : null,
-                  );
-                }(),
+                            )
+                          : null,
+                    );
+                  }(),
             ],
           );
         },

@@ -482,12 +482,29 @@ class _FontChips extends ConsumerWidget {
             onTap: () => onPick(null),
             child: Text(S.fontSystem),
           ),
-          for (final f in readerFonts)
+          for (final f in quickFonts(store, current))
             SheetPill(
               selected: current == f.id,
               onTap: () => unawaited(_pick(context, store, f)),
               child: _FontLabel(font: f, store: store),
             ),
+          // 其余的字体到"正文字体"页里按分类挑
+          SheetPill(
+            selected: false,
+            onTap: () => unawaited(
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const FontsPage()),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(S.fontMore),
+                const SizedBox(width: 2),
+                const Icon(Icons.chevron_right_rounded, size: 14),
+              ],
+            ),
+          ),
         ],
       ),
     );

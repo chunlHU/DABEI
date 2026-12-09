@@ -555,7 +555,9 @@ abstract final class S {
   static String get fontUse => _t.fontUse;
   static String get fontInUse => _t.fontInUse;
   static String get fontDelete => _t.fontDelete;
-  static String get fontLicense => _t.fontLicense;
+  static String fontLicenseOf(String license) => _t.fontLicenseOf(license);
+  static List<String> get fontGroupNames => _t.fontGroupNames;
+  static String get fontMore => _t.fontMore;
   static String shelfCount(int n) => _t.shelfCount(n);
   static List<String> get shelfViewNames => _t.shelfViewNames;
   static String shelfSwitchView(String name) => _t.shelfSwitchView(name);

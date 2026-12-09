@@ -43,6 +43,7 @@ void main() {
     bytes: body.length,
     sha256: sha ?? sha256.convert(body).toString(),
     style: '测试',
+    group: FontGroup.kai,
   );
 
   FontStore store({List<String>? urls, List<(String, int)>? loaded}) =>
@@ -102,12 +103,28 @@ void main() {
     expect(s.status(f).stage, FontStage.absent);
   });
 
-  test('字体清单：三种开源字体，编号不重复，大小和校验码都有', () {
-    expect(readerFonts.map((f) => f.id).toSet(), hasLength(3));
+  test('字体清单：十几种开源字体，编号、短名不重复，大小和校验码都有，按分类排好', () {
+    expect(readerFonts.length, greaterThanOrEqualTo(12));
+    expect(readerFonts.map((f) => f.id).toSet(), hasLength(readerFonts.length));
+    expect(
+      readerFonts.map((f) => f.short).toSet(),
+      hasLength(readerFonts.length),
+    );
     for (final f in readerFonts) {
-      expect(f.sha256, hasLength(64));
+      expect(f.sha256, matches(RegExp(r'^[0-9a-f]{64}$')));
       expect(f.bytes, greaterThan(1000000));
       expect(f.urls.first, startsWith('https://registry.npmmirror.com/'));
+      expect(['OFL', 'IPA'], contains(f.license));
+    }
+    // 分类不交叉：宋、楷、黑、其他依次排
+    final groups = readerFonts.map((f) => f.group.index).toList();
+    expect(groups, [...groups]..sort());
+    for (final g in FontGroup.values) {
+      expect(readerFonts.where((f) => f.group == g), isNotEmpty);
+    }
+    // 老版本存的三种编号还认得
+    for (final id in ['song', 'kai', 'fang']) {
+      expect(readerFontOf(id), isNotNull);
     }
     expect(readerFontOf('song')?.name, '思源宋体');
     expect(readerFontOf(null), isNull);

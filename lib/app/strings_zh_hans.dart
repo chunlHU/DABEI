@@ -595,7 +595,8 @@ class StringsZhHans {
   String get fontSystemFull => '系统字体';
   String get fontSystemMeta => '手机自带的字体，不用下载';
   String get fontsTitle => '正文字体';
-  String get fontsIntro => '下载后所有书都能用。都是开源字体（SIL OFL），可以免费使用；字体文件只存在这台手机上。';
+  String get fontsIntro =>
+      '下载后所有书都能用。都是开源字体（SIL OFL 或 IPA 许可），可以免费使用；字体文件只存在这台手机上。';
   String fontDownloadTitle(String name) => '下载「$name」？';
   String fontDownloadBody(String size, String style) =>
       '$style。大小约 $size，下载后所有书都能用。';
@@ -604,7 +605,9 @@ class StringsZhHans {
   String get fontUse => '使用';
   String get fontInUse => '使用中';
   String get fontDelete => '删除字体';
-  String get fontLicense => 'OFL 开源';
+  String fontLicenseOf(String license) => '$license 开源';
+  List<String> get fontGroupNames => const ['全部', '宋体', '楷体', '黑体', '其他'];
+  String get fontMore => '更多字体';
   String shelfCount(int n) => '$n 本';
 
   // 书架 2

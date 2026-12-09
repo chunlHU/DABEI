@@ -152,6 +152,7 @@ class PagePainter extends CustomPainter {
 
     // 印章样式的印章垫在标题的字下面
     _paintTitleDecor(canvas, body, under: true);
+    final bold = t.boldPasses;
     for (final f in page.fragments) {
       final p = layout.paragraphs[f.para];
       final top = p.lineTops[f.firstLine];
@@ -167,6 +168,10 @@ class PagePainter extends CustomPainter {
           );
         final origin = Offset(x, y - top);
         painter.paint(canvas, origin);
+        // 只有一个字重的下载字体：错开一点点再画几遍加粗（见 ReaderTypography.fakeBold）
+        for (final o in bold) {
+          painter.paint(canvas, origin + o);
+        }
         _paintInlineImages(canvas, p, painter, origin);
         canvas.restore();
       } else if (p.image != null) {

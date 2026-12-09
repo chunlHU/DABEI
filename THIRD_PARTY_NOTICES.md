@@ -1,6 +1,6 @@
 # 第三方组件 / Third-party notices
 
-大备读书用到的第三方组件和它们的许可证。全部是宽松许可证（MIT、BSD、Apache-2.0、SIL OFL 等），没有 GPL 家族的代码。
+大备读书用到的第三方组件和它们的许可证。全部是宽松许可证（MIT、BSD、Apache-2.0、SIL OFL、IPA 字体许可等），没有 GPL 家族的代码。
 App 里"我的 → 开源许可"可以看到每个库的许可证全文。
 
 This list is generated with `python3 tools/check_licenses.py --markdown` plus the hand-written sections below.
@@ -138,6 +138,17 @@ PDFium 里带的库：FreeType（按 FreeType License 使用）、HarfBuzz、ICU
 | [思源宋体 Source Han Serif](https://github.com/adobe-fonts/source-han-serif) | SIL Open Font License 1.1 | 不打包；用户选用"宋体"时从公开镜像下载 |
 | [霞鹜文楷 LXGW WenKai](https://github.com/lxgw/LxgwWenKai) | SIL Open Font License 1.1 | 不打包；用户选用"楷体"时下载 |
 | [朱雀仿宋 Zhuque Fangsong](https://github.com/TrionesType/zhuque) | SIL Open Font License 1.1 | 不打包；用户选用"仿宋"时下载 |
+| [霞鹜新致宋 LXGW Neo ZhiSong](https://github.com/lxgw/LxgwNeoZhiSong) | IPA Font License 1.0 | 不打包；用户选用"新致宋"时下载 |
+| [霞鹜铭心宋 LXGW Heart Serif](https://github.com/lxgw/LxgwHeartSerif) | IPA Font License 1.0 | 不打包；用户选用"铭心宋"时下载 |
+| [霞鹜臻楷 LXGW ZhenKai](https://github.com/lxgw/LxgwZhenKai) | SIL Open Font License 1.1 | 不打包；用户选用"臻楷"时下载 |
+| [寒蝉正楷 Chill Kai](https://github.com/Warren2060/Chillkai) | SIL Open Font License 1.1 | 不打包；用户选用"正楷"时下载 |
+| [思源黑体 Source Han Sans](https://github.com/adobe-fonts/source-han-sans) | SIL Open Font License 1.1 | 不打包；用户选用"黑体"时下载 |
+| [霞鹜新晰黑 LXGW Neo XiHei](https://github.com/lxgw/LxgwNeoXiHei) | IPA Font License 1.0 | 不打包；用户选用"新晰黑"时下载 |
+| [霞鹜尚智黑 LXGW Fasmart Gothic](https://github.com/lxgw/LxgwFasmartGothic) | IPA Font License 1.0 | 不打包；用户选用"尚智黑"时下载 |
+| [寒蝉圆黑 Chill Round](https://github.com/Warren2060/ChillRound) | SIL Open Font License 1.1 | 不打包；用户选用"圆黑"时下载 |
+| [小赖字体 Xiaolai](https://github.com/lxgw/kose-font) | SIL Open Font License 1.1 | 不打包；用户选用"小赖"时下载 |
+| [霞鹜漫黑 LXGW Marker Gothic](https://github.com/lxgw/LxgwMarkerGothic) | SIL Open Font License 1.1 | 不打包；用户选用"漫黑"时下载 |
+| [得意黑 Smiley Sans](https://github.com/atelier-anchor/smiley-sans) | SIL Open Font License 1.1 | 不打包；用户选用"得意黑"时下载 |
 
 ## 图片
 

@@ -387,7 +387,12 @@ class ReaderSettings {
       background: th.background,
       texture: th.texture == null ? null : texture,
       dimImages: th.dark,
-      fontWeight: systemWeight + weightOffsets[fontWeight.clamp(0, 2)],
+      // 系统字体是可变字体，字重直接换；下载的字体只有常规体，按档叠画加粗。
+      // 下载字体的常规体在手机屏幕上偏细，默认档就加粗一点（接近多数阅读 App 默认的粗细）
+      fontWeight: fontFamily == null
+          ? systemWeight + weightOffsets[fontWeight.clamp(0, 2)]
+          : 400,
+      fakeBold: fontFamily == null ? 0 : fontWeight.clamp(0, 2) + 1,
       letterSpacing: letterSpacing,
       titleStyle: bookStyle ? TitleStyle.classic : look.style,
       titleTone: look.tone,
