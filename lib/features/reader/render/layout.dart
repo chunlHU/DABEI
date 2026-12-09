@@ -631,6 +631,9 @@ class SectionLayout {
   }
 
   /// 选中范围（[textIn] / [sentenceAt] 的结果）在 [page] 上的高亮方框（页面坐标，框选笔记时显示框住了哪些字）。
+  ///
+  /// 字框按字体的上下沿算，中文字体的字框比字号高三成；行距小的时候上下两行的框会叠在一起，
+  /// 半透明的高亮叠出一道深色的条。所以每个框都收在自己那一行的范围里，上下两行之间留一道缝。
   List<Rect> selectionBoxes(
     LayoutPage page,
     ({(int, int) start, (int, int) end}) range,
@@ -657,10 +660,22 @@ class SectionLayout {
       )) {
         // 只要这一页上显示的那几行
         if (b.bottom <= top + 0.5 || b.top >= bottom - 0.5) continue;
-        out.add(b.toRect().shift(origin));
+        out.add(_withinLine(p, f, b.toRect()).shift(origin));
       }
     }
     return out;
+  }
+
+  /// 把字框 [box]（段落排版坐标）收进它所在那一行的上下范围（上下各让出半个像素）
+  static Rect _withinLine(LaidOutParagraph p, PageFragment f, Rect box) {
+    final cy = box.center.dy;
+    var line = f.firstLine;
+    while (line < f.lastLine && cy >= p.lineBottoms[line]) {
+      line++;
+    }
+    final top = max(box.top, p.lineTops[line] + selectionLineGap / 2);
+    final bottom = min(box.bottom, p.lineBottoms[line] - selectionLineGap / 2);
+    return bottom > top ? Rect.fromLTRB(box.left, top, box.right, bottom) : box;
   }
 
   /// [point] 处那一句（框很小、只点了一下时用）。
@@ -1371,6 +1386,9 @@ LaidOutParagraph _layoutText(
     decor: decor,
   );
 }
+
+/// 选中、高亮的框：上下两行之间至少留这么宽的缝（像素）
+const selectionLineGap = 2.0;
 
 /// 章末离正文最后一行多远、占多高（字号的倍数）：
 /// "本章已读完"一行小字、细线、印章（[chapterEndSealEm] 见方）

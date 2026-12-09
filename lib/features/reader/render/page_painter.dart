@@ -95,42 +95,59 @@ class PagePainter extends CustomPainter {
       }
     }
     if (highlights.isNotEmpty) {
-      final paint = Paint()
-        ..color = highlightColor.withValues(alpha: t.dimImages ? 0.22 : 0.18);
+      // 和选中一样：先不透明地画进一层再整层叠上去，上下两行的框叠着的地方不会更深
       final dy = body.top - g.top;
+      canvas.saveLayer(
+        Offset.zero & size,
+        Paint()..color = Color.fromRGBO(0, 0, 0, t.dimImages ? 0.22 : 0.18),
+      );
+      final paint = Paint()..color = highlightColor;
       for (final r in highlights) {
+        final x = r.translate(0, dy);
         canvas.drawRRect(
           RRect.fromRectAndRadius(
-            r.inflate(1.5).translate(0, dy),
+            Rect.fromLTRB(x.left - 1.5, x.top, x.right + 1.5, x.bottom),
             const Radius.circular(3),
           ),
           paint,
         );
       }
+      canvas.restore();
     }
 
     final decoDy = body.top - g.top;
-    // 高亮、选中：画在文字下面
+    // 高亮、选中：画在文字下面。每一种颜色先不透明地画进一层、整层再按透明度叠上去：
+    // 框挨着、叠着的地方不会叠出深一道的条
     for (final d in decorations) {
       if (d.kind != DecorationKind.highlight &&
           d.kind != DecorationKind.selection) {
         continue;
       }
-      final paint = Paint()
-        ..color = d.color.withValues(
-          alpha: d.kind == DecorationKind.selection
-              ? 0.30
-              : (t.dimImages ? 0.30 : 0.42),
-        );
+      if (d.rects.isEmpty) continue;
+      final alpha = d.kind == DecorationKind.selection
+          ? 0.30
+          : (t.dimImages ? 0.30 : 0.42);
+      var bounds = d.rects.first;
+      for (final r in d.rects.skip(1)) {
+        bounds = bounds.expandToInclude(r);
+      }
+      canvas.saveLayer(
+        bounds.translate(0, decoDy).inflate(4),
+        Paint()..color = Color.fromRGBO(0, 0, 0, alpha),
+      );
+      final paint = Paint()..color = d.color.withValues(alpha: 1);
       for (final r in d.rects) {
+        // 左右各放出一点；上下不放，免得碰到上下两行
+        final x = r.translate(0, decoDy);
         canvas.drawRRect(
           RRect.fromRectAndRadius(
-            r.inflate(1).translate(0, decoDy),
+            Rect.fromLTRB(x.left - 1, x.top, x.right + 1, x.bottom),
             const Radius.circular(2),
           ),
           paint,
         );
       }
+      canvas.restore();
     }
 
     // 印章样式的印章垫在标题的字下面

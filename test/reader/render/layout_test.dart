@@ -706,6 +706,34 @@ void main() {
     expect(layout.selectionBoxes(layout.pages[0], range), isEmpty);
   });
 
+  test('行距很小时，选中的上下两行方框不叠在一起（半透明高亮不会叠出深色的条）', () {
+    const tight = ReaderTypography(lineHeight: 1.3);
+    final layout = layoutSection(_content(), tight, _geometry);
+    addTearDown(layout.dispose);
+    final page = layout.pages[1];
+    final f = page.fragments.firstWhere(
+      (f) =>
+          f.lastLine - f.firstLine >= 3 && !layout.paragraphs[f.para].isTitle,
+    );
+    final p = layout.paragraphs[f.para];
+    final range = (
+      start: (f.para, p.charOfLine(f.firstLine)),
+      end: (f.para, p.charOfLine(f.firstLine + 3)),
+    );
+    final boxes = layout.selectionBoxes(page, range);
+    expect(boxes.length, greaterThanOrEqualTo(3));
+    for (final a in boxes) {
+      for (final b in boxes) {
+        if (identical(a, b) || (a.center.dy - b.center.dy).abs() < 1) continue;
+        expect(
+          a.bottom <= b.top - 1 || b.bottom <= a.top - 1,
+          isTrue,
+          reason: '$a 和 $b 上下叠着',
+        );
+      }
+    }
+  });
+
   test('居中的短段落真的居中（以前一行字的段落画在左边）', () {
     const content = SectionContent(
       index: 0,
