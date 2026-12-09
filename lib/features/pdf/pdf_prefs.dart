@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
 
+/// 平板上 PDF 旁边的笔记栏：展开、折叠成一窄列小卡片、收起（只留边上一个小把手）
+enum PdfNotesMode { open, folded, closed }
+
 /// PDF 阅读页自己的设置（所有 PDF 共用，只存本机，不同步：手机和平板各用各的）。
 /// 背景色用阅读设置里的主题（和 TXT / EPUB 同一个）。
 class PdfPrefs {
@@ -17,6 +20,10 @@ class PdfPrefs {
     this.notesLeft = false,
     this.tintPages = true,
     this.autoSpeed = 4,
+    this.notesRatio = 0.36,
+    this.notesMode = PdfNotesMode.open,
+    this.notesModePortrait = PdfNotesMode.folded,
+    this.notesPageOnly = true,
   });
 
   /// 翻页方式：false = 左右一页一页翻，true = 上下连续滚动
@@ -43,7 +50,22 @@ class PdfPrefs {
   /// 自动阅读速度（1–10）：上下滚动时每秒滚多少，左右翻页时隔几秒翻一页
   final int autoSpeed;
 
+  /// 笔记栏展开时占整个宽度的比例（拖动中间的分隔线调整）
+  final double notesRatio;
+
+  /// 平板横屏 / 竖屏时笔记栏的样子（竖屏默认折叠，页面大一些）
+  final PdfNotesMode notesMode;
+  final PdfNotesMode notesModePortrait;
+
+  /// 笔记栏只列当前页的笔记（翻页时跟着换）；false 列出整本书的
+  final bool notesPageOnly;
+
   static const minOpacity = 0.3;
+  static const minNotesRatio = 0.22;
+  static const maxNotesRatio = 0.6;
+
+  PdfNotesMode notesModeFor({required bool portrait}) =>
+      portrait ? notesModePortrait : notesMode;
 
   /// 上下连续时每秒滚多少逻辑像素
   double get scrollPerSecond => 6.0 * autoSpeed;
@@ -61,6 +83,10 @@ class PdfPrefs {
     bool? notesLeft,
     bool? tintPages,
     int? autoSpeed,
+    double? notesRatio,
+    PdfNotesMode? notesMode,
+    PdfNotesMode? notesModePortrait,
+    bool? notesPageOnly,
   }) => PdfPrefs(
     scroll: scroll ?? this.scroll,
     horizontal: horizontal ?? this.horizontal,
@@ -70,6 +96,10 @@ class PdfPrefs {
     notesLeft: notesLeft ?? this.notesLeft,
     tintPages: tintPages ?? this.tintPages,
     autoSpeed: autoSpeed ?? this.autoSpeed,
+    notesRatio: notesRatio ?? this.notesRatio,
+    notesMode: notesMode ?? this.notesMode,
+    notesModePortrait: notesModePortrait ?? this.notesModePortrait,
+    notesPageOnly: notesPageOnly ?? this.notesPageOnly,
   );
 
   Map<String, Object?> toJson() => {
@@ -81,11 +111,17 @@ class PdfPrefs {
     'notesLeft': notesLeft,
     'tintPages': tintPages,
     'autoSpeed': autoSpeed,
+    'notesRatio': notesRatio,
+    'notesMode': notesMode.name,
+    'notesModePortrait': notesModePortrait.name,
+    'notesPageOnly': notesPageOnly,
   };
 
   factory PdfPrefs.fromJson(Map<String, Object?> j) {
     const d = PdfPrefs();
     bool b(String k, bool def) => j[k] is bool ? j[k]! as bool : def;
+    PdfNotesMode mode(String k, PdfNotesMode def) =>
+        PdfNotesMode.values.asNameMap()[j[k]] ?? def;
     return PdfPrefs(
       scroll: b('scroll', d.scroll),
       horizontal: b('horizontal', d.horizontal),
@@ -99,6 +135,13 @@ class PdfPrefs {
         1,
         10,
       ),
+      notesRatio: ((j['notesRatio'] as num?)?.toDouble() ?? d.notesRatio).clamp(
+        minNotesRatio,
+        maxNotesRatio,
+      ),
+      notesMode: mode('notesMode', d.notesMode),
+      notesModePortrait: mode('notesModePortrait', d.notesModePortrait),
+      notesPageOnly: b('notesPageOnly', d.notesPageOnly),
     );
   }
 }

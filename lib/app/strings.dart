@@ -891,6 +891,13 @@ abstract final class S {
   static String get pdfToolsFolded => _t.pdfToolsFolded;
   static String get pdfToolOpacity => _t.pdfToolOpacity;
   static String get pdfAutoSpeed => _t.pdfAutoSpeed;
+  static String get pdfNotesPage => _t.pdfNotesPage;
+  static String get pdfNotesAll => _t.pdfNotesAll;
+  static String get pdfNotesPageEmpty => _t.pdfNotesPageEmpty;
+  static String get pdfNotesFold => _t.pdfNotesFold;
+  static String get pdfNotesClose => _t.pdfNotesClose;
+  static String get pdfNotesExpand => _t.pdfNotesExpand;
+  static String get pdfNotesResize => _t.pdfNotesResize;
   static String get pdfNotesSide => _t.pdfNotesSide;
   static String get pdfNotesRight => _t.pdfNotesRight;
   static String get pdfNotesLeft => _t.pdfNotesLeft;

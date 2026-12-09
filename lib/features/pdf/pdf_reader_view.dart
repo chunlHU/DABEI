@@ -38,6 +38,7 @@ import 'pdf_note_store.dart';
 import 'pdf_paper_meta.dart';
 import 'pdf_prefs.dart';
 import 'pdf_settings_sheet.dart';
+import 'pdf_side_notes.dart';
 import 'pdf_surface.dart';
 import 'pdf_tools.dart';
 
@@ -456,7 +457,8 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(
-              width: max(76, MediaQuery.sizeOf(ctx).width * 0.21),
+              // 横屏时屏幕很宽：缩略图一列最宽 120，不占太多地方
+              width: (MediaQuery.sizeOf(ctx).width * 0.21).clamp(76.0, 120.0),
               child: _PageStrip(
                 engine: engine,
                 current: _page,
@@ -741,6 +743,9 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
     _ask(quote: quote);
   }
 
+  void _changePrefs(PdfPrefs Function(PdfPrefs) edit) =>
+      unawaited(ref.read(pdfPrefsProvider.notifier).change(edit));
+
   // ---------------- 自动阅读 ----------------
 
   bool get _autoPaused => _menu || _tool != null;
@@ -902,41 +907,32 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
     if (_entered) _system.apply(settings, onVolumeKey: _turn);
     final theme = settings.effectiveTheme(Theme.of(context).brightness);
     final size = MediaQuery.sizeOf(context);
-    final sideNotes =
-        isTabletLayout(context) && size.width > size.height && _engine != null;
+    // 平板上（横竖屏都是）PDF 旁边带笔记栏
+    final sideNotes = isTabletLayout(context) && _engine != null;
     final reader = _readerArea(theme, prefs, sideNotes);
     Widget body = reader;
     if (sideNotes) {
-      final p = context.palette;
-      final notes = SizedBox(
-        width: size.width * 0.38,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: p.surface,
-            border: Border(
-              left: prefs.notesLeft
-                  ? BorderSide.none
-                  : BorderSide(color: p.hairline, width: hairlineWidth),
-              right: prefs.notesLeft
-                  ? BorderSide(color: p.hairline, width: hairlineWidth)
-                  : BorderSide.none,
-            ),
-          ),
-          child: SafeArea(
-            left: prefs.notesLeft,
-            right: !prefs.notesLeft,
-            child: _SideNotes(
-              bookId: _bookId,
-              onOpen: (n) => unawaited(_openNote(n)),
-              onJump: _jumpToNote,
-            ),
-          ),
+      final portrait = size.height > size.width;
+      body = PdfNotesSplit(
+        reader: reader,
+        bookId: _bookId,
+        page: _page,
+        mode: prefs.notesModeFor(portrait: portrait),
+        ratio: prefs.notesRatio,
+        left: prefs.notesLeft,
+        pageOnly: prefs.notesPageOnly,
+        onMode: (m) => _changePrefs(
+          (x) => portrait
+              ? x.copyWith(notesModePortrait: m)
+              : x.copyWith(notesMode: m),
         ),
-      );
-      body = Row(
-        children: prefs.notesLeft
-            ? [notes, Expanded(child: reader)]
-            : [Expanded(child: reader), notes],
+        onRatio: (r) => _changePrefs((x) => x.copyWith(notesRatio: r)),
+        onPageOnly: (v) => _changePrefs((x) => x.copyWith(notesPageOnly: v)),
+        onOpen: (n) {
+          // 点一下：翻到那一页，再打开这条笔记
+          _jumpToNote(n);
+          unawaited(_openNote(n));
+        },
       );
     }
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -1362,43 +1358,6 @@ class _PageStripState extends State<_PageStrip> {
         },
       );
     },
-  );
-}
-
-/// 平板横屏时 PDF 旁边的笔记栏：这本书的笔记卡片，点一条打开、"跳到原文"翻到那一页
-class _SideNotes extends StatelessWidget {
-  const _SideNotes({
-    required this.bookId,
-    required this.onOpen,
-    required this.onJump,
-  });
-
-  final String bookId;
-  final ValueChanged<Note> onOpen;
-  final ValueChanged<Note> onJump;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
-        child: Text(
-          S.notesOfBook,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-      ),
-      Expanded(
-        child: NotesList(
-          bookId: bookId,
-          onOpen: (item) {
-            // 点一下：翻到那一页，再打开这条笔记
-            onJump(item.note);
-            onOpen(item.note);
-          },
-        ),
-      ),
-    ],
   );
 }
 

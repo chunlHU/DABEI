@@ -1005,6 +1005,13 @@ class StringsZhHans {
   String get pdfToolsFolded => '折叠';
   String get pdfToolOpacity => '工具透明度';
   String get pdfAutoSpeed => '自动阅读速度';
+  String get pdfNotesPage => '本页';
+  String get pdfNotesAll => '全部';
+  String get pdfNotesPageEmpty => '这一页还没有笔记';
+  String get pdfNotesFold => '折叠笔记栏';
+  String get pdfNotesClose => '收起笔记栏';
+  String get pdfNotesExpand => '展开笔记栏';
+  String get pdfNotesResize => '拖动调整笔记栏宽度';
   String get pdfNotesSide => '笔记栏';
   String get pdfNotesRight => '在右边';
   String get pdfNotesLeft => '在左边';

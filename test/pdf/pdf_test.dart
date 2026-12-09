@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dabeidushu/app/strings.dart';
+import 'package:dabeidushu/app/tablet.dart';
 import 'package:dabeidushu/data/app_paths.dart';
 import 'package:dabeidushu/data/book_repository.dart';
 import 'package:dabeidushu/data/database.dart';
@@ -336,6 +337,86 @@ void main() {
       expect(p2.center.dx, closeTo(view.width / 2, 1));
       expect(surface.locate(p2.center)!.$1, 2);
       expect(surface.locate(p2.center)!.$2.dx, closeTo(0.5, 0.01));
+      await app.unmount(tester);
+      await settle(tester);
+    });
+
+    testWidgets('平板：笔记栏默认展开、只列当前页的笔记，翻页跟着换；拖分隔线改宽度并记住；折叠、收起、再展开', (
+      tester,
+    ) async {
+      final engine = FakePdfEngine(pages: 3);
+      debugTabletLayout = true;
+      addTearDown(() => debugTabletLayout = false);
+      tester.view.physicalSize = const Size(2400, 1600);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      await app.addBook('p', '说明书', format: 'pdf');
+      final notes = NoteRepository(app.db, app.paths);
+      for (final (page, body) in [(0, '第一页的想法'), (1, '第二页的想法')]) {
+        await notes.add(
+          bookId: 'p',
+          kind: NoteKind.text,
+          anchor: NoteAnchor.pdfRegion(
+            page,
+            const Rect.fromLTRB(0.1, 0.1, 0.5, 0.2),
+          ),
+          quote: '',
+          body: body,
+        );
+      }
+      final book = await app.db.select(app.db.books).getSingle();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...app.overrides,
+            pdfEngineOpenerProvider.overrideWithValue(engine.opener()),
+          ],
+          child: MaterialApp(home: PdfReaderView(book: book)),
+        ),
+      );
+      await settle(tester, 8);
+      PdfPrefs prefs() =>
+          ProviderScope.containerOf(tester.element(find.byType(PdfReaderView)))
+              .read(pdfPrefsProvider);
+
+      expect(find.text(S.notesOfBook), findsOneWidget);
+      expect(find.textContaining('第一页的想法'), findsOneWidget);
+      expect(find.textContaining('第二页的想法'), findsNothing);
+
+      // 点 PDF 右边翻页：笔记栏换成第二页的
+      final reader = tester.getRect(find.byType(PdfPageLayer).first);
+      await tester.tapAt(Offset(reader.right - 20, reader.center.dy));
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('第二页的想法'), findsOneWidget);
+      expect(find.textContaining('第一页的想法'), findsNothing);
+
+      await tester.tap(find.text(S.pdfNotesAll));
+      await settle(tester);
+      expect(find.textContaining('第一页的想法'), findsOneWidget);
+      expect(prefs().notesPageOnly, isFalse);
+
+      // 分隔线上的小箭头往左拖：笔记栏变宽，记住比例
+      final before = prefs().notesRatio;
+      final handle = find.bySemanticsLabel(S.pdfNotesResize);
+      await tester.drag(handle, const Offset(-120, 0));
+      await settle(tester);
+      expect(prefs().notesRatio, closeTo(before + 120 / 1200, 0.02));
+
+      // 折叠成一列小卡片
+      await tester.tap(find.byTooltip(S.pdfNotesFold));
+      await settle(tester);
+      expect(prefs().notesMode, PdfNotesMode.folded);
+      expect(find.text(S.notesOfBook), findsNothing);
+      expect(find.text('P1'), findsOneWidget);
+      // 往外（右）滑收起，只剩边上的小把手；点一下展开
+      await tester.fling(find.text('P1'), const Offset(200, 0), 1000);
+      await settle(tester);
+      expect(prefs().notesMode, PdfNotesMode.closed);
+      await tester.tap(find.bySemanticsLabel(S.pdfNotesExpand));
+      await settle(tester);
+      expect(prefs().notesMode, PdfNotesMode.open);
+      expect(find.text(S.notesOfBook), findsOneWidget);
       await app.unmount(tester);
       await settle(tester);
     });

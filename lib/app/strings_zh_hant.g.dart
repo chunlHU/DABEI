@@ -2289,6 +2289,24 @@ class StringsZhHant extends StringsZhHans {
   String get pdfAutoSpeed => '自動閱讀速度';
 
   @override
+  String get pdfNotesPage => '本頁';
+
+  @override
+  String get pdfNotesPageEmpty => '這一頁還沒有筆記';
+
+  @override
+  String get pdfNotesFold => '摺疊筆記欄';
+
+  @override
+  String get pdfNotesClose => '收起筆記欄';
+
+  @override
+  String get pdfNotesExpand => '展開筆記欄';
+
+  @override
+  String get pdfNotesResize => '拖動調整筆記欄寬度';
+
+  @override
   String get pdfNotesSide => '筆記欄';
 
   @override

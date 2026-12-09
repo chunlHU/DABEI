@@ -4,6 +4,7 @@ import 'package:dabeidushu/features/pdf/engine/pdf_engine.dart';
 import 'package:dabeidushu/features/pdf/pdf_ink.dart';
 import 'package:dabeidushu/features/pdf/pdf_paper_meta.dart';
 import 'package:dabeidushu/features/pdf/pdf_prefs.dart';
+import 'package:dabeidushu/features/pdf/pdf_side_notes.dart';
 import 'package:dabeidushu/features/pdf/pdf_surface.dart';
 import 'package:dabeidushu/features/pdf/pdf_tools.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -117,6 +118,32 @@ void main() {
           .toolsVertical,
       isFalse,
     );
+  });
+
+  test('平板笔记栏设置：宽度比例有上下限；横竖屏各记各的样子', () {
+    const d = PdfPrefs();
+    expect(d.notesModeFor(portrait: false), PdfNotesMode.open);
+    expect(d.notesModeFor(portrait: true), PdfNotesMode.folded);
+    expect(d.notesPageOnly, isTrue);
+    final back = PdfPrefs.fromJson(
+      d
+          .copyWith(
+            notesRatio: 0.5,
+            notesMode: PdfNotesMode.closed,
+            notesPageOnly: false,
+          )
+          .toJson(),
+    );
+    expect(back.notesRatio, 0.5);
+    expect(back.notesMode, PdfNotesMode.closed);
+    expect(back.notesModePortrait, PdfNotesMode.folded);
+    expect(back.notesPageOnly, isFalse);
+    final wild = PdfPrefs.fromJson(const {'notesRatio': 3, 'notesMode': 'x'});
+    expect(wild.notesRatio, PdfPrefs.maxNotesRatio);
+    expect(wild.notesMode, PdfNotesMode.open);
+    // 展开时的宽度：按比例，但不窄于最窄
+    expect(PdfNotesSplit.openWidth(1200, 0.36), closeTo(432, 0.01));
+    expect(PdfNotesSplit.openWidth(600, 0.22), PdfNotesSplit.minWidth);
   });
 
   test('套索：外框、封口的形状', () {

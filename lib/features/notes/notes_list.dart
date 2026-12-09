@@ -61,9 +61,17 @@ class NotesList extends ConsumerStatefulWidget {
     this.bookId,
     required this.onOpen,
     this.showMeta = false,
+    this.where,
+    this.emptyText,
   });
 
   final String? bookId;
+
+  /// 只列出其中一部分（PDF 笔记栏的"本页"）；为 null 时全部
+  final bool Function(Note note)? where;
+
+  /// 没有笔记（没在搜索）时的说明；为 null 时用默认的
+  final String? emptyText;
 
   /// 卡片底部带上类别、颜色、关联笔记（阅读页里的本书笔记）
   final bool showMeta;
@@ -106,8 +114,15 @@ class _NotesListState extends ConsumerState<NotesList> {
           child: StreamBuilder<List<NoteWithBook>>(
             stream: _stream,
             builder: (context, snap) {
-              final items = snap.data;
-              if (items == null) return const SizedBox.shrink();
+              final all = snap.data;
+              if (all == null) return const SizedBox.shrink();
+              final where = widget.where;
+              final items = where == null
+                  ? all
+                  : [
+                      for (final i in all)
+                        if (where(i.note)) i,
+                    ];
               if (items.isEmpty) {
                 return Center(
                   child: Padding(
@@ -115,6 +130,8 @@ class _NotesListState extends ConsumerState<NotesList> {
                     child: Text(
                       _query.trim().isNotEmpty
                           ? S.notesNoMatch
+                          : widget.emptyText != null
+                          ? widget.emptyText!
                           : widget.bookId == null
                           ? S.notesEmptyAll
                           : S.notesEmptyBook,

@@ -2645,6 +2645,27 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get pdfAutoSpeed => 'Auto-read speed';
 
   @override
+  String get pdfNotesPage => 'This page';
+
+  @override
+  String get pdfNotesAll => 'All';
+
+  @override
+  String get pdfNotesPageEmpty => 'No notes on this page yet';
+
+  @override
+  String get pdfNotesFold => 'Fold notes';
+
+  @override
+  String get pdfNotesClose => 'Hide notes';
+
+  @override
+  String get pdfNotesExpand => 'Show notes';
+
+  @override
+  String get pdfNotesResize => 'Drag to resize the notes column';
+
+  @override
   String get pdfNotesSide => 'Notes column';
 
   @override
