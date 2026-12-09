@@ -629,41 +629,6 @@ void main() {
     expect(sentenceRange('没有句号', 1), (0, 4));
   });
 
-  test('笔记标记：画在笔记最后一个字那一行右边的页边距里，只出现在那一页', () {
-    final layout = layoutSection(_content(), _t, _geometry);
-    addTearDown(layout.dispose);
-    final page = layout.pages[1];
-    final body = _geometry.body;
-    final f = page.fragments.firstWhere(
-      (f) =>
-          f.lastLine - f.firstLine >= 1 && !layout.paragraphs[f.para].isTitle,
-    );
-    final p = layout.paragraphs[f.para];
-    final line = f.firstLine + 1;
-    final char = p.charOfLine(line) + 1;
-    final r = layout.noteMarkRect(page, p.offset, char, p.text.length)!;
-    final top = body.top + f.y + p.lineTops[line] - p.lineTops[f.firstLine];
-    final bottom = top + p.lineBottoms[line] - p.lineTops[line];
-    expect(r.center.dy, closeTo((top + bottom) / 2, 0.01));
-    expect(r.left, greaterThanOrEqualTo(body.right), reason: '在页边距里，不压正文');
-    expect(r.right, lessThanOrEqualTo(_geometry.size.width));
-    // 别的页上没有
-    expect(
-      layout.noteMarkRect(layout.pages[0], p.offset, char, p.text.length),
-      isNull,
-    );
-    // 不在这一章的位置
-    expect(layout.noteMarkRect(page, layout.content.end + 10, 0, 0), isNull);
-    // 段落字数变了（换编码、净化规则变了）：按比例换算，仍在这一段
-    final scaled = layout.noteMarkRect(
-      page,
-      p.offset,
-      char * 2,
-      p.text.length * 2,
-    );
-    expect(scaled?.center.dy, closeTo(r.center.dy, 0.01));
-  });
-
   test('框选高亮：框住的字在这一页上的方框，从起点那一行到终点那一行；不在这一页的不画', () {
     final layout = layoutSection(_content(), _t, _geometry);
     addTearDown(layout.dispose);

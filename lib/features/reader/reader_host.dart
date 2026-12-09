@@ -393,10 +393,11 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       _showFootnote(page, note.$1, note.$2);
       return true;
     }
-    final hits = [
+    // 点在记了笔记的字上：打开那条笔记（几条叠在一起时打开本书笔记）
+    final hits = {
       for (final (n, r) in _notesOn(page))
-        if (r.inflate(16).contains(point)) n,
-    ];
+        if (r.inflate(2).contains(point)) n.id: n,
+    }.values.toList();
     if (hits.length == 1) {
       unawaited(showNoteSheet(context, hits.single));
       return true;
@@ -521,10 +522,10 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   /// 这本书的笔记（实时更新）
   List<Note> _notes = const [];
 
-  /// 每一页上的笔记标记（按页缓存，笔记变了清空）
+  /// 每一页上记了笔记的字（按页缓存，笔记变了清空）
   final _noteMarkCache = <String, List<(Note, Rect)>>{};
 
-  /// 这一页要画的笔记标记（页面坐标）
+  /// 这一页记了笔记的字（页面坐标，一行一个框）：底下画一排小点
   List<Rect> noteMarks(PageRef page) => [
     for (final (_, r) in _notesOn(page)) r,
   ];
@@ -533,22 +534,40 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     if (_notes.isEmpty) return const [];
     if (_noteMarkCache.length > 64) _noteMarkCache.clear();
     return _noteMarkCache.putIfAbsent(page.key, () {
+      final layout = page.layout;
       final spine = noteSpineOf(page);
-      return [
+      final notes = [
         for (final n in _notes)
-          // 划线自动记的笔记（没写想法）不另画笔记标记：划线本身就看得见
+          // 划线自动记的笔记（没写想法）不另画：划线本身就看得见
           if (n.hasText || !n.tagList.contains(markNoteTag))
-            if (n.anchor case final a? when a.spine == spine)
-              if (page.layout.noteMarkRect(
-                    page.page,
-                    a.end.offset,
-                    // 止点不含：标记画在最后一个字那一行
-                    max(0, a.end.char - 1),
-                    a.end.len,
-                  )
-                  case final r?)
-                (n, r),
+            if (n.anchor case final a? when a.spine == spine) (n, a),
       ];
+      if (notes.isEmpty) return const [];
+      final out = <(Note, Rect)>[];
+      final seen = <int>{};
+      for (final f in page.page.fragments) {
+        if (!seen.add(f.para)) continue;
+        final p = layout.paragraphs[f.para];
+        if (p.painter == null || p.generated) continue;
+        final len = p.text.length;
+        for (final (n, a) in notes) {
+          if (p.offset < a.start.offset || p.offset > a.end.offset) continue;
+          final s = p.offset == a.start.offset
+              ? scaledChar(a.start.char, a.start.len, len)
+              : 0;
+          final e = p.offset == a.end.offset
+              ? scaledChar(a.end.char, a.end.len, len)
+              : len;
+          if (e <= s) continue;
+          for (final r in layout.selectionBoxes(page.page, (
+            start: (f.para, s),
+            end: (f.para, e),
+          ))) {
+            out.add((n, r));
+          }
+        }
+      }
+      return out;
     });
   }
 

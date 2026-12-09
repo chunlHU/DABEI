@@ -208,18 +208,18 @@ void main() {
       expect(decos(tester, DecorationKind.veil), isEmpty);
 
       final f = f2;
-      // 页边出现标记（在选中的最后一行）
+      // 记了笔记的字底下画小点：每行一个框，最后一行就是选中的最后一行，都在正文里
       await waitFor(
         tester,
         () async => currentPainter(tester)!.marks.isNotEmpty,
       );
-      final mark = currentPainter(tester)!.marks.single;
-      expect(mark.center.dy, closeTo(lineMid(layout, f, f.lastLine), 1));
-      expect(mark.left, greaterThanOrEqualTo(body.right));
+      final marks = currentPainter(tester)!.marks;
+      expect(marks.last.center.dy, closeTo(lineMid(layout, f, f.lastLine), 2));
+      expect(marks.every((r) => r.right <= body.right + 1), isTrue);
 
-      // 点标记：打开这条笔记（不是翻页）
+      // 点记了笔记的字：打开这条笔记（不是翻页）
       final pageBefore = currentPainter(tester)!.page.startOffset;
-      await tester.tapAt(mark.center);
+      await tester.tapAt(marks.last.center);
       await tester.pumpAndSettle();
       expect(find.text('这里埋了伏笔'), findsOneWidget);
       expect(currentPainter(tester)!.page.startOffset, pageBefore);

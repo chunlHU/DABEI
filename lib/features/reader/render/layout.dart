@@ -712,33 +712,6 @@ class SectionLayout {
     return (start: (k, s), end: (k, e));
   }
 
-  /// 笔记标记的位置：段落位置 [offset] 第 [char] 个字（这段共 [len] 个字）所在的那一行在 [page] 上时，
-  /// 返回标记的方框（页面坐标，画在这一行右边的页边距里）；不在这一页时返回 null。
-  Rect? noteMarkRect(LayoutPage page, int offset, int char, int len) {
-    if (offset < content.start || offset >= content.end) return null;
-    final at = locateLine(paragraphs, offset, char, len);
-    if (at == null) return null;
-    final (k, line) = at;
-    final body = geometry.body;
-    for (final f in page.fragments) {
-      if (f.para != k || line < f.firstLine || line > f.lastLine) continue;
-      final p = paragraphs[k];
-      final top = body.top + f.y + p.lineTops[line] - p.lineTops[f.firstLine];
-      final bottom = top + p.lineBottoms[line] - p.lineTops[line];
-      final room = geometry.size.width - body.right;
-      final d = min(
-        (typography.fontSize * noteMarkEm).clamp(7.0, 12.0),
-        max(6.0, room - 2),
-      );
-      return Rect.fromCenter(
-        center: Offset(body.right + room / 2, (top + bottom) / 2),
-        width: d,
-        height: d,
-      );
-    }
-    return null;
-  }
-
   /// 页面上 [point] 附近（[slop] 像素内）的"广"字标记；没有时返回 null。
   HiddenText? markerAt(LayoutPage page, Offset point, {double slop = 16}) {
     final body = geometry.body;
@@ -847,9 +820,6 @@ const markerEm = 0.95;
 
 /// 注释标记（彩色"注"字圆圈）的直径（字号的倍数）
 const footnoteMarkEm = 0.82;
-
-/// 笔记标记（页边距里的小圆点）的直径（字号的倍数）
-const noteMarkEm = 0.5;
 
 /// 排版一个章节：每个文字段落用 TextPainter 排版（首行缩进、两端对齐、标题样式等按段落样式），
 /// 图片按页面宽度缩放，再按行分页。

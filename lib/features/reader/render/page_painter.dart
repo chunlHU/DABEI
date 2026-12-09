@@ -57,7 +57,7 @@ class PagePainter extends CustomPainter {
   /// 有图片解码完成时加 1，让这一页重画
   final int imageVersion;
 
-  /// 笔记标记（页面坐标，见 [SectionLayout.noteMarkRect]）
+  /// 记了笔记的字（页面坐标，一行一个框）：底下画一排小点
   final List<Rect> marks;
 
   /// 听书时正在读的那一句（页面坐标，画在文字下面）
@@ -231,12 +231,18 @@ class PagePainter extends CustomPainter {
       }
     }
 
+    // 记了笔记的字：底下一排稀疏的浅色小点（看得出有笔记，又不抢眼）
     if (marks.isNotEmpty) {
       final paint = Paint()
-        ..color = markColor.withValues(alpha: t.dimImages ? 0.6 : 0.85);
-      final dy = body.top - g.top;
-      for (final r in marks) {
-        canvas.drawCircle(r.center.translate(0, dy), r.shortestSide / 2, paint);
+        ..color = markColor.withValues(alpha: t.dimImages ? 0.4 : 0.55);
+      final radius = (t.fontSize * 0.045).clamp(0.8, 1.3);
+      final step = (t.fontSize * 0.32).clamp(4.5, 8.0);
+      for (final r0 in marks) {
+        final r = r0.translate(0, decoDy);
+        final y = r.bottom + noteDotsBelow;
+        for (var x = r.left + step / 2; x < r.right; x += step) {
+          canvas.drawCircle(Offset(x, y), radius, paint);
+        }
       }
     }
 
@@ -699,9 +705,13 @@ class PageDecoration {
   int get hashCode => Object.hash(kind, color, Object.hashAll(rects));
 }
 
+/// 笔记小点画在字框底下多远（划线在 1 像素处、波浪线上下起伏约 3 像素，小点在它们下面）
+const noteDotsBelow = 4.5;
+
 /// 波浪线：从 [left] 到 [right]，中线在 [y]
 Path wavePath(double left, double right, double y) {
-  const amp = 1.6, wave = 6.0;
+  // 一个起伏 11 像素：再密就像一条毛边，看不出是波浪
+  const amp = 1.5, wave = 11.0;
   final path = Path()..moveTo(left, y);
   var x = left;
   var up = true;
