@@ -46,6 +46,9 @@ final shelfViewProvider = NotifierProvider<ShelfViewController, ShelfView>(
 class ShelfFilters extends Notifier<Map<ShelfView, ShelfFilter>> {
   static const key = 'shelf.filters';
 
+  /// 存在哪个设置项里（"我的文献"的筛选另存一份）
+  String get storageKey => key;
+
   static const defaults = {
     ShelfView.grid: ShelfFilter(ShelfGroupBy.none),
     ShelfView.list: ShelfFilter(ShelfGroupBy.none),
@@ -58,7 +61,7 @@ class ShelfFilters extends Notifier<Map<ShelfView, ShelfFilter>> {
   }
 
   Future<void> _load() async {
-    final raw = await ref.read(bookRepositoryProvider).getSetting(key);
+    final raw = await ref.read(bookRepositoryProvider).getSetting(storageKey);
     if (raw == null) return;
     try {
       final m = jsonDecode(raw) as Map<String, dynamic>;
@@ -124,7 +127,7 @@ class ShelfFilters extends Notifier<Map<ShelfView, ShelfFilter>> {
     await ref
         .read(bookRepositoryProvider)
         .setSetting(
-          key,
+          storageKey,
           jsonEncode({
             for (final e in state.entries)
               e.key.name: {
@@ -141,4 +144,15 @@ class ShelfFilters extends Notifier<Map<ShelfView, ShelfFilter>> {
 final shelfFiltersProvider =
     NotifierProvider<ShelfFilters, Map<ShelfView, ShelfFilter>>(
       ShelfFilters.new,
+    );
+
+/// 平板"我的文献"自己的筛选：和"我的书架"各管各的，一边换了分类方式另一边不跟着变
+class PaperFilters extends ShelfFilters {
+  @override
+  String get storageKey => 'shelf.filters.paper';
+}
+
+final paperFiltersProvider =
+    NotifierProvider<ShelfFilters, Map<ShelfView, ShelfFilter>>(
+      PaperFilters.new,
     );

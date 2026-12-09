@@ -11,6 +11,8 @@ import 'package:dabeidushu/features/ai/ai_dock.dart';
 import 'package:dabeidushu/features/ai/ai_entries.dart';
 import 'package:dabeidushu/features/bookshelf/bookshelf_page.dart';
 import 'package:dabeidushu/features/bookshelf/library.dart';
+import 'package:dabeidushu/features/bookshelf/shelf_grouping.dart';
+import 'package:dabeidushu/features/bookshelf/shelf_view.dart';
 import 'package:dabeidushu/features/library/library_page.dart';
 import 'package:dabeidushu/features/notes/note_repository.dart';
 import 'package:dabeidushu/features/notes/notes_page.dart';
@@ -121,6 +123,30 @@ void main() {
       ),
       findsOneWidget,
     );
+
+    // 我的文献换分类方式，我的书架不跟着变（各存一份）
+    final c = ProviderScope.containerOf(
+      tester.element(find.byType(BookshelfPage)),
+    );
+    final view = c.read(shelfViewProvider);
+    await tester.runAsync(
+      () => c
+          .read(paperFiltersProvider.notifier)
+          .set(view, ShelfFilter.defaultFor(ShelfGroupBy.author)),
+    );
+    await tester.pumpAndSettle();
+    expect(c.read(shelfFiltersProvider)[view], ShelfFilters.defaults[view]);
+    await tap(tester, side(S.sideShelf));
+    expect(find.text('三体'), findsWidgets);
+    expect(c.read(paperFiltersProvider)[view]!.by, ShelfGroupBy.author);
+    await tester.runAsync(
+      () => c
+          .read(shelfFiltersProvider.notifier)
+          .set(view, ShelfFilter.defaultFor(ShelfGroupBy.size)),
+    );
+    await tap(tester, side(S.sidePapers));
+    expect(c.read(paperFiltersProvider)[view]!.by, ShelfGroupBy.author);
+    expect(find.text('量子纠缠综述'), findsWidgets);
 
     await tap(tester, side(S.sideNotes));
     expect(find.byType(AllNotesPage), findsOneWidget);

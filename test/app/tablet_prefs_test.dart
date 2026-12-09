@@ -64,6 +64,32 @@ void main() {
       );
     });
 
+    test('以前版本存的顺序（有书单、统计，没有文献）：我的文献插在我的书架后面', () {
+      final p = TabletPrefs.fromJson({
+        'order': [
+          'library',
+          'shelf',
+          'booklists',
+          'notes',
+          'stats',
+          'all',
+          'reading',
+          'unread',
+          'done',
+          'bookTags',
+          'noteTags',
+        ],
+        'hidden': ['stats'],
+      });
+      expect(p.shown(SidebarGroup.pages), [
+        SidebarItem.library,
+        SidebarItem.shelf,
+        SidebarItem.papers,
+        SidebarItem.notes,
+      ]);
+      expect(p.hidden, isEmpty);
+    });
+
     test('存了再读回来一样', () {
       final p = const TabletPrefs(
         sidebarOpen: false,
@@ -76,7 +102,7 @@ void main() {
       expect(back.hidden, {SidebarItem.unread});
     });
 
-    test('读不懂的、少了的项目：不认识的丢掉，少了的补在那一组最后', () {
+    test('读不懂的、少了的项目：不认识的丢掉，少了的插在默认顺序里它前一项后面', () {
       final p = TabletPrefs.fromJson({
         // stats、booklists 是以前版本的项目（已经去掉了）
         'order': [
@@ -93,14 +119,15 @@ void main() {
         'sidebarOpen': 'yes',
       });
       expect(p.inGroup(SidebarGroup.pages), [
+        SidebarItem.library,
         SidebarItem.notes,
         SidebarItem.shelf,
-        SidebarItem.library,
         SidebarItem.papers,
       ]);
+      // 书籍标签在默认顺序里排第一，没存时放回最前
       expect(p.inGroup(SidebarGroup.tags), [
-        SidebarItem.noteTags,
         SidebarItem.bookTags,
+        SidebarItem.noteTags,
       ]);
       expect(p.order, hasLength(SidebarItem.values.length));
       expect(p.hidden, {SidebarItem.library});

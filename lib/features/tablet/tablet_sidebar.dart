@@ -272,6 +272,7 @@ class _TabletSidebarState extends ConsumerState<TabletSidebar> {
     } else {
       final n = await ref.read(libraryRepositoryProvider).renameTag(tag, to);
       await _shelfFilters.tagRenamed(tag, to);
+      await ref.read(paperFiltersProvider.notifier).tagRenamed(tag, to);
       unawaited(toast.show(S.tagUpdatedBooks(n)));
     }
   }

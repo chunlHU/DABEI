@@ -73,7 +73,11 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
     ReaderInsets.observe(MediaQuery.paddingOf(context));
     final shelf = ref.watch(shelfProvider);
     final view = ref.watch(shelfViewProvider);
-    final filter = ref.watch(shelfFiltersProvider)[view]!;
+    // 平板上侧栏"我的书架"只看书籍、"我的文献"只看文献（手机上都看）；两边的筛选各存一份
+    final scope = isTabletLayout(context)
+        ? ref.watch(shelfKindScopeProvider)
+        : null;
+    final filter = ref.watch(filtersFor(scope))[view]!;
     final booklists = ref.watch(booklistsProvider).value ?? const [];
     final session = ref.watch(sessionReadsProvider);
     final prefs = ref.watch(shelfPrefsProvider);
@@ -88,10 +92,6 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
       });
     }
 
-    // 平板上侧栏"我的书架"只看书籍、"我的文献"只看文献（手机上都看）
-    final scope = isTabletLayout(context)
-        ? ref.watch(shelfKindScopeProvider)
-        : null;
     final everything = shelf.value ?? const <ShelfItem>[];
     final all = scope == null
         ? everything
@@ -389,7 +389,11 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
       items: items,
       booklists: booklists,
     );
-    if (f != null) await ref.read(shelfFiltersProvider.notifier).set(view, f);
+    if (f == null || !mounted) return;
+    final scope = isTabletLayout(context)
+        ? ref.read(shelfKindScopeProvider)
+        : null;
+    await ref.read(filtersFor(scope).notifier).set(view, f);
   }
 
   Future<void> _editMotto(ShelfMotto current) async {
