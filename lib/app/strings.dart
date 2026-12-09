@@ -92,6 +92,7 @@ abstract final class S {
   static String get setTurnMode => _t.setTurnMode;
   static String get turnSlide => _t.turnSlide;
   static String get turnCover => _t.turnCover;
+  static String get turnCurl => _t.turnCurl;
   static String get turnScroll => _t.turnScroll;
   static String get setVolumeKeys => _t.setVolumeKeys;
   static String get setVolumeKeysHint => _t.setVolumeKeysHint;
@@ -189,6 +190,7 @@ abstract final class S {
   static String get linkNone => _t.linkNone;
   static String linkOutgoing(int n) => _t.linkOutgoing(n);
   static String linkIncoming(int n) => _t.linkIncoming(n);
+  static String noteCardLinks(int n) => _t.noteCardLinks(n);
   static String get linkAdd => _t.linkAdd;
   static String get linkUnlinkTitle => _t.linkUnlinkTitle;
   static String get linkUnlink => _t.linkUnlink;

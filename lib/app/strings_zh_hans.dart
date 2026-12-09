@@ -82,6 +82,7 @@ class StringsZhHans {
   String get setTurnMode => '翻页方式';
   String get turnSlide => '平移';
   String get turnCover => '覆盖';
+  String get turnCurl => '仿真';
   String get turnScroll => '上下滚动';
   String get setVolumeKeys => '音量键翻页';
   String get setVolumeKeysHint => '音量下键下一页，音量上键上一页';
@@ -183,6 +184,7 @@ class StringsZhHans {
   String get linkNone => '还没有关联的笔记';
   String linkOutgoing(int n) => '链接到（$n）';
   String linkIncoming(int n) => '被引用（$n）';
+  String noteCardLinks(int n) => '关联 $n 条';
   String get linkAdd => '关联笔记';
   String get linkUnlinkTitle => '取消关联？';
   String get linkUnlink => '取消关联';

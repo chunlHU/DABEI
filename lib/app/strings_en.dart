@@ -211,6 +211,7 @@ class StringsEn extends StringsZhHans {
 
   @override
   String get turnCover => 'Cover';
+  String get turnCurl => 'Curl';
 
   @override
   String get turnScroll => 'Vertical scroll';
@@ -523,6 +524,7 @@ class StringsEn extends StringsZhHans {
 
   @override
   String linkIncoming(int n) => 'Linked from ($n)';
+  String noteCardLinks(int n) => n == 1 ? '1 linked note' : '$n linked notes';
 
   @override
   String get linkAdd => 'Link notes';

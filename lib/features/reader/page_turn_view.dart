@@ -25,10 +25,12 @@ enum AutoStep {
   end,
 }
 
-/// 翻页区域（TXT 和 EPUB 共用）。三种翻页方式：
+/// 翻页区域（TXT 和 EPUB 共用）。四种翻页方式：
 ///
 /// - 平移：整页跟着手指左右移动
 /// - 覆盖：往后翻时当前页向左滑走、露出下面的下一页；往前翻时上一页从左边盖过来
+/// - 仿真：往后翻时当前页从右上角掀起、折过去；往前翻时上一页反着折回来（折页几何和自动阅读一样，
+///   拖动的距离就是折页的进度）
 /// - 上下滚动：页面上下连成一条连续滚动，有惯性；页眉页脚固定
 ///
 /// 前一页、当前页、后一页提前排好，各自放在 RepaintBoundary 里；拖动和动画只移动图层，不重画文字，
@@ -811,16 +813,35 @@ class PageTurnViewState extends State<PageTurnView>
         animation: Listenable.merge([_anim, _curl]),
         builder: (context, _) {
           final dx = _anim.value;
-          // 自动翻页的折页：下一页垫在下面，当前页只露出没折起来的那块，上面画折过去的纸背
-          final curl = _curl.value > 0 && next != null
-              ? CurlFrame.at(_size, _curl.value)
-              : null;
+          // 折页：下面垫着要露出来的那页，上面那页只露出没折起来的那块，再画折过去的纸背。
+          // 自动翻页、仿真往后翻：当前页折起来、露出下一页；仿真往前翻：上一页从折起的样子展平盖回来
+          CurlFrame? curl;
+          var curlTop = 0, curlUnder = 1;
+          if (_curl.value > 0 && next != null) {
+            curl = CurlFrame.at(_size, _curl.value);
+          } else if (_flatMode == PageTurnMode.curl && dx != 0) {
+            if (dx < 0 && next != null) {
+              curl = CurlFrame.at(_size, -dx / w);
+            } else if (dx > 0 && prev != null) {
+              (curlTop, curlUnder) = (-1, 0);
+              curl = CurlFrame.at(_size, 1 - dx / w);
+            }
+          }
+          final curling =
+              curl != null ||
+              (_flatMode == PageTurnMode.curl && _curl.value == 0 && dx != 0);
           // 每个槽位的位置和叠放顺序（列表里越靠后越在上面）
           final placed = <(int, double)>[];
-          if (curl != null) {
-            if (children.containsKey(-1)) placed.add((-1, -w - 1));
-            placed.add((1, 0));
-            placed.add((0, 0));
+          if (curling) {
+            // 仿真往前翻刚开始（折页还没展开）、或者已经展平：上一页整页盖在上面
+            if (curl == null && dx > 0 && prev != null) {
+              (curlTop, curlUnder) = (-1, 0);
+            }
+            for (final k in children.keys) {
+              if (k != curlTop && k != curlUnder) placed.add((k, -w - 1));
+            }
+            if (children.containsKey(curlUnder)) placed.add((curlUnder, 0));
+            if (children.containsKey(curlTop)) placed.add((curlTop, 0));
           } else if (!cover) {
             for (final k in children.keys) {
               placed.add((k, dx + k * w));
@@ -846,8 +867,10 @@ class PageTurnViewState extends State<PageTurnView>
                   offset: Offset(x, 0),
                   // 每页都包着裁剪和阴影组件、只切换开关：结构不变，页面图层不会重建
                   child: ClipPath(
-                    clipper: curl != null && k == 0 ? CurlClipper(curl) : null,
-                    clipBehavior: curl != null && k == 0
+                    clipper: curl != null && k == curlTop
+                        ? CurlClipper(curl)
+                        : null,
+                    clipBehavior: curl != null && k == curlTop
                         ? Clip.antiAlias
                         : Clip.none,
                     child: _EdgeShadow(
@@ -856,7 +879,7 @@ class PageTurnViewState extends State<PageTurnView>
                     ),
                   ),
                 ),
-              if (curl != null)
+              if (curl case final curl?)
                 Positioned.fill(
                   child: IgnorePointer(
                     child: CustomPaint(

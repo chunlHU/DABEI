@@ -94,6 +94,39 @@ void main() {
     expect(pager.current!.index, 0);
   });
 
+  testWidgets('仿真：往后翻当前页折起、下一页垫在下面；往前翻上一页折回来盖上', (tester) async {
+    await pumpView(tester, PageTurnMode.curl);
+    final cur = pager.current!, next = pager.next!;
+    ClipPath clipOf(PageRef ref) => tester.widget<ClipPath>(
+      find.descendant(
+        of: find.byWidgetPredicate(
+          (w) => w is Transform && w.key == ValueKey(ref.key),
+        ),
+        matching: find.byType(ClipPath),
+      ),
+    );
+    final g = await tester.startGesture(const Offset(360, 400));
+    await g.moveBy(const Offset(-30, 0));
+    await g.moveBy(const Offset(-100, 0));
+    await tester.pump();
+    expect(slotOffset(tester, next).dx, 0, reason: '下一页垫在下面');
+    expect(slotOffset(tester, cur).dx, 0, reason: '当前页不挪，只是折起来');
+    expect(clipOf(cur).clipper, isNotNull, reason: '当前页裁掉折起的一块');
+    await g.up();
+    await tester.pumpAndSettle();
+    expect(pager.current!.index, 1);
+    // 点左边往前翻：上一页从折起的样子展平盖回来
+    final now = pager.current!, prev = pager.previous!;
+    await tester.tapAt(const Offset(40, 400));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 40));
+    expect(slotOffset(tester, now).dx, 0);
+    expect(slotOffset(tester, prev).dx, 0);
+    expect(clipOf(prev).clipper, isNotNull);
+    await tester.pumpAndSettle();
+    expect(pager.current!.index, 0);
+  });
+
   testWidgets('上下滚动：内容跟着手指走，滚过一页换到下一页；点右侧滚一页', (tester) async {
     await pumpView(tester, PageTurnMode.scroll);
     final h = pager.geometry.body.height;

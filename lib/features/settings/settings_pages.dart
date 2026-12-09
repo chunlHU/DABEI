@@ -425,6 +425,7 @@ List<SettingsCategory> settingsCategories(
           options: [
             (PageTurnMode.slide, S.turnSlide),
             (PageTurnMode.cover, S.turnCover),
+            (PageTurnMode.curl, S.turnCurl),
             (PageTurnMode.scroll, S.turnScrollShort),
           ],
           onChanged: (v) => change((s) => s.copyWith(turnMode: v)),

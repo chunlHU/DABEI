@@ -172,8 +172,8 @@ const readerThemeGroups = <List<ReaderTheme>>[
   [ReaderTheme.mist, ReaderTheme.walnut, ReaderTheme.dusk, ReaderTheme.ebony],
 ];
 
-/// 翻页方式。
-enum PageTurnMode { slide, cover, scroll }
+/// 翻页方式。仿真（[curl]）是纸张从右上角掀起翻过去，和自动阅读左右翻页的折页一样。
+enum PageTurnMode { slide, cover, scroll, curl }
 
 /// 自动阅读的方式：上下慢慢滚动（正在读的那段亮、其余暗一些），或者到时间自动翻页（从右上角折过去）。
 enum AutoReadMode { scroll, page }

@@ -255,6 +255,7 @@ class _QuickSettingsState extends ConsumerState<_QuickSettings> {
                     for (final (m, name) in [
                       (PageTurnMode.slide, S.turnSlide),
                       (PageTurnMode.cover, S.turnCover),
+                      (PageTurnMode.curl, S.turnCurl),
                       (PageTurnMode.scroll, S.turnScrollShort),
                     ])
                       SheetPill(

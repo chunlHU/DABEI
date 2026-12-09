@@ -35,6 +35,7 @@ Future<void> showBookNotesSheet(
           Expanded(
             child: NotesList(
               bookId: bookId,
+              showMeta: true,
               onOpen: (item) => unawaited(
                 showNoteSheet(
                   ctx,
@@ -55,9 +56,17 @@ Future<void> showBookNotesSheet(
 
 /// 笔记列表 + 搜索框。[bookId] 为 null 时列出所有书的笔记（每条显示书名）。
 class NotesList extends ConsumerStatefulWidget {
-  const NotesList({super.key, this.bookId, required this.onOpen});
+  const NotesList({
+    super.key,
+    this.bookId,
+    required this.onOpen,
+    this.showMeta = false,
+  });
 
   final String? bookId;
+
+  /// 卡片底部带上类别、颜色、关联笔记（阅读页里的本书笔记）
+  final bool showMeta;
   final void Function(NoteWithBook item) onOpen;
 
   @override
@@ -124,6 +133,7 @@ class _NotesListState extends ConsumerState<NotesList> {
                   key: ValueKey(items[i].note.id),
                   note: items[i].note,
                   book: items[i].book,
+                  showMeta: widget.showMeta,
                   onTap: () => widget.onOpen(items[i]),
                 ),
               );

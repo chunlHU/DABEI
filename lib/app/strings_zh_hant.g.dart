@@ -191,6 +191,9 @@ class StringsZhHant extends StringsZhHans {
   String get turnCover => '覆蓋';
 
   @override
+  String get turnCurl => '模擬';
+
+  @override
   String get turnScroll => '上下滾動';
 
   @override
@@ -445,6 +448,9 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String linkOutgoing(int n) => '連結到（$n）';
+
+  @override
+  String noteCardLinks(int n) => '關聯 $n 條';
 
   @override
   String get linkAdd => '關聯筆記';
