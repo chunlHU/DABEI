@@ -13,7 +13,7 @@ import 'note_repository.dart';
 /// 划线的样式
 enum MarkStyle { line, wave, highlight }
 
-/// 划线、高亮的颜色（存名字）。面板里直线和波浪线给红、蓝，高亮给黄、绿
+/// 划线、高亮的颜色（存名字）。直线和波浪线给红、蓝、绿，高亮给黄、浅绿、粉
 enum MarkColor {
   red(Color(0xFFD9534F)),
   blue(Color(0xFF3D7FC6)),
@@ -29,9 +29,9 @@ enum MarkColor {
   static MarkColor of(String name) =>
       MarkColor.values.where((c) => c.name == name).firstOrNull ?? red;
 
-  /// 选文字面板里每种标记给的两个颜色。以前划的绿线、粉色高亮照常显示
-  static const lineColors = [red, blue];
-  static const highlightColors = [yellow, mint];
+  /// 选文字菜单里每种标记可选的颜色
+  static const lineColors = [red, blue, green];
+  static const highlightColors = [yellow, mint, pink];
 
   static List<MarkColor> choicesFor(MarkStyle s) =>
       s == MarkStyle.highlight ? highlightColors : lineColors;
@@ -63,6 +63,11 @@ class MarkRepository {
   Stream<List<TextMark>> watchBook(String bookId) => (db.select(
     db.marks,
   )..where((m) => m.bookId.equals(bookId) & m.deletedAt.isNull())).watch();
+
+  /// 这本书现在的划线（在事务里读，拿到刚写进去的）
+  Future<List<TextMark>> listBook(String bookId) => (db.select(
+    db.marks,
+  )..where((m) => m.bookId.equals(bookId) & m.deletedAt.isNull())).get();
 
   /// 加几条（每一截一条），返回 id。[noteId]：这次划线对应的"划线"笔记
   Future<List<String>> add(

@@ -50,6 +50,14 @@ mixin ReaderAi<T extends ConsumerStatefulWidget> on ReaderListen<T> {
     unawaited(showAiChat(context, r, book: r, toggle: toggle));
   }
 
+  /// 选中文字点了"问 AI"：打开这本书的问答，选中的文字作为引用
+  @override
+  void askAbout(String quote) {
+    final r = bookAskRequest();
+    _dock ??= ref.read(aiDockProvider.notifier);
+    unawaited(showAiChat(context, r, book: r, quote: quote));
+  }
+
   /// 平板上点了一下书页：开着 AI 对话框时先把它关掉（这一下不翻页、不呼出菜单）
   bool dismissAiDock() {
     if (ref.read(aiDockProvider) == null) return false;

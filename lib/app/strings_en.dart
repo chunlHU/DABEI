@@ -284,38 +284,10 @@ class StringsEn extends StringsZhHans {
   String get selectExcerpt => 'Excerpt';
 
   @override
-  String get selectRowMark => 'Mark';
-
-  @override
-  String get selectRowNote => 'Note';
-
-  @override
-  String get selectRowAction => 'Actions';
-
-  @override
-  String get selectNoteText => 'Text';
-
-  @override
-  String get selectNoteVoice => 'Voice';
-
-  @override
-  String get selectListen => 'Listen';
-
-  @override
   String get selectAd => 'Ad';
 
   @override
   String get selectTranslate => 'Translate';
-
-  @override
-  String get selectNoteTextFull => 'Text note';
-
-  @override
-  String get selectNoteVoiceFull => 'Voice note';
-
-  @override
-  String get selectMarkHint =>
-      'Tap for the first color, press and hold for the second';
 
   @override
   String get translateNone =>
@@ -323,12 +295,6 @@ class StringsEn extends StringsZhHans {
 
   @override
   String get translateChooser => 'Translate with';
-
-  @override
-  String get selectMarkAd => 'Mark as ad';
-
-  @override
-  String get selectClear => 'Clear marks';
 
   @override
   String get selectPrevPage => 'Previous page';
@@ -382,19 +348,28 @@ class StringsEn extends StringsZhHans {
   String get popThought => 'Note';
 
   @override
-  String get popVoice => 'Voice';
-
-  @override
-  String get popListen => 'Listen';
-
-  @override
   String get popMore => 'More';
 
   @override
   String get popBack => 'Back';
 
   @override
-  String get popClear => 'Clear';
+  String get popSay => 'Voice';
+  @override
+  String get popAsk => 'Ask AI';
+  @override
+  String get popDeleteMark => 'Delete mark';
+  @override
+  List<String> get markColorNames => const [
+    'Red',
+    'Blue',
+    'Green',
+    'Yellow',
+    'Mint',
+    'Pink',
+  ];
+  @override
+  String get excerptShare => 'Share card';
 
   @override
   String get popHandleStart => 'Selection start';
@@ -2923,6 +2898,8 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get aiGoSettings => 'Set up';
   @override
   String get aiInputHint => 'Ask something…';
+  @override
+  String get aiRemoveQuote => 'Remove quote';
   @override
   String get aiSend => 'Send';
   @override

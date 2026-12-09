@@ -427,8 +427,8 @@ void main() {
       final m = mark(1, 0, 2).copyWith(style: 'zigzag', color: 'gold');
       expect(m.markStyle, MarkStyle.line);
       expect(m.markColor, MarkColor.red);
-      expect(MarkColor.lineColors.length, 2);
-      expect(MarkColor.highlightColors.length, 2);
+      expect(MarkColor.lineColors.length, 3);
+      expect(MarkColor.highlightColors.length, 3);
     });
   });
 }

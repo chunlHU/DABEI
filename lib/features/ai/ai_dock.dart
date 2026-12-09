@@ -13,9 +13,12 @@ import 'ai_chat_sheet.dart';
 
 /// 停靠着的一段对话
 class AiDock {
-  const AiDock(this.request, {this.book, required this.serial});
+  const AiDock(this.request, {this.book, this.quote, required this.serial});
 
   final AiChatRequest request;
+
+  /// 带进来的引用（阅读时选中文字问 AI）
+  final String? quote;
 
   /// 在阅读页里打开的：这本书的对话（阅读页关掉时对话框跟着关，见 [AiDockController.closeBook]）
   final AiChatRequest? book;
@@ -30,8 +33,8 @@ class AiDockController extends Notifier<AiDock?> {
   @override
   AiDock? build() => null;
 
-  void open(AiChatRequest request, {AiChatRequest? book}) =>
-      state = AiDock(request, book: book, serial: ++_serial);
+  void open(AiChatRequest request, {AiChatRequest? book, String? quote}) =>
+      state = AiDock(request, book: book, quote: quote, serial: ++_serial);
 
   void close() {
     if (ref.mounted) state = null;
@@ -123,6 +126,7 @@ class _AiDockPaneState extends ConsumerState<AiDockPane>
               key: ValueKey(dock.serial),
               request: dock.request,
               book: dock.book,
+              quote: dock.quote,
               onClose: ref.read(aiDockProvider.notifier).close,
             ),
           ),

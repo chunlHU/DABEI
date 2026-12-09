@@ -242,43 +242,16 @@ class StringsZhHant extends StringsZhHans {
   String get selectExcerpt => '摘錄';
 
   @override
-  String get selectRowMark => '標記';
-
-  @override
-  String get selectRowNote => '筆記';
-
-  @override
-  String get selectNoteVoice => '語音';
-
-  @override
-  String get selectListen => '聽書';
-
-  @override
-  String get selectMarkAd => '標為廣告';
-
-  @override
   String get selectAd => '廣告';
 
   @override
   String get selectTranslate => '翻譯';
 
   @override
-  String get selectNoteTextFull => '文字筆記';
-
-  @override
-  String get selectNoteVoiceFull => '語音筆記';
-
-  @override
-  String get selectMarkHint => '點一下用第一個顏色，按住用第二個顏色';
-
-  @override
   String get translateNone => '手機上沒找到翻譯應用，已複製，可以貼上到翻譯軟體裡';
 
   @override
   String get translateChooser => '用哪個應用翻譯';
-
-  @override
-  String get selectClear => '清除劃線';
 
   @override
   String get selectPrevPage => '上一頁';
@@ -327,10 +300,16 @@ class StringsZhHant extends StringsZhHans {
   String get popThought => '寫想法';
 
   @override
-  String get popVoice => '語音';
+  String get popSay => '說一句';
 
   @override
-  String get popListen => '聽';
+  String get popAsk => '問AI';
+
+  @override
+  String get popDeleteMark => '刪除劃線';
+
+  @override
+  List<String> get markColorNames => const ['紅', '藍', '綠', '黃', '淺綠', '粉'];
 
   @override
   String get popHandleStart => '選區起點';
@@ -2560,6 +2539,9 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get aiInputHint => '問點什麼…';
+
+  @override
+  String get aiRemoveQuote => '不帶這段引用';
 
   @override
   String get aiSend => '傳送';

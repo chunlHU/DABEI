@@ -213,6 +213,7 @@ class ReaderSettings {
     this.purifyMarker = true,
     this.noteBall = true,
     this.selectMode = SelectMode.tap,
+    this.lastMark = 'line:red',
     this.ttsRate = 1.0,
     this.ttsVoice,
     this.ttsVoiceLocale,
@@ -317,6 +318,9 @@ class ReaderSettings {
   /// 选文字的方式（见 [SelectMode]）
   final SelectMode selectMode;
 
+  /// 上一次划线用的样式和颜色（"样式:颜色"，如 line:red）：选文字后点"划线"直接用它
+  final String lastMark;
+
   /// 听书语速（1.0 = 正常，0.5–3.0）
   final double ttsRate;
 
@@ -412,6 +416,7 @@ class ReaderSettings {
     bool? purifyMarker,
     bool? noteBall,
     SelectMode? selectMode,
+    String? lastMark,
     double? ttsRate,
     (String, String)? ttsVoice,
     bool clearTtsVoice = false,
@@ -448,6 +453,7 @@ class ReaderSettings {
     purifyMarker: purifyMarker ?? this.purifyMarker,
     noteBall: noteBall ?? this.noteBall,
     selectMode: selectMode ?? this.selectMode,
+    lastMark: lastMark ?? this.lastMark,
     ttsRate: _clamp(ttsRate ?? this.ttsRate, ttsRates),
     ttsVoice: clearTtsVoice ? null : (ttsVoice?.$1 ?? this.ttsVoice),
     ttsVoiceLocale: clearTtsVoice ? null : (ttsVoice?.$2 ?? ttsVoiceLocale),
@@ -519,6 +525,7 @@ class ReaderSettings {
     'selectMode': selectMode.name,
     // 旧版只认这个开关：退回旧版时"长按拖选"当成"长按"，不会变回右下角小笔
     'longPressSelect': selectMode != SelectMode.tap,
+    'lastMark': lastMark,
     'ttsRate': ttsRate,
     'ttsVoice': ttsVoice,
     'ttsVoiceLocale': ttsVoiceLocale,
@@ -567,6 +574,7 @@ class ReaderSettings {
           (flag('longPressSelect', false)
               ? SelectMode.longPress
               : d.selectMode),
+      lastMark: m['lastMark'] is String ? m['lastMark'] as String : null,
       ttsRate: number('ttsRate', d.ttsRate),
       ttsVoice: m['ttsVoice'] is String && m['ttsVoiceLocale'] is String
           ? (m['ttsVoice'] as String, m['ttsVoiceLocale'] as String)

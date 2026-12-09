@@ -1,11 +1,9 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:dabeidushu/data/app_paths.dart';
 import 'package:dabeidushu/data/book_repository.dart';
 import 'package:dabeidushu/features/reader/epub_reader_view.dart';
 import 'package:dabeidushu/features/reader/txt_reader_view.dart';
-import 'package:dabeidushu/features/settings/reader_settings.dart';
 import 'package:dabeidushu/features/tts/listen_audio.dart';
 import 'package:dabeidushu/features/tts/speech_text.dart';
 import 'package:dabeidushu/features/tts/tts_engine.dart';
@@ -161,47 +159,6 @@ void main() {
     expect(currentPainter(tester)!.highlights, isEmpty);
     expect(find.bySemanticsLabel('听书面板'), findsNothing);
     expect(media.detached, greaterThan(0));
-    await close(tester);
-  });
-
-  testWidgets('选中一句点"听书"：从这一句开头读起（长按菜单去掉了）', (tester) async {
-    // 后台运行引导已经看过；选文字方式用"长按"
-    await tester.runAsync(() async {
-      final repo = BookRepository(app.db, app.paths);
-      await repo.setSetting('tts.backgroundGuide', '1');
-      await repo.setSetting(
-        ReaderSettings.key,
-        jsonEncode(
-          const ReaderSettings(selectMode: SelectMode.longPress).toJson(),
-        ),
-      );
-    });
-    await open(tester);
-    final painter = currentPainter(tester)!;
-    final layout = painter.layout, page = painter.page;
-    final body = layout.geometry.body;
-    final f = page.fragments.firstWhere(
-      (f) =>
-          f.lastLine - f.firstLine >= 2 && !layout.paragraphs[f.para].isTitle,
-    );
-    final para = layout.paragraphs[f.para];
-    final line = f.firstLine + 1;
-    final y =
-        body.top +
-        f.y +
-        (para.lineTops[line] + para.lineBottoms[line]) / 2 -
-        para.lineTops[f.firstLine];
-    await tester.longPressAt(Offset(body.left + 100, y));
-    await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel('听书'));
-    await waitFor(tester, () async => engine.spoken.isNotEmpty);
-    final spoken = engine.spoken.first;
-    // 读的是预处理过的文字：找第一句里不带标点的三个字
-    final key = RegExp(r'[\u4e00-\u9fff]{3}').firstMatch(spoken)![0]!;
-    final at = para.text.indexOf(key);
-    expect(at, greaterThanOrEqualTo(0));
-    // 从一句的开头读起：前面一个字是句末标点，或者就是段首
-    expect(at == 0 || '。！？!?；;…”’」』）)'.contains(para.text[at - 1]), isTrue);
     await close(tester);
   });
 

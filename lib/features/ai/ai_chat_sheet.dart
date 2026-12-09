@@ -70,11 +70,14 @@ class AiChatRequest {
 ///
 /// [toggle]：点的是 AI 按键（书架上的小圆按钮、阅读页菜单里的"问这本书"）：
 /// 平板上对话框已经开着时再点一下就关掉
+///
+/// [quote]：阅读时选中文字点了"问 AI"：这段文字作为引用放在输入框上面，随下一个问题一起发出
 Future<void> showAiChat(
   BuildContext context,
   AiChatRequest request, {
   AiChatRequest? book,
   bool toggle = false,
+  String? quote,
 }) {
   hideToast();
   if (isTabletLayout(context)) {
@@ -83,7 +86,7 @@ Future<void> showAiChat(
     if (toggle && c.read(aiDockProvider) != null) {
       dock.close();
     } else {
-      dock.open(request, book: book);
+      dock.open(request, book: book, quote: quote);
     }
     return Future.value();
   }
@@ -92,7 +95,7 @@ Future<void> showAiChat(
     isScrollControlled: true,
     useRootNavigator: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => AiChatPanel(request: request, book: book),
+    builder: (_) => AiChatPanel(request: request, book: book, quote: quote),
   );
 }
 
@@ -103,10 +106,14 @@ class AiChatPanel extends ConsumerStatefulWidget {
     this.book,
     this.client,
     this.onClose,
+    this.quote,
   });
 
   final AiChatRequest request;
   final AiChatRequest? book;
+
+  /// 带进来的引用（选中的原文），见 [showAiChat]
+  final String? quote;
 
   /// 停靠在平板侧边时关掉对话框（不为 null 就是停靠的样子：占满一栏的高，右上角有关闭按键）
   final VoidCallback? onClose;
@@ -131,6 +138,22 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
   StreamSubscription<String>? _sub;
+
+  /// 还没发出去的引用：发下一个问题时放在问题前面一起发，发完就清掉
+  late String? _quote = _clipQuote(widget.quote);
+
+  /// 引用太长时只带前面一段（选了一大段时不至于把一次的字数都占了）
+  static const quoteChars = 600;
+
+  static String? _clipQuote(String? q) {
+    final t = q?.trim() ?? '';
+    if (t.isEmpty) return null;
+    return t.length > quoteChars ? '${t.substring(0, quoteChars)}…' : t;
+  }
+
+  /// 带引用的问题：发给模型、存进记录的都是这一条（回头看记录时知道问的是哪段）
+  static String withQuote(String? quote, String question) =>
+      quote == null ? question : '「$quote」\n$question';
 
   /// 正在回答的这一次：用哪个模型、发出去多少字（服务商没报用量时按字数估算）
   AiClient? _client;
@@ -183,11 +206,12 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
   }
 
   Future<void> _send(String question) async {
-    final q = question.trim();
-    if (q.isEmpty || _busy) return;
+    if (question.trim().isEmpty || _busy) return;
+    final q = withQuote(_quote, question.trim());
     final config = ref.read(aiConfigProvider);
     _input.clear();
     setState(() {
+      _quote = null;
       _messages = [..._messages, AiMessage('user', q)];
       _preparing = true;
       _error = null;
@@ -789,6 +813,7 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (_quote != null) _quoteBar(),
           SizedBox(
             height: 40,
             child: ListView.separated(
@@ -852,6 +877,37 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
                       ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _quoteBar() {
+    final pal = context.palette;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 2),
+      padding: const EdgeInsets.fromLTRB(10, 6, 2, 6),
+      decoration: BoxDecoration(
+        color: pal.raised,
+        borderRadius: BorderRadius.circular(10),
+        border: Border(left: BorderSide(color: pal.accent, width: 3)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              _quote!,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12.5, color: pal.inkSoft, height: 1.4),
+            ),
+          ),
+          IconButton(
+            tooltip: S.aiRemoveQuote,
+            visualDensity: VisualDensity.compact,
+            onPressed: () => setState(() => _quote = null),
+            icon: Icon(Icons.close_rounded, size: 18, color: pal.inkFaint),
           ),
         ],
       ),

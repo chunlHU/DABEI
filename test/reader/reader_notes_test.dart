@@ -145,7 +145,7 @@ void main() {
         decos(tester, DecorationKind.veil).single.rects,
         decos(tester, DecorationKind.selection).single.rects,
       );
-      expect(find.bySemanticsLabel('文字笔记'), findsOneWidget);
+      expect(find.bySemanticsLabel('写想法'), findsOneWidget);
 
       // 点第二句：加上；再点一下：取消这一句
       final (s2, e2) = sentenceRange(p1.text, e1);
@@ -179,7 +179,7 @@ void main() {
         isTrue,
         reason: '拖动的框那里应该不蒙',
       );
-      expect(find.bySemanticsLabel('文字笔记'), findsNothing);
+      expect(find.bySemanticsLabel('写想法'), findsNothing);
       await drag.up();
       await tester.pumpAndSettle();
       expect(
@@ -187,7 +187,7 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.tap(find.bySemanticsLabel('文字笔记'));
+      await tester.tap(find.bySemanticsLabel('写想法'));
       await tester.pumpAndSettle();
       expect(find.byType(TextField), findsOneWidget);
       await tester.enterText(find.byType(TextField), '这里埋了伏笔');
@@ -285,60 +285,98 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    // 高亮（黄）
+    // 点"划线"：用上一次的样式（默认红色直线）划上，选区留着，上面出一排样式和颜色
     await select();
-    expect(find.text('清除划线'), findsNothing);
-    await tester.tap(find.bySemanticsLabel('高亮'));
+    expect(find.text('删除划线'), findsNothing);
+    await tester.tap(find.text('划线'));
     await tester.pumpAndSettle();
     await waitFor(tester, () async => (await marksNow(tester)).length == 1);
-    final hl = (await marksNow(tester)).single;
-    expect((hl.style, hl.color), ('highlight', 'yellow'));
-    expect(hl.anchor!.start, ParaPosition(p1.offset, 0, p1.text.length));
-    expect(hl.anchor!.end.char, e1);
+    final line = (await marksNow(tester)).single;
+    expect((line.style, line.color), ('line', 'red'));
+    expect(line.anchor!.start, ParaPosition(p1.offset, 0, p1.text.length));
+    expect(line.anchor!.end.char, e1);
+    expect(find.text('复制'), findsOneWidget, reason: '划完菜单还在');
+    // 换成高亮：刚划的直线换掉，不会两样都留着；再换个颜色
+    await tester.tap(find.bySemanticsLabel('高亮'));
+    await tester.pumpAndSettle();
+    await waitFor(
+      tester,
+      () async =>
+          (await marksNow(tester))
+              .map((m) => (m.style, m.color))
+              .toList()
+              .toString() ==
+          [('highlight', 'yellow')].toString(),
+    );
+    await tester.tap(find.bySemanticsLabel('浅绿'));
+    await tester.pumpAndSettle();
+    await waitFor(
+      tester,
+      () async =>
+          (await marksNow(tester))
+              .map((m) => (m.style, m.color))
+              .toList()
+              .toString() ==
+          [('highlight', 'mint')].toString(),
+    );
     await waitFor(
       tester,
       () async => decos(tester, DecorationKind.highlight).isNotEmpty,
       reason: '高亮没画出来',
     );
-    expect(find.bySemanticsLabel('文字笔记'), findsNothing, reason: '划完退出选文字');
-    // 划线自动进笔记的"划线"类别，固定的湖蓝色
+    // 划线自动进笔记的"划线"类别，固定的湖蓝色；换样式、颜色还是那一条
     await waitFor(tester, () async => (await notesNow(tester)).length == 1);
     final mn = (await notesNow(tester)).single;
     expect(mn.tags, '["划线"]');
     expect(mn.color, 'slate');
     expect(mn.quote, p1.text.substring(0, e1).trim());
-    expect(hl.noteId, mn.id);
+    expect((await marksNow(tester)).single.noteId, mn.id);
+    await tester.state<NavigatorState>(find.byType(Navigator)).maybePop();
+    await tester.pumpAndSettle();
+    expect(find.text('复制'), findsNothing);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(TxtReaderView)),
+    );
+    expect(
+      container.read(readerSettingsProvider).value!.lastMark,
+      'highlight:mint',
+    );
 
-    // 同一段划红线：高亮还在，多一条线；再划蓝色波浪线：替换红线（直线和波浪线算一类）
+    // 下次点"划线"直接用上一次的（浅绿高亮）；在上面换成直线：只换掉这次划的，原来的高亮还在
     await select();
-    expect(find.text('清除划线'), findsOneWidget);
+    await tester.tap(find.text('划线'));
+    await tester.pumpAndSettle();
+    await waitFor(tester, () async => (await marksNow(tester)).length == 1);
+    expect((await marksNow(tester)).single.color, 'mint');
     await tester.tap(find.bySemanticsLabel('直线'));
     await tester.pumpAndSettle();
-    await waitFor(tester, () async => (await marksNow(tester)).length == 2);
-    await select();
-    // 按住用第二个颜色（蓝）
-    await tester.longPress(find.bySemanticsLabel('波浪线'));
+    await tester.tap(find.bySemanticsLabel('蓝'));
     await tester.pumpAndSettle();
     await waitFor(
       tester,
       () async =>
           {for (final m in await marksNow(tester)) (m.style, m.color)}
-              .containsAll({('highlight', 'yellow'), ('wave', 'blue')}),
+              .containsAll({('highlight', 'mint'), ('line', 'blue')}),
     );
+    await tester.state<NavigatorState>(find.byType(Navigator)).maybePop();
+    await tester.pumpAndSettle();
     expect((await marksNow(tester)).length, 2);
     await waitFor(
       tester,
       () async =>
-          decos(tester, DecorationKind.wave).isNotEmpty &&
-          decos(tester, DecorationKind.line).isEmpty,
+          decos(tester, DecorationKind.highlight).isNotEmpty &&
+          decos(tester, DecorationKind.line).isNotEmpty,
     );
-    // 同一段文字换颜色、加波浪线：还是那一条笔记
     expect((await notesNow(tester)).map((n) => n.id), [mn.id]);
     expect((await marksNow(tester)).every((m) => m.noteId == mn.id), isTrue);
 
-    // 清除：这一段的划线、高亮都去掉
-    await select();
-    await tester.tap(find.text('清除划线'));
+    // 阅读时点在划线上：选中那条划线、浮出菜单，"划线"换成"删除划线"
+    await tester.tapAt(tapP1);
+    await tester.pumpAndSettle();
+    expect(find.text('删除划线'), findsOneWidget);
+    expect(find.text('划线'), findsNothing);
+    expect(decos(tester, DecorationKind.selection), isNotEmpty);
+    await tester.tap(find.text('删除划线'));
     await tester.pumpAndSettle();
     await waitFor(tester, () async => (await marksNow(tester)).isEmpty);
     // 划线清掉了：那条"划线"笔记也去掉
@@ -380,6 +418,10 @@ void main() {
       Offset(l2.geometry.body.left + 30, lineMid(l2, g, g.firstLine)),
     );
     await tester.pumpAndSettle();
+    if (find.text('广告').evaluate().isEmpty) {
+      await tester.tap(find.bySemanticsLabel('更多'));
+      await tester.pumpAndSettle();
+    }
     await tester.tap(find.text('广告'));
     await tester.pumpAndSettle();
     final ad = q.text.substring(0, qe).trim();
@@ -476,7 +518,7 @@ void main() {
     expect(find.text('从这里朗读'), findsNothing, reason: '不再弹旧菜单');
     expect(find.text('已选 ${e - s} 字 · 点已选的句子可取消'), findsOneWidget);
     expect(find.bySemanticsLabel('复制'), findsOneWidget);
-    expect(find.bySemanticsLabel('听书'), findsOneWidget);
+    expect(find.bySemanticsLabel('写想法'), findsOneWidget);
 
     // 接着点另一段：加上那一句
     final (_, e2) = sentenceRange(p2.text, 0);

@@ -89,7 +89,11 @@ void main() {
     expect(hidden.notes.single.book, '三体');
   });
 
-  Future<void> pumpChat(WidgetTester tester, AiChatRequest r) async {
+  Future<void> pumpChat(
+    WidgetTester tester,
+    AiChatRequest r, {
+    String? quote,
+  }) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: app.overrides,
@@ -97,7 +101,7 @@ void main() {
           home: Scaffold(
             body: Builder(
               builder: (context) => TextButton(
-                onPressed: () => showAiChat(context, r),
+                onPressed: () => showAiChat(context, r, quote: quote),
                 child: const Text('open'),
               ),
             ),
@@ -279,6 +283,34 @@ void main() {
     expect(u.estimated, isTrue);
     expect(u.input, greaterThan(0));
     expect(u.output, greaterThan(0));
+  });
+
+  testWidgets('选中文字问 AI：引用放在输入框上面，随下一个问题一起发出，发完清掉；可以不带', (tester) async {
+    configure();
+    AiChatPanel.debugClient = (c) => FakeAiClient(c, log, reply: const ['好']);
+    await pumpChat(tester, request(), quote: '  给岁月以文明，而不是给文明以岁月  ');
+    expect(find.text('给岁月以文明，而不是给文明以岁月'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '这句什么意思');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    expect(log.messages.last.last.content, '「给岁月以文明，而不是给文明以岁月」\n这句什么意思');
+    expect(log.systems.last, '资料：「给岁月以文明，而不是给文明以岁月」\n这句什么意思');
+    expect(find.byTooltip(S.aiRemoveQuote), findsNothing, reason: '发完清掉');
+    await tester.enterText(find.byType(TextField), '还有呢');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    expect(log.messages.last.last.content, '还有呢');
+
+    // 不带这段引用
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    await pumpChat(tester, request(), quote: '一段话');
+    await tester.tap(find.byTooltip(S.aiRemoveQuote));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), '随便问问');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    expect(log.messages.last.last.content, '随便问问');
   });
 
   testWidgets('存了两个模型：聊天窗口顶上点一下就能换，换的是默认模型', (tester) async {
