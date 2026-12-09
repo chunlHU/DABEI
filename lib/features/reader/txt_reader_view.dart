@@ -458,7 +458,7 @@ class _TxtReaderViewState extends ConsumerState<TxtReaderView>
               header: (r) => r.layout.content.title ?? widget.book.title,
               footer: _footer,
               footerLeft: st.clockBattery ? clock.text : '',
-              noteIcon: showNoteIcon,
+              noteIcon: notePenOnPage,
               menuOpen: menu,
               onDismissMenu: () => setMenu(false),
               onCenterTap: _toggleMenu,

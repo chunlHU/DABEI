@@ -362,7 +362,7 @@ class _EpubReaderViewState extends ConsumerState<EpubReaderView>
                     '${(pct * 100).toStringAsFixed(1)}%';
               },
               footerLeft: st.clockBattery ? clock.text : '',
-              noteIcon: showNoteIcon,
+              noteIcon: notePenOnPage,
               menuOpen: menu,
               onDismissMenu: () => setMenu(false),
               onCenterTap: _toggleMenu,

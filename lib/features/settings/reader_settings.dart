@@ -214,6 +214,8 @@ class ReaderSettings {
     this.noteBall = true,
     this.selectMode = SelectMode.tap,
     this.lastMark = 'line:red',
+    this.penLeft = false,
+    this.penY = 0.85,
     this.ttsRate = 1.0,
     this.ttsVoice,
     this.ttsVoiceLocale,
@@ -321,6 +323,10 @@ class ReaderSettings {
   /// 上一次划线用的样式和颜色（"样式:颜色"，如 line:red）：选文字后点"划线"直接用它
   final String lastMark;
 
+  /// 平板上随笔记小圆按钮的位置：贴左边（否则右边）、上下的比例（0 最上、1 最下）
+  final bool penLeft;
+  final double penY;
+
   /// 听书语速（1.0 = 正常，0.5–3.0）
   final double ttsRate;
 
@@ -422,6 +428,8 @@ class ReaderSettings {
     bool? noteBall,
     SelectMode? selectMode,
     String? lastMark,
+    bool? penLeft,
+    double? penY,
     double? ttsRate,
     (String, String)? ttsVoice,
     bool clearTtsVoice = false,
@@ -459,6 +467,8 @@ class ReaderSettings {
     noteBall: noteBall ?? this.noteBall,
     selectMode: selectMode ?? this.selectMode,
     lastMark: lastMark ?? this.lastMark,
+    penLeft: penLeft ?? this.penLeft,
+    penY: (penY ?? this.penY).clamp(0.0, 1.0),
     ttsRate: _clamp(ttsRate ?? this.ttsRate, ttsRates),
     ttsVoice: clearTtsVoice ? null : (ttsVoice?.$1 ?? this.ttsVoice),
     ttsVoiceLocale: clearTtsVoice ? null : (ttsVoice?.$2 ?? ttsVoiceLocale),
@@ -531,6 +541,8 @@ class ReaderSettings {
     // 旧版只认这个开关：退回旧版时"长按拖选"当成"长按"，不会变回右下角小笔
     'longPressSelect': selectMode != SelectMode.tap,
     'lastMark': lastMark,
+    'penLeft': penLeft,
+    'penY': penY,
     'ttsRate': ttsRate,
     'ttsVoice': ttsVoice,
     'ttsVoiceLocale': ttsVoiceLocale,
@@ -580,6 +592,8 @@ class ReaderSettings {
               ? SelectMode.longPress
               : d.selectMode),
       lastMark: m['lastMark'] is String ? m['lastMark'] as String : null,
+      penLeft: flag('penLeft', d.penLeft),
+      penY: number('penY', d.penY),
       ttsRate: number('ttsRate', d.ttsRate),
       ttsVoice: m['ttsVoice'] is String && m['ttsVoiceLocale'] is String
           ? (m['ttsVoice'] as String, m['ttsVoiceLocale'] as String)

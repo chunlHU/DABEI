@@ -18,6 +18,7 @@ import '../notes/marks.dart';
 import '../notes/note_entry.dart';
 import '../notes/note_export.dart' show showNoteCardSheet;
 import '../notes/note_labels.dart';
+import '../notes/note_pen_fab.dart';
 import '../notes/note_repository.dart';
 import '../notes/note_select.dart';
 import '../notes/note_select_popup.dart';
@@ -736,7 +737,25 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       ];
     }
     if (!showNoteIcon || menu) return const [];
-    // 小笔画在页面上（跟着翻页），这里只放透明的点击区域。
+    // 平板：浮在书页上的小圆按钮，可以拖动
+    if (isTabletLayout(context)) {
+      return [
+        Positioned.fill(
+          child: NotePenLayer(
+            onTap: _startSelecting,
+            left: s.penLeft,
+            y: s.penY,
+            dark: theme.dark,
+            onMoved: (left, y) => unawaited(
+              ref
+                  .read(readerSettingsProvider.notifier)
+                  .change((s) => s.copyWith(penLeft: left, penY: y)),
+            ),
+          ),
+        ),
+      ];
+    }
+    // 手机：小笔画在页面上（跟着翻页），这里只放透明的点击区域。
     // 两页并排时只画在右页上（右边空着时画在左页上）
     final cur = pager?.current;
     final onRight = cur != null && pager!.rightOf(cur) != null;
@@ -837,11 +856,14 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     return out;
   }
 
-  /// 页面右下角显示随笔记小笔：开着"显示随笔记图标"、选文字方式是"右下角点按"时
+  /// 显示随笔记入口：开着"显示随笔记图标"、选文字方式是"右下角点按"时
   bool get showNoteIcon {
     final s = settings;
     return s != null && s.noteBall && s.selectMode == SelectMode.tap;
   }
+
+  /// 小笔画在页面右下角（手机）；平板上换成浮着的小圆按钮（见 [noteLayers]）
+  bool get notePenOnPage => showNoteIcon && !isTabletLayout(context);
 
   /// 点了一下：点在没选中的字上选整段，点在选中的字上取消那一句
   void _selectTap(Offset local) {
