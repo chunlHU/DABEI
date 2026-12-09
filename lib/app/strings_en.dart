@@ -211,6 +211,7 @@ class StringsEn extends StringsZhHans {
 
   @override
   String get turnCover => 'Cover';
+  @override
   String get turnCurl => 'Curl';
 
   @override
@@ -524,6 +525,7 @@ class StringsEn extends StringsZhHans {
 
   @override
   String linkIncoming(int n) => 'Linked from ($n)';
+  @override
   String noteCardLinks(int n) => n == 1 ? '1 linked note' : '$n linked notes';
 
   @override
@@ -819,28 +821,12 @@ class StringsEn extends StringsZhHans {
   @override
   String get footnoteMissing => 'This note has no text in the book';
   @override
-  String get setTitleStyle => 'Chapter titles';
+  String get chapterEndDone => 'End of chapter';
   @override
-  String get setChapterEnd => 'Chapter endings';
+  String get chapterEndSeal => '大备';
   @override
-  String get setTitleStyleHint =>
-      'Applies to TXT and EPUB; EPUB books shown in their own style keep their original titles. The ending mark is drawn when it fits under the last page of a chapter.';
-  @override
-  List<String> get titleStyleNames => const [
-    'Default',
-    'Bar',
-    'Centered',
-    'Numeral',
-    'Simple',
-  ];
-  @override
-  List<String> get chapterEndNames => const [
-    'None',
-    'Line',
-    'Dots',
-    'Ornament',
-    'Wave',
-  ];
+  String chapterEndStats(String percent, String time, int notes) =>
+      '$percent of the book read · $time · ${notes == 1 ? '1 note' : '$notes notes'}';
 
   @override
   String get close => 'Close';

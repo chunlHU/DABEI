@@ -1104,6 +1104,16 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   ReadingTimer? readingTimer;
   BookPager? _timedPager;
 
+  /// 这本书以前一共读了多久（毫秒）
+  int _bookReadMs = 0;
+
+  /// 章末印章旁边那行字：读到这一章末尾时全书的进度 [percent]（0–1）、一共用了多久、有几条笔记
+  String chapterEndNote(double percent) => S.chapterEndStats(
+    '${(percent * 100).toStringAsFixed(1)}%',
+    formatReadingTime(_bookReadMs + (readingTimer?.pendingMs ?? 0)),
+    _notes.length,
+  );
+
   /// 正在听书（听书时一直计时）；ReaderListen 里覆盖
   bool get timerListening => false;
 
@@ -1275,6 +1285,7 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       return const ColoredBox(color: Color(0xFFFBFAF7));
     }
     final notes = ref.watch(bookNotesProvider(bookId)).value ?? const [];
+    _bookReadMs = ref.watch(bookReadingMsProvider(bookId)).value ?? 0;
     if (!identical(notes, _notes)) {
       _notes = notes;
       _noteMarkCache.clear();
@@ -1329,6 +1340,7 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       systemWeight: ref.watch(systemWeightProvider).effective,
       texture: paper,
       bookStyle: usesBookStyle(s),
+      bookId: bookId,
     );
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: overlayStyleFor(theme),

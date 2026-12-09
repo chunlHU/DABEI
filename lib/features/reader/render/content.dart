@@ -387,6 +387,7 @@ class RunStyle {
     this.color,
     this.invisible = false,
     this.tone = TextTone.plain,
+    this.lineHeight,
   });
 
   final bool bold;
@@ -408,6 +409,10 @@ class RunStyle {
   /// 颜色用途（[color] 为 null 时用）
   final TextTone tone;
 
+  /// 这几个字所在的行至少多高（这几个字字号的倍数，行距上下平分）；null 照段落的行距。
+  /// 印章样式的章节标题用它把序号那一行撑高，印章上下留出地方
+  final double? lineHeight;
+
   bool get isPlain =>
       !bold &&
       !italic &&
@@ -416,7 +421,8 @@ class RunStyle {
       script == 0 &&
       color == null &&
       !invisible &&
-      tone == TextTone.plain;
+      tone == TextTone.plain &&
+      lineHeight == null;
 
   @override
   bool operator ==(Object other) =>
@@ -428,7 +434,8 @@ class RunStyle {
       other.script == script &&
       other.color == color &&
       other.invisible == invisible &&
-      other.tone == tone;
+      other.tone == tone &&
+      other.lineHeight == lineHeight;
 
   @override
   int get hashCode => Object.hash(
@@ -440,5 +447,6 @@ class RunStyle {
     color,
     invisible,
     tone,
+    lineHeight,
   );
 }

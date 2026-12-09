@@ -5,9 +5,11 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart' show Icons;
 
+import '../../../app/strings.dart';
 import 'content.dart';
 import 'layout.dart';
 import 'paper_texture.dart';
+import 'seal.dart';
 
 /// 查找已经解码好的图片；还没解码好时返回 null（先画占位框，解码好后这一页重画）。
 typedef ImageLookup = ui.Image? Function(ImageRef ref);
@@ -30,6 +32,7 @@ class PagePainter extends CustomPainter {
     this.marks = const [],
     this.highlights = const [],
     this.decorations = const [],
+    this.chapterEndNote = '',
   });
 
   final SectionLayout layout;
@@ -62,6 +65,9 @@ class PagePainter extends CustomPainter {
 
   /// 选中的文字、划线、波浪线、高亮（页面坐标）
   final List<PageDecoration> decorations;
+
+  /// 章末印章旁边的一行字（这本书读了百分之几、用了多久、几张笔记）；这一页没有章末时用不到
+  final String chapterEndNote;
 
   /// 笔记标记的颜色
   static const markColor = Color(0xFF7E9479);
@@ -127,6 +133,8 @@ class PagePainter extends CustomPainter {
       }
     }
 
+    // 印章样式的印章垫在标题的字下面
+    _paintTitleDecor(canvas, body, under: true);
     for (final f in page.fragments) {
       final p = layout.paragraphs[f.para];
       final top = p.lineTops[f.firstLine];
@@ -167,14 +175,16 @@ class PagePainter extends CustomPainter {
       }
     }
 
-    _paintTitleDecor(canvas, body);
+    _paintTitleDecor(canvas, body, under: false);
     final endMark = page.endMark;
-    if (endMark != null) {
+    if (endMark != null && t.chapterEnd != ChapterEnd.none) {
       paintChapterEnd(
         canvas,
-        Offset(body.center.dx, body.top + endMark),
+        body.left,
+        body.right,
+        body.top + endMark,
         t,
-        t.chapterEnd,
+        chapterEndNote,
       );
     }
 
@@ -262,8 +272,8 @@ class PagePainter extends CustomPainter {
     }
   }
 
-  /// 章节开头标题的装饰：竖线、居中的细线、大序号、简约的短线
-  void _paintTitleDecor(Canvas canvas, Rect body) {
+  /// 章节开头标题的装饰：竖线样式的色条；印章样式的印章（画在字下面）和下面的细线
+  void _paintTitleDecor(Canvas canvas, Rect body, {required bool under}) {
     final t = layout.typography;
     final em = t.fontSize;
     for (final f in page.fragments) {
@@ -274,9 +284,9 @@ class PagePainter extends CustomPainter {
       final y = body.top + f.y;
       final h = p.lineBottoms[f.lastLine] - p.lineTops[f.firstLine];
       final endsHere = f.lastLine == p.lineCount - 1;
-      final bottom = y + h;
       switch (d.style) {
         case TitleStyle.bar:
+          if (under) break;
           // 一段一段的色条连起来：不是最后一段时往下补上段间的空
           final extra = endsHere && !d.last ? p.spacingAfter : 0.0;
           final bx = x - em * titleBarPadEm;
@@ -288,64 +298,67 @@ class PagePainter extends CustomPainter {
                 em * titleBarWidthEm,
                 h + extra - (d.last && endsHere ? em * 0.12 : 0),
               ),
-              Radius.circular(em * 0.06),
+              Radius.circular(em * 0.08),
             ),
-            Paint()..color = t.accent,
+            Paint()..color = t.titleColor,
           );
-        case TitleStyle.center:
-          if (!d.last || !endsHere) break;
-          final cy = bottom + em * 1.0;
-          final cx = body.center.dx;
-          final paint = Paint()
-            ..color = t.accent.withValues(alpha: 0.7)
-            ..strokeWidth = 1;
-          canvas
-            ..drawLine(
-              Offset(cx - em * 3, cy),
-              Offset(cx - em * 0.55, cy),
-              paint,
-            )
-            ..drawLine(
-              Offset(cx + em * 0.55, cy),
-              Offset(cx + em * 3, cy),
-              paint,
+        case TitleStyle.seal:
+          final n = d.numberEnd;
+          final painter = p.painter;
+          if (n == null || painter == null || f.firstLine != 0) break;
+          final origin = Offset(x, y - p.lineTops[f.firstLine]);
+          final boxes = painter.getBoxesForSelection(
+            TextSelection(
+              baseOffset: p.prefixLength,
+              extentOffset: p.prefixLength + n,
+            ),
+          );
+          if (boxes.isEmpty) break;
+          var r = boxes.first.toRect();
+          for (final b in boxes.skip(1)) {
+            r = r.expandToInclude(b.toRect());
+          }
+          // 字框的上下按字号收一点（行框比字高），四周留出印泥的边
+          final glyph = r.shift(origin);
+          final padX = glyph.height * 0.32, padY = glyph.height * 0.16;
+          final seal = Rect.fromLTRB(
+            glyph.left - padX,
+            glyph.top - padY,
+            glyph.right + padX,
+            glyph.bottom + padY,
+          );
+          if (under) {
+            paintSealBase(
+              canvas,
+              seal,
+              t.titleColor,
+              sealSeed(p.text.substring(0, min(n, p.text.length))),
             );
-          final r = em * 0.2;
-          canvas.drawPath(
-            Path()
-              ..moveTo(cx, cy - r)
-              ..lineTo(cx + r, cy)
-              ..lineTo(cx, cy + r)
-              ..lineTo(cx - r, cy)
-              ..close(),
-            Paint()..color = t.accent.withValues(alpha: 0.8),
-          );
-        case TitleStyle.numeral:
-          final n = d.numeral;
-          if (n == null || !d.first || f.firstLine != 0) break;
-          final tp = TextPainter(
-            text: TextSpan(
-              text: n,
-              style: TextStyle(
-                fontSize: em * 4.4,
-                height: 1,
-                fontWeight: FontWeight.w700,
-                fontFamily: t.fontFamily ?? ReaderTypography.debugFontFamily,
-                color: t.textColor.withValues(alpha: t.dimImages ? 0.1 : 0.07),
-              ),
-            ),
-            textDirection: TextDirection.ltr,
-          )..layout();
-          tp.paint(canvas, Offset(body.right - tp.width, y - em * 0.6));
-          tp.dispose();
-        case TitleStyle.minimal:
-          if (!d.last || !endsHere) break;
-          canvas.drawRRect(
-            RRect.fromRectAndRadius(
-              Rect.fromLTWH(x, bottom + em * 0.75, em * 1.8, em * 0.14),
-              Radius.circular(em * 0.07),
-            ),
-            Paint()..color = t.accent,
+            break;
+          }
+          // 细线：印章下面、名称上面，横跨整页。名称在下一行时画在印章和下一行中间，
+          // 名称在下一段（这一段只有序号）时画在段后的空里
+          final double lineY;
+          if (p.lineCount > 1) {
+            if (f.lastLine < 1) break;
+            // 下一行字的顶（字框按字体的上下沿算，不含行距）
+            final start = p.prefixLength + p.charOfLine(1);
+            final next = painter.getBoxesForSelection(
+              TextSelection(baseOffset: start, extentOffset: start + 1),
+            );
+            final nextTop = next.isEmpty
+                ? y + p.lineTops[1] - p.lineTops[f.firstLine]
+                : next.first.toRect().shift(origin).top;
+            lineY = (seal.bottom + nextTop) / 2;
+          } else {
+            lineY = y + h + p.spacingAfter / 2;
+          }
+          canvas.drawLine(
+            Offset(body.left, lineY),
+            Offset(body.right, lineY),
+            Paint()
+              ..color = t.textColor.withValues(alpha: t.dimImages ? 0.45 : 0.6)
+              ..strokeWidth = max(1.0, em * 0.06),
           );
         case TitleStyle.classic:
           break;
@@ -353,62 +366,70 @@ class PagePainter extends CustomPainter {
     }
   }
 
-  /// 章末装饰：以 [c] 为中心画一小段图形（不加字）
+  /// 章末：顶边在 [top]，从 [left] 到 [right]。
+  /// "本章已读完"灰色小字、横跨整页的细线、左下一方"大备"印章，印章右边底对齐一行 [note]（这本书读到哪了）
   static void paintChapterEnd(
     Canvas canvas,
-    Offset c,
+    double left,
+    double right,
+    double top,
     ReaderTypography t,
-    ChapterEnd style,
+    String note,
   ) {
     final em = t.fontSize;
-    final color = t.secondaryColor.withValues(alpha: 0.6);
-    final stroke = Paint()
-      ..color = color
-      ..strokeWidth = 1.1
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-    final fill = Paint()..color = color;
-    switch (style) {
-      case ChapterEnd.none:
-        break;
-      case ChapterEnd.line:
-        canvas.drawLine(
-          c - Offset(em * 1.4, 0),
-          c + Offset(em * 1.4, 0),
-          stroke,
-        );
-      case ChapterEnd.dots:
-        for (final dx in [-0.7, 0.0, 0.7]) {
-          canvas.drawCircle(c + Offset(em * dx, 0), em * 0.09, fill);
-        }
-      case ChapterEnd.flower:
-        canvas
-          ..drawLine(c - Offset(em * 2.6, 0), c - Offset(em * 0.6, 0), stroke)
-          ..drawLine(c + Offset(em * 0.6, 0), c + Offset(em * 2.6, 0), stroke);
-        final r = em * 0.26;
-        canvas
-          ..drawPath(
-            Path()
-              ..moveTo(c.dx, c.dy - r)
-              ..lineTo(c.dx + r, c.dy)
-              ..lineTo(c.dx, c.dy + r)
-              ..lineTo(c.dx - r, c.dy)
-              ..close(),
-            stroke,
-          )
-          ..drawCircle(c, em * 0.07, fill)
-          ..drawCircle(c - Offset(em * 0.42, 0), em * 0.05, fill)
-          ..drawCircle(c + Offset(em * 0.42, 0), em * 0.05, fill);
-      case ChapterEnd.wave:
-        final w = em * 1.6;
-        final path = Path()..moveTo(c.dx - w, c.dy);
-        const steps = 32;
-        for (var i = 1; i <= steps; i++) {
-          final x = c.dx - w + 2 * w * i / steps;
-          final y = c.dy - sin(i / steps * pi * 4) * em * 0.13;
-          path.lineTo(x, y);
-        }
-        canvas.drawPath(path, stroke);
+    final family = t.uiFontFamily ?? ReaderTypography.debugFontFamily;
+    TextPainter text(String s, double size, Color color, double maxWidth) =>
+        TextPainter(
+          text: TextSpan(
+            text: s,
+            style: TextStyle(
+              fontSize: size,
+              height: 1.2,
+              color: color,
+              fontFamily: family,
+              letterSpacing: size * 0.08,
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+          maxLines: 2,
+          ellipsis: '…',
+        )..layout(maxWidth: max(1, maxWidth));
+    final width = right - left;
+    final done = text(S.chapterEndDone, em * 0.7, t.secondaryColor, width);
+    done.paint(canvas, Offset(left, top));
+    final lineY = top + done.height + em * 0.75;
+    canvas.drawLine(
+      Offset(left, lineY),
+      Offset(right, lineY),
+      Paint()
+        ..color = t.secondaryColor.withValues(alpha: 0.55)
+        ..strokeWidth = 1,
+    );
+    done.dispose();
+    final side = em * chapterEndSealEm;
+    final seal = Rect.fromLTWH(left, lineY + em * 0.9, side, side);
+    paintSealBase(canvas, seal, t.titleColor, sealSeed('${t.titleTone}end'));
+    final mark = TextPainter(
+      text: TextSpan(
+        text: S.chapterEndSeal,
+        style: TextStyle(
+          fontSize: side * 0.34,
+          height: 1,
+          fontWeight: FontWeight.w700,
+          fontFamily: t.fontFamily ?? ReaderTypography.debugFontFamily,
+          color: t.sealInk,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout(maxWidth: side);
+    mark.paint(canvas, seal.center - Offset(mark.width / 2, mark.height / 2));
+    mark.dispose();
+    if (note.isNotEmpty) {
+      final gap = em * 0.7;
+      final info = text(note, em * 0.62, t.secondaryColor, width - side - gap);
+      info.paint(canvas, Offset(seal.right + gap, seal.bottom - info.height));
+      info.dispose();
     }
   }
 
@@ -514,7 +535,8 @@ class PagePainter extends CustomPainter {
       old.imageVersion != imageVersion ||
       !listEquals(old.marks, marks) ||
       !listEquals(old.highlights, highlights) ||
-      !listEquals(old.decorations, decorations);
+      !listEquals(old.decorations, decorations) ||
+      old.chapterEndNote != chapterEndNote;
 }
 
 /// 页眉（章节名）和页脚（左边时间电量，右边页码进度），画在正文区域 [body] 的上下方。

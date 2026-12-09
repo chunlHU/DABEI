@@ -355,7 +355,18 @@ void main() {
     await openReader(tester);
     String pageText() =>
         currentPainter(tester)!.layout.paragraphs.map((x) => x.text).join('\n');
-    // 第一页上有一个整段广告被隐藏（默认显示标记）
+    // 开头几页上有一个整段广告被隐藏（默认显示标记）。章节标题装饰过、占地方，可能在第二页
+    for (var i = 0; i < 3; i++) {
+      final cur = currentPainter(tester)!;
+      if (cur.page.fragments.any(
+        (f) => cur.layout.paragraphs[f.para].hidden != null,
+      )) {
+        break;
+      }
+      final size = tester.getSize(find.byType(TxtReaderView));
+      await tester.tapAt(Offset(size.width * 0.9, size.height / 2));
+      await tester.pumpAndSettle();
+    }
     final painter = currentPainter(tester)!;
     final layout = painter.layout;
     final f = painter.page.fragments.firstWhere(

@@ -471,6 +471,8 @@ class _TxtReaderViewState extends ConsumerState<TxtReaderView>
               marks: noteMarks,
               highlights: listenHighlights,
               decorations: pageDecorations,
+              chapterEndNote: (r) =>
+                  chapterEndNote(_session?.percentOf(r.page.startOffset) ?? 0),
             ),
           ),
         ),

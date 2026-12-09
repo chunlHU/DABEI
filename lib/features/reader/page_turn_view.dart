@@ -61,6 +61,7 @@ class PageTurnView extends StatefulWidget {
     this.marks,
     this.highlights,
     this.decorations,
+    this.chapterEndNote,
     this.autoRead,
     this.spotlight = false,
   });
@@ -116,6 +117,9 @@ class PageTurnView extends StatefulWidget {
 
   /// 选中的文字、划线、高亮
   final List<PageDecoration> Function(PageRef ref)? decorations;
+
+  /// 章末印章旁边那行字（只对有章末的那一页调）
+  final String Function(PageRef ref)? chapterEndNote;
 
   @override
   State<PageTurnView> createState() => PageTurnViewState();
@@ -791,6 +795,9 @@ class PageTurnViewState extends State<PageTurnView>
     marks: widget.marks?.call(ref) ?? const [],
     highlights: widget.highlights?.call(ref) ?? const [],
     decorations: widget.decorations?.call(ref) ?? const [],
+    chapterEndNote: ref.page.endMark == null
+        ? ''
+        : widget.chapterEndNote?.call(ref) ?? '',
   );
 
   /// 平移 / 覆盖：三个页面槽位。图层按页面区分（key），翻页后挪位置、不重画。
@@ -1037,6 +1044,7 @@ class _PageSlot extends StatefulWidget {
     this.marks = const [],
     this.highlights = const [],
     this.decorations = const [],
+    this.chapterEndNote = '',
   });
 
   final PageRef pageRef;
@@ -1050,6 +1058,7 @@ class _PageSlot extends StatefulWidget {
   final List<Rect> marks;
   final List<Rect> highlights;
   final List<PageDecoration> decorations;
+  final String chapterEndNote;
 
   @override
   State<_PageSlot> createState() => _PageSlotState();
@@ -1108,6 +1117,7 @@ class _PageSlotState extends State<_PageSlot> {
           marks: widget.marks,
           highlights: widget.highlights,
           decorations: widget.decorations,
+          chapterEndNote: widget.chapterEndNote,
         ),
       ),
     );

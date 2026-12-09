@@ -715,20 +715,14 @@ class StringsZhHant extends StringsZhHans {
   String get footnoteMissing => '這條註釋在書裡找不到內容';
 
   @override
-  String get setTitleStyle => '章節標題';
+  String get chapterEndDone => '本章已讀完';
 
   @override
-  String get setChapterEnd => '章末樣式';
+  String get chapterEndSeal => '大備';
 
   @override
-  String get setTitleStyleHint =>
-      '對 TXT 和 EPUB 都生效；EPUB 選了"書籍自帶樣式"時按書裡原來的樣子顯示。章末樣式在章節最後一頁正文下面放得下時才畫。';
-
-  @override
-  List<String> get titleStyleNames => const ['預設', '豎線', '居中', '大序號', '簡約'];
-
-  @override
-  List<String> get chapterEndNames => const ['無', '短線', '三點', '花飾', '波紋'];
+  String chapterEndStats(String percent, String time, int notes) =>
+      '本書已讀完 $percent，用時 $time，有 $notes 張筆記卡片';
 
   @override
   String get close => '關閉';

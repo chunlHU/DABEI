@@ -11,7 +11,8 @@ import 'cjk_spacing.dart';
 import 'content.dart';
 import 'title_style.dart';
 
-export 'title_style.dart' show ChapterEnd, TitleStyle;
+export 'title_style.dart'
+    show ChapterEnd, TitleLook, TitleStyle, titleLookForBook, titleTones;
 
 /// 阅读排版参数（来自用户的阅读设置）。
 class ReaderTypography {
@@ -32,12 +33,27 @@ class ReaderTypography {
     this.fontWeight = 330,
     this.letterSpacing = 0.02,
     this.titleStyle = TitleStyle.classic,
+    this.titleTone = 0,
     this.chapterEnd = ChapterEnd.none,
   });
 
-  /// 章节标题的样式、章末的装饰
+  /// 章节标题的样式、章末的样式
   final TitleStyle titleStyle;
   final ChapterEnd chapterEnd;
+
+  /// 标题配色（[titleTones] 里的第几种）
+  final int titleTone;
+
+  bool get _darkPaper => background.computeLuminance() < 0.25;
+
+  /// 标题色条、印章、标题字的颜色：暗深的一种颜色，深色背景上换成浅一些的同色系
+  Color get titleColor {
+    final tone = titleTones[titleTone % titleTones.length];
+    return _darkPaper ? tone.dark : tone.light;
+  }
+
+  /// 印章里的字：浅色背景上是米白（像印泥里留出的纸色），深色背景上印章浅、字用背景色
+  Color get sealInk => _darkPaper ? background : const Color(0xFFF7F0E1);
 
   /// 标题装饰用的强调色：浅色背景上是深酒红，深色背景上是浅一些的玫瑰色
   Color get accent => background.computeLuminance() < 0.25
@@ -111,6 +127,7 @@ class ReaderTypography {
       other.fontWeight == fontWeight &&
       other.letterSpacing == letterSpacing &&
       other.titleStyle == titleStyle &&
+      other.titleTone == titleTone &&
       other.chapterEnd == chapterEnd;
 
   @override
@@ -131,6 +148,7 @@ class ReaderTypography {
     fontWeight,
     letterSpacing,
     titleStyle,
+    titleTone,
     chapterEnd,
   );
 
@@ -1019,12 +1037,10 @@ SectionLayout _paginate(
     frags.add(PageFragment(k, fragStart, p.lineCount - 1, fragY));
     gap = p.spacingAfter;
   }
-  // 章末装饰：最后一页正文下面放得下才画（不为了它多出一页）
+  // 章末：最后一页正文下面放得下才画（不为了它多出一页）；记的是它的顶边
   if (t.chapterEnd != ChapterEnd.none && content.endsChapter && y > 0) {
     final at = y + max(gap, t.fontSize * chapterEndGapEm);
-    if (at + t.fontSize * chapterEndHeightEm <= bodyH) {
-      endMark = at + t.fontSize * chapterEndHeightEm / 2;
-    }
+    if (at + t.fontSize * chapterEndHeightEm <= bodyH) endMark = at;
   }
   flush();
   if (pages.isEmpty) {
@@ -1356,28 +1372,33 @@ LaidOutParagraph _layoutText(
   );
 }
 
-/// 章末装饰离正文最后一行多远、占多高（字号的倍数）
+/// 章末离正文最后一行多远、占多高（字号的倍数）：
+/// "本章已读完"一行小字、细线、印章（[chapterEndSealEm] 见方）
 const chapterEndGapEm = 1.6;
-const chapterEndHeightEm = 1.2;
+const chapterEndHeightEm = 4.6;
+const chapterEndSealEm = 2.3;
+
+/// 印章样式：序号那一行的行高（序号字号的倍数）。上下平分，印章下面留出画细线的地方
+const sealLineHeight = 3.4;
 
 /// 竖线样式：色条的宽度、色条到字的距离（字号的倍数）
-const titleBarWidthEm = 0.26;
-const titleBarPadEm = 1.0;
+const titleBarWidthEm = 0.52;
+const titleBarPadEm = 1.1;
 
 /// 标题的装饰（画页面时用）：[first]、[last] 是不是章节开头标题里的第一段、最后一段；
-/// [numeral] 是大序号样式右上角那个淡淡的大数字。
+/// 印章样式时 [numberEnd] 是序号在这一段里到哪（盖在印章里的字），没有序号时为 null。
 class TitleDecor {
   const TitleDecor(
     this.style, {
     this.first = false,
     this.last = false,
-    this.numeral,
+    this.numberEnd,
   });
 
   final TitleStyle style;
   final bool first;
   final bool last;
-  final String? numeral;
+  final int? numberEnd;
 }
 
 /// 章节开头标题里的一段：只有序号、只有名称、或者序号加名称
@@ -1388,27 +1409,33 @@ typedef _Head = ({
   TitleParts? parts,
   bool first,
   bool last,
-  String? numeral,
+  TitleStyle style,
 });
 
-/// 章节开头连着的几段标题（最多 3 段）怎么装饰；标题样式是默认时为空。
+/// 章节开头连着的几段标题（最多 3 段）怎么装饰；标题样式是原样时为空。
 /// 章节开头 = 这一节的开头，或者目录指向的、文件中间的章节标题（[BlockStyle.chapterHead]）。
 /// 带行内图片、注释等的标题段落不改样式（按默认显示）。
 List<_Head?> _titleHead(SectionContent c, ReaderTypography t) {
   final out = List<_Head?>.filled(c.blocks.length, null);
   if (t.titleStyle == TitleStyle.classic) return out;
-  _markHead(c.blocks, 0, out);
+  _markHead(c.blocks, 0, out, t.titleStyle);
   for (var i = 1; i < c.blocks.length; i++) {
     final b = c.blocks[i];
     if (out[i] == null && b is TextBlock && b.style.chapterHead) {
-      _markHead(c.blocks, i, out);
+      _markHead(c.blocks, i, out, t.titleStyle);
     }
   }
   return out;
 }
 
-/// 从 [from] 开始连着的标题段落（最多 3 段）记为一组章节标题
-void _markHead(List<ContentBlock> blocks, int from, List<_Head?> out) {
+/// 从 [from] 开始连着的标题段落（最多 3 段）记为一组章节标题。
+/// 印章样式要有序号盖进印章：整组都没有序号（只有名称）时这一章用竖线样式。
+void _markHead(
+  List<ContentBlock> blocks,
+  int from,
+  List<_Head?> out,
+  TitleStyle style,
+) {
   final idx = <int>[];
   for (var i = from; i < blocks.length && idx.length < 3; i++) {
     final b = blocks[i];
@@ -1425,35 +1452,33 @@ void _markHead(List<ContentBlock> blocks, int from, List<_Head?> out) {
     idx.add(i);
   }
   if (idx.isEmpty) return;
-  String? numeral;
+  final parts = [
+    for (final i in idx) splitTitle((blocks[i] as TextBlock).text),
+  ];
+  final groupStyle = style == TitleStyle.seal && parts.every((p) => p == null)
+      ? TitleStyle.bar
+      : style;
+  // 印章只盖一次：第一个有序号的那段
+  var sealed = false;
   for (var n = 0; n < idx.length; n++) {
     final b = blocks[idx[n]] as TextBlock;
-    final parts = splitTitle(b.text);
-    final numberOnly = parts != null && parts.nameStart >= b.text.length;
-    final kind = parts == null
+    var p = parts[n];
+    if (groupStyle == TitleStyle.seal && p != null && sealed) p = null;
+    if (p != null) sealed = true;
+    final numberOnly = p != null && p.nameStart >= b.text.length;
+    final kind = p == null
         ? _HeadKind.name
         : numberOnly
         ? _HeadKind.number
         : _HeadKind.both;
-    if (numeral == null && parts != null) {
-      numeral = titleNumberValue(b.text.substring(0, parts.numEnd))?.toString();
-    }
     out[idx[n]] = (
       kind: kind,
-      parts: parts,
+      parts: p,
       first: n == 0,
       last: n == idx.length - 1,
-      numeral: null,
+      style: groupStyle,
     );
   }
-  final first = out[idx.first]!;
-  out[idx.first] = (
-    kind: first.kind,
-    parts: first.parts,
-    first: true,
-    last: first.last,
-    numeral: numeral,
-  );
 }
 
 /// 排一段装饰过的标题：序号和名称分别用不同的字号、颜色，序号和名称中间的分隔换成换行。
@@ -1463,19 +1488,18 @@ LaidOutParagraph _layoutTitle(
   ReaderTypography t,
   PageGeometry g,
 ) {
-  final style = t.titleStyle;
+  final style = h.style;
   final em = t.fontSize;
-  final accent = t.accent;
-  // 各样式：名称的字号（正文字号的倍数）、序号相对名称的大小、颜色、对齐
+  final color = t.titleColor;
+  // 各样式：名称的字号（正文字号的倍数）、序号相对名称的大小、颜色
   final (nameScale, numberRel, nameColor, numberColor) = switch (style) {
-    TitleStyle.bar => (1.5, 0.78, accent, accent),
-    TitleStyle.center => (1.42, 0.56, t.textColor, t.secondaryColor),
-    TitleStyle.numeral => (1.5, 0.5, t.textColor, accent),
-    TitleStyle.minimal ||
+    TitleStyle.bar => (1.5, 0.78, color, color),
+    TitleStyle.seal => (1.5, 0.6, t.textColor, t.sealInk),
     TitleStyle.classic => (1.4, 0.6, t.textColor, t.secondaryColor),
   };
-  final align = style == TitleStyle.center ? TextAlign.center : TextAlign.start;
+  const align = TextAlign.start;
   final pad = style == TitleStyle.bar ? titleBarPadEm : 0.0;
+  final seal = style == TitleStyle.seal;
   final text = b.text;
   var display = text;
   final runs = <StyledRun>[];
@@ -1489,7 +1513,15 @@ LaidOutParagraph _layoutTitle(
     case _HeadKind.both:
       final p = h.parts!;
       runs.add(
-        StyledRun(0, p.numEnd, RunStyle(scale: numberRel, color: numberColor)),
+        StyledRun(
+          0,
+          p.numEnd,
+          RunStyle(
+            scale: numberRel,
+            color: numberColor,
+            lineHeight: seal ? sealLineHeight : null,
+          ),
+        ),
       );
       if (p.nameStart > p.numEnd) {
         // 分隔的第一个字换成换行，其余的照样排、不显示（字数不变）
@@ -1507,11 +1539,9 @@ LaidOutParagraph _layoutTitle(
       }
       runs.add(StyledRun(p.nameStart, text.length, RunStyle(color: nameColor)));
   }
-  final after = switch (style) {
-    TitleStyle.center => 2.8,
-    TitleStyle.minimal => 2.2,
-    _ => 1.8,
-  };
+  const after = 1.8;
+  // 印章样式里只有序号的一段（名称在下一段）：段后多留，中间画细线
+  final between = seal && h.kind == _HeadKind.number ? 1.6 : 0.3;
   final block = TextBlock(
     offset: b.offset,
     text: text,
@@ -1523,7 +1553,7 @@ LaidOutParagraph _layoutTitle(
       indent: 0,
       fontScale: scale,
       before: h.first ? 1.0 : 0.3,
-      after: h.last ? after : 0.3,
+      after: h.last ? after : between,
       left: b.style.left + pad,
     ),
   );
@@ -1538,7 +1568,12 @@ LaidOutParagraph _layoutTitle(
     before,
     afterPx,
     display: display,
-    decor: TitleDecor(style, first: h.first, last: h.last, numeral: h.numeral),
+    decor: TitleDecor(
+      style,
+      first: h.first,
+      last: h.last,
+      numberEnd: seal && h.parts != null ? h.parts!.numEnd : null,
+    ),
   );
 }
 
@@ -1603,6 +1638,7 @@ TextStyle? _runStyle(RunStyle r, double fontPx, ReaderTypography t) {
     decoration: r.underline ? TextDecoration.underline : null,
     fontSize: scale == 1 ? null : fontPx * scale,
     color: r.color ?? (r.tone == TextTone.plain ? null : t.toneColor(r.tone)),
+    height: r.lineHeight,
   );
 }
 

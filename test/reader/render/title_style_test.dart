@@ -84,16 +84,57 @@ void main() {
       }
     });
 
-    test('大序号：右上角的数字从序号算出来；分成两段的标题（"14"一段、名称一段）一起装饰', () {
+    test('印章：序号盖进印章（记下序号到哪）；整组没有序号时改用竖线；序号和名称分两段时印章盖在序号那段', () {
+      LaidOutParagraph first(List<String> titles) {
+        final l = layoutSection(
+          _chapter(titles),
+          const ReaderTypography(titleStyle: TitleStyle.seal),
+          _g,
+        );
+        addTearDown(l.dispose);
+        return l.paragraphs.first;
+      }
+
+      final both = first(['第十四章 红岸之三']);
+      expect(both.decor?.style, TitleStyle.seal);
+      expect(both.decor?.numberEnd, 4);
+      // 序号那一行被撑高：印章下面留出画细线的地方
+      expect(
+        both.lineBottoms[0] - both.lineTops[0],
+        greaterThan(both.lineBottoms[1] - both.lineTops[1]),
+      );
+      final named = first(['红岸之三']);
+      expect(named.decor?.style, TitleStyle.bar);
+      expect(named.decor?.numberEnd, isNull);
+
       final l = layoutSection(
         _chapter(['14', '红岸之三']),
-        const ReaderTypography(titleStyle: TitleStyle.numeral),
+        const ReaderTypography(titleStyle: TitleStyle.seal),
         _g,
       );
       addTearDown(l.dispose);
       final a = l.paragraphs[0].decor!, b = l.paragraphs[1].decor!;
-      expect((a.first, a.last, a.numeral), (true, false, '14'));
-      expect((b.first, b.last), (false, true));
+      expect((a.first, a.last, a.numberEnd), (true, false, 2));
+      expect((b.first, b.last, b.numberEnd), (false, true, null));
+      expect(b.style, TitleStyle.seal);
+    });
+
+    test('每本书固定一种标题样式和配色，两种样式都会出现', () {
+      final looks = [for (var i = 0; i < 40; i++) titleLookForBook('book$i')];
+      expect(titleLookForBook('book7'), looks[7], reason: '同一本书每次都一样');
+      expect(looks.map((l) => l.style).toSet(), {
+        TitleStyle.bar,
+        TitleStyle.seal,
+      });
+      expect(looks.map((l) => l.tone).toSet().length, greaterThan(3));
+      // 配色深浅跟着背景走
+      const light = ReaderTypography(titleTone: 2);
+      const dark = ReaderTypography(
+        titleTone: 2,
+        background: Color(0xFF1B1E1C),
+      );
+      expect(light.titleColor, titleTones[2].light);
+      expect(dark.titleColor, titleTones[2].dark);
     });
 
     test('不在章节开头的标题、带注释的标题不装饰', () {
@@ -122,7 +163,7 @@ void main() {
   });
 
   group('章末样式', () {
-    test('章节最后一页正文下面放得下时记下位置；不是章末、没选样式时没有', () {
+    test('章节最后一页正文下面放得下时记下顶边；不是章末、没有章末样式时没有', () {
       SectionLayout lay(ChapterEnd end, {bool ends = true, int body = 3}) {
         final c = _chapter(['第一章'], body: body);
         final l = layoutSection(
@@ -140,36 +181,39 @@ void main() {
         return l;
       }
 
-      final l = lay(ChapterEnd.flower);
+      final l = lay(ChapterEnd.seal);
       final mark = l.pages.last.endMark;
       expect(mark, isNotNull);
       final last = l.pages.last.fragments.last;
       final p = l.paragraphs[last.para];
       expect(mark, greaterThan(last.y + p.lineBottoms.last));
+      expect(
+        mark! + const ReaderTypography().fontSize * chapterEndHeightEm,
+        lessThanOrEqualTo(_g.body.height),
+      );
       expect(lay(ChapterEnd.none).pages.last.endMark, isNull);
-      expect(lay(ChapterEnd.flower, ends: false).pages.last.endMark, isNull);
+      expect(lay(ChapterEnd.seal, ends: false).pages.last.endMark, isNull);
       // 正文排满了最后一页：放不下就不画（不为它多出一页）
-      final full = lay(ChapterEnd.flower, body: 200);
+      final full = lay(ChapterEnd.seal, body: 200);
       final pages = lay(ChapterEnd.none, body: 200).pages.length;
       expect(full.pages.length, pages);
     });
   });
 
-  test('阅读设置里存标题样式、章末样式；EPUB 用书籍自带样式时不生效', () {
-    const s = ReaderSettings(
-      titleStyle: TitleStyle.center,
-      chapterEnd: ChapterEnd.dots,
-    );
-    final back = ReaderSettings.fromJson(s.toJson());
-    expect(back.titleStyle, TitleStyle.center);
-    expect(back.chapterEnd, ChapterEnd.dots);
-    expect(
-      ReaderSettings.fromJson({'titleStyle': 'nope'}).titleStyle,
-      TitleStyle.classic,
-    );
-    final t = s.typography(Brightness.light, bookStyle: true);
+  test('标题样式按书挑、章末统一；EPUB 用书籍自带样式时都不画', () {
+    const s = ReaderSettings();
+    final t = s.typography(Brightness.light, bookStyle: true, bookId: 'b1');
     expect((t.titleStyle, t.chapterEnd), (TitleStyle.classic, ChapterEnd.none));
-    final u = s.typography(Brightness.light);
-    expect((u.titleStyle, u.chapterEnd), (TitleStyle.center, ChapterEnd.dots));
+    final u = s.typography(Brightness.light, bookId: 'b1');
+    final look = titleLookForBook('b1');
+    expect(
+      (u.titleStyle, u.titleTone, u.chapterEnd),
+      (look.style, look.tone, ChapterEnd.seal),
+    );
+    // 以前存过的标题样式不再认
+    expect(
+      ReaderSettings.fromJson({'titleStyle': 'center'}).toJson(),
+      isNot(contains('titleStyle')),
+    );
   });
 }

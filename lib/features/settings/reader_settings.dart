@@ -213,8 +213,6 @@ class ReaderSettings {
     this.purifyMarker = true,
     this.noteBall = true,
     this.selectMode = SelectMode.tap,
-    this.titleStyle = TitleStyle.classic,
-    this.chapterEnd = ChapterEnd.none,
     this.ttsRate = 1.0,
     this.ttsVoice,
     this.ttsVoiceLocale,
@@ -319,10 +317,6 @@ class ReaderSettings {
   /// 选文字的方式（见 [SelectMode]）
   final SelectMode selectMode;
 
-  /// 章节标题的样式、章节结束时的装饰（EPUB 用书籍自带样式时不生效）
-  final TitleStyle titleStyle;
-  final ChapterEnd chapterEnd;
-
   /// 听书语速（1.0 = 正常，0.5–3.0）
   final double ttsRate;
 
@@ -363,6 +357,8 @@ class ReaderSettings {
       app == Brightness.dark ? copyWith(darkTheme: t) : copyWith(theme: t);
 
   /// 排版参数。[fontFamily]：已经加载好的正文字体（没加载好时为 null，用系统字体）。
+  /// 章节标题的样式和配色按 [bookId] 固定挑一种（见 [titleLookForBook]），章末样式统一；
+  /// EPUB 用书籍自带样式（[bookStyle]）时标题照书里的样子、不画章末。
   ReaderTypography typography(
     Brightness platform, {
     String? fontFamily,
@@ -370,8 +366,10 @@ class ReaderSettings {
     int systemWeight = 330,
     ui.Image? texture,
     bool bookStyle = false,
+    String bookId = '',
   }) {
     final th = effectiveTheme(platform);
+    final look = titleLookForBook(bookId);
     return ReaderTypography(
       fontFamily: fontFamily,
       uiFontFamily: uiFontFamily,
@@ -387,9 +385,9 @@ class ReaderSettings {
       dimImages: th.dark,
       fontWeight: systemWeight + weightOffsets[fontWeight.clamp(0, 2)],
       letterSpacing: letterSpacing,
-      // EPUB 用书籍自带样式时，标题照书里的样子
-      titleStyle: bookStyle ? TitleStyle.classic : titleStyle,
-      chapterEnd: bookStyle ? ChapterEnd.none : chapterEnd,
+      titleStyle: bookStyle ? TitleStyle.classic : look.style,
+      titleTone: look.tone,
+      chapterEnd: bookStyle ? ChapterEnd.none : ChapterEnd.seal,
     );
   }
 
@@ -414,8 +412,6 @@ class ReaderSettings {
     bool? purifyMarker,
     bool? noteBall,
     SelectMode? selectMode,
-    TitleStyle? titleStyle,
-    ChapterEnd? chapterEnd,
     double? ttsRate,
     (String, String)? ttsVoice,
     bool clearTtsVoice = false,
@@ -452,8 +448,6 @@ class ReaderSettings {
     purifyMarker: purifyMarker ?? this.purifyMarker,
     noteBall: noteBall ?? this.noteBall,
     selectMode: selectMode ?? this.selectMode,
-    titleStyle: titleStyle ?? this.titleStyle,
-    chapterEnd: chapterEnd ?? this.chapterEnd,
     ttsRate: _clamp(ttsRate ?? this.ttsRate, ttsRates),
     ttsVoice: clearTtsVoice ? null : (ttsVoice?.$1 ?? this.ttsVoice),
     ttsVoiceLocale: clearTtsVoice ? null : (ttsVoice?.$2 ?? ttsVoiceLocale),
@@ -525,8 +519,6 @@ class ReaderSettings {
     'selectMode': selectMode.name,
     // 旧版只认这个开关：退回旧版时"长按拖选"当成"长按"，不会变回右下角小笔
     'longPressSelect': selectMode != SelectMode.tap,
-    'titleStyle': titleStyle.name,
-    'chapterEnd': chapterEnd.name,
     'ttsRate': ttsRate,
     'ttsVoice': ttsVoice,
     'ttsVoiceLocale': ttsVoiceLocale,
@@ -575,8 +567,6 @@ class ReaderSettings {
           (flag('longPressSelect', false)
               ? SelectMode.longPress
               : d.selectMode),
-      titleStyle: pick(TitleStyle.values, 'titleStyle', d.titleStyle),
-      chapterEnd: pick(ChapterEnd.values, 'chapterEnd', d.chapterEnd),
       ttsRate: number('ttsRate', d.ttsRate),
       ttsVoice: m['ttsVoice'] is String && m['ttsVoiceLocale'] is String
           ? (m['ttsVoice'] as String, m['ttsVoiceLocale'] as String)

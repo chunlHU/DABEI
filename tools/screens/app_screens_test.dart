@@ -42,7 +42,6 @@ import 'package:dabeidushu/features/reader/txt_reader_view.dart';
 import 'package:dabeidushu/features/settings/app_language.dart';
 import 'package:dabeidushu/features/settings/my_profile.dart';
 import 'package:dabeidushu/features/settings/reader_settings.dart';
-import 'package:dabeidushu/features/settings/title_style_picker.dart';
 import 'package:dabeidushu/features/stats/paper_books.dart';
 import 'package:dabeidushu/features/stats/reading_stats.dart';
 import 'package:dabeidushu/features/sync/cloud_config.dart';
@@ -1247,36 +1246,40 @@ void main() {
 
   testWidgets('章节标题样式、章末样式、注释标记', (tester) async {
     await fonts(tester);
-    await app.addBook(
-      'e1',
-      '三体',
-      format: 'epub',
-      content: buildEpub(
-        chapters: {
-          'c1.xhtml':
-              '<h1>第十四章 红岸之三</h1>'
-              '<p>红岸工程部分文件，这批文件的解密时间是叶文洁向汪淼讲述红岸内幕三年之后。</p>'
-              '<p>一、世界基础科学研究趋势中一个被忽略的重要问题'
-              '<a epub:type="noteref" href="#n1">[1]</a>（原载《内部参考》）</p>'
-              '<p>渐进型：基础理论成果被逐步转化为应用技术，技术逐渐积累，最后产生突破。</p>'
-              '<p>突变型：基础理论成果被迅速转化为实用技术，产生技术突变。</p>'
-              '<aside epub:type="footnote" id="n1"><p>内部参考：只在一定范围内发行的刊物。</p></aside>',
-        },
-      ),
-    );
-    final book = (await tester.runAsync(
-      () => app.db.select(app.db.books).getSingle(),
+    // 标题样式和配色按书的编号挑：e1 是印章、e2 是竖线
+    for (final id in ['e1', 'e2']) {
+      await app.addBook(
+        id,
+        '三体',
+        format: 'epub',
+        content: buildEpub(
+          chapters: {
+            'c1.xhtml':
+                '<h1>第十四章 红岸之三</h1>'
+                '<p>红岸工程部分文件，这批文件的解密时间是叶文洁向汪淼讲述红岸内幕三年之后。</p>'
+                '<p>一、世界基础科学研究趋势中一个被忽略的重要问题'
+                '<a epub:type="noteref" href="#n1">[1]</a>（原载《内部参考》）</p>'
+                '<p>渐进型：基础理论成果被逐步转化为应用技术，技术逐渐积累，最后产生突破。</p>'
+                '<p>突变型：基础理论成果被迅速转化为实用技术，产生技术突变。</p>'
+                '<aside epub:type="footnote" id="n1"><p>内部参考：只在一定范围内发行的刊物。</p></aside>',
+          },
+        ),
+      );
+    }
+    final books = (await tester.runAsync(
+      () => app.db.select(app.db.books).get(),
     ))!;
     tester.view.physicalSize = const Size(393, 852) * 3;
     tester.view.devicePixelRatio = 3;
     final key = GlobalKey();
     final shots = [
-      (TitleStyle.bar, ChapterEnd.flower, ReaderTheme.white),
-      (TitleStyle.center, ChapterEnd.dots, ReaderTheme.rice),
-      (TitleStyle.numeral, ChapterEnd.wave, ReaderTheme.white),
-      (TitleStyle.minimal, ChapterEnd.line, ReaderTheme.night),
+      ('e1', ReaderTheme.white),
+      ('e2', ReaderTheme.rice),
+      ('e1', ReaderTheme.night),
+      ('e2', ReaderTheme.night),
     ];
-    for (final (title, end, theme) in shots) {
+    for (final (id, theme) in shots) {
+      final book = books.firstWhere((b) => b.id == id);
       await tester.runAsync(
         () => app.db
             .into(app.db.settings)
@@ -1284,11 +1287,7 @@ void main() {
               SettingsCompanion.insert(
                 key: ReaderSettings.key,
                 value: jsonEncode(
-                  ReaderSettings(
-                    titleStyle: title,
-                    chapterEnd: end,
-                    theme: theme,
-                  ).toJson(),
+                  ReaderSettings(theme: theme, darkTheme: theme).toJson(),
                 ),
               ),
             ),
@@ -1307,7 +1306,12 @@ void main() {
       );
       await waitFor(tester, () async => currentPainter(tester) != null);
       await tester.pump(const Duration(milliseconds: 300));
-      await capture(tester, key, 'reader_title_${title.name}', pixelRatio: 1);
+      await capture(
+        tester,
+        key,
+        'reader_title_${id}_${theme.name}',
+        pixelRatio: 1,
+      );
       await app.unmount(tester);
       await tester.pump(const Duration(seconds: 5));
       await tester.runAsync(
@@ -1364,33 +1368,6 @@ void main() {
     await tester.pumpAndSettle();
     await capture(tester, key, 'import_scan_results');
     await app.unmount(tester);
-  });
-
-  testWidgets('设置：章节标题、章末样式的预览', (tester) async {
-    await fonts(tester);
-    tester.view.physicalSize = const Size(393, 460) * 3;
-    tester.view.devicePixelRatio = 3;
-    final key = GlobalKey();
-    var s = const ReaderSettings(titleStyle: TitleStyle.bar);
-    await tester.pumpWidget(
-      RepaintBoundary(
-        key: key,
-        child: MaterialApp(
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.light(),
-          home: Scaffold(
-            body: StatefulBuilder(
-              builder: (context, set) => TitleStylePicker(
-                settings: s,
-                onChanged: (v) => set(() => s = v),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await capture(tester, key, 'settings_title_styles');
   });
 
   testWidgets('阅读页 + 快捷设置面板', (tester) async {

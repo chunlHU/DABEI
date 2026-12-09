@@ -376,6 +376,8 @@ class _EpubReaderViewState extends ConsumerState<EpubReaderView>
               marks: noteMarks,
               highlights: listenHighlights,
               decorations: pageDecorations,
+              chapterEndNote: (r) =>
+                  chapterEndNote(s.percentOf(r.section, r.page.startOffset)),
             ),
           ),
         ),
