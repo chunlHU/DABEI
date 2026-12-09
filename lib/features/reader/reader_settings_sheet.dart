@@ -480,7 +480,7 @@ class _FontChips extends ConsumerWidget {
           SheetPill(
             selected: current == null || readerFontOf(current) == null,
             onTap: () => onPick(null),
-            child: Text(S.fontSystem),
+            child: Text(S.fontSystemFull),
           ),
           for (final f in quickFonts(store, current))
             SheetPill(
@@ -537,7 +537,7 @@ class _FontLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final st = store.status(font);
     final text = Text(
-      builtinLabel(font.short),
+      builtinLabel(font.name),
       style: TextStyle(fontFamily: store.isLoaded(font) ? font.family : null),
     );
     if (st.busy) {

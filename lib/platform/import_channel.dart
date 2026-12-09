@@ -100,6 +100,14 @@ abstract final class ImportChannel {
     return _ch.invokeMethod<String>('pickBackup');
   }
 
+  /// 选一个字体文件（正文字体 → 添加字体）：返回地址，取消时为 null。之后用 [open] 复制。
+  /// 只做了安卓（TODO(iOS)：iOS 用文件选择器选 .ttf / .otf）。
+  static Future<String?> pickFont() async {
+    if (!Platform.isAndroid) return null;
+    _init();
+    return _ch.invokeMethod<String>('pickFont');
+  }
+
   // ---------------- 扫描导入 ----------------
 
   /// 扫描导入只做了安卓（TODO(iOS)：iOS 的 App 看不到别的 App 的文件，以后用文件选择器选文件夹）

@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as path_lib;
 
 import '../../app/app_info.dart';
 import '../../app/builtin_labels.dart';
@@ -14,6 +16,8 @@ import '../../app/router.dart';
 import '../../app/strings.dart';
 import '../../app/tablet.dart';
 import '../../app/theme.dart';
+import '../../app/toast.dart';
+import '../../platform/import_channel.dart';
 import '../../platform/reader_platform.dart';
 import '../ai/ai_config.dart';
 import '../ai/ai_entries.dart' show AiMark, openShelfAi;
@@ -681,15 +685,15 @@ class _AppFontRow extends ConsumerWidget {
                   runSpacing: 8,
                   children: [
                     SelectPill(
-                      label: S.fontSystem,
+                      label: S.fontSystemFull,
                       selected: current == null,
                       onTap: () => unawaited(pick(null)),
                     ),
                     for (final f in quickFonts(store, current))
                       SelectPill(
                         label: store.isReady(f)
-                            ? builtinLabel(f.short)
-                            : '${builtinLabel(f.short)} ${formatBytes(f.bytes)}',
+                            ? builtinLabel(f.name)
+                            : '${builtinLabel(f.name)} ${formatBytes(f.bytes)}',
                         selected: current == f.id,
                         onTap: busy != null ? null : () => unawaited(pick(f)),
                       ),
@@ -736,11 +740,10 @@ Future<bool> confirmFontDownload(BuildContext context, ReaderFont f) async =>
     ) ==
     true;
 
-/// 正文字体：每种字体的样张、大小；下载、使用、删除。顶上按宋体、楷体、黑体、其他分类看。
+/// 正文字体：每种字体的名字（用它自己的样子写）、大小；下载、使用、删除。
+/// 顶上按宋体、楷体、黑体、其他、我的（自己添加的）分类看。
 class FontsPage extends ConsumerStatefulWidget {
   const FontsPage({super.key});
-
-  static const sample = '春水初生，春林初盛，春风十里，不如你。';
 
   @override
   ConsumerState<FontsPage> createState() => _FontsPageState();
@@ -770,7 +773,7 @@ class _FontsPageState extends ConsumerState<FontsPage> {
         listenable: store,
         builder: (context, _) {
           // 已经下载的先加载进来，样张才能用那种字体显示
-          for (final f in readerFonts) {
+          for (final f in allFonts) {
             if (store.isReady(f) && !store.isLoaded(f)) {
               unawaited(store.ensureLoaded(f));
             }
@@ -780,6 +783,7 @@ class _FontsPageState extends ConsumerState<FontsPage> {
             required String name,
             required String meta,
             String? family,
+            String? nameImage,
             required bool selected,
             required Widget action,
             Widget? progress,
@@ -803,16 +807,22 @@ class _FontsPageState extends ConsumerState<FontsPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            name,
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: AppWeights.semibold,
+                          // 没下载的字体：用预先画好的名字小图显示样子（只有简体名字的图）
+                          if (family == null &&
+                              nameImage != null &&
+                              S.language == AppLanguage.zhHans)
+                            Image.asset(
+                              nameImage,
+                              height: 22,
                               color: p.ink,
-                              fontFamily: family,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
+                              colorBlendMode: BlendMode.srcIn,
+                              filterQuality: FilterQuality.medium,
+                              semanticLabel: name,
+                              errorBuilder: (_, _, _) => _nameText(name, p),
+                            )
+                          else
+                            _nameText(name, p, family: family),
+                          const SizedBox(height: 4),
                           Text(
                             meta,
                             style: TextStyle(fontSize: 11.5, color: p.inkFaint),
@@ -822,16 +832,6 @@ class _FontsPageState extends ConsumerState<FontsPage> {
                     ),
                     action,
                   ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  FontsPage.sample,
-                  style: TextStyle(
-                    fontSize: 17,
-                    height: 1.6,
-                    color: p.ink,
-                    fontFamily: family,
-                  ),
                 ),
                 ?progress,
               ],
@@ -859,15 +859,21 @@ class _FontsPageState extends ConsumerState<FontsPage> {
                   runSpacing: 8,
                   children: [
                     for (final (i, name) in S.fontGroupNames.indexed)
-                      SelectPill(
-                        label: name,
-                        selected:
-                            (i == 0 ? null : FontGroup.values[i - 1]) == _group,
-                        onTap: () => setState(
-                          () =>
-                              _group = i == 0 ? null : FontGroup.values[i - 1],
+                      // "我的"：没添加过字体时不显示这一类（在下面"添加字体"里加）
+                      if (i == 0 ||
+                          FontGroup.values[i - 1] != FontGroup.mine ||
+                          userFonts.isNotEmpty)
+                        SelectPill(
+                          label: name,
+                          selected:
+                              (i == 0 ? null : FontGroup.values[i - 1]) ==
+                              _group,
+                          onTap: () => setState(
+                            () => _group = i == 0
+                                ? null
+                                : FontGroup.values[i - 1],
+                          ),
                         ),
-                      ),
                   ],
                 ),
               ),
@@ -883,7 +889,7 @@ class _FontsPageState extends ConsumerState<FontsPage> {
                           child: Text(S.fontUse),
                         ),
                 ),
-              for (final f in readerFonts)
+              for (final f in allFonts)
                 if (_group == null || f.group == _group)
                   () {
                     final st = store.status(f);
@@ -926,9 +932,15 @@ class _FontsPageState extends ConsumerState<FontsPage> {
                     }
                     return card(
                       name: builtinLabel(f.name),
-                      meta:
-                          '${builtinLabel(f.style)} · ${formatBytes(f.bytes)} · ${S.fontLicenseOf(f.license)}',
+                      meta: [
+                        if (f.style.isNotEmpty) builtinLabel(f.style),
+                        formatBytes(f.bytes),
+                        S.fontLicenseOf(f.license),
+                      ].join(' · '),
                       family: store.isLoaded(f) ? f.family : null,
+                      nameImage: f.user
+                          ? null
+                          : 'assets/fonts/names/${f.id}.png',
                       selected: selected,
                       action: action,
                       progress: st.busy || st.stage == FontStage.failed
@@ -954,13 +966,91 @@ class _FontsPageState extends ConsumerState<FontsPage> {
                           : null,
                     );
                   }(),
+              if (_group == null || _group == FontGroup.mine)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+                  child: OutlinedButton.icon(
+                    onPressed: _adding ? null : () => unawaited(_addFont()),
+                    icon: _adding
+                        ? const SizedBox.square(
+                            dimension: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.add_rounded, size: 18),
+                    label: Text(S.fontAdd),
+                  ),
+                ),
+              if (_group == null || _group == FontGroup.mine)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+                  child: Text(
+                    S.fontAddHint,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.5,
+                      color: p.inkFaint,
+                    ),
+                  ),
+                ),
             ],
           );
         },
       ),
     );
   }
+
+  /// 正在复制、检查用户选的字体文件
+  var _adding = false;
+
+  /// 添加字体：选一个 TTF / OTF 文件，复制进来，加好后直接用上
+  Future<void> _addFont() async {
+    final toast = Toaster.of(context);
+    if (!Platform.isAndroid) {
+      // TODO(iOS)：iOS 用文件选择器选字体文件
+      unawaited(toast.show(S.fontAddUnsupported));
+      return;
+    }
+    final uri = await ImportChannel.pickFont();
+    if (uri == null || !mounted) return;
+    final store = ref.read(fontStoreProvider);
+    setState(() => _adding = true);
+    final tmp = File(
+      path_lib.join(
+        Directory.systemTemp.path,
+        'dabei_font_${DateTime.now().millisecondsSinceEpoch}',
+      ),
+    );
+    try {
+      final src = await ImportChannel.open(uri);
+      if (src.size > FontStore.maxUserFontBytes) {
+        throw const FontFileError.tooLarge();
+      }
+      await src.copyTo(tmp.path);
+      final f = await store.addUserFont(tmp.path, fallbackName: src.name);
+      await ref
+          .read(readerSettingsProvider.notifier)
+          .change((s) => s.copyWith(fontId: f.id));
+      unawaited(toast.show(S.fontAdded(f.name)));
+    } on FontFileError catch (e) {
+      unawaited(toast.show(e.tooLarge ? S.fontAddTooLarge : S.fontAddNotFont));
+    } catch (_) {
+      unawaited(toast.show(S.fontAddNotFont));
+    } finally {
+      if (tmp.existsSync()) unawaited(tmp.delete());
+      if (mounted) setState(() => _adding = false);
+    }
+  }
 }
+
+Widget _nameText(String name, Palette p, {String? family}) => Text(
+  name,
+  style: TextStyle(
+    fontSize: 16,
+    fontWeight: AppWeights.semibold,
+    color: p.ink,
+    fontFamily: family,
+  ),
+);
 
 class _InUse extends StatelessWidget {
   @override

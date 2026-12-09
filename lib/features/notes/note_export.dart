@@ -855,7 +855,7 @@ class _CardSheetState extends ConsumerState<_CardSheet> {
                 ),
                 for (final f in quickFonts(store, style.fontId))
                   SelectPill(
-                    label: builtinLabel(f.short),
+                    label: builtinLabel(f.name),
                     selected: style.fontId == f.id,
                     dense: true,
                     leading: store.isReady(f)

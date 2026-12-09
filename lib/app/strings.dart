@@ -542,7 +542,6 @@ abstract final class S {
   static String get restoreTooNew => _t.restoreTooNew;
   static String get restoreCorrupt => _t.restoreCorrupt;
   static String get restoreUnsupported => _t.restoreUnsupported;
-  static String get fontSystem => _t.fontSystem;
   static String get fontSystemFull => _t.fontSystemFull;
   static String get fontSystemMeta => _t.fontSystemMeta;
   static String get fontsTitle => _t.fontsTitle;
@@ -557,6 +556,12 @@ abstract final class S {
   static String get fontDelete => _t.fontDelete;
   static String fontLicenseOf(String license) => _t.fontLicenseOf(license);
   static List<String> get fontGroupNames => _t.fontGroupNames;
+  static String get fontAdd => _t.fontAdd;
+  static String get fontAddHint => _t.fontAddHint;
+  static String get fontAddUnsupported => _t.fontAddUnsupported;
+  static String fontAdded(String name) => _t.fontAdded(name);
+  static String get fontAddNotFont => _t.fontAddNotFont;
+  static String get fontAddTooLarge => _t.fontAddTooLarge;
   static String get fontMore => _t.fontMore;
   static String shelfCount(int n) => _t.shelfCount(n);
   static List<String> get shelfViewNames => _t.shelfViewNames;

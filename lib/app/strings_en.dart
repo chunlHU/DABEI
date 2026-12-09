@@ -1490,9 +1490,6 @@ Contents: reading progress, booklists and settings for $books books; $notes note
       'Restoring from a backup isn’t available on this phone yet';
 
   @override
-  String get fontSystem => 'System';
-
-  @override
   String get fontSystemFull => 'System font';
 
   @override
@@ -1503,7 +1500,7 @@ Contents: reading progress, booklists and settings for $books books; $notes note
 
   @override
   String get fontsIntro =>
-      'Once downloaded, all books can use them. All are open-source fonts (SIL OFL or IPA license), free to use; the font files stay on this phone.';
+      'Once downloaded, all books can use them. All are free to use (open-source licenses, public domain, or declared free by their authors); the font files stay on this phone.';
 
   @override
   String fontDownloadTitle(String name) => 'Download “$name”?';
@@ -1528,7 +1525,33 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get fontDelete => 'Delete font';
 
   @override
-  String fontLicenseOf(String license) => '$license open source';
+  String fontLicenseOf(String license) => switch (license) {
+    'PD' => 'Public domain',
+    'Free' => 'Free per author',
+    'mine' => 'Added by you',
+    _ => '$license open source',
+  };
+
+  @override
+  String get fontAdd => 'Add font';
+
+  @override
+  String get fontAddHint =>
+      'Add a TTF or OTF font file from this phone. Only add fonts you have the right to use.';
+
+  @override
+  String get fontAddUnsupported =>
+      'Adding fonts isn’t supported on this device yet';
+
+  @override
+  String fontAdded(String name) => 'Added and now using “$name”';
+
+  @override
+  String get fontAddNotFont =>
+      'This file isn’t a usable font (TTF and OTF only)';
+
+  @override
+  String get fontAddTooLarge => 'The font file is too large (80 MB max)';
   @override
   List<String> get fontGroupNames => const [
     'All',
@@ -1536,6 +1559,7 @@ Contents: reading progress, booklists and settings for $books books; $notes note
     'Kai',
     'Sans',
     'Other',
+    'Mine',
   ];
   @override
   String get fontMore => 'More fonts';

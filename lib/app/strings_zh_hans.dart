@@ -591,12 +591,11 @@ class StringsZhHans {
   String get restoreTooNew => '这个备份来自更新版本的大备读书，请先升级 App';
   String get restoreCorrupt => '备份文件损坏了（可能没下载完），换一个试试';
   String get restoreUnsupported => '这台手机暂时不能从备份恢复';
-  String get fontSystem => '系统';
   String get fontSystemFull => '系统字体';
   String get fontSystemMeta => '手机自带的字体，不用下载';
   String get fontsTitle => '正文字体';
   String get fontsIntro =>
-      '下载后所有书都能用。都是开源字体（SIL OFL 或 IPA 许可），可以免费使用；字体文件只存在这台手机上。';
+      '下载后所有书都能用。都是可以免费使用的字体（开源许可、公有领域或作者声明免费商用）；字体文件只存在这台手机上。';
   String fontDownloadTitle(String name) => '下载「$name」？';
   String fontDownloadBody(String size, String style) =>
       '$style。大小约 $size，下载后所有书都能用。';
@@ -605,8 +604,19 @@ class StringsZhHans {
   String get fontUse => '使用';
   String get fontInUse => '使用中';
   String get fontDelete => '删除字体';
-  String fontLicenseOf(String license) => '$license 开源';
-  List<String> get fontGroupNames => const ['全部', '宋体', '楷体', '黑体', '其他'];
+  String fontLicenseOf(String license) => switch (license) {
+    'PD' => '公有领域',
+    'Free' => '作者声明免费商用',
+    'mine' => '自己添加',
+    _ => '$license 开源',
+  };
+  List<String> get fontGroupNames => const ['全部', '宋体', '楷体', '黑体', '其他', '我的'];
+  String get fontAdd => '添加字体';
+  String get fontAddHint => '可以添加手机里的 TTF、OTF 字体文件（比如自己下载的京华老宋体）。请只添加你有权使用的字体。';
+  String get fontAddUnsupported => '这台设备暂时不能添加字体';
+  String fontAdded(String name) => '已添加并使用「$name」';
+  String get fontAddNotFont => '这个文件不是能用的字体（只支持 TTF、OTF）';
+  String get fontAddTooLarge => '字体文件太大了（最大 80 MB）';
   String get fontMore => '更多字体';
   String shelfCount(int n) => '$n 本';
 

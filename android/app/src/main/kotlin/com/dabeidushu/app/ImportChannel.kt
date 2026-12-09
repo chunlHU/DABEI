@@ -67,6 +67,7 @@ class ImportChannel(private val activity: Activity, messenger: BinaryMessenger) 
             "pickImage" -> pickImage(result)
             "pickImages" -> pickImages(call.argument<Int>("max") ?: 9, result)
             "pickBackup" -> pickBackup(result)
+            "pickFont" -> pickFont(result)
             "takePendingUris" -> {
                 result.success(pending.toList())
                 pending.clear()
@@ -230,6 +231,29 @@ class ImportChannel(private val activity: Activity, messenger: BinaryMessenger) 
                 Intent.EXTRA_MIME_TYPES,
                 arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"),
             )
+        }
+        try {
+            activity.startActivityForResult(intent, REQUEST_BACKUP)
+        } catch (e: Exception) {
+            backupResult = null
+            result.error("no_picker", e.message, null)
+        }
+    }
+
+    /**
+     * 选一个字体文件（TTF / OTF / TTC，单选）：返回 content:// 地址，取消时为 null。
+     * 文件管理器给字体登记的类型五花八门（font/ttf、application/x-font-ttf、octet-stream……），
+     * 所以不按类型筛，选回来由 Dart 看文件头判断是不是字体。和选备份共用一个结果槽。
+     */
+    private fun pickFont(result: MethodChannel.Result) {
+        if (backupResult != null) {
+            result.error("busy", "文件选择器已经打开", null)
+            return
+        }
+        backupResult = result
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
         }
         try {
             activity.startActivityForResult(intent, REQUEST_BACKUP)

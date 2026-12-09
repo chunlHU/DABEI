@@ -1398,9 +1398,6 @@ class StringsZhHant extends StringsZhHans {
   String get restoreUnsupported => '這臺手機暫時不能從備份恢復';
 
   @override
-  String get fontSystem => '系統';
-
-  @override
   String get fontSystemFull => '系統字型';
 
   @override
@@ -1411,7 +1408,7 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get fontsIntro =>
-      '下載後所有書都能用。都是開源字型（SIL OFL 或 IPA 許可），可以免費使用；字型檔案只存在這臺手機上。';
+      '下載後所有書都能用。都是可以免費使用的字型（開源許可、公有領域或作者宣告免費商用）；字型檔案只存在這臺手機上。';
 
   @override
   String fontDownloadTitle(String name) => '下載「$name」？';
@@ -1430,10 +1427,33 @@ class StringsZhHant extends StringsZhHans {
   String get fontDelete => '刪除字型';
 
   @override
-  String fontLicenseOf(String license) => '$license 開源';
+  String fontLicenseOf(String license) => switch (license) {
+    'PD' => '公有領域',
+    'Free' => '作者宣告免費商用',
+    'mine' => '自己新增',
+    _ => '$license 開源',
+  };
 
   @override
-  List<String> get fontGroupNames => const ['全部', '宋體', '楷體', '黑體', '其他'];
+  List<String> get fontGroupNames => const ['全部', '宋體', '楷體', '黑體', '其他', '我的'];
+
+  @override
+  String get fontAdd => '新增字型';
+
+  @override
+  String get fontAddHint => '可以新增手機裡的 TTF、OTF 字型檔案（比如自己下載的京華老宋體）。請只新增你有權使用的字型。';
+
+  @override
+  String get fontAddUnsupported => '這臺裝置暫時不能新增字型';
+
+  @override
+  String fontAdded(String name) => '已新增並使用「$name」';
+
+  @override
+  String get fontAddNotFont => '這個檔案不是能用的字型（只支援 TTF、OTF）';
+
+  @override
+  String get fontAddTooLarge => '字型檔案太大了（最大 80 MB）';
 
   @override
   String get fontMore => '更多字型';
