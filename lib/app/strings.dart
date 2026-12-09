@@ -907,6 +907,7 @@ abstract final class S {
   static String get pdfNotesRight => _t.pdfNotesRight;
   static String get pdfNotesLeft => _t.pdfNotesLeft;
   static String get noteImageMissing => _t.noteImageMissing;
+  static String get noteImagePreview => _t.noteImagePreview;
   static String get noteTranscript => _t.noteTranscript;
   static String get noteExtractText => _t.noteExtractText;
   static String get noteNoTextLayer => _t.noteNoTextLayer;

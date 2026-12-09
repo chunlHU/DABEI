@@ -2703,6 +2703,9 @@ Contents: reading progress, booklists and settings for $books books; $notes note
       'The excerpt image is not ready yet. It will be made when you open this book.';
 
   @override
+  String get noteImagePreview => 'View the original image';
+
+  @override
   String get noteTranscript => 'Transcription';
 
   @override

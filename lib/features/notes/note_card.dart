@@ -114,7 +114,30 @@ class NoteCard extends StatelessWidget {
                         left: BorderSide(color: p.accentSoft, width: 1.5),
                       ),
                     ),
-                    child: noteHasImage(note)
+                    child: noteImageAsThumb(note)
+                        // 誊写过的摘录：原文的字在上面，原图缩成右上角的小图
+                        ? Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  note.quote.trim(),
+                                  maxLines: full ? null : 8,
+                                  overflow: full ? null : TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: context.titleFont,
+                                    fontSize: 13,
+                                    height: 1.75,
+                                    letterSpacing: 0.3,
+                                    color: p.inkSoft,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              NoteThumb(note, size: 52),
+                            ],
+                          )
+                        : noteHasImage(note)
                         ? Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [

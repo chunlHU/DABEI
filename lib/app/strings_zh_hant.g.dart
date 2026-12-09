@@ -2339,6 +2339,9 @@ class StringsZhHant extends StringsZhHans {
   String get noteImageMissing => '摘錄圖片還沒生成，開啟這本書後會自動補上';
 
   @override
+  String get noteImagePreview => '檢視原文圖片';
+
+  @override
   String get noteTranscript => '原文謄寫';
 
   @override

@@ -1026,6 +1026,7 @@ class StringsZhHans {
   String get pdfNotesRight => '在右边';
   String get pdfNotesLeft => '在左边';
   String get noteImageMissing => '摘录图片还没生成，打开这本书后会自动补上';
+  String get noteImagePreview => '查看原文图片';
   String get noteTranscript => '原文誊写';
   String get noteExtractText => '提取文字';
   String get noteNoTextLayer => '这一页没有文字层（扫描件），可以用 AI 誊写';

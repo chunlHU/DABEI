@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -87,6 +88,76 @@ class NoteImage extends ConsumerWidget {
     );
   }
 }
+
+/// PDF 笔记已经有原文誊写（提取了文字或 AI 誊写过）：原文图片不再占一大块，
+/// 卡片上只用字，图片缩成右上角的小图
+bool noteImageAsThumb(Note n) => noteHasImage(n) && n.quote.trim().isNotEmpty;
+
+/// 原文图片的小缩略图：点一下弹出大图（可以双指放大）
+class NoteThumb extends ConsumerWidget {
+  const NoteThumb(this.note, {super.key, this.size = 48});
+
+  final Note note;
+  final double size;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
+    return Semantics(
+      button: true,
+      label: S.noteImagePreview,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => unawaited(showNoteImage(context, note)),
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: p.paper,
+            borderRadius: BorderRadius.circular(5),
+            border: Border.all(color: p.hairline, width: hairlineWidth * 1.5),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: NoteImage(
+            note,
+            maxHeight: size,
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 弹出原文图片的大图（点空白处或返回关掉）
+Future<void> showNoteImage(BuildContext context, Note note) => showDialog<void>(
+  context: context,
+  barrierColor: Colors.black87,
+  builder: (ctx) => GestureDetector(
+    onTap: () => Navigator.pop(ctx),
+    child: Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.all(16),
+      child: InteractiveViewer(
+        maxScale: 5,
+        child: Container(
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: NoteImage(
+            note,
+            maxHeight: MediaQuery.sizeOf(ctx).height * 0.8,
+            alignment: Alignment.center,
+          ),
+        ),
+      ),
+    ),
+  ),
+);
 
 /// 原文誊写：默认最多 [maxLines] 行，超出时右下角"展开 / 收起"
 class TranscriptText extends StatefulWidget {
