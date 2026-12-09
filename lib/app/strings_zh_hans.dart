@@ -612,7 +612,7 @@ class StringsZhHans {
   };
   List<String> get fontGroupNames => const ['全部', '宋体', '楷体', '黑体', '其他', '我的'];
   String get fontAdd => '添加字体';
-  String get fontAddHint => '可以添加手机里的 TTF、OTF 字体文件（比如自己下载的京华老宋体）。请只添加你有权使用的字体。';
+  String get fontAddHint => '可以添加手机里的 TTF、OTF 字体文件。请只添加你有权使用的字体。';
   String get fontAddUnsupported => '这台设备暂时不能添加字体';
   String fontAdded(String name) => '已添加并使用「$name」';
   String get fontAddNotFont => '这个文件不是能用的字体（只支持 TTF、OTF）';

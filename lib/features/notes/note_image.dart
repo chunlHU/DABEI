@@ -130,34 +130,66 @@ class NoteThumb extends ConsumerWidget {
   }
 }
 
-/// 弹出原文图片的大图（点空白处或返回关掉）
-Future<void> showNoteImage(BuildContext context, Note note) => showDialog<void>(
-  context: context,
-  barrierColor: Colors.black87,
-  builder: (ctx) => GestureDetector(
-    onTap: () => Navigator.pop(ctx),
-    child: Dialog(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      insetPadding: const EdgeInsets.all(16),
-      child: InteractiveViewer(
-        maxScale: 5,
-        child: Container(
-          padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: NoteImage(
-            note,
-            maxHeight: MediaQuery.sizeOf(ctx).height * 0.8,
-            alignment: Alignment.center,
-          ),
-        ),
+/// 原文图片铺满整个屏幕看（黑底），双指放大、拖动都在整个屏幕范围里；点一下或返回关掉
+Future<void> showNoteImage(BuildContext context, Note note) =>
+    Navigator.of(context, rootNavigator: true).push(
+      PageRouteBuilder<void>(
+        opaque: false,
+        barrierColor: Colors.black,
+        barrierDismissible: true,
+        barrierLabel: MaterialLocalizations.of(context).closeButtonTooltip,
+        transitionDuration: const Duration(milliseconds: 160),
+        reverseTransitionDuration: const Duration(milliseconds: 120),
+        pageBuilder: (ctx, _, _) => _NoteImageViewer(note),
+        transitionsBuilder: (_, a, _, child) =>
+            FadeTransition(opacity: a, child: child),
       ),
-    ),
-  ),
-);
+    );
+
+class _NoteImageViewer extends StatelessWidget {
+  const _NoteImageViewer(this.note);
+
+  final Note note;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    return Material(
+      color: Colors.black,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          GestureDetector(
+            onTap: () => Navigator.pop(context),
+            // 整个屏幕都是缩放区域：放大后可以拖到屏幕边上看，不局限在一个小框里
+            child: InteractiveViewer(
+              minScale: 1,
+              maxScale: 6,
+              child: SizedBox.expand(
+                child: Center(
+                  child: NoteImage(
+                    note,
+                    maxHeight: size.height,
+                    alignment: Alignment.center,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: MediaQuery.paddingOf(context).top + 8,
+            right: 8,
+            child: IconButton(
+              tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+              onPressed: () => Navigator.pop(context),
+              icon: const Icon(Icons.close_rounded, color: Colors.white),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 /// 原文誊写：默认最多 [maxLines] 行，超出时右下角"展开 / 收起"
 class TranscriptText extends StatefulWidget {

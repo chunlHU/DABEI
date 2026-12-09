@@ -152,6 +152,7 @@ PDFium 里带的库：FreeType（按 FreeType License 使用）、HarfBuzz、ICU
 | 寒蝉端黑 Chill Duan Sans（寒蝉字体） | SIL Open Font License 1.1 | 不打包；用户选用时下载 |
 | [未来荧黑 Glow Sans](https://github.com/welai/glow-sans) | SIL Open Font License 1.1 | 不打包；用户选用时下载 |
 | 汇文明朝体 Huiwen Mincho（王廷瑞） | 公有领域（字体文件版权栏写明 Public Domain） | 不打包；用户选用时下载 |
+| 京华老宋体 KingHwa OldSong（王廷瑞） | 作者公开免费发布、可免费商用（字体文件版权栏为 All rights reserved，未附许可证全文） | 不打包；用户选用时下载；大备读书不收费、不转卖字体 |
 | 汇文正楷、汇文仿宋 Huiwen ZhengKai / Fangsong（王廷瑞） | 作者在字体文件里声明"开源且免费商用，禁止第三方以此字体牟利" | 不打包；用户选用时下载；大备读书不收费、不转卖字体 |
 
 字体页上每种字体名字的小图（`assets/fonts/names/*.png`）是用 `tools/fonts/make_name_images.py` 以各字体渲染出的字体名图片，不含字体文件本身。

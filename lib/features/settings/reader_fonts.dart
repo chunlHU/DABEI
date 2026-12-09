@@ -15,10 +15,10 @@ import 'font_file.dart';
 /// 字体分组（字体页上的分类）；mine 是用户自己添加的
 enum FontGroup { song, kai, hei, other, mine }
 
-/// 可以下载的正文字体（第一次选用时下载，不打包进安装包）。都允许免费使用和转载：
-/// SIL OFL 1.1、IPA 开源字体，公有领域（PD），或者作者在字体文件里写明"开源且免费商用"（Free）。
-/// 方正、汉仪、仓耳等商业字体需要授权，不能放进来；没有写明授权的（比如京华老宋体）也不放，
-/// 用户自己有字体文件的，可以在字体页"添加字体"。
+/// 可以下载的正文字体（第一次选用时下载，不打包进安装包）。都允许免费使用：
+/// SIL OFL 1.1、IPA 开源字体，公有领域（PD），或者作者声明免费商用（Free：汇文正楷、汇文仿宋在字体文件里写明，
+/// 京华老宋体是作者公开免费发布）。方正、汉仪、仓耳等商业字体需要授权，不能放进来；
+/// 别的字体用户自己有文件的，可以在字体页"添加字体"。
 ///
 /// 下载地址：npm 上原样打包的字体文件，依次试国内镜像（npmmirror）、unpkg、jsDelivr；下载后核对 SHA-256。
 class ReaderFont {
@@ -136,6 +136,18 @@ const readerFonts = [
     style: '仿老铅字的明朝体，古雅',
     group: FontGroup.song,
     license: 'PD',
+  ),
+  ReaderFont(
+    id: 'jinghua',
+    name: '京华老宋体',
+    package: '@fontpkg/king-hwa-old-song',
+    version: '2.2.0',
+    file: '京華老宋体v2.002.ttf',
+    bytes: 36587506,
+    sha256: '35d92af5ac4e9485e8e7749098e67211da5885d2697d95aea979fe4acd19ee2a',
+    style: '老派铅字宋体，古朴厚重',
+    group: FontGroup.song,
+    license: 'Free',
   ),
   ReaderFont(
     id: 'kai',

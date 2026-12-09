@@ -30,7 +30,9 @@ void main() {
 
     // "我的"一类：没添加过字体时不显示
     expect(find.text(S.fontGroupNames.last), findsNothing);
-    await tester.scrollUntilVisible(find.text(S.fontAdd), 300);
+    // 滚到最底下（按钮下面还有一行说明）
+    await tester.scrollUntilVisible(find.text(S.fontAddHint), 300);
+    await tester.pumpAndSettle();
     expect(find.text(S.fontAdd), findsOneWidget);
     // 电脑上测试时不是安卓：提示不支持，不出错
     await tester.tap(find.text(S.fontAdd));

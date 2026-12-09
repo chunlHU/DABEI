@@ -58,7 +58,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(InteractiveViewer), findsOneWidget);
     expect(find.byType(NoteImage), findsNWidgets(2));
-    await tester.tapAt(const Offset(5, 5));
+    // 铺满整个屏幕
+    expect(
+      tester.getSize(find.byType(InteractiveViewer)),
+      tester.view.physicalSize / tester.view.devicePixelRatio,
+    );
+    await tester.tapAt(const Offset(5, 300));
     await tester.pumpAndSettle();
     expect(find.byType(InteractiveViewer), findsNothing);
   });

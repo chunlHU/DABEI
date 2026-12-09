@@ -1441,7 +1441,7 @@ class StringsZhHant extends StringsZhHans {
   String get fontAdd => '新增字型';
 
   @override
-  String get fontAddHint => '可以新增手機裡的 TTF、OTF 字型檔案（比如自己下載的京華老宋體）。請只新增你有權使用的字型。';
+  String get fontAddHint => '可以新增手機裡的 TTF、OTF 字型檔案。請只新增你有權使用的字型。';
 
   @override
   String get fontAddUnsupported => '這臺裝置暫時不能新增字型';

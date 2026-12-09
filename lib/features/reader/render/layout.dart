@@ -211,6 +211,31 @@ class ReaderTypography {
   static final _punctCache =
       <(String?, double, int, FontStyle?), Map<int, double>>{};
 
+  static final _decoCache = <(String?, double, double, int), double>{};
+
+  /// 从一行的中线往下多远，是"这一行字的底和下一行字的顶"正中间（划线、波浪线、笔记小点画在这里）。
+  ///
+  /// 中文字的墨迹大约在基线上 0.88、基线下 0.12 个字号；字体自己报的上下高度常常比这大、而且上下不均
+  /// （下面留得多），所以行框的底边往往离下一行的字更近，直接画在行框底边会贴到下一行。
+  double get decoBelowCenter => _decoCache.putIfAbsent(
+    (fontFamily ?? debugFontFamily, fontSize, lineHeight, _bodyWeight.value),
+    () {
+      final style = body;
+      final painter = TextPainter(
+        text: TextSpan(text: '国', style: style),
+        strutStyle: strutFor(style, force: true),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final m = painter.computeLineMetrics().first;
+      painter.dispose();
+      // 行中线在 height / 2；墨迹中间在基线上 0.38 个字号；两行墨迹之间的正中间再往下半行
+      return m.baseline - fontSize * 0.38;
+    },
+  );
+
+  /// 上下两行字之间的空隙大约多高（像素）：波浪线的起伏不超过它
+  double get inkGap => max(0, fontSize * (lineHeight - 1));
+
   /// 引号、省略号、破折号在这个字体里实际有多宽（像素）。系统字体里它们常常是西文的窄引号。
   Map<int, double> punctWidths(TextStyle style) {
     final key = (
