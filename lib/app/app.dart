@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/providers.dart';
 import '../features/bookshelf/import/import_controller.dart';
 import '../features/bookshelf/shelf_sheets.dart';
+import '../features/reader/last_reader.dart';
 import '../features/settings/app_color_mode.dart';
 import '../features/settings/app_font.dart';
 import '../features/settings/app_language.dart';
@@ -44,9 +46,14 @@ class _DabeiAppState extends ConsumerState<DabeiApp>
       (_) => unawaited(ref.read(systemWeightProvider.notifier).refresh()),
     );
     // "用其他应用打开"：启动前收到的文件 + 运行中收到的文件，导入后直接打开
+    // 没有要打开的文件时：上次是在阅读页里关掉 App 的，回到那本书
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final pending = await ImportChannel.takePendingUris();
-      if (pending.isNotEmpty) _import(pending);
+      if (pending.isNotEmpty) return _import(pending);
+      final last = await LastReader.toRestore(ref.read(bookRepositoryProvider));
+      if (last != null && mounted) {
+        unawaited(ref.read(routerProvider).push(AppRoutes.reader(last)));
+      }
     });
     _incoming = ImportChannel.incomingUris.listen(_import);
     // 检查更新（只有安卓）：打开几秒后再查，不和启动抢时间；最多 12 小时一次，可以在"我的 → 版本"里关掉
@@ -69,6 +76,24 @@ class _DabeiAppState extends ConsumerState<DabeiApp>
         .read(importControllerProvider.notifier)
         .importUris(uris, openWhenDone: true),
   );
+
+  /// 导入完了：新导入的 PDF 先问是书籍还是文献，问完再打开（"用其他应用打开"的书）
+  Future<void> _afterImport(ImportNotice next) async {
+    final ctx = rootNavigatorKey.currentContext;
+    if (next.newPdfs.isNotEmpty && ctx != null) {
+      await askPdfKind(ctx, ref, next.newPdfs);
+    }
+    if (!mounted) return;
+    final open = next.openBookId;
+    if (open != null) {
+      unawaited(ref.read(routerProvider).push(AppRoutes.reader(open)));
+    }
+    // 新导入的 EPUB 自带分类：问要不要当标签用
+    final ctx2 = rootNavigatorKey.currentContext;
+    if (next.suggestedTags.isNotEmpty && ctx2 != null && ctx2.mounted) {
+      unawaited(offerSuggestedTags(ctx2, ref, next.suggestedTags));
+    }
+  }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -96,19 +121,7 @@ class _DabeiAppState extends ConsumerState<DabeiApp>
         Toaster.on(rootNavigatorKey.currentState?.overlay)
             .show(next.text, duration: const Duration(seconds: 4)),
       );
-      final open = next.openBookId;
-      if (open != null) {
-        unawaited(ref.read(routerProvider).push(AppRoutes.reader(open)));
-      }
-      // 新导入的 EPUB 自带分类：问要不要当标签用
-      final ctx = rootNavigatorKey.currentContext;
-      if (next.suggestedTags.isNotEmpty && ctx != null) {
-        unawaited(offerSuggestedTags(ctx, ref, next.suggestedTags));
-      }
-      // 新导入的 PDF：问是书籍还是文献
-      if (next.newPdfs.isNotEmpty && ctx != null) {
-        unawaited(askPdfKind(ctx, ref, next.newPdfs));
-      }
+      unawaited(_afterImport(next));
     });
     // 界面字体（英文界面默认 Inter）
     final font = ref.watch(uiFontFamilyProvider);
