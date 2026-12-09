@@ -2610,6 +2610,8 @@ Contents: reading progress, booklists and settings for $books books; $notes note
 
   @override
   String get pdfFlowScroll => 'Continuous scroll';
+  @override
+  String get pdfFlowHorizontal => 'Side scroll';
 
   @override
   String get pdfToolsExpanded => 'Expanded';

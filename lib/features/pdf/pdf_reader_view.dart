@@ -400,7 +400,9 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
         }
       }
     }
-    final paged = !ref.read(pdfPrefsProvider).scroll;
+    final prefs = ref.read(pdfPrefsProvider);
+    // 一页一页翻、左右连续时点左右两边翻页
+    final paged = !prefs.scroll || prefs.horizontal;
     if (paged && !s.zoomed) {
       if (at.dx < width / 3) return _turn(-1);
       if (at.dx > width * 2 / 3) return _turn(1);
@@ -935,6 +937,7 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
               tint: tint,
               crop: _crop,
               onZoomed: _onZoomed,
+              horizontal: prefs.horizontal,
             )
           : PdfPagedSurface(
               key: _surfaceKey,

@@ -297,6 +297,48 @@ void main() {
       await settle(tester);
     });
 
+    testWidgets('左右连续：一页接一页横着排、整页放进屏幕；左右滑看下一页，点右边翻一页', (tester) async {
+      final engine = FakePdfEngine(pages: 4);
+      await BookRepository(app.db, app.paths).setSetting(
+        PdfPrefsController.key,
+        jsonEncode({'scroll': true, 'horizontal': true}),
+      );
+      await open(tester, engine);
+      expect(find.byType(PdfScrollSurface), findsOneWidget);
+      final surface = tester.state<PdfScrollSurfaceState>(
+        find.byType(PdfScrollSurface),
+      );
+      final view = surface.viewSize;
+      final p0 = surface.pageRect(0)!, p1 = surface.pageRect(1)!;
+      // 整页在屏幕里，第二页在第一页右边
+      expect(p0.left, greaterThanOrEqualTo(-0.5));
+      expect(p0.right, lessThanOrEqualTo(view.width + 0.5));
+      expect(p0.bottom, lessThanOrEqualTo(view.height + 0.5));
+      expect(p1.left, greaterThan(p0.right));
+      expect((p1.top - p0.top).abs(), lessThan(0.5));
+      expect(find.text('1 / 4'), findsOneWidget);
+
+      await tester.dragFrom(
+        Offset(view.width * 0.8, view.height / 2),
+        Offset(-view.width * 0.7, 0),
+      );
+      await settle(tester);
+      expect(surface.pageRect(0)!.left, lessThan(-view.width * 0.5));
+      expect(find.text('2 / 4'), findsOneWidget);
+
+      // 点右边：翻一页（整页居中）
+      await tester.tapAt(Offset(view.width * 0.9, view.height / 2));
+      await tester.pump(const Duration(milliseconds: 400));
+      await settle(tester);
+      expect(find.text('3 / 4'), findsOneWidget);
+      final p2 = surface.pageRect(2)!;
+      expect(p2.center.dx, closeTo(view.width / 2, 1));
+      expect(surface.locate(p2.center)!.$1, 2);
+      expect(surface.locate(p2.center)!.$2.dx, closeTo(0.5, 0.01));
+      await app.unmount(tester);
+      await settle(tester);
+    });
+
     testWidgets('有密码的 PDF：提示打不开，可以返回', (tester) async {
       await open(tester, FakePdfEngine(), error: PdfOpenProblem.password);
       expect(find.text('这个 PDF 设了打开密码，暂时打不开'), findsOneWidget);

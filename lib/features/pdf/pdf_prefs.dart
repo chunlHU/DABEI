@@ -10,6 +10,7 @@ import '../../data/providers.dart';
 class PdfPrefs {
   const PdfPrefs({
     this.scroll = false,
+    this.horizontal = false,
     this.toolsExpanded = true,
     this.toolOpacity = 0.7,
     this.notesLeft = false,
@@ -19,6 +20,9 @@ class PdfPrefs {
 
   /// 翻页方式：false = 左右一页一页翻，true = 上下连续滚动
   final bool scroll;
+
+  /// 连续滚动时左右滑（一页接一页横着排）；false 是上下滚
+  final bool horizontal;
 
   /// 页面底部的编辑工具：展开成一排按钮，还是收成一个小圆钮（点开再展开）
   final bool toolsExpanded;
@@ -46,6 +50,7 @@ class PdfPrefs {
 
   PdfPrefs copyWith({
     bool? scroll,
+    bool? horizontal,
     bool? toolsExpanded,
     double? toolOpacity,
     bool? notesLeft,
@@ -53,6 +58,7 @@ class PdfPrefs {
     int? autoSpeed,
   }) => PdfPrefs(
     scroll: scroll ?? this.scroll,
+    horizontal: horizontal ?? this.horizontal,
     toolsExpanded: toolsExpanded ?? this.toolsExpanded,
     toolOpacity: toolOpacity ?? this.toolOpacity,
     notesLeft: notesLeft ?? this.notesLeft,
@@ -62,6 +68,7 @@ class PdfPrefs {
 
   Map<String, Object?> toJson() => {
     'scroll': scroll,
+    'horizontal': horizontal,
     'toolsExpanded': toolsExpanded,
     'toolOpacity': toolOpacity,
     'notesLeft': notesLeft,
@@ -74,6 +81,7 @@ class PdfPrefs {
     bool b(String k, bool def) => j[k] is bool ? j[k]! as bool : def;
     return PdfPrefs(
       scroll: b('scroll', d.scroll),
+      horizontal: b('horizontal', d.horizontal),
       toolsExpanded: b('toolsExpanded', d.toolsExpanded),
       toolOpacity: ((j['toolOpacity'] as num?)?.toDouble() ?? d.toolOpacity)
           .clamp(minOpacity, 1.0),

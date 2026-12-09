@@ -880,6 +880,7 @@ abstract final class S {
   static String get pdfPageOriginal => _t.pdfPageOriginal;
   static String get pdfFlowPaged => _t.pdfFlowPaged;
   static String get pdfFlowScroll => _t.pdfFlowScroll;
+  static String get pdfFlowHorizontal => _t.pdfFlowHorizontal;
   static String get pdfToolsExpanded => _t.pdfToolsExpanded;
   static String get pdfToolsFolded => _t.pdfToolsFolded;
   static String get pdfToolOpacity => _t.pdfToolOpacity;

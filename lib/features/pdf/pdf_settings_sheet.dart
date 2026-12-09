@@ -142,9 +142,15 @@ class _PdfSettings extends ConsumerWidget {
               SheetRow(
                 label: S.setTurnShort,
                 child: pills(
-                  [(false, S.pdfFlowPaged), (true, S.pdfFlowScroll)],
-                  prefs.scroll,
-                  (v) => change((x) => x.copyWith(scroll: v)),
+                  [
+                    (0, S.pdfFlowPaged),
+                    (1, S.pdfFlowScroll),
+                    (2, S.pdfFlowHorizontal),
+                  ],
+                  !prefs.scroll ? 0 : (prefs.horizontal ? 2 : 1),
+                  (v) => change(
+                    (x) => x.copyWith(scroll: v != 0, horizontal: v == 2),
+                  ),
                 ),
               ),
               SheetRow(

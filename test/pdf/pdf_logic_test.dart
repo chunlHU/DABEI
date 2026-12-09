@@ -92,9 +92,16 @@ void main() {
   });
 
   test('PDF 阅读设置：存取、范围', () {
-    const p = PdfPrefs(scroll: true, notesLeft: true, autoSpeed: 7);
+    const p = PdfPrefs(
+      scroll: true,
+      horizontal: true,
+      notesLeft: true,
+      autoSpeed: 7,
+    );
     final back = PdfPrefs.fromJson(p.toJson());
     expect(back.scroll, isTrue);
+    expect(back.horizontal, isTrue);
+    expect(const PdfPrefs().horizontal, isFalse);
     expect(back.notesLeft, isTrue);
     expect(back.autoSpeed, 7);
     final wild = PdfPrefs.fromJson({'toolOpacity': 0.01, 'autoSpeed': 99});

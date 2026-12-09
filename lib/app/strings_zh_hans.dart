@@ -994,6 +994,7 @@ class StringsZhHans {
   String get pdfPageOriginal => '原样';
   String get pdfFlowPaged => '左右翻页';
   String get pdfFlowScroll => '上下连续';
+  String get pdfFlowHorizontal => '左右连续';
   String get pdfToolsExpanded => '展开';
   String get pdfToolsFolded => '折叠';
   String get pdfToolOpacity => '工具透明度';

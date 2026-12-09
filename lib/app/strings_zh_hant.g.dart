@@ -2262,6 +2262,9 @@ class StringsZhHant extends StringsZhHans {
   String get pdfFlowScroll => '上下連續';
 
   @override
+  String get pdfFlowHorizontal => '左右連續';
+
+  @override
   String get pdfToolsExpanded => '展開';
 
   @override
