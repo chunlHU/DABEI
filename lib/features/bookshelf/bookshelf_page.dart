@@ -15,6 +15,7 @@ import '../../app/toast.dart';
 import '../../data/book_repository.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
+import '../../data/resource_kind.dart';
 import '../reader/reader_system.dart';
 import 'cover_sheet.dart';
 import 'import/import_controller.dart';
@@ -22,6 +23,7 @@ import 'import/import_pages.dart';
 import 'library.dart';
 import 'shelf_grouping.dart';
 import 'shelf_prefs.dart';
+import 'shelf_scope.dart';
 import 'shelf_sheets.dart';
 import 'shelf_view.dart';
 import 'shelf_views.dart';
@@ -86,7 +88,17 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
       });
     }
 
-    final all = shelf.value ?? const <ShelfItem>[];
+    // 平板上侧栏"我的书架"只看书籍、"我的文献"只看文献（手机上都看）
+    final scope = isTabletLayout(context)
+        ? ref.watch(shelfKindScopeProvider)
+        : null;
+    final everything = shelf.value ?? const <ShelfItem>[];
+    final all = scope == null
+        ? everything
+        : [
+            for (final i in everything)
+              if (ResourceKind.of(i.book) == scope) i,
+          ];
     final q = _query.toLowerCase();
     final shown = q.isEmpty
         ? all
@@ -123,7 +135,7 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
             ? _selectionBar(visible)
             : _searching
             ? _searchBar()
-            : _normalBar(view, filtered, all.length, () {
+            : _normalBar(view, filtered, all.length, scope, () {
                 unawaited(_pickFilter(view, filter, shown, booklists));
               }),
         bottomNavigationBar: _selected == null
@@ -136,7 +148,7 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
           children: [
             Positioned.fill(
               child: switch (shelf) {
-                AsyncData() when all.isEmpty => const _EmptyShelf(),
+                AsyncData() when everything.isEmpty => const _EmptyShelf(),
                 // 换视图直接换，不做淡入淡出：淡入淡出时新旧两层叠在一起，语录、在读区看起来在闪
                 AsyncData() => KeyedSubtree(
                   key: ValueKey((view, prefs.gridRow)),
@@ -160,10 +172,16 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
                         }),
                         // 平板上从侧栏只看某个状态、标签、书单的书：不放语录、在读区
                         firstRow:
-                            !(isTabletLayout(context) && filter.only != null),
+                            !(isTabletLayout(context) &&
+                                (filter.only != null ||
+                                    scope == ResourceKind.paper)),
                         emptyText: visible.isEmpty
                             ? (_query.isNotEmpty
                                   ? S.shelfSearchEmpty
+                                  : all.isEmpty && scope == ResourceKind.paper
+                                  ? S.shelfNoPapers
+                                  : all.isEmpty && scope == ResourceKind.book
+                                  ? S.shelfNoBooks
                                   : S.shelfFilterEmpty)
                             : null,
                       ),
@@ -197,6 +215,7 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
     ShelfView view,
     bool filtered,
     int total,
+    ResourceKind? scope,
     VoidCallback onFilter,
   ) {
     final p = context.palette;
@@ -206,7 +225,7 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
         crossAxisAlignment: CrossAxisAlignment.baseline,
         textBaseline: TextBaseline.alphabetic,
         children: [
-          Text(S.bookshelfTitle),
+          Text(scope == ResourceKind.paper ? S.sidePapers : S.bookshelfTitle),
           if (total > 0) ...[
             const SizedBox(width: 8),
             Text(S.shelfTotal(total), style: titleCountStyle(context)),

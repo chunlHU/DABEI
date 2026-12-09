@@ -3291,11 +3291,17 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get sideShelf => 'My shelf';
   @override
-  String get sideBooklists => 'My booklists';
+  String get sidePapers => 'My papers';
+
+  @override
+  String get shelfNoPapers =>
+      'No papers yet. Choose “Paper” when importing a PDF, or change the resource type in the book details.';
+
+  @override
+  String get shelfNoBooks => 'Only papers so far; find them under My papers.';
+
   @override
   String get sideNotes => 'My notes';
-  @override
-  String get sideStats => 'My stats';
   @override
   String get sideStates => 'Status';
   @override

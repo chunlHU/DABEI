@@ -2965,13 +2965,16 @@ class StringsZhHant extends StringsZhHans {
   String get sideShelf => '我的書架';
 
   @override
-  String get sideBooklists => '我的書單';
+  String get sidePapers => '我的文獻';
+
+  @override
+  String get shelfNoPapers => '還沒有文獻。匯入 PDF 時選"文獻"，或在書的詳情裡把資源型別改成文獻';
+
+  @override
+  String get shelfNoBooks => '書架上只有文獻，在"我的文獻"裡';
 
   @override
   String get sideNotes => '我的筆記';
-
-  @override
-  String get sideStats => '我的統計';
 
   @override
   String get sideStates => '書籍狀態';

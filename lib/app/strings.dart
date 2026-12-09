@@ -1128,9 +1128,10 @@ abstract final class S {
   static String get aiModelSearch => _t.aiModelSearch;
   static String get sideLibrary => _t.sideLibrary;
   static String get sideShelf => _t.sideShelf;
-  static String get sideBooklists => _t.sideBooklists;
+  static String get sidePapers => _t.sidePapers;
+  static String get shelfNoPapers => _t.shelfNoPapers;
+  static String get shelfNoBooks => _t.shelfNoBooks;
   static String get sideNotes => _t.sideNotes;
-  static String get sideStats => _t.sideStats;
   static String get sideStates => _t.sideStates;
   static String get sideAll => _t.sideAll;
   static String get sideReading => _t.sideReading;

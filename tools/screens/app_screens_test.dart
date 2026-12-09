@@ -1160,12 +1160,10 @@ void main() {
       await tester.tap(find.byTooltip('生成卡片'));
       await tester.pumpAndSettle();
       await capture(tester, key, 'tablet_${name}_note_card', pixelRatio: 1);
-      await sideTap(tester, S.sideStats);
-      await capture(tester, key, 'tablet_${name}_stats', pixelRatio: 1);
       await sideTap(tester, S.sideLibrary);
       await capture(tester, key, 'tablet_${name}_library', pixelRatio: 1);
-      await sideTap(tester, S.sideBooklists);
-      await capture(tester, key, 'tablet_${name}_booklists', pixelRatio: 1);
+      await sideTap(tester, S.sidePapers);
+      await capture(tester, key, 'tablet_${name}_papers', pixelRatio: 1);
       await sideTap(tester, S.sideShelf);
       await tester.tap(find.byType(AiFab));
       await tester.pumpAndSettle();

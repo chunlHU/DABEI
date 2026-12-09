@@ -1333,9 +1333,10 @@ class StringsZhHans {
   // ---------------- 平板布局 ----------------
   String get sideLibrary => '公版书库';
   String get sideShelf => '我的书架';
-  String get sideBooklists => '我的书单';
+  String get sidePapers => '我的文献';
+  String get shelfNoPapers => '还没有文献。导入 PDF 时选"文献"，或在书的详情里把资源类型改成文献';
+  String get shelfNoBooks => '书架上只有文献，在"我的文献"里';
   String get sideNotes => '我的笔记';
-  String get sideStats => '我的统计';
   String get sideStates => '书籍状态';
   String get sideAll => '全部';
   String get sideReading => '在读';

@@ -9,9 +9,10 @@ import '../../data/providers.dart';
 enum SidebarItem {
   library(SidebarGroup.pages),
   shelf(SidebarGroup.pages),
-  booklists(SidebarGroup.pages),
+
+  /// 我的文献：书架上资源类型是文献的（"我的书架"只列书籍）
+  papers(SidebarGroup.pages),
   notes(SidebarGroup.pages),
-  stats(SidebarGroup.pages),
   all(SidebarGroup.states),
   reading(SidebarGroup.states),
   unread(SidebarGroup.states),
