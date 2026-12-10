@@ -1631,8 +1631,34 @@ Contents: reading progress, booklists and settings for $books books; $notes note
     'Kai',
     'Sans',
     'Other',
+    'English',
     'Mine',
   ];
+
+  @override
+  String get latinFontsIntro =>
+      'Latin letters and digits in books use the font chosen here, while Chinese characters keep the body font; the two are chosen separately. All are OFL open-source fonts with italic and bold.';
+
+  @override
+  String get latinFollow => 'Same as body font';
+
+  @override
+  String get latinFollowShort => 'Same as body';
+
+  @override
+  String get latinFollowMeta => 'Latin letters come from the body font';
+
+  @override
+  String get setLatin => 'English';
+
+  @override
+  String get setLatinFont => 'English font';
+
+  @override
+  String get setLatinSize => 'English size';
+
+  @override
+  String latinSizeValue(int percent) => '$percent%';
   @override
   String get fontMore => 'More fonts';
 

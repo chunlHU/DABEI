@@ -115,6 +115,12 @@ const _en = {
   '湖蓝': 'Blue',
   '紫藤': 'Purple',
   '玫红': 'Rose',
+  '为电子书设计的衬线体，屏幕上耐看': 'A serif designed for e-books, easy on screens',
+  '端正清晰的现代衬线体，和思源宋体同一家': 'A clear modern serif, a sibling of Source Han Serif',
+  '经典的加拉蒙体，像老版西文书': 'Classic Garamond, like old printed books',
+  '字面宽、对比分明的巴斯克维尔体': 'A wide, high-contrast Baskerville',
+  '清秀的书籍衬线体，字身略小': 'A graceful book serif with a slightly small x-height',
+  '干净的无衬线体，小字也清楚': 'A clean sans, clear even at small sizes',
 };
 
 const _hant = {
@@ -198,4 +204,10 @@ const _hant = {
   '明黄': '明黃',
   '湖蓝': '湖藍',
   '玫红': '玫紅',
+  '为电子书设计的衬线体，屏幕上耐看': '為電子書設計的襯線體，螢幕上耐看',
+  '端正清晰的现代衬线体，和思源宋体同一家': '端正清晰的現代襯線體，和思源宋體同一家',
+  '经典的加拉蒙体，像老版西文书': '經典的加拉蒙體，像老版西文書',
+  '字面宽、对比分明的巴斯克维尔体': '字面寬、對比分明的巴斯克維爾體',
+  '清秀的书籍衬线体，字身略小': '清秀的書籍襯線體，字身略小',
+  '干净的无衬线体，小字也清楚': '乾淨的無襯線體，小字也清楚',
 };

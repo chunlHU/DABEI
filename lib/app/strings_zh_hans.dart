@@ -648,7 +648,24 @@ class StringsZhHans {
     'mine' => '自己添加',
     _ => '$license 开源',
   };
-  List<String> get fontGroupNames => const ['全部', '宋体', '楷体', '黑体', '其他', '我的'];
+  List<String> get fontGroupNames => const [
+    '全部',
+    '宋体',
+    '楷体',
+    '黑体',
+    '其他',
+    '英文',
+    '我的',
+  ];
+  String get latinFontsIntro =>
+      '书里的英文字母和数字用这里选的字体，汉字照样用正文字体，两边分开选。都是 OFL 开源字体，带斜体和粗体。';
+  String get latinFollow => '跟随正文字体';
+  String get latinFollowShort => '跟随正文';
+  String get latinFollowMeta => '英文用正文字体自带的字母';
+  String get setLatin => '英文';
+  String get setLatinFont => '英文字体';
+  String get setLatinSize => '英文字号';
+  String latinSizeValue(int percent) => '$percent%';
   String get fontAdd => '添加字体';
   String get fontAddHint => '可以添加手机里的 TTF、OTF 字体文件。请只添加你有权使用的字体。';
   String get fontAddUnsupported => '这台设备暂时不能添加字体';

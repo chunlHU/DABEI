@@ -42,6 +42,63 @@ bool isCjkPunct(int c) =>
 /// 汉字、全角标点（判断引号是不是用在中文里）
 bool _isCjk(int c) => isHan(c) || isCjkPunct(c);
 
+/// 引号、省略号、破折号是不是用在中文里（前后挨着汉字或全角标点；段首且后面不是英文）
+bool _punctInCjk(int? prev, int? next) =>
+    (prev != null && _isCjk(prev)) ||
+    (next != null && _isCjk(next)) ||
+    (prev == null && next != null && !isLatin(next));
+
+/// 空格、半角标点、拉丁字母补充里的符号：本身不分中英文，看挨着的字
+bool _neutral(int c) =>
+    (c >= 0x20 && c <= 0x7E && !isLatin(c)) ||
+    (c >= 0xA0 && c <= 0xBF) ||
+    c == 0xD7 ||
+    c == 0xF7;
+
+/// 哪些字算"英文"（用英文字体、英文字号排）：英文字母和数字；英文里的引号、省略号、破折号；
+/// 空格和半角标点挨着英文时也算（"Hello, world." 里的逗号、空格、句号）。
+/// 没有英文字母和数字的段落返回 null（不用分开排）。
+List<bool>? latinMask(String text) {
+  final n = text.length;
+  var any = false;
+  for (var i = 0; i < n && !any; i++) {
+    any = isLatin(text.codeUnitAt(i));
+  }
+  if (!any) return null;
+  final mask = List<bool>.filled(n, false);
+  // 先定下不看邻居的字：字母数字是英文；引号等不在中文里时算英文；其余（汉字、全角标点）不是
+  final neutral = List<bool>.filled(n, false);
+  for (var i = 0; i < n; i++) {
+    final c = text.codeUnitAt(i);
+    if (isLatin(c)) {
+      mask[i] = true;
+    } else if (ambiguousPunct.contains(c)) {
+      mask[i] = !_punctInCjk(
+        i > 0 ? text.codeUnitAt(i - 1) : null,
+        i + 1 < n ? text.codeUnitAt(i + 1) : null,
+      );
+    } else if (_neutral(c)) {
+      neutral[i] = true;
+    }
+  }
+  // 空格、半角标点：左边或右边最近的非中性字是英文就算英文
+  var i = 0;
+  while (i < n) {
+    if (!neutral[i]) {
+      i++;
+      continue;
+    }
+    var e = i;
+    while (e < n && neutral[e]) {
+      e++;
+    }
+    final on = (i > 0 && mask[i - 1]) || (e < n && mask[e]);
+    if (on) mask.fillRange(i, e, true);
+    i = e;
+  }
+  return mask;
+}
+
 /// 算出每个字后面要多留的空（像素）。没有要留的字不在表里。
 ///
 /// [em]：正文字号；[widthOf]：引号、省略号、破折号（[ambiguousPunct]）在当前字体里的实际宽度。
@@ -77,11 +134,7 @@ bool _isCjk(int c) => isHan(c) || isCjkPunct(c);
 
     if (!ambiguousPunct.contains(c)) continue;
     // 只处理用在中文里的（英文里的 don’t、"Hello" 不动）
-    final inCjk =
-        (prev != null && _isCjk(prev)) ||
-        (next != null && _isCjk(next)) ||
-        (prev == null && next != null && !isLatin(next));
-    if (!inCjk) continue;
+    if (!_punctInCjk(prev, next)) continue;
     final pad = em - widthOf(c);
     if (pad <= em * 0.08) continue;
 

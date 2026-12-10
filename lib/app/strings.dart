@@ -572,6 +572,14 @@ abstract final class S {
   static String get fontDelete => _t.fontDelete;
   static String fontLicenseOf(String license) => _t.fontLicenseOf(license);
   static List<String> get fontGroupNames => _t.fontGroupNames;
+  static String get latinFontsIntro => _t.latinFontsIntro;
+  static String get latinFollow => _t.latinFollow;
+  static String get latinFollowShort => _t.latinFollowShort;
+  static String get latinFollowMeta => _t.latinFollowMeta;
+  static String get setLatin => _t.setLatin;
+  static String get setLatinFont => _t.setLatinFont;
+  static String get setLatinSize => _t.setLatinSize;
+  static String latinSizeValue(int percent) => _t.latinSizeValue(percent);
   static String get fontAdd => _t.fontAdd;
   static String get fontAddHint => _t.fontAddHint;
   static String get fontAddUnsupported => _t.fontAddUnsupported;

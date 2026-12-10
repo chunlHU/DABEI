@@ -154,6 +154,12 @@ PDFium 里带的库：FreeType（按 FreeType License 使用）、HarfBuzz、ICU
 | 汇文明朝体 Huiwen Mincho（王廷瑞） | 公有领域（字体文件版权栏写明 Public Domain） | 不打包；用户选用时下载 |
 | 京华老宋体 KingHwa OldSong（王廷瑞） | 作者公开免费发布、可免费商用（字体文件版权栏为 All rights reserved，未附许可证全文） | 不打包；用户选用时下载；大备读书不收费、不转卖字体 |
 | 汇文正楷、汇文仿宋 Huiwen ZhengKai / Fangsong（王廷瑞） | 作者在字体文件里声明"开源且免费商用，禁止第三方以此字体牟利" | 不打包；用户选用时下载；大备读书不收费、不转卖字体 |
+| [Literata](https://github.com/googlefonts/literata)（英文字体） | SIL Open Font License 1.1 | 不打包；用户选用时下载（Google Fonts 的 npm 包 `@expo-google-fonts/*`，常规、斜体、粗体、粗斜体四个文件；下同） |
+| [Source Serif 4](https://github.com/adobe-fonts/source-serif)（英文字体） | SIL Open Font License 1.1 | 不打包；用户选用时下载 |
+| [EB Garamond](https://github.com/octaviopardo/EBGaramond12)（英文字体） | SIL Open Font License 1.1 | 不打包；用户选用时下载 |
+| [Libre Baskerville](https://github.com/impallari/Libre-Baskerville)（英文字体） | SIL Open Font License 1.1 | 不打包；用户选用时下载 |
+| [Crimson Pro](https://github.com/Fonthausen/CrimsonPro)（英文字体） | SIL Open Font License 1.1 | 不打包；用户选用时下载 |
+| [Inter](https://github.com/rsms/inter)（英文字体，完整的四个字重/斜体文件） | SIL Open Font License 1.1 | 不打包；用户选用时下载（和上面打包的拉丁字母部分是同一款字体） |
 
 字体页上每种字体名字的小图（`assets/fonts/names/*.png`）是用 `tools/fonts/make_name_images.py` 以各字体渲染出的字体名图片，不含字体文件本身。
 用户在字体页"添加字体"导入的字体文件只存在用户自己的手机上，由用户自己负责授权。

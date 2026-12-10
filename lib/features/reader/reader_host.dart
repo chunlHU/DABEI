@@ -1538,19 +1538,36 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   // ---------------- 正文字体 ----------------
 
   bool _waitingFont = false;
+  bool _waitingLatin = false;
 
   /// 设置里选的字体：加载好了返回字体族名；下载好但没加载时开始加载（加载完重画）；没下载返回 null（用系统字体）。
-  String? _fontFamily(ReaderSettings s) {
-    final font = readerFontOf(s.fontId);
+  String? _fontFamily(ReaderSettings s) => _loadedFamily(
+    readerFontOf(s.fontId),
+    () => _waitingFont,
+    (v) => _waitingFont = v,
+  );
+
+  /// 设置里选的英文字体（同上；null = 英文跟着正文字体）
+  String? _latinFamily(ReaderSettings s) => _loadedFamily(
+    readerFontOf(s.latinFontId),
+    () => _waitingLatin,
+    (v) => _waitingLatin = v,
+  );
+
+  String? _loadedFamily(
+    ReaderFont? font,
+    bool Function() waiting,
+    void Function(bool) setWaiting,
+  ) {
     if (font == null) return null;
     final store = ref.read(fontStoreProvider);
     if (store.isLoaded(font)) return font.family;
     if (!store.isReady(font)) return null;
-    if (!_waitingFont) {
-      _waitingFont = true;
+    if (!waiting()) {
+      setWaiting(true);
       unawaited(
         store.ensureLoaded(font).whenComplete(() {
-          _waitingFont = false;
+          setWaiting(false);
           if (mounted) setState(() {});
         }),
       );
@@ -1634,6 +1651,7 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     final brightness = Theme.of(context).brightness;
     final theme = s.effectiveTheme(brightness);
     final family = _fontFamily(s);
+    final latinFamily = _latinFamily(s);
     final paper = _paper(theme);
     if (geometry == null && !_readerEntered()) {
       // 阅读页还在滑进来：先只画一张纸，滑完了再排版、开书、进沉浸式全屏（放在滑动当中会卡一下）
@@ -1641,6 +1659,7 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     }
     if (geometry == null &&
         ((family == null && _waitingFont) ||
+            (latinFamily == null && _waitingLatin) ||
             (paper == null && _waitingPaper))) {
       // 选了下载好的字体但还没加载进来、背景图还没解码好（几十毫秒）：先画空白，好了再开书，
       // 免得先排一遍再重排
@@ -1651,6 +1670,7 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       brightness,
       // 系统字体时英文书用 Inter，中文书用系统字体
       fontFamily: family ?? (latinBook ? latinFontFamily : null),
+      latinFamily: latinFamily,
       uiFontFamily: uiFont,
       systemWeight: ref.watch(systemWeightProvider).effective,
       texture: paper,

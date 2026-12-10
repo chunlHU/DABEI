@@ -1500,7 +1500,34 @@ class StringsZhHant extends StringsZhHans {
   };
 
   @override
-  List<String> get fontGroupNames => const ['全部', '宋體', '楷體', '黑體', '其他', '我的'];
+  List<String> get fontGroupNames => const [
+    '全部',
+    '宋體',
+    '楷體',
+    '黑體',
+    '其他',
+    '英文',
+    '我的',
+  ];
+
+  @override
+  String get latinFontsIntro =>
+      '書裡的英文字母和數字用這裡選的字型，漢字照樣用正文字型，兩邊分開選。都是 OFL 開源字型，帶斜體和粗體。';
+
+  @override
+  String get latinFollow => '跟隨正文字型';
+
+  @override
+  String get latinFollowShort => '跟隨正文';
+
+  @override
+  String get latinFollowMeta => '英文用正文字型自帶的字母';
+
+  @override
+  String get setLatinFont => '英文字型';
+
+  @override
+  String get setLatinSize => '英文字號';
 
   @override
   String get fontAdd => '新增字型';
