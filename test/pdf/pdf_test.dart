@@ -235,11 +235,16 @@ void main() {
       expect(crop.left, closeTo(0.3, 0.01));
       expect(crop.right, closeTo(0.7, 0.01));
       expect(find.text(S.pdfFixWidthReset), findsOneWidget);
-      // 固定后只能上下拖（左右不晃），左右划照常翻页
-      final iv = tester.widget<InteractiveViewer>(
-        find.byType(InteractiveViewer).first,
+      // 固定后左右不晃：上下拖只上下动；左右划照常翻页
+      final surface = tester.state<PdfPagedSurfaceState>(
+        find.byType(PdfPagedSurface),
       );
-      expect(iv.panAxis, PanAxis.vertical);
+      final before = surface.pageRect(0)!;
+      await tester.dragFrom(r.center, const Offset(30, -200));
+      await tester.pumpAndSettle();
+      final after = surface.pageRect(0)!;
+      expect(after.left, closeTo(before.left, 0.5));
+      expect(after.top, lessThan(before.top - 50));
       await tester.fling(find.byType(PageView), const Offset(-250, 0), 1500);
       await tester.pumpAndSettle();
       expect(find.text('2 / 3'), findsOneWidget);
@@ -250,6 +255,111 @@ void main() {
       // 4 秒后按钮自己收起
       await tester.pump(const Duration(seconds: 5));
       expect(find.text(S.pdfFixWidth), findsNothing);
+      await app.unmount(tester);
+      await settle(tester);
+    });
+
+    testWidgets('左右翻页：两根手指横着张开是放大、不会翻页；缩放当中不重新渲染，停下来才渲染看得到的那一块', (
+      tester,
+    ) async {
+      final engine = FakePdfEngine();
+      await open(tester, engine);
+      final r = tester.getRect(find.byType(PdfReaderView));
+      final surface = tester.state<PdfPagedSurfaceState>(
+        find.byType(PdfPagedSurface),
+      );
+      engine.calls.clear();
+      final a = await tester.startGesture(
+        r.center - const Offset(20, 0),
+        pointer: 1,
+      );
+      final b = await tester.startGesture(
+        r.center + const Offset(20, 0),
+        pointer: 2,
+      );
+      for (var i = 0; i < 10; i++) {
+        await a.moveBy(const Offset(-12, 1));
+        await b.moveBy(const Offset(12, -1));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(
+        engine.calls.where((c) => c.startsWith('render')),
+        isEmpty,
+        reason: '手势当中只是把现有的图放大',
+      );
+      await a.up();
+      await b.up();
+      await tester.pump();
+      expect(surface.zoomed, isTrue);
+      expect(find.text('1 / 3'), findsOneWidget, reason: '没有翻页');
+      expect(find.text(S.pdfFixWidth), findsOneWidget);
+      // 停一会儿：渲染屏幕上看得到的那一块（不是整页重新渲染一张大图）
+      await tester.pump(const Duration(milliseconds: 200));
+      await settle(tester);
+      expect(engine.calls, contains('renderRegion'));
+      expect(engine.calls, isNot(contains('render')));
+
+      // 放大了：一根手指拖动是挪页面，不翻页
+      final before = surface.pageRect(0)!;
+      await tester.dragFrom(r.center, const Offset(-60, -40));
+      await tester.pumpAndSettle();
+      expect(surface.pageRect(0)!.left, lessThan(before.left));
+      expect(find.text('1 / 3'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await app.unmount(tester);
+      await settle(tester);
+    });
+
+    testWidgets('左右翻页：一根手指横着拖过去翻页，拖一点点松手回到原页；竖着拖不翻页', (tester) async {
+      await open(tester, FakePdfEngine());
+      final r = tester.getRect(find.byType(PdfReaderView));
+      await tester.dragFrom(r.center, const Offset(-40, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('1 / 3'), findsOneWidget);
+      await tester.dragFrom(r.center, const Offset(0, -150));
+      await tester.pumpAndSettle();
+      expect(find.text('1 / 3'), findsOneWidget);
+      await tester.dragFrom(r.center, Offset(-r.width * 0.6, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('2 / 3'), findsOneWidget);
+      await tester.fling(find.byType(PageView), const Offset(-80, 0), 1500);
+      await tester.pumpAndSettle();
+      expect(find.text('3 / 3'), findsOneWidget, reason: '快速划一下也翻');
+      await tester.fling(find.byType(PageView), const Offset(80, 0), 1500);
+      await tester.pumpAndSettle();
+      expect(find.text('2 / 3'), findsOneWidget);
+      await app.unmount(tester);
+      await settle(tester);
+    });
+
+    testWidgets('上下连续：双指放大', (tester) async {
+      await BookRepository(
+        app.db,
+        app.paths,
+      ).setSetting(PdfPrefsController.key, jsonEncode({'scroll': true}));
+      await open(tester, FakePdfEngine(pages: 4));
+      final r = tester.getRect(find.byType(PdfReaderView));
+      final surface = tester.state<PdfScrollSurfaceState>(
+        find.byType(PdfScrollSurface),
+      );
+      final a = await tester.startGesture(
+        r.center - const Offset(20, 10),
+        pointer: 1,
+      );
+      final b = await tester.startGesture(
+        r.center + const Offset(20, 10),
+        pointer: 2,
+      );
+      for (var i = 0; i < 10; i++) {
+        await a.moveBy(const Offset(-10, -4));
+        await b.moveBy(const Offset(10, 4));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await a.up();
+      await b.up();
+      await tester.pumpAndSettle();
+      expect(surface.zoomed, isTrue);
+      await tester.pump(const Duration(seconds: 5));
       await app.unmount(tester);
       await settle(tester);
     });
@@ -600,6 +710,37 @@ void main() {
       expect(notes.where((n) => n.deletedAt == null), isEmpty);
       await app.unmount(tester);
       await settle(tester);
+    });
+  });
+
+  testWidgets('页面图片缓存按占的内存算：超了扔最久没用的；同一张同时只渲染一次', (tester) async {
+    final engine = FakePdfEngine(pages: 5);
+    // 每张 300×400，约 480 KB；最多放两张
+    final images = PdfImages(engine, budget: 1000 * 1000);
+    addTearDown(images.dispose);
+    await tester.runAsync(() async {
+      final pair = await Future.wait([images.get(0, 300), images.get(0, 300)]);
+      expect(images.renders, 1);
+      for (final i in pair) {
+        i?.dispose();
+      }
+      for (final p in [1, 2]) {
+        (await images.get(p, 300))?.dispose();
+      }
+      expect(images.renders, 3);
+      expect(images.cachedBytes, lessThanOrEqualTo(1000 * 1000));
+      // 第 0 页被挤掉了：再要就重新渲染；第 2 页还在
+      (await images.get(2, 300))?.dispose();
+      expect(images.renders, 3);
+      (await images.get(0, 300))?.dispose();
+      expect(images.renders, 4);
+      // 页上的一块单独缓存
+      (await images.get(
+        0,
+        300,
+        region: const Rect.fromLTRB(0, 0, 0.5, 1),
+      ))?.dispose();
+      expect(engine.calls.last, 'renderRegion');
     });
   });
 }
