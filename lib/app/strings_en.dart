@@ -1371,6 +1371,59 @@ class StringsEn extends StringsZhHans {
   @override
   String get aboutLicenses => 'Open-source licenses';
 
+  @override
+  String get aboutWebsite => 'Website';
+
+  @override
+  String get aboutFaq => 'FAQ';
+
+  @override
+  String get aboutQq => 'QQ group';
+
+  @override
+  String get aboutXhs => 'Xiaohongshu';
+
+  @override
+  String get aboutQqJoin => 'Join in QQ';
+
+  @override
+  String get aboutQqCopy => 'Copy group number';
+
+  @override
+  String aboutQqCopied(String n) => 'Group number $n copied';
+
+  @override
+  String get aboutOpenFailed =>
+      'Couldn’t open the link. Is there a browser on this phone?';
+
+  @override
+  List<String> get faqQuestions => const [
+    'Are my books uploaded anywhere?',
+    'Which formats can I import?',
+    'How do I move books from my computer to the phone?',
+    'Will my books and notes survive a new phone or a reinstall?',
+    'A TXT file shows garbled text. What can I do?',
+    'How are ads in the text removed? What if something was removed by mistake?',
+    'A font won’t download.',
+    'Read-aloud makes no sound.',
+    'How does AI Q&A work? Does it cost money?',
+    'How do I report a problem?',
+  ];
+
+  @override
+  List<String> get faqAnswers => const [
+    'No. Importing copies the book into the app’s own folder on this phone; you can delete the original. Books go to your own cloud drive only if you turn on “Sync book files” in Sync.',
+    'TXT, EPUB, MOBI, AZW3 and PDF. You can also pick a zip of several books and each one will be imported. DRM-protected books and KFX can’t be opened; extract RAR or 7z archives first, or pack them as a zip.',
+    'Bookshelf → Import books → Wi-Fi transfer: with the computer on the same Wi-Fi, open the address shown on the phone in a browser and drop the books in.',
+    'Installing a new version over the old one keeps everything; don’t uninstall first. Before changing phones, make a backup in Me → Data & storage and restore it on the new phone, or use Sync between phones.',
+    'Encodings such as GBK, Big5 and UTF-8 are detected automatically, but a rare file may be misread. Please tell us about it (no need to send the book; where it came from and what you see is enough).',
+    'Ad cleanup hides URLs and promotions mixed into the text and leaves a small grey mark. Tap it to see the original or mark it as not an ad. You can turn ad cleanup off in the reading settings.',
+    'Font files are large, so download them on a good connection; several mirrors are tried in turn. You can also use “Add font” on the font page with a font file you already have.',
+    'Read-aloud uses the phone’s text-to-speech engine. Search for “text-to-speech” in the phone’s settings, make sure an engine and a voice for your language are installed, then pick that engine in the read-aloud panel.',
+    'Enter an API key for your own AI service (DeepSeek, Qwen, Kimi and so on) in Settings → AI assistant. The service charges you for what you use; 大备读书 charges nothing and never sees your questions.',
+    'Join the QQ group or find us on Xiaohongshu from the Me page, or open an issue on GitHub. Please never send copyrighted book files.',
+  ];
+
   // ---------------- Version and updates ----------------
   @override
   String aboutVersionValue(String v) => 'Beta v$v';

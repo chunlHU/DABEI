@@ -1244,6 +1244,58 @@ class StringsZhHant extends StringsZhHans {
   String get aboutLicenses => '開源許可';
 
   @override
+  String get aboutWebsite => '官方網站';
+
+  @override
+  String get aboutFaq => '常見問題';
+
+  @override
+  String get aboutQq => 'QQ 群反饋';
+
+  @override
+  String get aboutXhs => '小紅書反饋';
+
+  @override
+  String get aboutQqJoin => '開啟 QQ 加群';
+
+  @override
+  String get aboutQqCopy => '複製群號';
+
+  @override
+  String aboutQqCopied(String n) => '群號 $n 已複製';
+
+  @override
+  String get aboutOpenFailed => '打不開連結，請檢查手機裡有沒有瀏覽器';
+
+  @override
+  List<String> get faqQuestions => const [
+    '書會上傳到網上嗎？',
+    '能匯入哪些格式？',
+    '電腦上的書怎麼傳到手機？',
+    '換手機、重灌後書和筆記還在嗎？',
+    '開啟 TXT 是亂碼怎麼辦？',
+    '正文裡的廣告是怎麼去掉的？刪錯了怎麼辦？',
+    '字型下載不了怎麼辦？',
+    '聽書沒有聲音？',
+    'AI 問答怎麼用？要錢嗎？',
+    '發現問題怎麼反饋？',
+  ];
+
+  @override
+  List<String> get faqAnswers => const [
+    '不會。匯入時書被複制到 App 自己的資料夾裡，只在這臺手機上；原來那份檔案可以刪掉。只有你開啟了多端同步裡的"同步書籍檔案"時，書才會存進你自己的網盤。',
+    'TXT、EPUB、MOBI、AZW3、PDF。幾本書打成的 zip 壓縮包也能直接選，裡面的書會一本一本匯入。有版權保護（DRM）的書和 KFX 格式打不開；RAR、7z 壓縮包請先解壓，或者改打包成 zip。',
+    '書架右上角 → 匯入書籍 → Wi-Fi 傳書：電腦和手機連同一個 Wi-Fi，電腦瀏覽器開啟頁面上顯示的地址，把書拖進去就行。',
+    '覆蓋安裝新版本不會丟資料，不要先解除安裝。換手機前在"我的 → 資料與儲存"裡備份，把備份檔案拷到新手機上再恢復；也可以用"多端同步"在幾臺手機之間同步。',
+    'App 會自動識別 GBK、Big5、UTF-8 等編碼，極少數檔案會認錯。遇到亂碼請告訴我們（不用發書，說一下來源和現象就好）。',
+    '"淨化"會把夾在正文裡的網址、推廣語藏起來，留一個灰色的"廣"字。點它能看原文，也能標"這不是廣告"。不想要時在閱讀設定裡關掉淨化。',
+    '字型檔案比較大，請在網路好的時候下載；下載會依次換幾個地址重試。也可以在字型頁"新增字型"，用你自己手機裡的字型檔案。',
+    '聽書用的是手機系統的朗讀引擎。請在手機設定裡搜"文字轉語音"，看看有沒有裝好語音引擎、有沒有下載中文語音包；裝好後回到聽書面板選這個引擎。',
+    '在"設定 → AI 助手"裡填你自己的 AI 服務（DeepSeek、通義千問、Kimi 等）的 API Key。費用由服務商按用量收取，大備讀書不收費，也不經手你的問題。',
+    '歡迎在"我的"頁面加 QQ 群或在小紅書上找到我們，也可以在 GitHub 上提 Issue。請不要傳送受版權保護的書籍檔案。',
+  ];
+
+  @override
   String aboutVersionValue(String v) => '測試版 v$v';
 
   @override

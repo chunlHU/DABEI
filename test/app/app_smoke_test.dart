@@ -1,5 +1,9 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:dabeidushu/app/strings.dart';
 import 'package:dabeidushu/features/ai/ai_entries.dart';
+import 'package:dabeidushu/features/settings/faq_page.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,7 +16,7 @@ void main() {
   setUp(() => app = TestApp());
   tearDown(() => app.close());
 
-  testWidgets('首次启动显示空书架，有导入入口；我的页有开源许可', (tester) async {
+  testWidgets('首次启动显示空书架，有导入入口；我的页有官网、问答、反馈，版本里有开源许可', (tester) async {
     await app.pump(tester);
 
     // 标题和底部导航里各有一个"书架"
@@ -35,7 +39,25 @@ void main() {
     expect(find.text(S.meBooklists), findsOneWidget);
     expect(find.text(S.meStats), findsOneWidget);
     expect(find.text(S.aboutVersion), findsOneWidget);
-    // 开源许可页
+    // 版本下面：官网、常见问题、QQ 群、小红书；开源许可不单占一行，在"版本"里
+    for (final t in [S.aboutWebsite, S.aboutFaq, S.aboutQq, S.aboutXhs]) {
+      expect(find.text(t), findsOneWidget, reason: t);
+    }
+    expect(find.text(S.aboutLicenses), findsNothing);
+    await tester.ensureVisible(find.text(S.aboutFaq));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(S.aboutFaq));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(S.faqQuestions.first));
+    await tester.pumpAndSettle();
+    expect(find.text(S.faqAnswers.first), findsOneWidget);
+    Navigator.of(tester.element(find.byType(FaqPage))).pop();
+    await tester.pumpAndSettle();
+    // 开源许可页（版本 → 开源许可）
+    await tester.ensureVisible(find.text(S.aboutVersion));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(S.aboutVersion));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(S.aboutLicenses));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
@@ -45,6 +67,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(LicensePage), findsNothing);
+    Navigator.of(tester.element(find.text(S.aboutLicenses))).pop();
+    await tester.pumpAndSettle();
     // 设置：分类默认折叠；没有"开发"分类（技术验证页已去掉）
     await tester.tap(find.text(S.settingsTitle));
     await tester.pumpAndSettle();
@@ -93,5 +117,22 @@ void main() {
     expect(find.textContaining('Page Not Found'), findsNothing);
     expect(find.text(S.bookshelfEmptyTitle), findsOneWidget);
     await app.unmount(tester);
+  });
+
+  test('打包的许可证文本都是合法的 UTF-8（不然许可页只显示一行报错）', () {
+    final files = [
+      ...Directory('assets/licenses')
+          .listSync(recursive: true)
+          .whereType<File>(),
+      File('assets/fonts/Inter-OFL.txt'),
+    ];
+    expect(files, isNotEmpty);
+    for (final f in files) {
+      expect(
+        () => utf8.decode(f.readAsBytesSync()),
+        returnsNormally,
+        reason: f.path,
+      );
+    }
   });
 }

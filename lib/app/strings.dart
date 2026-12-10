@@ -489,6 +489,16 @@ abstract final class S {
   static String get purifyMarkerShowShort => _t.purifyMarkerShowShort;
   static String get aboutVersion => _t.aboutVersion;
   static String get aboutLicenses => _t.aboutLicenses;
+  static String get aboutWebsite => _t.aboutWebsite;
+  static String get aboutFaq => _t.aboutFaq;
+  static String get aboutQq => _t.aboutQq;
+  static String get aboutXhs => _t.aboutXhs;
+  static String get aboutQqJoin => _t.aboutQqJoin;
+  static String get aboutQqCopy => _t.aboutQqCopy;
+  static String aboutQqCopied(String n) => _t.aboutQqCopied(n);
+  static String get aboutOpenFailed => _t.aboutOpenFailed;
+  static List<String> get faqQuestions => _t.faqQuestions;
+  static List<String> get faqAnswers => _t.faqAnswers;
   static String aboutVersionValue(String v) => _t.aboutVersionValue(v);
   static String updateTitle(String v) => _t.updateTitle(v);
   static String updateSize(String size) => _t.updateSize(size);
