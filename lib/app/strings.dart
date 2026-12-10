@@ -918,6 +918,11 @@ abstract final class S {
   static String get pdfFlowPaged => _t.pdfFlowPaged;
   static String get pdfFlowScroll => _t.pdfFlowScroll;
   static String get pdfFlowHorizontal => _t.pdfFlowHorizontal;
+  static String get pdfSplit => _t.pdfSplit;
+  static String get pdfSplitOff => _t.pdfSplitOff;
+  static String get pdfSplitOn => _t.pdfSplitOn;
+  static String get pdfSplitToLeft => _t.pdfSplitToLeft;
+  static String get pdfSplitToRight => _t.pdfSplitToRight;
   static String get pdfToolsExpanded => _t.pdfToolsExpanded;
   static String get pdfToolsFolded => _t.pdfToolsFolded;
   static String get pdfToolOpacity => _t.pdfToolOpacity;

@@ -2761,6 +2761,21 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get pdfFlowHorizontal => 'Side scroll';
 
   @override
+  String get pdfSplit => 'Columns';
+
+  @override
+  String get pdfSplitOff => 'Off';
+
+  @override
+  String get pdfSplitOn => 'Two columns';
+
+  @override
+  String get pdfSplitToLeft => 'Go to left column';
+
+  @override
+  String get pdfSplitToRight => 'Go to right column';
+
+  @override
   String get pdfToolsExpanded => 'Expanded';
 
   @override

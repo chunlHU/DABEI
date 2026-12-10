@@ -39,6 +39,7 @@ import 'pdf_paper_meta.dart';
 import 'pdf_prefs.dart';
 import 'pdf_settings_sheet.dart';
 import 'pdf_side_notes.dart';
+import 'pdf_split.dart';
 import 'pdf_surface.dart';
 import 'pdf_tools.dart';
 
@@ -155,6 +156,60 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
     unawaited(showToast(context, S.pdfFixWidthDone));
   }
 
+  // ---------------- 双栏切分 ----------------
+
+  /// 这本书怎么切成左右两栏（null 是不切）。按书记在本机，不同步
+  PdfSplit? _split;
+  List<PdfSlice>? _slices;
+
+  /// 设置面板上"双栏"跟着变
+  final _splitOn = ValueNotifier(false);
+
+  /// 现在看的是第几块（切分时一页两块），左下角的小图跟着变
+  final _slice = ValueNotifier(0);
+
+  String get _splitKey => 'pdf.split.$_bookId';
+
+  Future<PdfSplit?> _loadSplit() async {
+    final raw = await _repo.getSetting(_splitKey);
+    if (raw == null) return null;
+    try {
+      return PdfSplit.fromJson(jsonDecode(raw));
+    } on FormatException {
+      return null;
+    }
+  }
+
+  void _applySplit(PdfSplit? split) {
+    final engine = _engine;
+    _split = split;
+    _slices = split == null || engine == null
+        ? null
+        : split.slices(engine.pageCount);
+    _splitOn.value = split != null;
+    // 切换后停在这一页的左栏（surface 按页换算，和这里一致）
+    _slice.value = split == null ? _page : 2 * _page;
+  }
+
+  /// 打开 / 关掉双栏切分：打开时按文字层找栏间空白（抽十来页，一般不到一秒）
+  Future<void> _setSplit(bool on) async {
+    final engine = _engine;
+    if (engine == null || on == (_split != null)) return;
+    if (!on) {
+      setState(() => _applySplit(null));
+      await _repo.deleteSetting(_splitKey);
+      return;
+    }
+    _splitOn.value = true;
+    final samples = <PdfPageText?>[
+      for (final i in splitSamplePages(engine.pageCount)) await _pageText(i),
+    ];
+    if (!mounted) return;
+    final split = detectSplit(samples);
+    setState(() => _applySplit(split));
+    await _repo.setSetting(_splitKey, jsonEncode(split.toJson()));
+  }
+
   void _resetWidth() {
     setState(() => _crop = null);
     _onZoomed();
@@ -221,6 +276,7 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
       }
       final saved = await _repo.loadPdfPage(_bookId);
       final crop = await _loadCrop();
+      final split = await _loadSplit();
       if (!mounted) {
         unawaited(engine.close());
         return;
@@ -230,6 +286,8 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
         _images = PdfImages(engine);
         _crop = crop;
         _page = (saved ?? 0).clamp(0, max(0, engine.pageCount - 1));
+        // 在 _page 之后：左下角的小图按这一页算
+        _applySplit(split);
       });
       final stats = ref.read(readingStatsRepositoryProvider);
       _timer = ReadingTimer(
@@ -285,6 +343,8 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _splitOn.dispose();
+    _slice.dispose();
     _tapWait?.cancel();
     _zoomHintTimer?.cancel();
     _saveTimer?.cancel();
@@ -879,6 +939,8 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
       theme: theme,
       bookId: _bookId,
       sideNotes: sideNotes,
+      split: _splitOn,
+      onSplit: (v) => unawaited(_setSplit(v)),
       onPaperMeta: ResourceKind.of(book) == ResourceKind.paper
           ? _openPaperMeta
           : null,
@@ -969,6 +1031,8 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
               crop: _crop,
               onZoomed: _onZoomed,
               horizontal: prefs.horizontal,
+              slices: _slices,
+              onSlice: (i) => _slice.value = i,
             )
           : PdfPagedSurface(
               key: _surfaceKey,
@@ -981,6 +1045,8 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
               tint: tint,
               crop: _crop,
               onZoomed: _onZoomed,
+              slices: _slices,
+              onSlice: (i) => _slice.value = i,
             );
     }
     final toolsExpanded = prefs.toolsExpanded || _toolsOpen || _tool != null;
@@ -1046,7 +1112,8 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
               ),
             ),
           // 缩放过：右上角"固定宽度 / 恢复默认"，停几秒自己收起
-          if (engine != null && _zoomHint && !_menu)
+          // 切分时不用固定宽度（一栏本来就铺满屏幕宽）
+          if (engine != null && _zoomHint && !_menu && _split == null)
             Positioned(
               right: 10 + pad.right,
               top: 8 + pad.top,
@@ -1055,6 +1122,25 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
                 locked: _crop != null,
                 onLock: _lockWidth,
                 onReset: _crop == null ? null : _resetWidth,
+              ),
+            ),
+          // 双栏切分：左下角一个小页面，标出现在看的是哪一栏；点一下换到另一栏
+          if (engine != null && _split != null && !_menu)
+            Positioned(
+              left: 10 + pad.left,
+              bottom: 6 + pad.bottom,
+              child: ValueListenableBuilder(
+                valueListenable: _slice,
+                builder: (context, slice, _) => PdfColumnMap(
+                  split: _split!,
+                  right: slice.isOdd,
+                  aspect: engine.pageSizes.isEmpty
+                      ? 0.77
+                      : engine.pageSizes[_page].width /
+                            max(1, engine.pageSizes[_page].height),
+                  ink: theme.text,
+                  onTap: () => _surface?.jumpToSlice(slice ^ 1),
+                ),
               ),
             ),
           // 页码（不呼出菜单时也有，淡淡的）
@@ -1430,4 +1516,90 @@ class _ZoomLockButtons extends StatelessWidget {
       ],
     );
   }
+}
+
+/// 双栏切分时左下角的小页面：两栏的位置，现在看的那一栏涂深；点一下换到另一栏
+class PdfColumnMap extends StatelessWidget {
+  const PdfColumnMap({
+    super.key,
+    required this.split,
+    required this.right,
+    required this.aspect,
+    required this.ink,
+    required this.onTap,
+  });
+
+  final PdfSplit split;
+
+  /// 现在看的是右栏
+  final bool right;
+
+  /// 页面的宽高比
+  final double aspect;
+  final Color ink;
+  final VoidCallback onTap;
+
+  static const height = 34.0;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: right ? S.pdfSplitToLeft : S.pdfSplitToRight,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      // 点的范围比小图大一圈，好点
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: CustomPaint(
+          size: Size(height * aspect.clamp(0.4, 1.6), height),
+          painter: _ColumnMapPainter(split, right, ink),
+        ),
+      ),
+    ),
+  );
+}
+
+class _ColumnMapPainter extends CustomPainter {
+  _ColumnMapPainter(this.split, this.right, this.ink);
+
+  final PdfSplit split;
+  final bool right;
+  final Color ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final page = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      const Radius.circular(3),
+    );
+    canvas
+      ..drawRRect(page, Paint()..color = ink.withValues(alpha: 0.08))
+      ..drawRRect(
+        page,
+        Paint()
+          ..color = ink.withValues(alpha: 0.45)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1,
+      );
+    Rect scaled(Rect r) => Rect.fromLTRB(
+      r.left * size.width + 1.5,
+      r.top * size.height + 2,
+      r.right * size.width - 1.5,
+      r.bottom * size.height - 2,
+    );
+    for (final (region, here) in [
+      (split.leftRegion, !right),
+      (split.rightRegion, right),
+    ]) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(scaled(region), const Radius.circular(1.5)),
+        Paint()..color = ink.withValues(alpha: here ? 0.55 : 0.12),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ColumnMapPainter old) =>
+      old.split != split || old.right != right || old.ink != ink;
 }

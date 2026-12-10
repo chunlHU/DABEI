@@ -11,6 +11,7 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:dabeidushu/features/pdf/engine/pdf_engine.dart';
+import 'package:dabeidushu/features/pdf/pdf_split.dart';
 import 'package:flutter/painting.dart' show Rect;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -90,6 +91,15 @@ void main() {
         '整页底图 ${baseMs.round()} ms（${mb(baseBytes)}，缩放前就有）',
       );
       print('双栏切分：一栏按屏幕宽渲染 ${colMs.round()} ms（${mb(colBytes)}）');
+      final sw = Stopwatch()..start();
+      final samples = [
+        for (final i in splitSamplePages(engine.pageCount))
+          await engine.pageText(i),
+      ];
+      final split = detectSplit(samples);
+      print(
+        '找栏间空白：抽 ${samples.length} 页 ${sw.elapsedMilliseconds} ms → $split',
+      );
       await engine.close();
     });
   });

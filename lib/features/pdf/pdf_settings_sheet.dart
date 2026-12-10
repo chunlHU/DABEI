@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,13 +13,15 @@ import '../settings/app_font.dart';
 import '../settings/reader_settings.dart';
 import 'pdf_prefs.dart';
 
-/// PDF 阅读设置（点屏幕中间 → 设置）：背景、页面颜色、翻页方式、编辑工具、自动阅读速度、
+/// PDF 阅读设置（点屏幕中间 → 设置）：背景、页面颜色、翻页方式、双栏切分（这本书的）、编辑工具、自动阅读速度、
 /// 平板横屏时笔记栏在哪边，还有文献信息的入口（只有资源类型是文献时才有，[onPaperMeta] 为 null 时不显示）。背景不变暗，改了马上能在上面的页面看到效果。
 Future<void> showPdfSettings(
   BuildContext context, {
   required ReaderTheme theme,
   required String bookId,
   required bool sideNotes,
+  ValueListenable<bool>? split,
+  ValueChanged<bool>? onSplit,
   VoidCallback? onPaperMeta,
 }) => showModalBottomSheet<void>(
   context: context,
@@ -35,6 +38,8 @@ Future<void> showPdfSettings(
         child: _PdfSettings(
           bookId: bookId,
           sideNotes: sideNotes,
+          split: split,
+          onSplit: onSplit,
           onPaperMeta: onPaperMeta,
         ),
       );
@@ -46,11 +51,17 @@ class _PdfSettings extends ConsumerWidget {
   const _PdfSettings({
     required this.bookId,
     required this.sideNotes,
+    this.split,
+    this.onSplit,
     this.onPaperMeta,
   });
 
   final String bookId;
   final bool sideNotes;
+
+  /// 这本书切不切成左右两栏（按书记）；null 时不显示这一项
+  final ValueListenable<bool>? split;
+  final ValueChanged<bool>? onSplit;
   final VoidCallback? onPaperMeta;
 
   @override
@@ -144,6 +155,8 @@ class _PdfSettings extends ConsumerWidget {
               SheetRow(
                 labelWidth: _labelWidth,
                 label: S.setTurnShort,
+                // 三个选项在窄屏（360 宽）上放不下一行：可以左右滑
+                scroll: true,
                 child: pills(
                   [
                     (0, S.pdfFlowPaged),
@@ -156,6 +169,19 @@ class _PdfSettings extends ConsumerWidget {
                   ),
                 ),
               ),
+              if ((split, onSplit) case (final on?, final set?))
+                SheetRow(
+                  labelWidth: _labelWidth,
+                  label: S.pdfSplit,
+                  child: ValueListenableBuilder(
+                    valueListenable: on,
+                    builder: (context, v, _) => pills(
+                      [(false, S.pdfSplitOff), (true, S.pdfSplitOn)],
+                      v,
+                      set,
+                    ),
+                  ),
+                ),
               SheetRow(
                 labelWidth: _labelWidth,
                 label: S.pdfTools,

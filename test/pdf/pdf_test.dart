@@ -13,6 +13,7 @@ import 'package:dabeidushu/features/notes/note_repository.dart';
 import 'package:dabeidushu/features/pdf/engine/pdf_engine.dart';
 import 'package:dabeidushu/features/pdf/pdf_prefs.dart';
 import 'package:dabeidushu/features/pdf/pdf_reader_view.dart';
+import 'package:dabeidushu/features/pdf/pdf_split.dart';
 import 'package:dabeidushu/features/pdf/pdf_surface.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -360,6 +361,142 @@ void main() {
       await tester.pumpAndSettle();
       expect(surface.zoomed, isTrue);
       await tester.pump(const Duration(seconds: 5));
+      await app.unmount(tester);
+      await settle(tester);
+    });
+
+    testWidgets('双栏切分：设置里打开后一栏铺满屏幕宽；点右边先往下看再换栏；左下角小图换栏；按书记住，关掉就删', (
+      tester,
+    ) async {
+      final engine = FakePdfEngine(
+        texts: {for (var i = 0; i < 3; i++) i: twoColumnText()},
+      );
+      await open(tester, engine);
+      final repo = BookRepository(app.db, app.paths);
+      await openMenu(tester);
+      await tester.tap(find.text(S.readerSettings));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(S.pdfSplitOn));
+      await settle(tester);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      await settle(tester);
+      final saved = PdfSplit.fromJson(
+        jsonDecode((await repo.getSetting('pdf.split.p'))!),
+      )!;
+      expect(saved.leftEnd, closeTo(0.53, 0.01));
+      expect(saved.rightStart, closeTo(0.47, 0.01));
+
+      final surface = tester.state<PdfPagedSurfaceState>(
+        find.byType(PdfPagedSurface),
+      );
+      final view = surface.viewSize;
+      expect(surface.currentSlice, 0);
+      expect(find.byType(PdfColumnMap), findsOneWidget);
+      // 左栏铺满屏幕宽：整页的宽 = 屏幕宽 / 左栏占页宽的比例，左栏的左边对着屏幕左边
+      var page = surface.pageRect(0)!;
+      expect(page.width, closeTo(view.width / saved.leftRegion.width, 0.5));
+      expect(page.left + saved.left * page.width, closeTo(0, 0.5));
+      // 屏幕上的点换算回整页的坐标
+      final hit = surface.locate(Offset(view.width / 2, view.height / 2))!;
+      expect(hit.$1, 0);
+      expect(hit.$2.dx, closeTo((saved.left + saved.leftEnd) / 2, 0.01));
+
+      // 一栏比屏幕高：点右边先在这一栏里往下挪一屏，到底了才换到右栏
+      final top0 = page.top;
+      await tester.tapAt(Offset(view.width * 0.9, view.height / 2));
+      await tester.pumpAndSettle();
+      expect(surface.currentSlice, 0);
+      expect(surface.pageRect(0)!.top, lessThan(top0 - 100));
+      for (var i = 0; i < 4 && surface.currentSlice == 0; i++) {
+        await tester.tapAt(Offset(view.width * 0.9, view.height / 2));
+        await tester.pumpAndSettle();
+      }
+      expect(surface.currentSlice, 1);
+      expect(find.text('1 / 3'), findsOneWidget, reason: '还是第一页的右栏');
+      page = surface.pageRect(0)!;
+      expect(
+        page.left + saved.rightStart * page.width,
+        closeTo(0, 0.5),
+        reason: '右栏从屏幕左边开始',
+      );
+
+      // 小图：点一下换回左栏；左右划翻到下一页的左栏
+      await tester.tap(find.byType(PdfColumnMap));
+      await tester.pumpAndSettle();
+      expect(surface.currentSlice, 0);
+      await tester.dragFrom(
+        Offset(view.width * 0.8, view.height / 2),
+        Offset(-view.width * 0.7, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(surface.currentSlice, 1);
+      await tester.dragFrom(
+        Offset(view.width * 0.8, view.height / 2),
+        Offset(-view.width * 0.7, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(surface.currentSlice, 2);
+      expect(find.text('2 / 3'), findsOneWidget);
+      // 双击放大后不出"固定宽度"（切分时用不上）
+      final r = tester.getRect(find.byType(PdfReaderView));
+      await tester.tapAt(r.center);
+      await tester.pump(const Duration(milliseconds: 80));
+      await tester.tapAt(r.center);
+      await tester.pump();
+      expect(surface.zoomed, isTrue);
+      expect(find.text(S.pdfFixWidth), findsNothing);
+      await tester.pump(const Duration(seconds: 5));
+
+      // 关掉：回到整页，删掉这本书的记录，停在同一页
+      await openMenu(tester);
+      await tester.tap(find.text(S.readerSettings));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(S.pdfSplitOff));
+      await settle(tester);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      await settle(tester);
+      expect(await repo.getSetting('pdf.split.p'), isNull);
+      expect(find.byType(PdfColumnMap), findsNothing);
+      expect(surface.currentSlice, 1);
+      expect(surface.current, 1);
+      await app.unmount(tester);
+      await settle(tester);
+    });
+
+    testWidgets('双栏切分 + 上下连续：先左栏再右栏往下排，跳到笔记时停在笔记所在的那一栏', (tester) async {
+      final repo = BookRepository(app.db, app.paths);
+      await repo.setSetting(
+        PdfPrefsController.key,
+        jsonEncode({'scroll': true}),
+      );
+      await repo.setSetting(
+        'pdf.split.p',
+        jsonEncode(detectSplit([twoColumnText()]).toJson()),
+      );
+      await repo.savePdfPage('p', 2, 3);
+      await open(tester, FakePdfEngine(pages: 3));
+      final surface = tester.state<PdfScrollSurfaceState>(
+        find.byType(PdfScrollSurface),
+      );
+      // 接着上次读到的第 3 页（左栏）；小图点一下换到第 3 页的右栏
+      expect(surface.currentSlice, 4);
+      await tester.tap(find.byType(PdfColumnMap));
+      await tester.pumpAndSettle();
+      expect(surface.currentSlice, 5);
+      expect(find.text('3 / 3'), findsOneWidget);
+      // 跳到第 2 页右栏里的一块
+      surface.jumpTo(1, focus: const Rect.fromLTRB(0.6, 0.5, 0.8, 0.55));
+      await tester.pumpAndSettle();
+      expect(surface.currentSlice, 3);
+      expect(find.text('2 / 3'), findsOneWidget);
+      // 屏幕中间点到的是第 2 页右栏里的位置
+      final view = surface.viewSize;
+      final hit = surface.locate(Offset(view.width / 2, view.height / 3))!;
+      expect(hit.$1, 1);
+      expect(hit.$2.dx, greaterThan(0.47));
+      expect(hit.$2.dy, closeTo(0.52, 0.03));
       await app.unmount(tester);
       await settle(tester);
     });

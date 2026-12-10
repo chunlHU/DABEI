@@ -5,13 +5,101 @@ import 'package:dabeidushu/features/pdf/pdf_ink.dart';
 import 'package:dabeidushu/features/pdf/pdf_paper_meta.dart';
 import 'package:dabeidushu/features/pdf/pdf_prefs.dart';
 import 'package:dabeidushu/features/pdf/pdf_side_notes.dart';
+import 'package:dabeidushu/features/pdf/pdf_split.dart';
 import 'package:dabeidushu/features/pdf/pdf_surface.dart';
 import 'package:dabeidushu/features/pdf/pdf_tools.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/fake_pdf.dart';
+
 /// PDF 相关的纯逻辑：取字、DOI、日期、笔迹、设置、文献信息、AI 誊写的清理。
 void main() {
+  group('双栏切分', () {
+    test('一页上的栏间空白：左栏的字到哪儿、右栏的字从哪儿开始；通栏标题、页码横穿过去不影响', () {
+      final g = gutterOf(twoColumnText())!;
+      expect(g.start, closeTo(0.47, 0.006));
+      expect(g.end, closeTo(0.53, 0.006));
+      // 栏间空白不在正中也行
+      final off = gutterOf(twoColumnText(gutterStart: 0.40, gutterEnd: 0.45))!;
+      expect(off.start, closeTo(0.40, 0.006));
+      expect(off.end, closeTo(0.45, 0.006));
+    });
+
+    test('单栏、字太少、空白太窄：不算两栏', () {
+      expect(gutterOf(twoColumnText(singleColumn: true)), isNull);
+      expect(gutterOf(twoColumnText(lines: 1)), isNull);
+      expect(
+        gutterOf(twoColumnText(gutterStart: 0.496, gutterEnd: 0.5)),
+        isNull,
+      );
+    });
+
+    test('整本书：抽到的页取中位数；左栏带上栏间空白到右栏的字开头，右栏从左栏的字结尾开始；去掉页边', () {
+      final split = detectSplit([
+        twoColumnText(),
+        twoColumnText(singleColumn: true),
+        null,
+        twoColumnText(gutterStart: 0.46, gutterEnd: 0.52),
+        twoColumnText(),
+      ]);
+      expect(split.leftEnd, closeTo(0.53, 0.006));
+      expect(split.rightStart, closeTo(0.47, 0.006));
+      // 字最靠外 0.08 / 0.92，再留 1.5%
+      expect(split.left, closeTo(0.065, 0.002));
+      expect(split.right, closeTo(0.935, 0.002));
+      expect(split.top, closeTo(0.045, 0.002));
+      expect(split.bottom, closeTo(0.99, 0.002));
+      // 两栏都把栏间空白带上：左栏的字（到 0.47）、右栏的字（从 0.53）都不会被切掉
+      expect(split.leftRegion.right, greaterThanOrEqualTo(0.47 + 0.05));
+      expect(split.rightRegion.left, lessThanOrEqualTo(0.53 - 0.05));
+    });
+
+    test('扫描件、单栏的书：从正中分开，两栏各多留一点', () {
+      expect(detectSplit([null, null]), PdfSplit.fallback);
+      expect(
+        detectSplit([twoColumnText(singleColumn: true)]),
+        PdfSplit.fallback,
+      );
+      expect(PdfSplit.fallback.leftEnd, greaterThan(0.5));
+      expect(PdfSplit.fallback.rightStart, lessThan(0.5));
+    });
+
+    test('每页两块（先左栏后右栏）；按书存取；坏数据不认', () {
+      final split = detectSplit([twoColumnText()]);
+      final slices = split.slices(3);
+      expect(slices, hasLength(6));
+      expect(slices[3], PdfSlice(1, split.rightRegion));
+      expect(sliceFor(slices, 2), 4);
+      expect(sliceFor(slices, 2, const Rect.fromLTRB(0.6, 0.2, 0.8, 0.3)), 5);
+      expect(sliceFor(slices, 2, const Rect.fromLTRB(0.1, 0.2, 0.3, 0.3)), 4);
+      final back = PdfSplit.fromJson(split.toJson())!;
+      expect(back.leftEnd, closeTo(split.leftEnd, 0.0001));
+      expect(back.rightStart, closeTo(split.rightStart, 0.0001));
+      expect(PdfSplit.fromJson('x'), isNull);
+      expect(
+        PdfSplit.fromJson({'l': 0, 'le': 500, 'rs': 0, 'r': 10000}),
+        isNull,
+      );
+    });
+
+    test('一栏在屏幕上的位置往外推出整页的位置（笔记、涂鸦按整页的坐标记）', () {
+      const sl = PdfSlice(0, Rect.fromLTRB(0.5, 0, 1, 1));
+      final page = sl.pageRectFrom(const Rect.fromLTWH(0, 0, 360, 960));
+      expect(page, const Rect.fromLTWH(-360, 0, 720, 960));
+    });
+
+    test('抽哪几页：均匀分布，页数多时跳过第一页，不重复', () {
+      expect(splitSamplePages(0), isEmpty);
+      expect(splitSamplePages(2), [0, 1]);
+      final many = splitSamplePages(300);
+      expect(many, hasLength(12));
+      expect(many.first, 1);
+      expect(many.last, 299);
+      expect(many.toSet(), hasLength(12));
+    });
+  });
+
   group('文字层', () {
     // 两栏：左栏"甲乙"、右栏"丙丁"，各占一行；第二行左栏"戊己"
     const text = '甲乙丙丁\n戊己';
