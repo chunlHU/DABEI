@@ -760,8 +760,10 @@ abstract final class S {
   static String get profileSignature => _t.profileSignature;
   static String get mottoShowAvatar => _t.mottoShowAvatar;
   static String get mottoBackground => _t.mottoBackground;
-  static String get mottoBgPlain => _t.mottoBgPlain;
-  static String get mottoBgMountain => _t.mottoBgMountain;
+  static String get mottoBgGirl => _t.mottoBgGirl;
+  static String get mottoBgBoardwalk => _t.mottoBgBoardwalk;
+  static String get mottoBgWindmill => _t.mottoBgWindmill;
+  static String get mottoBgCottage => _t.mottoBgCottage;
   static String get mottoBgPhoto => _t.mottoBgPhoto;
   static String get mottoPickPhoto => _t.mottoPickPhoto;
   static String get mottoShowText => _t.mottoShowText;

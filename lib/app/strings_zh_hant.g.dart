@@ -2027,7 +2027,16 @@ class StringsZhHant extends StringsZhHans {
   String get mottoShowAvatar => '顯示我的頭像';
 
   @override
-  String get mottoBgMountain => '遠山';
+  String get mottoBgGirl => '油畫女孩';
+
+  @override
+  String get mottoBgBoardwalk => '棧道漫步';
+
+  @override
+  String get mottoBgWindmill => '水邊風車';
+
+  @override
+  String get mottoBgCottage => '塗鴉木屋';
 
   @override
   String get mottoBgPhoto => '我的圖片';
@@ -2036,10 +2045,10 @@ class StringsZhHant extends StringsZhHans {
   String get mottoPickPhoto => '選幾張圖片做背景';
 
   @override
-  String get mottoShowText => '顯示這句話';
+  String get mottoShowText => '顯示我的語錄';
 
   @override
-  String get mottoPhotoClearHint => '不顯示語錄時，照片原樣鋪滿這一塊';
+  String get mottoPhotoClearHint => '不顯示語錄時，圖片原樣鋪滿這一塊';
 
   @override
   String get mottoPhotoHint => '照片淡淡地鋪在底下，不影響看字；可以選幾張，輪流換';

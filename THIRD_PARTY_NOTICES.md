@@ -163,6 +163,7 @@ PDFium 里带的库：FreeType（按 FreeType License 使用）、HarfBuzz、ICU
 | 内容 | 来源 |
 |---|---|
 | 阅读背景图（`assets/paper/*.jpg`，15 张纸纹） | 本项目维护者用豆包 AI 生成后裁切、缩小；每张图片的 JPEG 注释里标明了 AI 生成 |
+| 书架语录的背景插画（`assets/motto/*.jpg`：油画女孩、栈道漫步、水边风车、涂鸦木屋） | 来自 [Pixabay](https://pixabay.com)，按 [Pixabay Content License](https://pixabay.com/service/license-summary/) 使用（免费使用、不要求署名；不得单独转卖或原样再分发图片本身）；转成 JPEG，未作其他修改。这四张图不在本仓库的 Apache-2.0 授权范围内 |
 | 书库的封面和印章（`library/*/cover.jpg`、`library/common/seal.png`、`assets/library/covers/`） | 用 `tools/library/make_cover.py`（Pillow）画的，书名用思源宋体（SIL OFL 1.1，只渲染成图片、不打包字体）；归大备读书，见 NOTICE |
 
 ## 书库的书

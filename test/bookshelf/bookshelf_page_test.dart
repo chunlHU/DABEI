@@ -45,8 +45,8 @@ void main() {
     expect(find.text(S.mottoDefault), findsOneWidget);
     expect(
       tester.widget<MottoBackdrop>(find.byType(MottoBackdrop)).background,
-      MottoBackground.mountain,
-      reason: '默认是远山',
+      MottoBackground.girl,
+      reason: '默认是油画女孩',
     );
     expect(find.text(S.shelfTotal(2)), findsOneWidget);
     expect(find.byType(ReadingNow), findsOneWidget);
@@ -57,10 +57,10 @@ void main() {
     await tester.enterText(find.byType(TextField), '慢慢读，不着急');
     // 第一个开关是"显示我的头像"
     await tester.tap(find.byType(Switch).first, warnIfMissed: false);
-    // 背景换成双色的"勃艮第红"（宣纸、青海波等已经去掉了）
-    expect(find.text('青海波'), findsNothing);
-    expect(find.text('素色'), findsOneWidget);
-    await tester.tap(find.text('勃艮第红'));
+    // 背景换成"水边风车"（以前的远山、素色、双色都去掉了）
+    expect(find.text('远山'), findsNothing);
+    expect(find.text('素色'), findsNothing);
+    await tester.tap(find.text(S.mottoBgWindmill));
     await tester.pump();
     await tester.tap(find.text(S.confirm));
     await tester.runAsync(
@@ -71,7 +71,7 @@ void main() {
     expect(find.byType(AvatarDot), findsNothing);
     expect(
       tester.widget<MottoBackdrop>(find.byType(MottoBackdrop)).background,
-      MottoBackground.burgundy,
+      MottoBackground.windmill,
     );
     await app.unmount(tester);
 

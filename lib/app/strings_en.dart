@@ -2420,10 +2420,16 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get mottoBackground => 'Background';
 
   @override
-  String get mottoBgPlain => 'Plain';
+  String get mottoBgGirl => 'Painting girl';
 
   @override
-  String get mottoBgMountain => 'Mountains';
+  String get mottoBgBoardwalk => 'Boardwalk';
+
+  @override
+  String get mottoBgWindmill => 'Windmills';
+
+  @override
+  String get mottoBgCottage => 'Doodle houses';
 
   @override
   String get mottoBgPhoto => 'My photo';
@@ -2432,10 +2438,10 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get mottoPickPhoto => 'Pick pictures as the background';
 
   @override
-  String get mottoShowText => 'Show the motto';
+  String get mottoShowText => 'Show my motto';
   @override
   String get mottoPhotoClearHint =>
-      'With the motto hidden, the photo fills the block as is';
+      'With the motto hidden, the picture fills the block as is';
   @override
   String get mottoPhotoHint =>
       'Your photos are laid underneath faintly, so the text stays easy to read. Pick several to rotate them.';
