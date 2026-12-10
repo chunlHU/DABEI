@@ -4,13 +4,15 @@ import 'dart:io';
 import 'package:dabeidushu/app/strings.dart';
 import 'package:dabeidushu/app/tablet.dart';
 import 'package:dabeidushu/data/app_paths.dart';
+import 'package:dabeidushu/data/book_repository.dart';
 import 'package:dabeidushu/features/ai/ai_chat_sheet.dart';
 import 'package:dabeidushu/features/ai/ai_config.dart';
 import 'package:dabeidushu/features/ai/ai_dock.dart';
 import 'package:dabeidushu/features/ai/ai_entries.dart';
-import 'package:dabeidushu/features/bookshelf/booklists_page.dart';
 import 'package:dabeidushu/features/bookshelf/bookshelf_page.dart';
 import 'package:dabeidushu/features/bookshelf/library.dart';
+import 'package:dabeidushu/features/bookshelf/shelf_grouping.dart';
+import 'package:dabeidushu/features/bookshelf/shelf_view.dart';
 import 'package:dabeidushu/features/library/library_page.dart';
 import 'package:dabeidushu/features/notes/note_repository.dart';
 import 'package:dabeidushu/features/notes/notes_page.dart';
@@ -19,7 +21,6 @@ import 'package:dabeidushu/features/reader/render/content.dart';
 import 'package:dabeidushu/features/reader/render/layout.dart';
 import 'package:dabeidushu/features/reader/txt_reader_view.dart';
 import 'package:dabeidushu/features/settings/settings_pages.dart';
-import 'package:dabeidushu/features/stats/stats_page.dart';
 import 'package:dabeidushu/features/tablet/tablet_prefs.dart';
 import 'package:dabeidushu/features/tablet/tablet_sidebar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -69,9 +70,11 @@ void main() {
     await lib.setTags('b', ['小说']);
   }
 
-  testWidgets('平板：左边侧栏，没有底部导航；侧栏换页，书单、统计也在右栏里打开', (tester) async {
+  testWidgets('平板：左边侧栏，没有底部导航；侧栏换页；我的书架只列书籍，我的文献只列文献', (tester) async {
     tablet(tester);
     await addBooks();
+    await app.addBook('d', '量子纠缠综述', format: 'pdf', addedAt: 4);
+    await BookRepository(app.db, app.paths).setKind(['d'], 'paper');
     await app.pump(tester);
 
     expect(find.byType(NavigationBar), findsNothing);
@@ -79,9 +82,8 @@ void main() {
     for (final t in [
       S.sideLibrary,
       S.sideShelf,
-      S.sideBooklists,
+      S.sidePapers,
       S.sideNotes,
-      S.sideStats,
       S.sideStates,
       S.sideBookTags,
       S.sideNoteTags,
@@ -103,23 +105,50 @@ void main() {
     expect(find.text('三体'), findsWidgets);
     expect(find.text('活着'), findsWidgets);
     expect(find.text('围城'), findsNothing);
-    // 我的书架：从侧栏过来的筛选回到全部
+    // 书籍状态"全部"：书籍、文献都列
+    await tap(tester, side(S.sideAll));
+    expect(find.text('量子纠缠综述'), findsWidgets);
+    // 我的书架：从侧栏过来的筛选回到全部，只列书籍
     await tap(tester, side(S.sideShelf));
     expect(find.text('围城'), findsWidgets);
-
-    // 统计、书单盖在书架上，但还在右栏：侧栏一直在
-    await tap(tester, side(S.sideStats));
-    expect(find.byType(StatsPage), findsOneWidget);
-    expect(find.byType(TabletSidebar), findsOneWidget);
+    expect(find.text('量子纠缠综述'), findsNothing);
+    // 我的文献：只列文献
+    await tap(tester, side(S.sidePapers));
+    expect(find.text('量子纠缠综述'), findsWidgets);
+    expect(find.text('三体'), findsNothing);
     expect(
-      tester.getTopLeft(find.byType(StatsPage)).dx,
-      greaterThanOrEqualTo(sidebarWidth),
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text(S.sidePapers),
+      ),
+      findsOneWidget,
     );
-    await tap(tester, side(S.sideBooklists));
-    expect(find.byType(BooklistsPage), findsOneWidget);
-    expect(find.byType(StatsPage), findsNothing, reason: '换页时盖着的先关掉');
+
+    // 我的文献换分类方式，我的书架不跟着变（各存一份）
+    final c = ProviderScope.containerOf(
+      tester.element(find.byType(BookshelfPage)),
+    );
+    final view = c.read(shelfViewProvider);
+    await tester.runAsync(
+      () => c
+          .read(paperFiltersProvider.notifier)
+          .set(view, ShelfFilter.defaultFor(ShelfGroupBy.author)),
+    );
+    await tester.pumpAndSettle();
+    expect(c.read(shelfFiltersProvider)[view], ShelfFilters.defaults[view]);
+    await tap(tester, side(S.sideShelf));
+    expect(find.text('三体'), findsWidgets);
+    expect(c.read(paperFiltersProvider)[view]!.by, ShelfGroupBy.author);
+    await tester.runAsync(
+      () => c
+          .read(shelfFiltersProvider.notifier)
+          .set(view, ShelfFilter.defaultFor(ShelfGroupBy.size)),
+    );
+    await tap(tester, side(S.sidePapers));
+    expect(c.read(paperFiltersProvider)[view]!.by, ShelfGroupBy.author);
+    expect(find.text('量子纠缠综述'), findsWidgets);
+
     await tap(tester, side(S.sideNotes));
-    expect(find.byType(BooklistsPage), findsNothing);
     expect(find.byType(AllNotesPage), findsOneWidget);
     await tap(tester, side(S.sideLibrary));
     expect(find.byType(LibraryPage), findsOneWidget);
@@ -161,10 +190,10 @@ void main() {
     final c = ProviderScope.containerOf(
       tester.element(find.byType(SettingsPage)),
     );
-    await c.read(tabletPrefsProvider.notifier).move(SidebarGroup.pages, 4, 0);
+    await c.read(tabletPrefsProvider.notifier).move(SidebarGroup.pages, 3, 0);
     await tester.pumpAndSettle();
     expect(
-      tester.getTopLeft(side(S.sideStats)).dy,
+      tester.getTopLeft(side(S.sideNotes)).dy,
       lessThan(tester.getTopLeft(side(S.sideLibrary)).dy),
     );
     await app.unmount(tester);

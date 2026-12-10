@@ -4,7 +4,9 @@ import 'package:dabeidushu/features/pdf/engine/pdf_engine.dart';
 import 'package:dabeidushu/features/pdf/pdf_ink.dart';
 import 'package:dabeidushu/features/pdf/pdf_paper_meta.dart';
 import 'package:dabeidushu/features/pdf/pdf_prefs.dart';
+import 'package:dabeidushu/features/pdf/pdf_side_notes.dart';
 import 'package:dabeidushu/features/pdf/pdf_surface.dart';
+import 'package:dabeidushu/features/pdf/pdf_tools.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -29,6 +31,8 @@ void main() {
       expect(t.textIn(const Rect.fromLTRB(0, 0, 0.5, 1)), '甲乙\n戊己');
       expect(t.textIn(const Rect.fromLTRB(0.5, 0, 1, 1)), '丙丁');
       expect(t.textIn(const Rect.fromLTRB(0, 0.5, 1, 1)), '');
+      // 套索这类不规则形状：只看中心点在不在形状里
+      expect(t.textWhere((c) => c.dx < 0.15), '甲\n戊');
       expect(t.isEmpty, isFalse);
       expect(const PdfPageText(' \n', []).isEmpty, isTrue);
     });
@@ -92,15 +96,68 @@ void main() {
   });
 
   test('PDF 阅读设置：存取、范围', () {
-    const p = PdfPrefs(scroll: true, notesLeft: true, autoSpeed: 7);
+    const p = PdfPrefs(
+      scroll: true,
+      horizontal: true,
+      notesLeft: true,
+      autoSpeed: 7,
+    );
     final back = PdfPrefs.fromJson(p.toJson());
     expect(back.scroll, isTrue);
+    expect(back.horizontal, isTrue);
+    expect(const PdfPrefs().horizontal, isFalse);
     expect(back.notesLeft, isTrue);
     expect(back.autoSpeed, 7);
     final wild = PdfPrefs.fromJson({'toolOpacity': 0.01, 'autoSpeed': 99});
     expect(wild.toolOpacity, greaterThanOrEqualTo(0.3));
     expect(wild.autoSpeed, 10);
     expect(PdfPrefs.fromJson(const {}).toolsExpanded, isTrue);
+    expect(PdfPrefs.fromJson(const {}).toolsVertical, isTrue);
+    expect(
+      PdfPrefs.fromJson(const PdfPrefs(toolsVertical: false).toJson())
+          .toolsVertical,
+      isFalse,
+    );
+  });
+
+  test('平板笔记栏设置：宽度比例有上下限；横竖屏各记各的样子', () {
+    const d = PdfPrefs();
+    expect(d.notesModeFor(portrait: false), PdfNotesMode.open);
+    expect(d.notesModeFor(portrait: true), PdfNotesMode.folded);
+    expect(d.notesPageOnly, isTrue);
+    final back = PdfPrefs.fromJson(
+      d
+          .copyWith(
+            notesRatio: 0.5,
+            notesMode: PdfNotesMode.closed,
+            notesPageOnly: false,
+          )
+          .toJson(),
+    );
+    expect(back.notesRatio, 0.5);
+    expect(back.notesMode, PdfNotesMode.closed);
+    expect(back.notesModePortrait, PdfNotesMode.folded);
+    expect(back.notesPageOnly, isFalse);
+    final wild = PdfPrefs.fromJson(const {'notesRatio': 3, 'notesMode': 'x'});
+    expect(wild.notesRatio, PdfPrefs.maxNotesRatio);
+    expect(wild.notesMode, PdfNotesMode.open);
+    // 展开时的宽度：按比例，但不窄于最窄
+    expect(PdfNotesSplit.openWidth(1200, 0.36), closeTo(432, 0.01));
+    expect(PdfNotesSplit.openWidth(600, 0.22), PdfNotesSplit.minWidth);
+  });
+
+  test('套索：外框、封口的形状', () {
+    const pts = [Offset(0.2, 0.1), Offset(0.6, 0.3), Offset(0.3, 0.5)];
+    expect(lassoBounds(pts), const Rect.fromLTRB(0.2, 0.1, 0.6, 0.5));
+    expect(lassoBounds(const []), Rect.zero);
+    final path = lassoPath(
+      pts,
+      const Rect.fromLTRB(0.2, 0.1, 0.6, 0.5),
+      const Size(40, 40),
+    );
+    // 三角形里面的点算，外框角上的点不算
+    expect(path.contains(const Offset(15, 20)), isTrue);
+    expect(path.contains(const Offset(38, 38)), isFalse);
   });
 
   group('文献信息', () {

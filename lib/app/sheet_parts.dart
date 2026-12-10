@@ -50,10 +50,15 @@ class SheetRow extends StatelessWidget {
     required this.child,
     this.scroll = false,
     this.height = 50,
+    this.labelWidth = 44,
   });
 
   final String label;
   final double height;
+
+  /// 左边名字占的宽度：名字都是两个字时 44 就够；更长的名字给宽一点。
+  /// 再放不下（英文）就缩小字，不折成两行
+  final double labelWidth;
   final Widget child;
 
   /// 窄屏放不下时可以左右滑（一排小块）
@@ -65,13 +70,19 @@ class SheetRow extends StatelessWidget {
     child: Row(
       children: [
         SizedBox(
-          width: 44,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 13,
-              letterSpacing: 1,
-              color: context.palette.inkSoft,
+          width: labelWidth,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                fontSize: 13,
+                letterSpacing: 1,
+                color: context.palette.inkSoft,
+              ),
             ),
           ),
         ),

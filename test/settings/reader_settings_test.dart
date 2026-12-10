@@ -2,8 +2,9 @@ import 'dart:convert';
 
 import 'package:dabeidushu/data/app_paths.dart';
 import 'package:dabeidushu/data/providers.dart';
+import 'package:dabeidushu/features/reader/render/layout.dart';
 import 'package:dabeidushu/features/settings/reader_settings.dart';
-import 'package:flutter/services.dart' show Brightness;
+import 'package:flutter/services.dart' show Brightness, Offset;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -56,6 +57,29 @@ void main() {
       380,
     );
     expect(s.typography(Brightness.light, systemWeight: 380).fontWeight, 450);
+    expect(
+      s.typography(Brightness.light, systemWeight: 380).fakeBold,
+      0,
+      reason: '系统字体不叠画',
+    );
+    // 下载的字体只有常规体：字重不变，按档叠画加粗，默认档就加粗一点
+    for (final level in [0, 1, 2]) {
+      final t = const ReaderSettings()
+          .copyWith(fontWeight: level)
+          .typography(Brightness.light, fontFamily: 'dabei_kai');
+      expect(t.fontWeight, 400);
+      expect(t.fakeBold, level + 1);
+      expect(t.boldPasses, isNotEmpty);
+    }
+    final passes = [
+      for (final level in [1, 2, 3])
+        ReaderTypography(fakeBold: level).boldPasses,
+    ];
+    double reach(List<Offset> p) =>
+        p.fold(0.0, (a, o) => a + o.dx.abs() + o.dy.abs());
+    expect(reach(passes[0]), lessThan(reach(passes[1])));
+    expect(reach(passes[1]), lessThan(reach(passes[2])));
+    expect(const ReaderTypography().boldPasses, isEmpty);
     expect(const ReaderSettings().letterSpacing, 0.02);
     expect(
       ReaderSettings.fromJson({'letterSpacing': 0.07}).letterSpacing,

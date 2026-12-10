@@ -2,7 +2,7 @@ name: dabeidushu
 description: "大备读书：本地电子书阅读器"
 publish_to: 'none'
 
-version: 0.9.9+909
+version: 0.9.10+910
 
 environment:
   sdk: ^3.14.0
@@ -49,6 +49,8 @@ flutter:
         - asset: assets/fonts/Inter-Latin.ttf
   assets:
     - assets/fonts/Inter-OFL.txt
+    # 正文字体页上每种字体名字的小图（tools/fonts/make_name_images.py 用各字体自己画的，没下载时显示样子）
+    - assets/fonts/names/
     # PDFium 和它带的库的许可证全文（来自 pdfium-binaries 发布包，在"开源许可"里列出）
     - assets/licenses/pdfium/
     # 阅读背景图（纸纹）：去掉了生成工具的水印、缩到约 800×1300，共约 1.6 MB

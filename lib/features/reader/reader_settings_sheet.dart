@@ -255,6 +255,7 @@ class _QuickSettingsState extends ConsumerState<_QuickSettings> {
                     for (final (m, name) in [
                       (PageTurnMode.slide, S.turnSlide),
                       (PageTurnMode.cover, S.turnCover),
+                      (PageTurnMode.curl, S.turnCurl),
                       (PageTurnMode.scroll, S.turnScrollShort),
                     ])
                       SheetPill(
@@ -479,14 +480,31 @@ class _FontChips extends ConsumerWidget {
           SheetPill(
             selected: current == null || readerFontOf(current) == null,
             onTap: () => onPick(null),
-            child: Text(S.fontSystem),
+            child: Text(S.fontSystemFull),
           ),
-          for (final f in readerFonts)
+          for (final f in quickFonts(store, current))
             SheetPill(
               selected: current == f.id,
               onTap: () => unawaited(_pick(context, store, f)),
               child: _FontLabel(font: f, store: store),
             ),
+          // 其余的字体到"正文字体"页里按分类挑
+          SheetPill(
+            selected: false,
+            onTap: () => unawaited(
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const FontsPage()),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(S.fontMore),
+                const SizedBox(width: 2),
+                const Icon(Icons.chevron_right_rounded, size: 14),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -519,7 +537,7 @@ class _FontLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final st = store.status(font);
     final text = Text(
-      builtinLabel(font.short),
+      builtinLabel(font.name),
       style: TextStyle(fontFamily: store.isLoaded(font) ? font.family : null),
     );
     if (st.busy) {

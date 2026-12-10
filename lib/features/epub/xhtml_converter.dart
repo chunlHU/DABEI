@@ -162,21 +162,12 @@ const _indented = {'blockquote': 2.0, 'li': 2.0, 'dd': 2.0};
 /// 大备书库的书（大备读书自己做的公版书）用固定的 class 标出段落的作用，阅读器按大备的版式显示，
 /// 统一排版和书籍自带样式两种方式下都一样——书的 CSS 只给别的阅读器看。
 ///
-/// 段落：`db-title` 篇名、`db-sub` 篇名下的小字、`db-cn` 章号、`db-motto-head` / `db-motto` 篇末寄语、
+/// 段落：`db-title` 篇名（和别的书一样按这本书的标题样式装饰）、`db-sub` 篇名下的小字、
 /// `db-note` 大备注释、`db-big` / `db-line` / `db-small` 扉页和结尾页上的大字、中字、小字、
 /// `db-seal` 印章图片。行内：`db-spk` 说话人、`db-accent` 强调色、`db-faint` 淡色、`db-key` 着重。
 /// `<hr class="db-rule">`：居中的一小段细线。`<body class="db-page">`：这一页上下居中（扉页、结尾页）。
 const dabeiBlockStyles = <String, BlockStyle>{
-  'db-title': BlockStyle(
-    role: BlockRole.title,
-    align: TextAlign.center,
-    indent: 0,
-    fontScale: 1.75,
-    tracking: 0.32,
-    before: 1.4,
-    after: 0.35,
-    fixed: true,
-  ),
+  'db-title': BlockStyle.title,
   'db-sub': BlockStyle(
     align: TextAlign.center,
     indent: 0,
@@ -185,33 +176,6 @@ const dabeiBlockStyles = <String, BlockStyle>{
     tracking: 0.32,
     before: 0,
     after: 2.4,
-  ),
-  'db-cn': BlockStyle(
-    align: TextAlign.left,
-    indent: 0,
-    fontScale: 0.68,
-    tone: TextTone.faint,
-    tracking: 0.16,
-    before: 1.5,
-    after: 0.25,
-  ),
-  'db-motto-head': BlockStyle(
-    align: TextAlign.center,
-    indent: 0,
-    fontScale: 0.7,
-    tone: TextTone.faint,
-    tracking: 0.5,
-    before: 2.6,
-    after: 0.7,
-  ),
-  'db-motto': BlockStyle(
-    align: TextAlign.center,
-    indent: 0,
-    fontScale: 0.94,
-    tone: TextTone.accent,
-    tracking: 0.08,
-    before: 0,
-    after: 0.3,
   ),
   'db-note': BlockStyle(
     indent: 0,
@@ -253,6 +217,9 @@ const dabeiBlockStyles = <String, BlockStyle>{
     imageWidth: 3,
   ),
 };
+
+/// 不再显示的大备书库段落：章号、篇末寄语（旧版书里还有）
+const dabeiDropped = {'db-cn', 'db-motto-head', 'db-motto'};
 
 /// 大备书库的行内 class：颜色、相对字号、加粗
 const _dabeiRuns = <String, (TextTone, double, bool)>{
@@ -567,6 +534,8 @@ class _Converter {
     if (decls['display'] == 'none' || e.attributes.containsKey('hidden')) {
       return;
     }
+    // 大备书库早先的版本里有章号（"一之一"）和篇末寄语，现在不显示了（书架上的旧版也一样）
+    if (e.classes.any(dabeiDropped.contains)) return;
 
     switch (tag) {
       case 'br':

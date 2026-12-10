@@ -4,13 +4,10 @@ import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/sheet_parts.dart';
 import '../../app/strings.dart';
-import '../../app/theme.dart';
 import 'marks.dart';
 import 'note_entry.dart';
-import 'note_labels.dart';
-import 'note_tiles.dart' show noteTintOf;
+import 'note_select_popup.dart';
 
 /// 选中文字之后能做的事
 class SelectionActions {
@@ -21,13 +18,19 @@ class SelectionActions {
     required this.onExcerpt,
     required this.onCopy,
     required this.onMarkAd,
-    this.onListen,
+    this.lastMark = (MarkStyle.line, MarkColor.red),
+    this.onAsk,
     this.onTranslate,
     this.onClear,
+    this.editingMark = false,
   });
 
-  /// 划直线、波浪线、高亮（直接点某个颜色）
+  /// 划直线、波浪线、高亮。浮动菜单里点"划线"先用 [lastMark] 划上（选区不收起），
+  /// 再在上面一排换样式、换颜色时又调一次（换掉刚划的那条）
   final void Function(MarkStyle style, MarkColor color) onMark;
+
+  /// 上一次划线用的样式和颜色
+  final (MarkStyle, MarkColor) lastMark;
   final VoidCallback onTextNote;
   final VoidCallback onVoiceNote;
 
@@ -38,14 +41,17 @@ class SelectionActions {
   /// 标为广告（直接加成净化规则，不用再编辑）
   final VoidCallback onMarkAd;
 
-  /// 从这里听
-  final VoidCallback? onListen;
+  /// 问 AI：打开"问这本书"，选中的文字作为引用；没设置 AI 等情况下为 null
+  final VoidCallback? onAsk;
 
   /// 翻译：交给手机里的翻译应用（不联网、不接 SDK）；不支持时为 null
   final VoidCallback? onTranslate;
 
   /// 清除选中处的划线（选中的地方有划线时才有）
   final VoidCallback? onClear;
+
+  /// 点的是已有的划线（选区就是那条划线）："划线"换成"删除划线"
+  final bool editingMark;
 }
 
 /// 选文字：像截屏点选一样——
@@ -53,7 +59,7 @@ class SelectionActions {
 /// - 点一下没选中的字：选中整段；点已选中的字：取消那一句；可以选好几段
 /// - 按住上下拖动：拖过的段落整段选上（左右铺满）
 /// - 右边两个淡淡的小箭头翻上一页 / 下一页，可以跨页接着选
-/// - 选中后底部拉出操作面板（和阅读设置面板一样的样式）：标记（划线、波浪线、高亮，直接点颜色）、笔记、操作
+/// - 选中后在选区旁边浮出和"长按拖选"一样的深色菜单（[SelectionMenu]）
 ///
 /// 选中的字、整页的蒙层（像截图）由阅读页画在页面里（跟着页面走）；这一层只管手势、拖动的框和按钮。
 class TextSelectOverlay extends StatefulWidget {
@@ -67,8 +73,12 @@ class TextSelectOverlay extends StatefulWidget {
     required this.onCancel,
     required this.actions,
     required this.cancelRect,
+    this.selectionBounds,
     this.dark = false,
   });
+
+  /// 选中的字在这一屏上占的范围（这一层的坐标）：浮动菜单放在它上面或下面；不在屏幕上时为 null
+  final Rect? selectionBounds;
 
   /// 选了多少字（0 = 还没选）
   final int selectedChars;
@@ -205,11 +215,18 @@ class TextSelectOverlayState extends State<TextSelectOverlay> {
               ),
             ),
             if (selected && !_dragging)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: _ActionBar(actions: widget.actions),
+              Positioned.fill(
+                child: CustomSingleChildLayout(
+                  delegate: SelectionMenuLayout(
+                    top: widget.selectionBounds?.top ?? size.height,
+                    bottom: widget.selectionBounds?.bottom ?? size.height,
+                    centerX: null,
+                    safeTop: top + 52,
+                    safeBottom: MediaQuery.paddingOf(context).bottom,
+                    below: 0,
+                  ),
+                  child: SelectionMenu(actions: widget.actions),
+                ),
               )
             else if (!selected)
               Positioned.fromRect(
@@ -263,323 +280,6 @@ class _BandPainter extends CustomPainter {
   bool shouldRepaint(_BandPainter old) => old.band != band;
 }
 
-/// 底部操作面板：两行五列、十个一样大的格子，用底色区分——
-/// 听书 / 广告、复制 / 翻译（淡灰），文字笔记 / 语音笔记（和"跳到原文"一样的绿），
-/// 下划线 / 波浪线、高亮（"划线"笔记的淡蓝；点一下用第一个颜色，按住用第二个颜色），
-/// 摘录（和"摘录"笔记一样的明黄）。广告、摘录写字，其余是图标。选中处有划线时，顶上右边多一个"清除划线"。
-class _ActionBar extends StatelessWidget {
-  const _ActionBar({required this.actions});
-
-  final SelectionActions actions;
-
-  @override
-  Widget build(BuildContext context) {
-    final a = actions;
-    final p = context.palette;
-    final neutral = p.raised;
-    // 下划线、波浪线、高亮：笔记里"划线"类别的那种淡蓝
-    final markBlue = noteTintOf(context, markNoteColor);
-    // 笔记两格和"跳到原文"一样的绿；摘录和"摘录"笔记卡片一样的颜色（明黄）
-    final green = p.accent;
-    final onGreen = Theme.of(context).colorScheme.onPrimary;
-    final excerpt = noteTintOf(context, NoteColor.ochre);
-    void mark(MarkStyle style, int which) {
-      final colors = MarkColor.choicesFor(style);
-      a.onMark(style, colors[min(which, colors.length - 1)]);
-    }
-
-    Widget markCell(MarkStyle style, String label) => _Cell(
-      label: label,
-      hint: S.selectMarkHint,
-      color: markBlue,
-      onTap: () => mark(style, 0),
-      onLongPress: () => mark(style, 1),
-      child: SizedBox.square(
-        dimension: 30,
-        child: CustomPaint(
-          painter: _StyleIconPainter(style: style, ink: p.ink),
-        ),
-      ),
-    );
-
-    // 两行五列：听书 / 广告、复制 / 翻译、文字笔记 / 语音笔记、下划线 / 波浪线、高亮 / 摘录
-    final columns = <(Widget, Widget)>[
-      (
-        _Cell(
-          label: S.selectListen,
-          color: neutral,
-          onTap: a.onListen,
-          child: Icon(Icons.headphones_outlined, size: 21, color: p.ink),
-        ),
-        _Cell.text(S.selectAd, color: neutral, onTap: a.onMarkAd),
-      ),
-      (
-        _Cell(
-          label: S.copy,
-          color: neutral,
-          onTap: a.onCopy,
-          child: Icon(Icons.copy_rounded, size: 20, color: p.ink),
-        ),
-        _Cell(
-          label: S.selectTranslate,
-          color: neutral,
-          onTap: a.onTranslate,
-          child: Icon(Icons.translate_rounded, size: 21, color: p.ink),
-        ),
-      ),
-      (
-        _Cell(
-          label: S.selectNoteTextFull,
-          color: green,
-          onTap: a.onTextNote,
-          child: Icon(Icons.edit_note_rounded, size: 24, color: onGreen),
-        ),
-        _Cell(
-          label: S.selectNoteVoiceFull,
-          color: green,
-          onTap: a.onVoiceNote,
-          child: Icon(Icons.mic_none_rounded, size: 22, color: onGreen),
-        ),
-      ),
-      (
-        markCell(MarkStyle.line, S.markLine),
-        markCell(MarkStyle.wave, S.markWave),
-      ),
-      (
-        markCell(MarkStyle.highlight, S.markHighlight),
-        _Cell.text(S.selectExcerpt, color: excerpt, onTap: a.onExcerpt),
-      ),
-    ];
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 1, end: 0),
-      duration: const Duration(milliseconds: 180),
-      curve: Curves.easeOutCubic,
-      builder: (context, t, child) =>
-          FractionalTranslation(translation: Offset(0, t), child: child),
-      child: Container(
-        decoration: sheetDecoration(context),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  height: 13,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      const Positioned.fill(child: SheetHandle()),
-                      if (a.onClear != null)
-                        Positioned(
-                          right: 0,
-                          top: -6,
-                          child: _ClearButton(onTap: a.onClear!),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 10),
-                for (final row in [0, 1]) ...[
-                  if (row > 0) const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      for (final (i, c) in columns.indexed) ...[
-                        if (i > 0) const SizedBox(width: 8),
-                        Expanded(child: row == 0 ? c.$1 : c.$2),
-                      ],
-                    ],
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// 操作区的一格：大小都一样，底色区分用途；图标或者两个字
-class _Cell extends StatelessWidget {
-  const _Cell({
-    required this.label,
-    required this.color,
-    required this.onTap,
-    required this.child,
-    this.onLongPress,
-    this.hint,
-  });
-
-  /// 只有字的一格（广告、复制、翻译、摘录）
-  _Cell.text(this.label, {required this.color, required this.onTap})
-    : onLongPress = null,
-      hint = null,
-      child = _CellText(label);
-
-  final String label;
-  final Color color;
-  final VoidCallback? onTap;
-  final VoidCallback? onLongPress;
-  final String? hint;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final enabled = onTap != null;
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: label,
-      hint: hint,
-      excludeSemantics: true,
-      child: Opacity(
-        opacity: enabled ? 1 : 0.4,
-        child: Material(
-          color: color,
-          borderRadius: BorderRadius.circular(12),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: onTap,
-            onLongPress: onLongPress,
-            child: SizedBox(height: 50, child: Center(child: child)),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CellText extends StatelessWidget {
-  const _CellText(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 2),
-    child: FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Text(
-        text,
-        maxLines: 1,
-        style: TextStyle(
-          fontSize: 14.5,
-          letterSpacing: 1,
-          color: context.palette.ink,
-        ),
-      ),
-    ),
-  );
-}
-
-/// 画"A"和下面的标记
-class _StyleIconPainter extends CustomPainter {
-  _StyleIconPainter({required this.style, required this.ink});
-
-  final MarkStyle style;
-  final Color ink;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final tp = TextPainter(
-      text: TextSpan(
-        text: 'A',
-        style: TextStyle(
-          fontSize: h * 0.46,
-          height: 1,
-          color: ink,
-          fontWeight: AppWeights.medium,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    final top = h * 0.24;
-    final left = (w - tp.width) / 2;
-    if (style == MarkStyle.highlight) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(w * 0.27, h * 0.2, w * 0.46, h * 0.56),
-          const Radius.circular(3),
-        ),
-        Paint()..color = MarkColor.yellow.color,
-      );
-    }
-    tp.paint(canvas, Offset(left, top));
-    tp.dispose();
-    if (style == MarkStyle.highlight) return;
-    final y = h * 0.76;
-    final line = Paint()
-      ..color = style == MarkStyle.line
-          ? MarkColor.red.color
-          : MarkColor.blue.color
-      ..strokeWidth = 1.6
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-    final l = w * 0.3, r = w * 0.7;
-    if (style == MarkStyle.line) {
-      canvas.drawLine(Offset(l, y), Offset(r, y), line);
-    } else {
-      final path = Path()..moveTo(l, y);
-      const n = 3;
-      final step = (r - l) / n;
-      for (var i = 0; i < n; i++) {
-        path.quadraticBezierTo(
-          l + step * i + step / 2,
-          y + (i.isEven ? -2.2 : 2.2),
-          l + step * (i + 1),
-          y,
-        );
-      }
-      canvas.drawPath(path, line);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_StyleIconPainter old) =>
-      old.style != style || old.ink != ink;
-}
-
-/// 顶上右边的"清除划线"
-class _ClearButton extends StatelessWidget {
-  const _ClearButton({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return Semantics(
-      button: true,
-      label: S.selectClear,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: ExcludeSemantics(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.format_clear_rounded, size: 15, color: p.inkSoft),
-                const SizedBox(width: 3),
-                Text(
-                  S.selectClear,
-                  style: TextStyle(fontSize: 12, color: p.inkSoft),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// 翻页的小箭头：淡淡的，不挡字
 class _PageArrow extends StatelessWidget {
   const _PageArrow({required this.up, required this.dark, required this.onTap});
 

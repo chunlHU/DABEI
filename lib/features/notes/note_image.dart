@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -84,6 +85,108 @@ class NoteImage extends ConsumerWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// PDF 笔记已经有原文誊写（提取了文字或 AI 誊写过）：原文图片不再占一大块，
+/// 卡片上只用字，图片缩成右上角的小图
+bool noteImageAsThumb(Note n) => noteHasImage(n) && n.quote.trim().isNotEmpty;
+
+/// 原文图片的小缩略图：点一下弹出大图（可以双指放大）
+class NoteThumb extends ConsumerWidget {
+  const NoteThumb(this.note, {super.key, this.size = 48});
+
+  final Note note;
+  final double size;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
+    return Semantics(
+      button: true,
+      label: S.noteImagePreview,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => unawaited(showNoteImage(context, note)),
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: p.paper,
+            borderRadius: BorderRadius.circular(5),
+            border: Border.all(color: p.hairline, width: hairlineWidth * 1.5),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: NoteImage(
+            note,
+            maxHeight: size,
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 原文图片铺满整个屏幕看（黑底），双指放大、拖动都在整个屏幕范围里；点一下或返回关掉
+Future<void> showNoteImage(BuildContext context, Note note) =>
+    Navigator.of(context, rootNavigator: true).push(
+      PageRouteBuilder<void>(
+        opaque: false,
+        barrierColor: Colors.black,
+        barrierDismissible: true,
+        barrierLabel: MaterialLocalizations.of(context).closeButtonTooltip,
+        transitionDuration: const Duration(milliseconds: 160),
+        reverseTransitionDuration: const Duration(milliseconds: 120),
+        pageBuilder: (ctx, _, _) => _NoteImageViewer(note),
+        transitionsBuilder: (_, a, _, child) =>
+            FadeTransition(opacity: a, child: child),
+      ),
+    );
+
+class _NoteImageViewer extends StatelessWidget {
+  const _NoteImageViewer(this.note);
+
+  final Note note;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    return Material(
+      color: Colors.black,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          GestureDetector(
+            onTap: () => Navigator.pop(context),
+            // 整个屏幕都是缩放区域：放大后可以拖到屏幕边上看，不局限在一个小框里
+            child: InteractiveViewer(
+              minScale: 1,
+              maxScale: 6,
+              child: SizedBox.expand(
+                child: Center(
+                  child: NoteImage(
+                    note,
+                    maxHeight: size.height,
+                    alignment: Alignment.center,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: MediaQuery.paddingOf(context).top + 8,
+            right: 8,
+            child: IconButton(
+              tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+              onPressed: () => Navigator.pop(context),
+              icon: const Icon(Icons.close_rounded, color: Colors.white),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

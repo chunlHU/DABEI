@@ -16,7 +16,9 @@ import '../../data/providers.dart';
 import '../../platform/share_channel.dart';
 import '../notes/marks.dart';
 import '../notes/note_entry.dart';
+import '../notes/note_export.dart' show showNoteCardSheet;
 import '../notes/note_labels.dart';
+import '../notes/note_pen_fab.dart';
 import '../notes/note_repository.dart';
 import '../notes/note_select.dart';
 import '../notes/note_select_popup.dart';
@@ -391,10 +393,11 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       _showFootnote(page, note.$1, note.$2);
       return true;
     }
-    final hits = [
+    // 点在记了笔记的字上：打开那条笔记（几条叠在一起时打开本书笔记）
+    final hits = {
       for (final (n, r) in _notesOn(page))
-        if (r.inflate(16).contains(point)) n,
-    ];
+        if (r.inflate(2).contains(point)) n.id: n,
+    }.values.toList();
     if (hits.length == 1) {
       unawaited(showNoteSheet(context, hits.single));
       return true;
@@ -403,11 +406,76 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       showBookNotes();
       return true;
     }
+    if (_selectMark(page, point)) return true;
     final hidden = page.layout.markerAt(page.page, point);
     if (hidden == null) return false;
     unawaited(_showHidden(hidden));
     return true;
   }
+
+  /// 点在一条划线上：选中这条划线（一次划的几段一起），浮出和选文字一样的菜单，"划线"换成"删除划线"
+  bool _selectMark(PageRef page, Offset point) {
+    if (_marksByPara.isEmpty) return false;
+    final hit = page.layout.charAt(page.page, point);
+    if (hit == null) return false;
+    final (k, char) = hit;
+    final para = page.layout.paragraphs[k];
+    if (para.generated) return false;
+    final spine = noteSpineOf(page);
+    final tapped = (_marksByPara[(spine, para.offset)] ?? const <TextMark>[])
+        .where((m) {
+          final (s, e) = markRange(m.anchor!, para.text.length);
+          return s <= char && char < e;
+        })
+        .firstOrNull;
+    if (tapped == null) return false;
+    // 一次划的几段：同一时间、同样式、同颜色、同一章
+    final group = [
+      for (final m in _textMarks)
+        if (m.anchor case final a?
+            when a.spine == spine &&
+                m.createdAt == tapped.createdAt &&
+                m.style == tapped.style &&
+                m.color == tapped.color)
+          m,
+    ];
+    final paras = page.layout.paragraphs;
+    int? indexOf(int offset) {
+      final i = paras.indexWhere((p) => !p.generated && p.offset == offset);
+      return i < 0 ? null : i;
+    }
+
+    _SpanEnd? lo, hi;
+    for (final m in group) {
+      final a = m.anchor!;
+      final i = indexOf(a.start.offset);
+      if (i == null) continue;
+      final (s, e) = markRange(a, paras[i].text.length);
+      final from = (page: page, para: i, pos: s);
+      final to = (page: page, para: i, pos: e);
+      if (lo == null || _cmpEnd(from, lo) < 0) lo = from;
+      if (hi == null || _cmpEnd(to, hi) > 0) hi = to;
+    }
+    if (lo == null || hi == null || _cmpEnd(lo, hi) >= 0) return false;
+    unawaited(HapticFeedback.selectionClick());
+    hideToast();
+    _wordLo = _lo = lo;
+    _wordHi = _hi = hi;
+    _spanDragging = false;
+    _handle = null;
+    _span = true;
+    _editingMark = true;
+    final at = turnKey.currentState?.layerPointOf(page, point);
+    _spanAnchor = at == null
+        ? null
+        : Rect.fromCenter(center: at, width: 0, height: 24);
+    selectingNote = true;
+    _applySpan();
+    return true;
+  }
+
+  /// 点划线选中时，两头都不在这一屏上：菜单对着点的地方放
+  Rect? _spanAnchor;
 
   /// 正文按书籍自带的样式显示（EPUB 阅读页覆盖）：这时章节标题、章末不加装饰
   bool usesBookStyle(ReaderSettings s) => false;
@@ -454,10 +522,10 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   /// 这本书的笔记（实时更新）
   List<Note> _notes = const [];
 
-  /// 每一页上的笔记标记（按页缓存，笔记变了清空）
+  /// 每一页上记了笔记的字（按页缓存，笔记变了清空）
   final _noteMarkCache = <String, List<(Note, Rect)>>{};
 
-  /// 这一页要画的笔记标记（页面坐标）
+  /// 这一页记了笔记的字（页面坐标，一行一个框）：底下画一排小点
   List<Rect> noteMarks(PageRef page) => [
     for (final (_, r) in _notesOn(page)) r,
   ];
@@ -466,22 +534,40 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     if (_notes.isEmpty) return const [];
     if (_noteMarkCache.length > 64) _noteMarkCache.clear();
     return _noteMarkCache.putIfAbsent(page.key, () {
+      final layout = page.layout;
       final spine = noteSpineOf(page);
-      return [
+      final notes = [
         for (final n in _notes)
-          // 划线自动记的笔记（没写想法）不另画笔记标记：划线本身就看得见
+          // 划线自动记的笔记（没写想法）不另画：划线本身就看得见
           if (n.hasText || !n.tagList.contains(markNoteTag))
-            if (n.anchor case final a? when a.spine == spine)
-              if (page.layout.noteMarkRect(
-                    page.page,
-                    a.end.offset,
-                    // 止点不含：标记画在最后一个字那一行
-                    max(0, a.end.char - 1),
-                    a.end.len,
-                  )
-                  case final r?)
-                (n, r),
+            if (n.anchor case final a? when a.spine == spine) (n, a),
       ];
+      if (notes.isEmpty) return const [];
+      final out = <(Note, Rect)>[];
+      final seen = <int>{};
+      for (final f in page.page.fragments) {
+        if (!seen.add(f.para)) continue;
+        final p = layout.paragraphs[f.para];
+        if (p.painter == null || p.generated) continue;
+        final len = p.text.length;
+        for (final (n, a) in notes) {
+          if (p.offset < a.start.offset || p.offset > a.end.offset) continue;
+          final s = p.offset == a.start.offset
+              ? scaledChar(a.start.char, a.start.len, len)
+              : 0;
+          final e = p.offset == a.end.offset
+              ? scaledChar(a.end.char, a.end.len, len)
+              : len;
+          if (e <= s) continue;
+          for (final r in layout.selectionBoxes(page.page, (
+            start: (f.para, s),
+            end: (f.para, e),
+          ))) {
+            out.add((n, r));
+          }
+        }
+      }
+      return out;
     });
   }
 
@@ -493,6 +579,9 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   /// 选中的文字；拖动中显示 [_preview]（松手后才算数）
   ReaderSelection _selection = ReaderSelection();
   ReaderSelection? _preview;
+
+  /// 选区是点了一条已有的划线得来的：菜单里"划线"换成"删除划线"
+  bool _editingMark = false;
 
   /// 选过的段落里哪些是标题（标为广告时跳过）
   final _titleParas = <(int, int)>{};
@@ -527,6 +616,18 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   }
 
   void _endSelecting() {
+    // 选区里划过线（可能换过样式）：没有划线了的"划线"笔记现在去掉
+    if (_markSnapshot != null) {
+      _markSnapshot = null;
+      final marks = ref.read(markRepositoryProvider);
+      final notes = ref.read(noteRepositoryProvider);
+      unawaited(
+        ref
+            .read(appDatabaseProvider)
+            .transaction(() => marks.dropEmptyMarkNotes(bookId, notes)),
+      );
+    }
+    _editingMark = false;
     _selection = ReaderSelection();
     _preview = null;
     _dragBands = const {};
@@ -536,6 +637,7 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     _spanDragging = false;
     _handle = null;
     _wordLo = _wordHi = _lo = _hi = null;
+    _spanAnchor = null;
     _selectionChanged();
   }
 
@@ -627,6 +729,7 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
               onHandleStart: _handleStart,
               onHandleMove: _handleMove,
               onHandleEnd: _handleEnd,
+              anchor: _spanAnchor,
             ),
           ),
         ];
@@ -647,12 +750,31 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
             ),
             dark: theme.dark,
             actions: actions,
+            selectionBounds: _preview == null ? _selectionBounds() : null,
           ),
         ),
       ];
     }
     if (!showNoteIcon || menu) return const [];
-    // 小笔画在页面上（跟着翻页），这里只放透明的点击区域。
+    // 平板：浮在书页上的小圆按钮，可以拖动
+    if (isTabletLayout(context)) {
+      return [
+        Positioned.fill(
+          child: NotePenLayer(
+            onTap: _startSelecting,
+            left: s.penLeft,
+            y: s.penY,
+            dark: theme.dark,
+            onMoved: (left, y) => unawaited(
+              ref
+                  .read(readerSettingsProvider.notifier)
+                  .change((s) => s.copyWith(penLeft: left, penY: y)),
+            ),
+          ),
+        ),
+      ];
+    }
+    // 手机：小笔画在页面上（跟着翻页），这里只放透明的点击区域。
     // 两页并排时只画在右页上（右边空着时画在左页上）
     final cur = pager?.current;
     final onRight = cur != null && pager!.rightOf(cur) != null;
@@ -664,14 +786,20 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     ];
   }
 
-  /// 选中文字后能做的事（底部操作区和浮动菜单共用）
+  /// 选中文字后能做的事（三种选文字方式的浮动菜单共用）
   SelectionActions _selectionActions(
     List<({int? spine, int offset, int start, int end, int len})> pieces,
   ) => SelectionActions(
-    onMark: (style, color) => unawaited(_applyMark(style, color)),
+    onMark: (style, color) => unawaited(_applyMark(style, color, keep: true)),
+    lastMark: parseLastMark(settings?.lastMark),
     onTextNote: () => unawaited(_noteFromSelection(NoteKind.text)),
     onVoiceNote: () => unawaited(_noteFromSelection(NoteKind.voice)),
     onExcerpt: () => unawaited(_excerpt()),
+    onAsk: () {
+      final text = _selection.text.replaceAll(objectCharacter, '').trim();
+      _endSelecting();
+      if (text.isNotEmpty) askAbout(text);
+    },
     onCopy: () {
       final text = _selection.text;
       _endSelecting();
@@ -692,17 +820,69 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       _endSelecting();
       unawaited(_markAds(texts));
     },
-    onListen: _listenFromSelection,
     onClear: marksOverlapping(_textMarks, pieces).isEmpty
         ? null
         : () => unawaited(_clearMarks()),
+    editingMark: _editingMark,
   );
 
-  /// 页面右下角显示随笔记小笔：开着"显示随笔记图标"、选文字方式是"右下角点按"时
+  /// 设置里存的"上一次划线"（样式:颜色）；认不出时用红色直线
+  static (MarkStyle, MarkColor) parseLastMark(String? v) {
+    final parts = (v ?? '').split(':');
+    final style = MarkStyle.values
+        .where((s) => s.name == parts.first)
+        .firstOrNull;
+    if (style == null || parts.length != 2) {
+      return (MarkStyle.line, MarkColor.red);
+    }
+    final color = MarkColor.of(parts[1]);
+    final choices = MarkColor.choicesFor(style);
+    return (style, choices.contains(color) ? color : choices.first);
+  }
+
+  /// 选中文字点了"问 AI"（由 [ReaderAi] 实现）：打开问这本书，带上这段引用
+  void askAbout(String quote);
+
+  /// 选中的字在这一屏上占的范围（选文字层的坐标）：浮动菜单放在它旁边
+  Rect? _selectionBounds() {
+    final view = turnKey.currentState, p = pager;
+    final cur = p?.current;
+    if (view == null || p == null || cur == null || _selection.isEmpty) {
+      return null;
+    }
+    Rect? out;
+    for (final page in {cur, ?p.rightOf(cur), ?p.next}) {
+      final layout = page.layout;
+      final seen = <int>{};
+      for (final f in page.page.fragments) {
+        if (!seen.add(f.para)) continue;
+        final para = layout.paragraphs[f.para];
+        if (para.painter == null || para.generated) continue;
+        for (final (s, e) in _selection.rangesOf(page.section, para.offset)) {
+          for (final b in layout.selectionBoxes(page.page, (
+            start: (f.para, s),
+            end: (f.para, e),
+          ))) {
+            final a = view.layerPointOf(page, b.topLeft);
+            final z = view.layerPointOf(page, b.bottomRight);
+            if (a == null || z == null) continue;
+            final r = Rect.fromPoints(a, z);
+            out = out == null ? r : out.expandToInclude(r);
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  /// 显示随笔记入口：开着"显示随笔记图标"、选文字方式是"右下角点按"时
   bool get showNoteIcon {
     final s = settings;
     return s != null && s.noteBall && s.selectMode == SelectMode.tap;
   }
+
+  /// 小笔画在页面右下角（手机）；平板上换成浮着的小圆按钮（见 [noteLayers]）
+  bool get notePenOnPage => showNoteIcon && !isTabletLayout(context);
 
   /// 点了一下：点在没选中的字上选整段，点在选中的字上取消那一句
   void _selectTap(Offset local) {
@@ -782,21 +962,59 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
           ),
       ];
 
-  /// 划直线、波浪线、高亮（直接点的颜色）。同一类（直线和波浪线算一类）原来的划线：选中的地方换成新的，没选中的地方留着。
+  /// 划直线、波浪线、高亮。同一类（直线和波浪线算一类）原来的划线：选中的地方换成新的，没选中的地方留着。
   /// 划的同时自动记一条"划线"类别的笔记；同一段文字已经有了就用原来那条（换颜色、换样式不会多出一条）。
-  Future<void> _applyMark(MarkStyle style, MarkColor color) async {
+  ///
+  /// [keep]：浮动菜单里点的"划线"：选区留着，菜单上面换样式、颜色时再调一次。
+  /// 第一次划之前记下选区里原来的划线（[_markSnapshot]），之后每次换都先恢复成原来的样子再划，
+  /// 所以换样式只换掉这次划的：高亮过的字再划直线、换成波浪线，高亮还在。
+  Future<void> _applyMark(
+    MarkStyle style,
+    MarkColor color, {
+    bool keep = false,
+  }) async {
     final pieces = _markPieces();
     final draft = _draftOf(NoteKind.text);
-    _endSelecting();
+    if (!keep) _endSelecting();
     if (pieces.isEmpty) return;
-    final under = style != MarkStyle.highlight;
+    final mark = '${style.name}:${color.name}';
+    if (settings?.lastMark != mark) {
+      unawaited(
+        ref
+            .read(readerSettingsProvider.notifier)
+            .change((s) => s.copyWith(lastMark: mark)),
+      );
+    }
+    bool under(MarkStyle s) => s != MarkStyle.highlight;
     final marks = ref.read(markRepositoryProvider);
     // 剪掉旧划线、写新划线、建"划线"笔记放在一个事务里：中途出错就全部不改，
     // 不会出现旧划线没了、新的又没写上
     await _inTransaction(() async {
+      var fresh = await marks.listBook(bookId);
+      if (keep) {
+        final before = _markSnapshot;
+        if (before == null) {
+          _markSnapshot = _insideOf(marksOverlapping(fresh, pieces), pieces);
+        } else {
+          // 换样式、颜色：先恢复成第一次划之前的样子
+          await _cutMarks(pieces, (_) => true, from: fresh);
+          for (final m in before) {
+            await marks.add(
+              bookId,
+              [m.anchor],
+              m.style,
+              m.color,
+              noteId: m.noteId,
+              createdAt: m.createdAt,
+            );
+          }
+          fresh = await marks.listBook(bookId);
+        }
+      }
       await _cutMarks(
         pieces,
-        (m) => (m.markStyle != MarkStyle.highlight) == under,
+        (m) => under(m.markStyle) == under(style),
+        from: fresh,
       );
       final noteId = await _markNoteFor(draft);
       await marks.add(
@@ -813,10 +1031,60 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
         color,
         noteId: noteId,
       );
-      // 被新划线整个盖掉的旧划线，它们的"划线"笔记（没写想法的）去掉
-      await marks.dropEmptyMarkNotes(bookId, ref.read(noteRepositoryProvider));
+      // 被新划线整个盖掉的旧划线，它们的"划线"笔记（没写想法的）去掉；
+      // 选区还留着时（还可能换回去）等选区收起再去掉
+      if (!keep) {
+        await marks.dropEmptyMarkNotes(
+          bookId,
+          ref.read(noteRepositoryProvider),
+        );
+      }
     });
   }
+
+  /// 选区里原来的划线在选区里面的那几截（样式、颜色、笔记、时间照旧）
+  static List<
+    ({
+      NoteAnchor anchor,
+      MarkStyle style,
+      MarkColor color,
+      String? noteId,
+      int createdAt,
+    })
+  >
+  _insideOf(
+    List<TextMark> old,
+    List<({int? spine, int offset, int start, int end, int len})> pieces,
+  ) => [
+    for (final m in old)
+      for (final p in pieces)
+        if (p.spine == m.anchor!.spine && p.offset == m.anchor!.start.offset)
+          if (markRange(m.anchor!, p.len) case (final s, final e)
+              when max(s, p.start) < min(e, p.end))
+            (
+              anchor: NoteAnchor(
+                spine: p.spine,
+                start: ParaPosition(p.offset, max(s, p.start), p.len),
+                end: ParaPosition(p.offset, min(e, p.end), p.len),
+              ),
+              style: m.markStyle,
+              color: m.markColor,
+              noteId: m.noteId,
+              createdAt: m.createdAt,
+            ),
+  ];
+
+  /// 这次选中后第一次划线之前，选区里原来的划线（见 [_applyMark]）
+  List<
+    ({
+      NoteAnchor anchor,
+      MarkStyle style,
+      MarkColor color,
+      String? noteId,
+      int createdAt,
+    })
+  >?
+  _markSnapshot;
 
   /// 划线的几步一起做；失败时什么都不改，提示再试一次
   Future<bool> _inTransaction(Future<void> Function() body) async {
@@ -944,10 +1212,14 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   /// 去掉 [pieces] 范围里（[which] 那几类的）划线；一条划线超出选中范围的部分另存一条留着
   Future<void> _cutMarks(
     List<({int? spine, int offset, int start, int end, int len})> pieces,
-    bool Function(TextMark m) which,
-  ) async {
+    bool Function(TextMark m) which, {
+    List<TextMark>? from,
+  }) async {
     final repo = ref.read(markRepositoryProvider);
-    final old = marksOverlapping(_textMarks.where(which).toList(), pieces);
+    final old = marksOverlapping(
+      (from ?? _textMarks).where(which).toList(),
+      pieces,
+    );
     if (old.isEmpty) return;
     await repo.delete(old.map((m) => m.id));
     for (final m in old) {
@@ -1051,29 +1323,18 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     if (!mounted) return;
     showReaderToast(
       S.excerptSaved,
-      action: S.purifyUndo,
-      onAction: () => unawaited(repo.delete(id)),
+      action: S.excerptShare,
+      onAction: () => unawaited(_shareExcerpt(id)),
     );
   }
 
-  /// 从选中的第一截开始听
-  void _listenFromSelection() {
-    final first = _selection.pieces.firstOrNull;
-    _endSelecting();
-    final p = pager;
-    if (first == null || p == null) return;
-    final page = [
-      p.current,
-      p.previous,
-      p.next,
-    ].nonNulls.where((r) => r.section == first.section).firstOrNull;
-    if (page == null) {
-      unawaited(startListeningHere());
-      return;
-    }
-    unawaited(
-      startListening(page: page, offset: first.offset, char: first.start),
-    );
+  /// 摘录后点了提示里的"分享卡片"：直接打开这条摘录的书摘卡片
+  Future<void> _shareExcerpt(String noteId) async {
+    final note = await ref.read(noteRepositoryProvider).byId(noteId);
+    if (note == null || !mounted) return;
+    final book = await ref.read(bookRepositoryProvider).byId(bookId);
+    if (!mounted) return;
+    await showNoteCardSheet(context, [(note: note, book: book)]);
   }
 
   /// 从当前页第一个字开始听（由 [ReaderListen] 实现）
@@ -1103,6 +1364,16 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 
   ReadingTimer? readingTimer;
   BookPager? _timedPager;
+
+  /// 这本书以前一共读了多久（毫秒）
+  int _bookReadMs = 0;
+
+  /// 章末印章旁边那行字：读到这一章末尾时全书的进度 [percent]（0–1）、一共用了多久、有几条笔记
+  String chapterEndNote(double percent) => S.chapterEndStats(
+    '${(percent * 100).toStringAsFixed(1)}%',
+    formatReadingTime(_bookReadMs + (readingTimer?.pendingMs ?? 0)),
+    _notes.length,
+  );
 
   /// 正在听书（听书时一直计时）；ReaderListen 里覆盖
   bool get timerListening => false;
@@ -1275,6 +1546,7 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       return const ColoredBox(color: Color(0xFFFBFAF7));
     }
     final notes = ref.watch(bookNotesProvider(bookId)).value ?? const [];
+    _bookReadMs = ref.watch(bookReadingMsProvider(bookId)).value ?? 0;
     if (!identical(notes, _notes)) {
       _notes = notes;
       _noteMarkCache.clear();
@@ -1329,6 +1601,7 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       systemWeight: ref.watch(systemWeightProvider).effective,
       texture: paper,
       bookStyle: usesBookStyle(s),
+      bookId: bookId,
     );
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: overlayStyleFor(theme),

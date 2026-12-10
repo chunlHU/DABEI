@@ -3,6 +3,7 @@ import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 
+import '../reader/render/chapter_end_rule.dart';
 import '../reader/render/content.dart';
 import 'chapter_indexer.dart';
 import 'chapter_rules.dart';
@@ -162,7 +163,13 @@ class TxtSession implements SectionSource {
       final firstIsTitle =
           !c.isBlock && paras.isNotEmpty && paras.first.text == c.title;
       // 超长的一章拆成了几块：后面还有接着的块时，这一块不是章末
-      final endsChapter = i + 1 >= _count || !(await chapter(i + 1)).isBlock;
+      final lastBlock = i + 1 >= _count || !(await chapter(i + 1)).isBlock;
+      // 书名、作者、简介这类开头几行不是一章正文，不画章末
+      final endsChapter =
+          lastBlock &&
+          wantsChapterEnd([
+            for (final p in paras) TextBlock(offset: 0, text: p.text),
+          ]);
       return SectionContent.txt(
         index: i,
         start: c.start,

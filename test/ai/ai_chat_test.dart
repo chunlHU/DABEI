@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dabeidushu/app/strings.dart';
+import 'package:dabeidushu/app/tablet.dart';
 import 'package:dabeidushu/data/app_paths.dart';
 import 'package:dabeidushu/data/providers.dart';
 import 'package:dabeidushu/data/resource_kind.dart';
@@ -9,6 +10,7 @@ import 'package:dabeidushu/features/ai/ai_chat_sheet.dart';
 import 'package:dabeidushu/features/ai/ai_client.dart';
 import 'package:dabeidushu/features/ai/ai_config.dart';
 import 'package:dabeidushu/features/ai/ai_data.dart';
+import 'package:dabeidushu/features/ai/ai_dock.dart';
 import 'package:dabeidushu/features/ai/ai_entries.dart';
 import 'package:dabeidushu/features/ai/ai_settings_page.dart';
 import 'package:dabeidushu/features/notes/note_repository.dart';
@@ -89,7 +91,11 @@ void main() {
     expect(hidden.notes.single.book, '三体');
   });
 
-  Future<void> pumpChat(WidgetTester tester, AiChatRequest r) async {
+  Future<void> pumpChat(
+    WidgetTester tester,
+    AiChatRequest r, {
+    String? quote,
+  }) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: app.overrides,
@@ -97,7 +103,7 @@ void main() {
           home: Scaffold(
             body: Builder(
               builder: (context) => TextButton(
-                onPressed: () => showAiChat(context, r),
+                onPressed: () => showAiChat(context, r, quote: quote),
                 child: const Text('open'),
               ),
             ),
@@ -281,6 +287,34 @@ void main() {
     expect(u.output, greaterThan(0));
   });
 
+  testWidgets('选中文字问 AI：引用放在输入框上面，随下一个问题一起发出，发完清掉；可以不带', (tester) async {
+    configure();
+    AiChatPanel.debugClient = (c) => FakeAiClient(c, log, reply: const ['好']);
+    await pumpChat(tester, request(), quote: '  给岁月以文明，而不是给文明以岁月  ');
+    expect(find.text('给岁月以文明，而不是给文明以岁月'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '这句什么意思');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    expect(log.messages.last.last.content, '「给岁月以文明，而不是给文明以岁月」\n这句什么意思');
+    expect(log.systems.last, '资料：「给岁月以文明，而不是给文明以岁月」\n这句什么意思');
+    expect(find.byTooltip(S.aiRemoveQuote), findsNothing, reason: '发完清掉');
+    await tester.enterText(find.byType(TextField), '还有呢');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    expect(log.messages.last.last.content, '还有呢');
+
+    // 不带这段引用
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    await pumpChat(tester, request(), quote: '一段话');
+    await tester.tap(find.byTooltip(S.aiRemoveQuote));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), '随便问问');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    expect(log.messages.last.last.content, '随便问问');
+  });
+
   testWidgets('存了两个模型：聊天窗口顶上点一下就能换，换的是默认模型', (tester) async {
     const kimi = AiConfig(
       id: 'm2',
@@ -309,6 +343,34 @@ void main() {
     expect(used, ['moonshot-v1-32k']);
     expect(savedSettings().byId('m2')!.usage.requests, 1);
     expect(savedSettings().byId('m1')!.usage.requests, 0);
+  });
+
+  testWidgets('平板停靠的对话框：只存了一个模型也能换成同一服务商的其他模型，还能去管理模型', (tester) async {
+    configure();
+    debugTabletLayout = true;
+    addTearDown(() => debugTabletLayout = false);
+    tester.view.physicalSize = const Size(2400, 1600);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await app.pump(tester);
+    ProviderScope.containerOf(tester.element(find.byType(MaterialApp)))
+        .read(aiDockProvider.notifier)
+        .open(request());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('deepseek-chat'));
+    await tester.pumpAndSettle();
+    expect(find.text(S.aiManageModels), findsOneWidget);
+    await tester.tap(find.text('deepseek-reasoner'));
+    await tester.pumpAndSettle();
+    expect(find.text('deepseek-reasoner'), findsOneWidget);
+    expect(savedSettings().models.single.model, 'deepseek-reasoner');
+
+    await tester.tap(find.text('deepseek-reasoner'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(S.aiManageModels));
+    await tester.pumpAndSettle();
+    expect(find.byType(AiSettingsPage), findsOneWidget);
+    await app.unmount(tester);
   });
 
   testWidgets('设置页：添加模型（选服务商自动填地址，点选模型，测试连接，保存），列表里设默认、看用量、删除', (tester) async {

@@ -191,6 +191,9 @@ class StringsZhHant extends StringsZhHans {
   String get turnCover => '覆蓋';
 
   @override
+  String get turnCurl => '模擬';
+
+  @override
   String get turnScroll => '上下滾動';
 
   @override
@@ -239,43 +242,16 @@ class StringsZhHant extends StringsZhHans {
   String get selectExcerpt => '摘錄';
 
   @override
-  String get selectRowMark => '標記';
-
-  @override
-  String get selectRowNote => '筆記';
-
-  @override
-  String get selectNoteVoice => '語音';
-
-  @override
-  String get selectListen => '聽書';
-
-  @override
-  String get selectMarkAd => '標為廣告';
-
-  @override
   String get selectAd => '廣告';
 
   @override
   String get selectTranslate => '翻譯';
 
   @override
-  String get selectNoteTextFull => '文字筆記';
-
-  @override
-  String get selectNoteVoiceFull => '語音筆記';
-
-  @override
-  String get selectMarkHint => '點一下用第一個顏色，按住用第二個顏色';
-
-  @override
   String get translateNone => '手機上沒找到翻譯應用，已複製，可以貼上到翻譯軟體裡';
 
   @override
   String get translateChooser => '用哪個應用翻譯';
-
-  @override
-  String get selectClear => '清除劃線';
 
   @override
   String get selectPrevPage => '上一頁';
@@ -324,10 +300,16 @@ class StringsZhHant extends StringsZhHans {
   String get popThought => '寫想法';
 
   @override
-  String get popVoice => '語音';
+  String get popSay => '說一句';
 
   @override
-  String get popListen => '聽';
+  String get popAsk => '問AI';
+
+  @override
+  String get popDeleteMark => '刪除劃線';
+
+  @override
+  List<String> get markColorNames => const ['紅', '藍', '綠', '黃', '淺綠', '粉'];
 
   @override
   String get popHandleStart => '選區起點';
@@ -445,6 +427,9 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String linkOutgoing(int n) => '連結到（$n）';
+
+  @override
+  String noteCardLinks(int n) => '關聯 $n 條';
 
   @override
   String get linkAdd => '關聯筆記';
@@ -709,20 +694,14 @@ class StringsZhHant extends StringsZhHans {
   String get footnoteMissing => '這條註釋在書裡找不到內容';
 
   @override
-  String get setTitleStyle => '章節標題';
+  String get chapterEndDone => '本章已讀完';
 
   @override
-  String get setChapterEnd => '章末樣式';
+  String get chapterEndSeal => '大備';
 
   @override
-  String get setTitleStyleHint =>
-      '對 TXT 和 EPUB 都生效；EPUB 選了"書籍自帶樣式"時按書裡原來的樣子顯示。章末樣式在章節最後一頁正文下面放得下時才畫。';
-
-  @override
-  List<String> get titleStyleNames => const ['預設', '豎線', '居中', '大序號', '簡約'];
-
-  @override
-  List<String> get chapterEndNames => const ['無', '短線', '三點', '花飾', '波紋'];
+  String chapterEndStats(String percent, String time, int notes) =>
+      '本書已讀完 $percent，用時 $time，有 $notes 張筆記卡片';
 
   @override
   String get close => '關閉';
@@ -1419,9 +1398,6 @@ class StringsZhHant extends StringsZhHans {
   String get restoreUnsupported => '這臺手機暫時不能從備份恢復';
 
   @override
-  String get fontSystem => '系統';
-
-  @override
   String get fontSystemFull => '系統字型';
 
   @override
@@ -1431,7 +1407,8 @@ class StringsZhHant extends StringsZhHans {
   String get fontsTitle => '正文字型';
 
   @override
-  String get fontsIntro => '下載後所有書都能用。都是開源字型（SIL OFL），可以免費使用；字型檔案只存在這臺手機上。';
+  String get fontsIntro =>
+      '下載後所有書都能用。都是可以免費使用的字型（開源許可、公有領域或作者宣告免費商用）；字型檔案只存在這臺手機上。';
 
   @override
   String fontDownloadTitle(String name) => '下載「$name」？';
@@ -1450,7 +1427,36 @@ class StringsZhHant extends StringsZhHans {
   String get fontDelete => '刪除字型';
 
   @override
-  String get fontLicense => 'OFL 開源';
+  String fontLicenseOf(String license) => switch (license) {
+    'PD' => '公有領域',
+    'Free' => '作者宣告免費商用',
+    'mine' => '自己新增',
+    _ => '$license 開源',
+  };
+
+  @override
+  List<String> get fontGroupNames => const ['全部', '宋體', '楷體', '黑體', '其他', '我的'];
+
+  @override
+  String get fontAdd => '新增字型';
+
+  @override
+  String get fontAddHint => '可以新增手機裡的 TTF、OTF 字型檔案。請只新增你有權使用的字型。';
+
+  @override
+  String get fontAddUnsupported => '這臺裝置暫時不能新增字型';
+
+  @override
+  String fontAdded(String name) => '已新增並使用「$name」';
+
+  @override
+  String get fontAddNotFont => '這個檔案不是能用的字型（只支援 TTF、OTF）';
+
+  @override
+  String get fontAddTooLarge => '字型檔案太大了（最大 80 MB）';
+
+  @override
+  String get fontMore => '更多字型';
 
   @override
   List<String> get shelfViewNames => const ['網格', '列表'];
@@ -2255,10 +2261,25 @@ class StringsZhHant extends StringsZhHans {
   String get pdfToolSelect => '框選摘錄';
 
   @override
+  String get pdfToolLasso => '套索摘錄';
+
+  @override
   String get pdfToolPen => '塗鴉筆';
 
   @override
   String get pdfSelectHint => '拖出一個框，框住要摘錄的內容';
+
+  @override
+  String get pdfLassoHint => '按住畫一圈，圈住要摘錄的內容';
+
+  @override
+  String get pdfToolsVertical => '豎向';
+
+  @override
+  String get pdfToolsHorizontal => '橫向';
+
+  @override
+  String get pdfAskNoText => '這一塊沒有文字層（掃描頁），只能按頁碼來問';
 
   @override
   String get pdfPageColor => '頁面顏色';
@@ -2276,6 +2297,9 @@ class StringsZhHant extends StringsZhHans {
   String get pdfFlowScroll => '上下連續';
 
   @override
+  String get pdfFlowHorizontal => '左右連續';
+
+  @override
   String get pdfToolsExpanded => '展開';
 
   @override
@@ -2283,6 +2307,24 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get pdfAutoSpeed => '自動閱讀速度';
+
+  @override
+  String get pdfNotesPage => '本頁';
+
+  @override
+  String get pdfNotesPageEmpty => '這一頁還沒有筆記';
+
+  @override
+  String get pdfNotesFold => '摺疊筆記欄';
+
+  @override
+  String get pdfNotesClose => '收起筆記欄';
+
+  @override
+  String get pdfNotesExpand => '展開筆記欄';
+
+  @override
+  String get pdfNotesResize => '拖動調整筆記欄寬度';
 
   @override
   String get pdfNotesSide => '筆記欄';
@@ -2295,6 +2337,9 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get noteImageMissing => '摘錄圖片還沒生成，開啟這本書後會自動補上';
+
+  @override
+  String get noteImagePreview => '檢視原文圖片';
 
   @override
   String get noteTranscript => '原文謄寫';
@@ -2560,6 +2605,9 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get aiInputHint => '問點什麼…';
+
+  @override
+  String get aiRemoveQuote => '不帶這段引用';
 
   @override
   String get aiSend => '傳送';
@@ -2917,13 +2965,16 @@ class StringsZhHant extends StringsZhHans {
   String get sideShelf => '我的書架';
 
   @override
-  String get sideBooklists => '我的書單';
+  String get sidePapers => '我的文獻';
+
+  @override
+  String get shelfNoPapers => '還沒有文獻。匯入 PDF 時選"文獻"，或在書的詳情裡把資源型別改成文獻';
+
+  @override
+  String get shelfNoBooks => '書架上只有文獻，在"我的文獻"裡';
 
   @override
   String get sideNotes => '我的筆記';
-
-  @override
-  String get sideStats => '我的統計';
 
   @override
   String get sideStates => '書籍狀態';

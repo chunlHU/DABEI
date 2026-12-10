@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import '../../app/builtin_labels.dart';
 import '../../app/pills.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
@@ -852,9 +853,9 @@ class _CardSheetState extends ConsumerState<_CardSheet> {
                   dense: true,
                   onTap: () => _pickFont(null),
                 ),
-                for (final f in readerFonts)
+                for (final f in quickFonts(store, style.fontId))
                   SelectPill(
-                    label: f.short,
+                    label: builtinLabel(f.name),
                     selected: style.fontId == f.id,
                     dense: true,
                     leading: store.isReady(f)

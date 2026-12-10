@@ -4,7 +4,7 @@
 
 源文件：
   book.json   书的信息、"关于本书"、结尾页的文字
-  text.txt    正文："//"开头的是说明，"# 篇名|篇序"开始新的一篇，"@ "章号，"> "篇末寄语，"! "大备注释，其余每行一段
+  text.txt    正文："//"开头的是说明，"# 篇名|篇序"开始新的一篇，"@ "章号（只用来数章数，不进书里），"! "大备注释，其余每行一段
   cover.jpg   封面（tools/library/make_cover.py 生成）
 共用：library/common/style.css、seal.png。
 
@@ -77,8 +77,6 @@ def parse_text(path):
             parts.append({"name": name.strip(), "order": order.strip(), "items": []})
         elif line.startswith("@ "):
             parts[-1]["items"].append(("cn", line[2:].strip()))
-        elif line.startswith("> "):
-            parts[-1]["items"].append(("motto", line[2:].strip()))
         elif line.startswith("! "):
             parts[-1]["items"].append(("note", line[2:].strip()))
         else:
@@ -119,23 +117,20 @@ def build(src, out):
     toc = [("text/about.xhtml", "关于本书")]
     for i, part in enumerate(parts, 1):
         n_items = sum(1 for k, _ in part["items"] if k == "cn")
+        # 篇名带上篇序（"第一篇　学而"）：阅读器按序号套用标题样式（序号印章、竖线）
         body = [
-            f'<h1 class="db-title">{esc(part["name"])}</h1>',
-            f'<p class="db-sub">{esc(part["order"])}{unit}　·　凡{cn_number(n_items)}章</p>',
+            f'<h1 class="db-title">{esc(part["order"])}{unit}　{esc(part["name"])}</h1>',
+            f'<p class="db-sub">凡{cn_number(n_items)}章</p>',
         ]
         k = 0
         for kind, text in part["items"]:
             if kind == "cn":
                 k += 1
-                body.append(f'<p class="db-cn" id="n{i:03d}-{k}">{esc(text)}</p>')
             elif kind == "p":
                 inner = mark_speakers(text) if book.get("speakers") else esc(text)
                 body.append(f'<p class="c" id="c{i:03d}-{k}">{inner}</p>')
             elif kind == "note":
                 body.append(f'<p class="db-note">{esc(text)}</p>')
-            elif kind == "motto":
-                body.append('<p class="db-motto-head">大备　·　寄语</p>')
-                body.append(f'<p class="db-motto">{esc(text)}</p>')
         name = f"text/p{i:03d}.xhtml"
         label = f'{part["name"]}{part["order"]}'
         files["OEBPS/" + name] = page(label, "\n".join(body))
@@ -177,7 +172,7 @@ def build(src, out):
 <dc:publisher>大备读书</dc:publisher>
 <dc:description>{esc(book["description"])}</dc:description>
 {subjects}
-<dc:rights>原文属公有领域；寄语、注释与排版 © 大备读书</dc:rights>
+<dc:rights>原文属公有领域；注释与排版 © 大备读书</dc:rights>
 <meta property="dcterms:modified">2026-12-01T00:00:00Z</meta>
 <meta property="belongs-to-collection">大备读书公版书库</meta>
 <meta name="dabei:version" content="{book["version"]}"/>

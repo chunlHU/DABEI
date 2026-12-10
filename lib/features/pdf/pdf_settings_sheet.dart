@@ -101,6 +101,7 @@ class _PdfSettings extends ConsumerWidget {
               ),
               if (s != null)
                 SheetRow(
+                  labelWidth: _labelWidth,
                   label: S.setBackground,
                   scroll: true,
                   child: Row(
@@ -132,6 +133,7 @@ class _PdfSettings extends ConsumerWidget {
                   ),
                 ),
               SheetRow(
+                labelWidth: _labelWidth,
                 label: S.pdfPageColor,
                 child: pills(
                   [(true, S.pdfPageTinted), (false, S.pdfPageOriginal)],
@@ -140,14 +142,22 @@ class _PdfSettings extends ConsumerWidget {
                 ),
               ),
               SheetRow(
+                labelWidth: _labelWidth,
                 label: S.setTurnShort,
                 child: pills(
-                  [(false, S.pdfFlowPaged), (true, S.pdfFlowScroll)],
-                  prefs.scroll,
-                  (v) => change((x) => x.copyWith(scroll: v)),
+                  [
+                    (0, S.pdfFlowPaged),
+                    (1, S.pdfFlowScroll),
+                    (2, S.pdfFlowHorizontal),
+                  ],
+                  !prefs.scroll ? 0 : (prefs.horizontal ? 2 : 1),
+                  (v) => change(
+                    (x) => x.copyWith(scroll: v != 0, horizontal: v == 2),
+                  ),
                 ),
               ),
               SheetRow(
+                labelWidth: _labelWidth,
                 label: S.pdfTools,
                 child: pills(
                   [(true, S.pdfToolsExpanded), (false, S.pdfToolsFolded)],
@@ -156,6 +166,16 @@ class _PdfSettings extends ConsumerWidget {
                 ),
               ),
               SheetRow(
+                labelWidth: _labelWidth,
+                label: S.pdfToolsPlace,
+                child: pills(
+                  [(true, S.pdfToolsVertical), (false, S.pdfToolsHorizontal)],
+                  prefs.toolsVertical,
+                  (v) => change((x) => x.copyWith(toolsVertical: v)),
+                ),
+              ),
+              SheetRow(
+                labelWidth: _labelWidth,
                 label: S.pdfToolOpacity,
                 child: Slider(
                   value: prefs.toolOpacity,
@@ -164,6 +184,7 @@ class _PdfSettings extends ConsumerWidget {
                 ),
               ),
               SheetRow(
+                labelWidth: _labelWidth,
                 label: S.pdfAutoSpeed,
                 child: Slider(
                   value: prefs.autoSpeed.toDouble(),
@@ -177,6 +198,7 @@ class _PdfSettings extends ConsumerWidget {
               ),
               if (sideNotes)
                 SheetRow(
+                  labelWidth: _labelWidth,
                   label: S.pdfNotesSide,
                   child: pills(
                     [(false, S.pdfNotesRight), (true, S.pdfNotesLeft)],
@@ -204,3 +226,6 @@ class _PdfSettings extends ConsumerWidget {
     );
   }
 }
+
+/// 名字最长的一行（"自动阅读速度"）也放得下一行
+const _labelWidth = 84.0;

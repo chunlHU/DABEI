@@ -40,6 +40,15 @@ class ReadingStatsRepository {
         );
   }
 
+  /// 一本书一共读了多久（毫秒）
+  Stream<int> watchBookMs(String bookId) {
+    final sum = db.readingSessions.durationMs.sum();
+    final q = db.selectOnly(db.readingSessions)
+      ..addColumns([sum])
+      ..where(db.readingSessions.bookId.equals(bookId));
+    return q.watchSingle().map((r) => r.read(sum) ?? 0);
+  }
+
   Stream<List<ReadingSession>> watchAll() => (db.select(
     db.readingSessions,
   )..orderBy([(s) => OrderingTerm.asc(s.startedAt)])).watch();
@@ -47,6 +56,12 @@ class ReadingStatsRepository {
 
 final readingStatsRepositoryProvider = Provider<ReadingStatsRepository>(
   (ref) => ReadingStatsRepository(ref.watch(appDatabaseProvider)),
+);
+
+/// 一本书一共读了多久（毫秒，实时更新；这一次还在计的时间不算，见 [ReadingTimer.pendingMs]）
+final bookReadingMsProvider = StreamProvider.family<int, String>(
+  (ref, bookId) =>
+      ref.watch(readingStatsRepositoryProvider).watchBookMs(bookId),
 );
 
 /// 阅读记录（实时更新）
@@ -280,6 +295,13 @@ class ReadingTimer {
   double _gained = 0;
 
   bool get running => _running;
+
+  /// 这一段已经计了多久、还没存进记录（章末显示"用时"时加上）
+  int get pendingMs {
+    final s = _start;
+    if (!_running || s == null) return 0;
+    return max(0, _effectiveEnd().difference(s).inMilliseconds);
+  }
 
   void start() {
     if (_running) return;

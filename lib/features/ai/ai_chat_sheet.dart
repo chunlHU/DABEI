@@ -70,11 +70,14 @@ class AiChatRequest {
 ///
 /// [toggle]：点的是 AI 按键（书架上的小圆按钮、阅读页菜单里的"问这本书"）：
 /// 平板上对话框已经开着时再点一下就关掉
+///
+/// [quote]：阅读时选中文字点了"问 AI"：这段文字作为引用放在输入框上面，随下一个问题一起发出
 Future<void> showAiChat(
   BuildContext context,
   AiChatRequest request, {
   AiChatRequest? book,
   bool toggle = false,
+  String? quote,
 }) {
   hideToast();
   if (isTabletLayout(context)) {
@@ -83,7 +86,7 @@ Future<void> showAiChat(
     if (toggle && c.read(aiDockProvider) != null) {
       dock.close();
     } else {
-      dock.open(request, book: book);
+      dock.open(request, book: book, quote: quote);
     }
     return Future.value();
   }
@@ -92,7 +95,7 @@ Future<void> showAiChat(
     isScrollControlled: true,
     useRootNavigator: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => AiChatPanel(request: request, book: book),
+    builder: (_) => AiChatPanel(request: request, book: book, quote: quote),
   );
 }
 
@@ -103,10 +106,14 @@ class AiChatPanel extends ConsumerStatefulWidget {
     this.book,
     this.client,
     this.onClose,
+    this.quote,
   });
 
   final AiChatRequest request;
   final AiChatRequest? book;
+
+  /// 带进来的引用（选中的原文），见 [showAiChat]
+  final String? quote;
 
   /// 停靠在平板侧边时关掉对话框（不为 null 就是停靠的样子：占满一栏的高，右上角有关闭按键）
   final VoidCallback? onClose;
@@ -131,6 +138,22 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
   StreamSubscription<String>? _sub;
+
+  /// 还没发出去的引用：发下一个问题时放在问题前面一起发，发完就清掉
+  late String? _quote = _clipQuote(widget.quote);
+
+  /// 引用太长时只带前面一段（选了一大段时不至于把一次的字数都占了）
+  static const quoteChars = 600;
+
+  static String? _clipQuote(String? q) {
+    final t = q?.trim() ?? '';
+    if (t.isEmpty) return null;
+    return t.length > quoteChars ? '${t.substring(0, quoteChars)}…' : t;
+  }
+
+  /// 带引用的问题：发给模型、存进记录的都是这一条（回头看记录时知道问的是哪段）
+  static String withQuote(String? quote, String question) =>
+      quote == null ? question : '「$quote」\n$question';
 
   /// 正在回答的这一次：用哪个模型、发出去多少字（服务商没报用量时按字数估算）
   AiClient? _client;
@@ -183,11 +206,12 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
   }
 
   Future<void> _send(String question) async {
-    final q = question.trim();
-    if (q.isEmpty || _busy) return;
+    if (question.trim().isEmpty || _busy) return;
+    final q = withQuote(_quote, question.trim());
     final config = ref.read(aiConfigProvider);
     _input.clear();
     setState(() {
+      _quote = null;
       _messages = [..._messages, AiMessage('user', q)];
       _preparing = true;
       _error = null;
@@ -626,15 +650,22 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
     ),
   );
 
-  /// 当前用的模型（短名字，不挤占右边的按钮）；存了好几个时点一下就能换
-  /// （换的是默认模型，下次打开还是它）。换模型的菜单从名字下面弹出，不盖住名字。
+  /// 当前用的模型（短名字，不挤占右边的按钮），点一下换：
+  /// 存了好几个时换默认的那个（下次打开还是它）；同一个服务商的其他常用模型也列出来，
+  /// 只存了一个时也能换（换的是这一个的模型名）。最后一项去设置里管理模型。
+  /// 换模型的菜单从名字下面弹出，不盖住名字。
   Widget _modelSwitch(AiConfig config) {
     final pal = context.palette;
     final all = [
       for (final m in ref.watch(aiSettingsProvider).chatModels)
         if (m.ready) m,
     ];
-    final many = all.length > 1 && !_busy;
+    final siblings = [
+      for (final name in aiPresetById(config.preset).models)
+        if (!all.any((m) => m.preset == config.preset && m.model == name) &&
+            name != config.model)
+          name,
+    ];
     final label = ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 160),
       child: Row(
@@ -648,14 +679,43 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
               style: TextStyle(fontSize: 12, color: pal.accent),
             ),
           ),
-          if (many)
-            Icon(Icons.expand_more_rounded, size: 16, color: pal.accent),
+          Icon(Icons.expand_more_rounded, size: 16, color: pal.accent),
         ],
       ),
     );
-    if (!many) return label;
+    Widget item(String title, String? sub, {bool current = false}) => Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: current ? pal.accent : pal.ink,
+                  fontWeight: current ? AppWeights.semibold : null,
+                ),
+              ),
+              if (sub != null)
+                Text(
+                  sub,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11.5, color: pal.inkFaint),
+                ),
+            ],
+          ),
+        ),
+        if (current) Icon(Icons.check_rounded, size: 18, color: pal.accent),
+      ],
+    );
     return PopupMenuButton<String>(
       tooltip: S.aiSwitchModel,
+      enabled: !_busy,
       position: PopupMenuPosition.under,
       offset: const Offset(0, 6),
       color: pal.surface,
@@ -665,45 +725,44 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
         side: BorderSide(color: pal.hairline, width: hairlineWidth * 1.5),
       ),
       constraints: const BoxConstraints(minWidth: 200, maxWidth: 280),
-      onSelected: (id) => ref.read(aiSettingsProvider.notifier).setDefault(id),
+      onSelected: (v) {
+        final settings = ref.read(aiSettingsProvider.notifier);
+        if (v == _manageModels) return _openSettings();
+        if (v.startsWith(_modelPrefix)) {
+          // 同一个服务商的另一个模型：改这一个的模型名
+          settings.put(
+            config.copyWith(model: v.substring(_modelPrefix.length)),
+          );
+        } else {
+          settings.setDefault(v);
+        }
+      },
       itemBuilder: (_) => [
         for (final m in all)
           PopupMenuItem<String>(
             value: m.id,
             height: 52,
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        m.shortLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: m.id == config.id ? pal.accent : pal.ink,
-                          fontWeight: m.id == config.id
-                              ? AppWeights.semibold
-                              : null,
-                        ),
-                      ),
-                      Text(
-                        aiPresetById(m.preset).name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 11.5, color: pal.inkFaint),
-                      ),
-                    ],
-                  ),
-                ),
-                if (m.id == config.id)
-                  Icon(Icons.check_rounded, size: 18, color: pal.accent),
-              ],
+            child: item(
+              m.shortLabel,
+              aiPresetById(m.preset).name,
+              current: m.id == config.id,
             ),
           ),
+        if (siblings.isNotEmpty) ...[
+          const PopupMenuDivider(),
+          for (final name in siblings)
+            PopupMenuItem<String>(
+              value: '$_modelPrefix$name',
+              height: 44,
+              child: item(name, null),
+            ),
+        ],
+        const PopupMenuDivider(),
+        PopupMenuItem<String>(
+          value: _manageModels,
+          height: 44,
+          child: item(S.aiManageModels, null),
+        ),
       ],
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 2),
@@ -711,6 +770,9 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
       ),
     );
   }
+
+  static const _modelPrefix = 'model:';
+  static const _manageModels = '#manage';
 
   Widget _notSet() {
     final pal = context.palette;
@@ -789,6 +851,7 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (_quote != null) _quoteBar(),
           SizedBox(
             height: 40,
             child: ListView.separated(
@@ -852,6 +915,37 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
                       ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _quoteBar() {
+    final pal = context.palette;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 2),
+      padding: const EdgeInsets.fromLTRB(10, 6, 2, 6),
+      decoration: BoxDecoration(
+        color: pal.raised,
+        borderRadius: BorderRadius.circular(10),
+        border: Border(left: BorderSide(color: pal.accent, width: 3)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              _quote!,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12.5, color: pal.inkSoft, height: 1.4),
+            ),
+          ),
+          IconButton(
+            tooltip: S.aiRemoveQuote,
+            visualDensity: VisualDensity.compact,
+            onPressed: () => setState(() => _quote = null),
+            icon: Icon(Icons.close_rounded, size: 18, color: pal.inkFaint),
           ),
         ],
       ),

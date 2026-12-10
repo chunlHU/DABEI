@@ -8,6 +8,7 @@ import 'dart:ui' show Size, TextAlign;
 import 'package:html/dom.dart' as dom;
 
 import '../../app/strings.dart';
+import '../reader/render/chapter_end_rule.dart';
 import '../reader/render/content.dart';
 import '../reader/render/page_images.dart';
 import '../txt/codec/decoders.dart';
@@ -126,13 +127,19 @@ class EpubSession implements SectionSource {
       start: start,
       end: end,
       title: _spineTitle[sec.spine],
-      endsChapter: sec.part + 1 == sec.parts,
+      endsChapter: sec.part + 1 == sec.parts && _wantsEnd(sec.spine, ch),
       blocks: [
         for (final b in ch.blocks)
           if (b.offset >= start && b.offset < end) b,
       ],
     );
   }
+
+  final _endWanted = <int, bool>{};
+
+  /// 这一章结尾画不画章末（封面、扉页、目录页、插图页不画，见 [wantsChapterEnd]）
+  bool _wantsEnd(int spine, ConvertedChapter ch) => _endWanted[spine] ??=
+      wantsChapterEnd(ch.blocks, tocTitles: book.toc.map((e) => e.title));
 
   /// 第 [spine] 章转换后的内容（缓存最近几章）。
   Future<ConvertedChapter> chapter(int spine) {

@@ -211,6 +211,8 @@ class StringsEn extends StringsZhHans {
 
   @override
   String get turnCover => 'Cover';
+  @override
+  String get turnCurl => 'Curl';
 
   @override
   String get turnScroll => 'Vertical scroll';
@@ -282,38 +284,10 @@ class StringsEn extends StringsZhHans {
   String get selectExcerpt => 'Excerpt';
 
   @override
-  String get selectRowMark => 'Mark';
-
-  @override
-  String get selectRowNote => 'Note';
-
-  @override
-  String get selectRowAction => 'Actions';
-
-  @override
-  String get selectNoteText => 'Text';
-
-  @override
-  String get selectNoteVoice => 'Voice';
-
-  @override
-  String get selectListen => 'Listen';
-
-  @override
   String get selectAd => 'Ad';
 
   @override
   String get selectTranslate => 'Translate';
-
-  @override
-  String get selectNoteTextFull => 'Text note';
-
-  @override
-  String get selectNoteVoiceFull => 'Voice note';
-
-  @override
-  String get selectMarkHint =>
-      'Tap for the first color, press and hold for the second';
 
   @override
   String get translateNone =>
@@ -321,12 +295,6 @@ class StringsEn extends StringsZhHans {
 
   @override
   String get translateChooser => 'Translate with';
-
-  @override
-  String get selectMarkAd => 'Mark as ad';
-
-  @override
-  String get selectClear => 'Clear marks';
 
   @override
   String get selectPrevPage => 'Previous page';
@@ -380,19 +348,28 @@ class StringsEn extends StringsZhHans {
   String get popThought => 'Note';
 
   @override
-  String get popVoice => 'Voice';
-
-  @override
-  String get popListen => 'Listen';
-
-  @override
   String get popMore => 'More';
 
   @override
   String get popBack => 'Back';
 
   @override
-  String get popClear => 'Clear';
+  String get popSay => 'Voice';
+  @override
+  String get popAsk => 'Ask AI';
+  @override
+  String get popDeleteMark => 'Delete mark';
+  @override
+  List<String> get markColorNames => const [
+    'Red',
+    'Blue',
+    'Green',
+    'Yellow',
+    'Mint',
+    'Pink',
+  ];
+  @override
+  String get excerptShare => 'Share card';
 
   @override
   String get popHandleStart => 'Selection start';
@@ -523,6 +500,8 @@ class StringsEn extends StringsZhHans {
 
   @override
   String linkIncoming(int n) => 'Linked from ($n)';
+  @override
+  String noteCardLinks(int n) => n == 1 ? '1 linked note' : '$n linked notes';
 
   @override
   String get linkAdd => 'Link notes';
@@ -817,28 +796,12 @@ class StringsEn extends StringsZhHans {
   @override
   String get footnoteMissing => 'This note has no text in the book';
   @override
-  String get setTitleStyle => 'Chapter titles';
+  String get chapterEndDone => 'End of chapter';
   @override
-  String get setChapterEnd => 'Chapter endings';
+  String get chapterEndSeal => '大备';
   @override
-  String get setTitleStyleHint =>
-      'Applies to TXT and EPUB; EPUB books shown in their own style keep their original titles. The ending mark is drawn when it fits under the last page of a chapter.';
-  @override
-  List<String> get titleStyleNames => const [
-    'Default',
-    'Bar',
-    'Centered',
-    'Numeral',
-    'Simple',
-  ];
-  @override
-  List<String> get chapterEndNames => const [
-    'None',
-    'Line',
-    'Dots',
-    'Ornament',
-    'Wave',
-  ];
+  String chapterEndStats(String percent, String time, int notes) =>
+      '$percent of the book read · $time · ${notes == 1 ? '1 note' : '$notes notes'}';
 
   @override
   String get close => 'Close';
@@ -1527,9 +1490,6 @@ Contents: reading progress, booklists and settings for $books books; $notes note
       'Restoring from a backup isn’t available on this phone yet';
 
   @override
-  String get fontSystem => 'System';
-
-  @override
   String get fontSystemFull => 'System font';
 
   @override
@@ -1540,7 +1500,7 @@ Contents: reading progress, booklists and settings for $books books; $notes note
 
   @override
   String get fontsIntro =>
-      'Once downloaded, all books can use them. All are open-source fonts (SIL OFL), free to use; the font files stay on this phone.';
+      'Once downloaded, all books can use them. All are free to use (open-source licenses, public domain, or declared free by their authors); the font files stay on this phone.';
 
   @override
   String fontDownloadTitle(String name) => 'Download “$name”?';
@@ -1565,7 +1525,44 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get fontDelete => 'Delete font';
 
   @override
-  String get fontLicense => 'OFL open source';
+  String fontLicenseOf(String license) => switch (license) {
+    'PD' => 'Public domain',
+    'Free' => 'Free per author',
+    'mine' => 'Added by you',
+    _ => '$license open source',
+  };
+
+  @override
+  String get fontAdd => 'Add font';
+
+  @override
+  String get fontAddHint =>
+      'Add a TTF or OTF font file from this phone. Only add fonts you have the right to use.';
+
+  @override
+  String get fontAddUnsupported =>
+      'Adding fonts isn’t supported on this device yet';
+
+  @override
+  String fontAdded(String name) => 'Added and now using “$name”';
+
+  @override
+  String get fontAddNotFont =>
+      'This file isn’t a usable font (TTF and OTF only)';
+
+  @override
+  String get fontAddTooLarge => 'The font file is too large (80 MB max)';
+  @override
+  List<String> get fontGroupNames => const [
+    'All',
+    'Serif',
+    'Kai',
+    'Sans',
+    'Other',
+    'Mine',
+  ];
+  @override
+  String get fontMore => 'More fonts';
 
   @override
   String shelfCount(int n) => n == 1 ? '1 book' : '$n books';
@@ -2609,6 +2606,9 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get pdfToolSelect => 'Box excerpt';
 
   @override
+  String get pdfToolLasso => 'Lasso excerpt';
+
+  @override
   String get pdfToolPen => 'Pen';
 
   @override
@@ -2624,6 +2624,22 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get pdfSelectHint => 'Drag a box around what you want to excerpt';
 
   @override
+  String get pdfLassoHint => 'Draw a loop around what you want to excerpt';
+
+  @override
+  String get pdfToolsPlace => 'Tool layout';
+
+  @override
+  String get pdfToolsVertical => 'Column';
+
+  @override
+  String get pdfToolsHorizontal => 'Row';
+
+  @override
+  String get pdfAskNoText =>
+      'No text layer here (scanned page), so the question refers to the page number';
+
+  @override
   String get pdfPageColor => 'Page color';
 
   @override
@@ -2637,6 +2653,8 @@ Contents: reading progress, booklists and settings for $books books; $notes note
 
   @override
   String get pdfFlowScroll => 'Continuous scroll';
+  @override
+  String get pdfFlowHorizontal => 'Side scroll';
 
   @override
   String get pdfToolsExpanded => 'Expanded';
@@ -2651,6 +2669,27 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get pdfAutoSpeed => 'Auto-read speed';
 
   @override
+  String get pdfNotesPage => 'This page';
+
+  @override
+  String get pdfNotesAll => 'All';
+
+  @override
+  String get pdfNotesPageEmpty => 'No notes on this page yet';
+
+  @override
+  String get pdfNotesFold => 'Fold notes';
+
+  @override
+  String get pdfNotesClose => 'Hide notes';
+
+  @override
+  String get pdfNotesExpand => 'Show notes';
+
+  @override
+  String get pdfNotesResize => 'Drag to resize the notes column';
+
+  @override
   String get pdfNotesSide => 'Notes column';
 
   @override
@@ -2662,6 +2701,9 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get noteImageMissing =>
       'The excerpt image is not ready yet. It will be made when you open this book.';
+
+  @override
+  String get noteImagePreview => 'View the original image';
 
   @override
   String get noteTranscript => 'Transcription';
@@ -2936,6 +2978,8 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get aiInputHint => 'Ask something…';
   @override
+  String get aiRemoveQuote => 'Remove quote';
+  @override
   String get aiSend => 'Send';
   @override
   String get aiStop => 'Stop';
@@ -3082,6 +3126,9 @@ Contents: reading progress, booklists and settings for $books books; $notes note
       '· The provider bills you for usage; Dabei Reading is not involved.';
   @override
   String get aiNeedUrl => 'Enter the address and model first';
+  @override
+  String get aiManageModels => 'Manage models…';
+
   @override
   String get aiSwitchModel => 'Switch model';
   @override
@@ -3244,11 +3291,17 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get sideShelf => 'My shelf';
   @override
-  String get sideBooklists => 'My booklists';
+  String get sidePapers => 'My papers';
+
+  @override
+  String get shelfNoPapers =>
+      'No papers yet. Choose “Paper” when importing a PDF, or change the resource type in the book details.';
+
+  @override
+  String get shelfNoBooks => 'Only papers so far; find them under My papers.';
+
   @override
   String get sideNotes => 'My notes';
-  @override
-  String get sideStats => 'My stats';
   @override
   String get sideStates => 'Status';
   @override

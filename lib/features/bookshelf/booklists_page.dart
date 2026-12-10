@@ -434,6 +434,7 @@ class BooklistPage extends ConsumerWidget {
     if (name == null) return;
     await ref.read(libraryRepositoryProvider).renameBooklist(l.id, name);
     await ref.read(shelfFiltersProvider.notifier).booklistRenamed(l.name, name);
+    await ref.read(paperFiltersProvider.notifier).booklistRenamed(l.name, name);
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref, Booklist l) async {
@@ -457,6 +458,7 @@ class BooklistPage extends ConsumerWidget {
     if (ok != true) return;
     await ref.read(libraryRepositoryProvider).deleteBooklist(l.id);
     await ref.read(shelfFiltersProvider.notifier).booklistRenamed(l.name, null);
+    await ref.read(paperFiltersProvider.notifier).booklistRenamed(l.name, null);
     if (context.mounted) context.pop();
   }
 

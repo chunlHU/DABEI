@@ -1,40 +1,57 @@
-/// 章节标题样式、章末样式（阅读设置 → 排版）。都是排版时画的，不改原文：
+/// 章节标题样式、章末样式。都是排版时画的，不改原文：
 /// 标题拆成"序号""名称"两行时，只是把中间的空格换成换行（字数不变，阅读位置、笔记照旧）。
+///
+/// 不让用户选：每本书按书的编号固定挑一种标题样式和一种配色（[titleLookForBook]），
+/// 同一本书每次打开都一样（换手机也一样）；章末样式所有书统一。
 library;
+
+import 'dart:ui' show Color;
 
 /// 章节标题的样式
 enum TitleStyle {
-  /// 默认：整个标题一行大字（原来的样子）
+  /// 原样：整个标题一行大字（EPUB 用书籍自带样式、大备书库自己定了版式时）
   classic,
 
-  /// 竖线：左边一条色条，上面序号、下面大字名称（都是强调色）
+  /// 竖线：左边一条色条，上面序号、下面大字名称（都是标题色）
   bar,
 
-  /// 居中：序号小字在上，名称在下，下面一条带菱形的细线
-  center,
-
-  /// 大序号：右上角一个很淡的大号数字作底，名称靠左
-  numeral,
-
-  /// 简约：序号小字，名称大字，下面一小段强调色的短线
-  minimal,
+  /// 印章：序号盖在一方印章里，下面一条横跨整页的细线，再下面是大字名称
+  seal,
 }
 
-/// 章节结束时正文下面的装饰（只有图形，不加字）
+/// 章节结束时正文下面的样式
 enum ChapterEnd {
   none,
 
-  /// 一小段短线
-  line,
+  /// "本章已读完"，一条横跨整页的细线，下面一方"大备"印章，旁边一行这本书读到哪了
+  seal,
+}
 
-  /// 三个小圆点
-  dots,
+/// 标题的配色：几种暗深的颜色（浅色背景上用 [light]，深色背景上用 [dark]）
+const titleTones = <({Color light, Color dark})>[
+  (light: Color(0xFF6E1E2C), dark: Color(0xFFC98A90)), // 酒红
+  (light: Color(0xFF9C2B1F), dark: Color(0xFFD9887A)), // 朱砂
+  (light: Color(0xFF1F3A5A), dark: Color(0xFF8FA9CB)), // 藏青
+  (light: Color(0xFF2E4A3A), dark: Color(0xFF8FB59D)), // 墨绿
+  (light: Color(0xFF7A4520), dark: Color(0xFFD1A17C)), // 赭石
+  (light: Color(0xFF4A2F57), dark: Color(0xFFB59CC3)), // 黛紫
+  (light: Color(0xFF33302B), dark: Color(0xFFBDB5AA)), // 墨色
+];
 
-  /// 两段线中间一枚菱形
-  flower,
+/// 一本书的标题样式和配色
+typedef TitleLook = ({TitleStyle style, int tone});
 
-  /// 一段波纹
-  wave,
+/// 按书的编号挑标题样式（竖线 / 印章）和配色：同一本书永远一样。
+/// 用自己算的散列（FNV-1a），不用 String.hashCode：那个每次运行可能不一样。
+TitleLook titleLookForBook(String bookId) {
+  var h = 0x811C9DC5;
+  for (final c in bookId.codeUnits) {
+    h = ((h ^ c) * 0x01000193) & 0xFFFFFFFF;
+  }
+  return (
+    style: h & 1 == 0 ? TitleStyle.bar : TitleStyle.seal,
+    tone: (h >> 1) % titleTones.length,
+  );
 }
 
 /// 标题里序号和名称的分界：序号是 [0, numEnd)，名称从 [nameStart] 开始，中间是分隔的空格或标点。

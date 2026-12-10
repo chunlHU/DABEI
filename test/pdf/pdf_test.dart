@@ -3,9 +3,11 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dabeidushu/app/strings.dart';
+import 'package:dabeidushu/app/tablet.dart';
 import 'package:dabeidushu/data/app_paths.dart';
 import 'package:dabeidushu/data/book_repository.dart';
 import 'package:dabeidushu/data/database.dart';
+import 'package:dabeidushu/features/ai/ai_chat_sheet.dart';
 import 'package:dabeidushu/features/bookshelf/import/import_service.dart';
 import 'package:dabeidushu/features/notes/note_repository.dart';
 import 'package:dabeidushu/features/pdf/engine/pdf_engine.dart';
@@ -297,6 +299,128 @@ void main() {
       await settle(tester);
     });
 
+    testWidgets('左右连续：一页接一页横着排、整页放进屏幕；左右滑看下一页，点右边翻一页', (tester) async {
+      final engine = FakePdfEngine(pages: 4);
+      await BookRepository(app.db, app.paths).setSetting(
+        PdfPrefsController.key,
+        jsonEncode({'scroll': true, 'horizontal': true}),
+      );
+      await open(tester, engine);
+      expect(find.byType(PdfScrollSurface), findsOneWidget);
+      final surface = tester.state<PdfScrollSurfaceState>(
+        find.byType(PdfScrollSurface),
+      );
+      final view = surface.viewSize;
+      final p0 = surface.pageRect(0)!, p1 = surface.pageRect(1)!;
+      // 整页在屏幕里，第二页在第一页右边
+      expect(p0.left, greaterThanOrEqualTo(-0.5));
+      expect(p0.right, lessThanOrEqualTo(view.width + 0.5));
+      expect(p0.bottom, lessThanOrEqualTo(view.height + 0.5));
+      expect(p1.left, greaterThan(p0.right));
+      expect((p1.top - p0.top).abs(), lessThan(0.5));
+      expect(find.text('1 / 4'), findsOneWidget);
+
+      await tester.dragFrom(
+        Offset(view.width * 0.8, view.height / 2),
+        Offset(-view.width * 0.7, 0),
+      );
+      await settle(tester);
+      expect(surface.pageRect(0)!.left, lessThan(-view.width * 0.5));
+      expect(find.text('2 / 4'), findsOneWidget);
+
+      // 点右边：翻一页（整页居中）
+      await tester.tapAt(Offset(view.width * 0.9, view.height / 2));
+      await tester.pump(const Duration(milliseconds: 400));
+      await settle(tester);
+      expect(find.text('3 / 4'), findsOneWidget);
+      final p2 = surface.pageRect(2)!;
+      expect(p2.center.dx, closeTo(view.width / 2, 1));
+      expect(surface.locate(p2.center)!.$1, 2);
+      expect(surface.locate(p2.center)!.$2.dx, closeTo(0.5, 0.01));
+      await app.unmount(tester);
+      await settle(tester);
+    });
+
+    testWidgets('平板：笔记栏默认展开、只列当前页的笔记，翻页跟着换；拖分隔线改宽度并记住；折叠、收起、再展开', (
+      tester,
+    ) async {
+      final engine = FakePdfEngine(pages: 3);
+      debugTabletLayout = true;
+      addTearDown(() => debugTabletLayout = false);
+      tester.view.physicalSize = const Size(2400, 1600);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      await app.addBook('p', '说明书', format: 'pdf');
+      final notes = NoteRepository(app.db, app.paths);
+      for (final (page, body) in [(0, '第一页的想法'), (1, '第二页的想法')]) {
+        await notes.add(
+          bookId: 'p',
+          kind: NoteKind.text,
+          anchor: NoteAnchor.pdfRegion(
+            page,
+            const Rect.fromLTRB(0.1, 0.1, 0.5, 0.2),
+          ),
+          quote: '',
+          body: body,
+        );
+      }
+      final book = await app.db.select(app.db.books).getSingle();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...app.overrides,
+            pdfEngineOpenerProvider.overrideWithValue(engine.opener()),
+          ],
+          child: MaterialApp(home: PdfReaderView(book: book)),
+        ),
+      );
+      await settle(tester, 8);
+      PdfPrefs prefs() =>
+          ProviderScope.containerOf(tester.element(find.byType(PdfReaderView)))
+              .read(pdfPrefsProvider);
+
+      expect(find.text(S.notesOfBook), findsOneWidget);
+      expect(find.textContaining('第一页的想法'), findsOneWidget);
+      expect(find.textContaining('第二页的想法'), findsNothing);
+
+      // 点 PDF 右边翻页：笔记栏换成第二页的
+      final reader = tester.getRect(find.byType(PdfPageLayer).first);
+      await tester.tapAt(Offset(reader.right - 20, reader.center.dy));
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('第二页的想法'), findsOneWidget);
+      expect(find.textContaining('第一页的想法'), findsNothing);
+
+      await tester.tap(find.text(S.pdfNotesAll));
+      await settle(tester);
+      expect(find.textContaining('第一页的想法'), findsOneWidget);
+      expect(prefs().notesPageOnly, isFalse);
+
+      // 分隔线上的小箭头往左拖：笔记栏变宽，记住比例
+      final before = prefs().notesRatio;
+      final handle = find.bySemanticsLabel(S.pdfNotesResize);
+      await tester.drag(handle, const Offset(-120, 0));
+      await settle(tester);
+      expect(prefs().notesRatio, closeTo(before + 120 / 1200, 0.02));
+
+      // 折叠成一列小卡片
+      await tester.tap(find.byTooltip(S.pdfNotesFold));
+      await settle(tester);
+      expect(prefs().notesMode, PdfNotesMode.folded);
+      expect(find.text(S.notesOfBook), findsNothing);
+      expect(find.text('P1'), findsOneWidget);
+      // 往外（右）滑收起，只剩边上的小把手；点一下展开
+      await tester.fling(find.text('P1'), const Offset(200, 0), 1000);
+      await settle(tester);
+      expect(prefs().notesMode, PdfNotesMode.closed);
+      await tester.tap(find.bySemanticsLabel(S.pdfNotesExpand));
+      await settle(tester);
+      expect(prefs().notesMode, PdfNotesMode.open);
+      expect(find.text(S.notesOfBook), findsOneWidget);
+      await app.unmount(tester);
+      await settle(tester);
+    });
+
     testWidgets('有密码的 PDF：提示打不开，可以返回', (tester) async {
       await open(tester, FakePdfEngine(), error: PdfOpenProblem.password);
       expect(find.text('这个 PDF 设了打开密码，暂时打不开'), findsOneWidget);
@@ -351,6 +475,92 @@ void main() {
         isTrue,
         reason: '框住的一块存成图片',
       );
+      await app.unmount(tester);
+      await settle(tester);
+    });
+
+    testWidgets('套索摘录：画一圈 → 摘录 → 新建笔记（带图片），提取的字只算圈里的', (tester) async {
+      const line = '框住的这一行字';
+      final engine = FakePdfEngine(
+        texts: {
+          0: PdfPageText(line, [
+            for (var i = 0; i < line.length; i++)
+              Rect.fromLTWH(0.1 + i * 0.1, 0.1, 0.08, 0.04),
+          ]),
+        },
+      );
+      await open(tester, engine);
+      await tester.tap(find.bySemanticsLabel(S.pdfToolLasso));
+      await tester.pumpAndSettle();
+      expect(find.text(S.pdfLassoHint), findsOneWidget);
+
+      final page = tester.getRect(find.byType(PdfReaderView));
+      final pageTop = page.top + (page.height - page.width * 4 / 3) / 2;
+      Offset at(double x, double y) =>
+          Offset(page.left + page.width * x, pageTop + page.width * 4 / 3 * y);
+      // 圈住前三个字（中心在 0.14、0.24、0.34）：斜着的四边形，外框比圈大
+      final g = await tester.startGesture(at(0.08, 0.08));
+      for (final (x, y) in [
+        (0.25, 0.06),
+        (0.4, 0.09),
+        (0.42, 0.16),
+        (0.2, 0.18),
+        (0.07, 0.15),
+        (0.08, 0.09),
+      ]) {
+        await g.moveTo(at(x, y));
+      }
+      await g.up();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(S.pdfExcerpt));
+      await settle(tester, 10);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(S.noteExtractText));
+      await settle(tester);
+      expect(find.text('框住的'), findsOneWidget);
+      await tester.tap(find.text(S.noteSave));
+      await settle(tester, 10);
+
+      final note = (await app.db.select(app.db.notes).get()).single;
+      final a = NoteAnchor.parse(note.locator)!;
+      expect(a.pdf!.rect.left, closeTo(0.07, 0.02));
+      expect(a.pdf!.rect.right, closeTo(0.42, 0.02));
+      expect(
+        File(app.paths.abs(NoteRepository.imagePathFor(note.id))).existsSync(),
+        isTrue,
+      );
+      await app.unmount(tester);
+      await settle(tester);
+    });
+
+    testWidgets('框选后点"问AI"：框住的字带进"问这本书"当引用', (tester) async {
+      const line = '框住的这一行字';
+      final engine = FakePdfEngine(
+        texts: {
+          0: PdfPageText(line, [
+            for (var i = 0; i < line.length; i++)
+              Rect.fromLTWH(0.1 + i * 0.1, 0.1, 0.08, 0.04),
+          ]),
+        },
+      );
+      await open(tester, engine);
+      await tester.tap(find.bySemanticsLabel(S.pdfToolSelect));
+      await tester.pumpAndSettle();
+      final page = tester.getRect(find.byType(PdfReaderView));
+      final pageTop = page.top + (page.height - page.width * 4 / 3) / 2;
+      Offset at(double x, double y) =>
+          Offset(page.left + page.width * x, pageTop + page.width * 4 / 3 * y);
+      final g = await tester.startGesture(at(0.05, 0.05));
+      await g.moveTo(at(0.5, 0.1));
+      await g.moveTo(at(0.95, 0.2));
+      await g.up();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(S.popAsk));
+      await settle(tester);
+      await tester.pumpAndSettle();
+      final panel = tester.widget<AiChatPanel>(find.byType(AiChatPanel));
+      expect(panel.quote, line);
       await app.unmount(tester);
       await settle(tester);
     });

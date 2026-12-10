@@ -77,8 +77,11 @@ class PdfDecor extends ChangeNotifier {
   final ink = <int, List<InkStroke>>{};
   final boxes = <int, List<PdfBox>>{};
 
-  /// 正在框选的框
+  /// 正在框选的框（套索时是圈出形状的外框，松手后才有）
   (int, Rect)? selection;
+
+  /// 套索圈的形状：第几页、页面上 0–1 的点（画着的时候就有）
+  (int, List<Offset>)? lasso;
 
   /// 跳到笔记时闪一下
   (int, Rect)? flash;
@@ -222,7 +225,38 @@ class _DecorPainter extends CustomPainter {
           ..strokeWidth = 3,
       );
     }
-    if (decor.selection case (final p, final rect) when p == page) {
+    final lasso = decor.lasso;
+    if (lasso != null && lasso.$1 == page) {
+      final path = lassoPath(lasso.$2, const Rect.fromLTWH(0, 0, 1, 1), size);
+      final line = Paint()
+        ..color = const Color(0xFF2E9C8F)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeJoin = StrokeJoin.round;
+      if (decor.selection?.$1 == page) {
+        // 圈好了：形状外蒙一层
+        canvas
+          ..save()
+          ..clipRect(Offset.zero & size)
+          ..drawPath(
+            Path()
+              ..fillType = PathFillType.evenOdd
+              ..addRect(Offset.zero & size)
+              ..addPath(path, Offset.zero),
+            Paint()..color = const Color(0x55000000),
+          )
+          ..restore()
+          ..drawPath(path, line);
+      } else {
+        // 还在圈：画出走过的线（不封口）
+        final open = Path();
+        for (final (i, o) in lasso.$2.indexed) {
+          final x = o.dx * size.width, y = o.dy * size.height;
+          i == 0 ? open.moveTo(x, y) : open.lineTo(x, y);
+        }
+        canvas.drawPath(open, line);
+      }
+    } else if (decor.selection case (final p, final rect) when p == page) {
       final r = scaled(rect);
       // 框外蒙一层，框里亮着（像截图）
       canvas
@@ -738,6 +772,7 @@ class PdfScrollSurface extends StatefulWidget {
     this.tint,
     this.crop,
     this.onZoomed,
+    this.horizontal = false,
   });
 
   final PdfEngine engine;
@@ -748,11 +783,14 @@ class PdfScrollSurface extends StatefulWidget {
   final ValueChanged<int> onPage;
   final ColorFilter? tint;
 
-  /// 固定的左右范围（null：缩到最小是整页宽）
+  /// 固定的左右范围（null：缩到最小是整页宽）。左右连续时不用（每页整页放进屏幕）
   final PdfCrop? crop;
 
   /// 用户放大、缩小了（双指、双击）
   final VoidCallback? onZoomed;
+
+  /// 左右连续：一页接一页横着排，每页整页放进屏幕（上下居中），左右滑动着看
+  final bool horizontal;
 
   @override
   State<PdfScrollSurface> createState() => PdfScrollSurfaceState();
@@ -764,11 +802,19 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
   late int _current = widget.initialPage;
   Size _view = Size.zero;
 
-  /// 每页在长条上的上边、高（宽都是屏幕宽）
+  /// 每页在长条上的上边、高（宽都是屏幕宽）。
+  /// 左右连续时是每页的左边、宽（[_cross] 是每页的上边、高）
   List<double> _tops = const [];
   List<double> _heights = const [];
+  List<(double, double)> _cross = const [];
   double _total = 0;
   double _layoutWidth = -1;
+  double _layoutHeight = -1;
+
+  bool get _h => widget.horizontal;
+
+  /// 左右连续时不用固定宽度
+  PdfCrop? get _crop => _h ? null : widget.crop;
   bool _positioned = false;
 
   /// 第一次摆好之前要跳去的地方（从笔记"跳到原文"打开时）：摆好时用它代替 [PdfScrollSurface.initialPage]，
@@ -791,7 +837,7 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
 
   /// 固定了宽度时，任何移动（包括松手后的惯性滑动）都不能露出切掉的左右空白
   void _keepInCrop() {
-    if (widget.crop == null || _fixing || _tops.isEmpty || _view.isEmpty) {
+    if (_crop == null || _fixing || _tops.isEmpty || _view.isEmpty) {
       return;
     }
     final m = _clamp(_zoom.value);
@@ -804,7 +850,17 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
   @override
   void didUpdateWidget(PdfScrollSurface oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.crop != widget.crop) _rebase();
+    if (oldWidget.horizontal != widget.horizontal) {
+      // 上下、左右连续换了：重新排，停在现在这一页
+      final keep = _current;
+      _layoutWidth = -1;
+      _zoom.value = Matrix4.identity();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) jumpTo(keep);
+      });
+      return;
+    }
+    if (oldWidget.crop != widget.crop && !_h) _rebase();
   }
 
   @override
@@ -816,7 +872,7 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
   double _startScale = 1;
 
   double get _minScale {
-    final crop = widget.crop;
+    final crop = _crop;
     if (crop == null || _layoutWidth <= 0 || _view.isEmpty) return 1;
     return max(1, _view.width / (_layoutWidth * crop.width));
   }
@@ -825,7 +881,7 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
 
   /// 拖动的范围：没固定宽度时是整条，固定了是每页上固定的那一段
   Rect get _region {
-    final crop = widget.crop;
+    final crop = _crop;
     if (crop == null) return Offset.zero & _content;
     return Rect.fromLTRB(
       crop.left * _layoutWidth,
@@ -856,23 +912,38 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
     setState(() {});
   }
 
-  void _layout(double width) {
-    if (width == _layoutWidth) return;
+  void _layout(Size view) {
+    final width = view.width;
+    if (width == _layoutWidth && (!_h || view.height == _layoutHeight)) return;
     final old = _layoutWidth;
     // 宽度变了（转屏、平板开关笔记栏）：保持在同一页
     final keep = _current;
     _layoutWidth = width;
+    _layoutHeight = view.height;
     final sizes = widget.engine.pageSizes;
     final tops = <double>[], heights = <double>[];
+    final cross = <(double, double)>[];
     var y = 0.0;
     for (final s in sizes) {
-      final h = s.width <= 0 ? width * 1.4 : width * s.height / s.width;
-      tops.add(y);
-      heights.add(h);
-      y += h + gap;
+      final aspect = s.width <= 0 ? 1.4 : s.height / s.width;
+      if (_h) {
+        // 整页放进屏幕：宽、高都不超出
+        final w = min(width, view.height / aspect);
+        final ph = w * aspect;
+        tops.add(y);
+        heights.add(w);
+        cross.add(((view.height - ph) / 2, ph));
+        y += w + gap;
+      } else {
+        final h = width * aspect;
+        tops.add(y);
+        heights.add(h);
+        y += h + gap;
+      }
     }
     _tops = tops;
     _heights = heights;
+    _cross = cross;
     _total = max(0, y - gap);
     if (old >= 0) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -881,7 +952,16 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
     }
   }
 
-  Size get _content => Size(_layoutWidth, _total);
+  Size get _content =>
+      _h ? Size(_total, _layoutHeight) : Size(_layoutWidth, _total);
+
+  /// 第几页在长条上的位置（缩放前）
+  Rect _pageBox(int i) => _h
+      ? Rect.fromLTWH(_tops[i], _cross[i].$1, _heights[i], _cross[i].$2)
+      : Rect.fromLTWH(0, _tops[i], _layoutWidth, _heights[i]);
+
+  /// 屏幕在长条方向上有多长
+  double get _viewMain => _h ? _view.width : _view.height;
 
   double get _scale => _zoom.value.getMaxScaleOnAxis();
 
@@ -902,8 +982,10 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
   void _onMoved() {
     if (_tops.isEmpty || _view.isEmpty) return;
     final t = _zoom.value.getTranslation();
-    final centerY = (_view.height / 2 - t.y) / _scale;
-    final p = _pageAt(centerY);
+    final center = _h
+        ? (_view.width / 2 - t.x) / _scale
+        : (_view.height / 2 - t.y) / _scale;
+    final p = _pageAt(center);
     if (p != _current) {
       _current = p;
       widget.onPage(p);
@@ -929,54 +1011,77 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
       return;
     }
     final s = _scale;
-    var y = _tops[page];
-    if (focus != null) {
-      // 让框住的地方出现在屏幕上三分之一处
-      y += focus.top * _heights[page] - _view.height / 3 / s;
-    }
     final t = _zoom.value.getTranslation();
-    _zoom.value = _clamp(
-      Matrix4.identity()
-        ..translateByDouble(t.x, -y * s, 0, 1)
-        ..scaleByDouble(s, s, 1, 1),
-    );
+    if (_h) {
+      // 这一页在屏幕上左右居中（放大了时从这一页的左边看起）
+      final box = _pageBox(page);
+      var x = box.left;
+      if (s * box.width < _view.width) {
+        x -= (_view.width / s - box.width) / 2;
+      } else if (focus != null) {
+        x += focus.left * box.width - _view.width / 3 / s;
+      }
+      _zoom.value = _clamp(
+        Matrix4.identity()
+          ..translateByDouble(-x * s, t.y, 0, 1)
+          ..scaleByDouble(s, s, 1, 1),
+      );
+    } else {
+      var y = _tops[page];
+      if (focus != null) {
+        // 让框住的地方出现在屏幕上三分之一处
+        y += focus.top * _heights[page] - _view.height / 3 / s;
+      }
+      _zoom.value = _clamp(
+        Matrix4.identity()
+          ..translateByDouble(t.x, -y * s, 0, 1)
+          ..scaleByDouble(s, s, 1, 1),
+      );
+    }
     _current = page;
     _onMoved();
     setState(() {});
   }
 
   @override
-  bool turn(int dir) => scrollBy(dir * _view.height * 0.9);
+  bool turn(int dir) {
+    if (!_h || zoomed) return scrollBy(dir * _viewMain * 0.9);
+    // 左右连续、没放大：翻到上一页 / 下一页（整页居中）
+    final next = _current + dir;
+    if (next < 0 || next >= _tops.length) return false;
+    jumpTo(next);
+    return true;
+  }
 
   @override
   bool scrollBy(double dy) {
-    final before = _zoom.value.getTranslation().y;
+    final before = _zoom.value.getTranslation();
     _zoom.value = _clamp(
-      _zoom.value.clone()..leftTranslateByDouble(0, -dy, 0, 1),
+      _zoom.value.clone()
+        ..leftTranslateByDouble(_h ? -dy : 0, _h ? 0 : -dy, 0, 1),
     );
     setState(() {});
-    return (_zoom.value.getTranslation().y - before).abs() > 0.1;
+    final after = _zoom.value.getTranslation();
+    return ((_h ? after.x - before.x : after.y - before.y)).abs() > 0.1;
   }
 
   @override
   Rect? pageRect(int page) {
     if (_tops.isEmpty) return null;
-    return MatrixUtils.transformRect(
-      _zoom.value,
-      Rect.fromLTWH(0, _tops[page], _layoutWidth, _heights[page]),
-    );
+    return MatrixUtils.transformRect(_zoom.value, _pageBox(page));
   }
 
   @override
   (int, Offset)? locate(Offset point) {
     if (_tops.isEmpty) return null;
     final scene = _zoom.toScene(point);
-    final page = _pageAt(scene.dy);
+    final page = _pageAt(_h ? scene.dx : scene.dy);
+    final box = _pageBox(page);
     return (
       page,
       Offset(
-        scene.dx / _layoutWidth,
-        (scene.dy - _tops[page]) / _heights[page],
+        (scene.dx - box.left) / box.width,
+        (scene.dy - box.top) / box.height,
       ),
     );
   }
@@ -1003,11 +1108,20 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
     if (zoomed) {
       // 回到最小倍数，点的那一行留在原处
       final k = _minScale;
-      final y = _zoom.toScene(at).dy;
+      final scene = _zoom.toScene(at);
       _zoom.value = _clamp(
-        Matrix4.identity()
-          ..translateByDouble(-_region.left * k, at.dy - y * k, 0, 1)
-          ..scaleByDouble(k, k, 1, 1),
+        _h
+            ? (Matrix4.identity()
+                ..translateByDouble(at.dx - scene.dx * k, 0, 0, 1)
+                ..scaleByDouble(k, k, 1, 1))
+            : (Matrix4.identity()
+                ..translateByDouble(
+                  -_region.left * k,
+                  at.dy - scene.dy * k,
+                  0,
+                  1,
+                )
+                ..scaleByDouble(k, k, 1, 1)),
       );
       widget.onZoomed?.call();
     } else {
@@ -1020,13 +1134,13 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       _view = box.biggest;
-      _layout(box.maxWidth);
+      _layout(box.biggest);
       if (!_positioned) {
         _positioned = true;
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           _ready = true;
-          if (widget.crop != null) _rebase();
+          if (_crop != null) _rebase();
           final (page, focus) = _pendingJump ?? (widget.initialPage, null);
           _pendingJump = null;
           jumpTo(page, focus: focus);
@@ -1039,13 +1153,13 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
         panEnabled: widget.interactive,
         scaleEnabled: widget.interactive,
         // 固定了宽度、没再放大时左右已经铺满：只能上下拖，不会左右晃
-        panAxis: widget.crop != null && !zoomed
-            ? PanAxis.vertical
-            : PanAxis.free,
+        panAxis: _h
+            ? (zoomed ? PanAxis.free : PanAxis.horizontal)
+            : (_crop != null && !zoomed ? PanAxis.vertical : PanAxis.free),
         boundaryMargin: EdgeInsets.zero,
         onInteractionStart: (_) => _startScale = _scale,
         onInteractionUpdate: (_) {
-          if (widget.crop != null) _zoom.value = _clamp(_zoom.value);
+          if (_crop != null) _zoom.value = _clamp(_zoom.value);
         },
         onInteractionEnd: (_) {
           if ((_scale - _startScale).abs() > 0.01) widget.onZoomed?.call();
@@ -1070,20 +1184,18 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
             xs.reduce(max),
             ys.reduce(max),
           );
-          final first = _pageAt(rect.top);
-          final last = _pageAt(rect.bottom);
+          final first = _pageAt(_h ? rect.left : rect.top);
+          final last = _pageAt(_h ? rect.right : rect.bottom);
+          final content = _content;
           return SizedBox(
-            width: _layoutWidth,
-            height: _total,
+            width: content.width,
+            height: content.height,
             child: Stack(
               children: [
                 for (var i = first; i <= last; i++)
-                  Positioned(
+                  Positioned.fromRect(
                     key: ValueKey(i),
-                    left: 0,
-                    top: _tops[i],
-                    width: _layoutWidth,
-                    height: _heights[i],
+                    rect: _pageBox(i),
                     child: PdfPageLayer(
                       page: i,
                       images: widget.images,

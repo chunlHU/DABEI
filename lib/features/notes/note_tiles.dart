@@ -159,13 +159,14 @@ class NoteListTile extends StatelessWidget {
                               ),
                               const SizedBox(height: 6),
                             ],
-                            // PDF 笔记的原文是一张图片：放一张小图
-                            if (noteHasImage(n)) NoteImage(n, maxHeight: 72),
-                            // 原文：斜体、小一号、一行（PDF 笔记是誊写的字，可能没有）
+                            // PDF 笔记的原文是一张图片：放一张小图（誊写过的只用字，小图在右上角）
+                            if (noteHasImage(n) && !noteImageAsThumb(n))
+                              NoteImage(n, maxHeight: 72),
+                            // 原文：斜体、小一号、一行（PDF 笔记是誊写的字，可能没有；誊写过的给两行）
                             if (!noteHasImage(n) || n.quote.trim().isNotEmpty)
                               Text(
                                 n.quote.replaceAll('\n', ' ').trim(),
-                                maxLines: 1,
+                                maxLines: noteImageAsThumb(n) ? 2 : 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontFamily: context.titleFont,
@@ -226,6 +227,11 @@ class NoteListTile extends StatelessWidget {
                           ],
                         ),
                       ),
+                      // 誊写过的 PDF 摘录：原图在右上角，点开看大图（多选时点卡片是选中，不放）
+                      if (noteImageAsThumb(n) && !selecting) ...[
+                        const SizedBox(width: 10),
+                        NoteThumb(n, size: 44),
+                      ],
                       if (selecting) ...[
                         const SizedBox(width: 10),
                         _Check(selected: selected),
@@ -293,8 +299,14 @@ class NoteGridTile extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Padding(
-                        padding: EdgeInsets.only(right: selecting ? 16 : 0),
-                        child: noteHasImage(n)
+                        padding: EdgeInsets.only(
+                          right: selecting
+                              ? 16
+                              : noteImageAsThumb(n)
+                              ? 30
+                              : 0,
+                        ),
+                        child: noteHasImage(n) && !noteImageAsThumb(n)
                             ? _GridImage(
                                 n,
                                 body: n.hasText ? n.body!.trim() : null,
@@ -304,7 +316,9 @@ class NoteGridTile extends StatelessWidget {
                                 body: n.hasText ? n.body!.trim() : null,
                                 voice: voice,
                                 quoteFirst:
-                                    tags.contains('摘录') || tags.contains('划线'),
+                                    noteImageAsThumb(n) ||
+                                    tags.contains('摘录') ||
+                                    tags.contains('划线'),
                               ),
                       ),
                     ),
@@ -343,7 +357,9 @@ class NoteGridTile extends StatelessWidget {
                   top: 6,
                   right: 6,
                   child: _Check(selected: selected, size: 16),
-                ),
+                )
+              else if (noteImageAsThumb(n))
+                Positioned(top: 8, right: 8, child: NoteThumb(n, size: 26)),
             ],
           ),
         ),

@@ -38,6 +38,7 @@ import 'pdf_note_store.dart';
 import 'pdf_paper_meta.dart';
 import 'pdf_prefs.dart';
 import 'pdf_settings_sheet.dart';
+import 'pdf_side_notes.dart';
 import 'pdf_surface.dart';
 import 'pdf_tools.dart';
 
@@ -400,7 +401,9 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
         }
       }
     }
-    final paged = !ref.read(pdfPrefsProvider).scroll;
+    final prefs = ref.read(pdfPrefsProvider);
+    // 一页一页翻、左右连续时点左右两边翻页
+    final paged = !prefs.scroll || prefs.horizontal;
     if (paged && !s.zoomed) {
       if (at.dx < width / 3) return _turn(-1);
       if (at.dx > width * 2 / 3) return _turn(1);
@@ -454,7 +457,8 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(
-              width: max(76, MediaQuery.sizeOf(ctx).width * 0.21),
+              // 横屏时屏幕很宽：缩略图一列最宽 120，不占太多地方
+              width: (MediaQuery.sizeOf(ctx).width * 0.21).clamp(76.0, 120.0),
               child: _PageStrip(
                 engine: engine,
                 current: _page,
@@ -659,9 +663,11 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
       _stopAuto();
       _setMenu(false);
     }
-    if (_tool == PdfTool.select || t == null) {
-      _decor.selection = null;
-      _decor.changed();
+    if (_tool == PdfTool.select || _tool == PdfTool.lasso || t == null) {
+      _decor
+        ..selection = null
+        ..lasso = null
+        ..changed();
     }
     if (t == null) unawaited(_flushInk());
     setState(() {
@@ -678,9 +684,12 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
     final engine = _engine;
     if (sel == null || engine == null) return;
     final (page, rect) = sel;
-    _decor.selection = null;
-    _decor.changed();
-    final png = await regionPng(engine, page, rect);
+    final lasso = _decor.lasso?.$2;
+    _decor
+      ..selection = null
+      ..lasso = null
+      ..changed();
+    final png = await regionPng(engine, page, rect, lasso: lasso);
     final text = await _pageText(page);
     if (!mounted || png == null) return;
     final n = engine.pageCount;
@@ -698,13 +707,44 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
         kind: NoteKind.text,
       ),
       image: png,
-      extractText: text == null ? null : () async => text.textIn(rect),
+      extractText: text == null ? null : () async => _textOf(text, rect, lasso),
     );
     if (!saved || !mounted) return;
     // 存好了：收起框选，回到阅读
     _setTool(null);
     unawaited(showToast(context, S.pdfExcerptSaved));
   }
+
+  /// 框住 / 圈住的字
+  static String _textOf(PdfPageText text, Rect rect, List<Offset>? lasso) {
+    if (lasso == null || lasso.length < 3) return text.textIn(rect);
+    final shape = lassoPath(
+      lasso,
+      const Rect.fromLTWH(0, 0, 1, 1),
+      const Size(1, 1),
+    );
+    return text.textWhere(shape.contains);
+  }
+
+  /// 框选好了，点了"问AI"：框住的字当引用打开"问这本书"；扫描页没有字，就引用第几页
+  Future<void> _askSelection() async {
+    final sel = _decor.selection;
+    if (sel == null) return;
+    final (page, rect) = sel;
+    final lasso = _decor.lasso?.$2;
+    final text = await _pageText(page);
+    if (!mounted) return;
+    var quote = text == null ? '' : _textOf(text, rect, lasso);
+    if (quote.trim().isEmpty) {
+      unawaited(showToast(context, S.pdfAskNoText));
+      quote = [?_chapterOf(page)?.title, S.pdfPageN(page + 1)].join(' ');
+    }
+    _setTool(null);
+    _ask(quote: quote);
+  }
+
+  void _changePrefs(PdfPrefs Function(PdfPrefs) edit) =>
+      unawaited(ref.read(pdfPrefsProvider.notifier).change(edit));
 
   // ---------------- 自动阅读 ----------------
 
@@ -758,7 +798,7 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
 
   /// 问这本书：从当前页往前取文字层（扫描版没有文字，只能问书名、目录）；
   /// 这种资源类型关了防剧透时（文献默认关）也往后取
-  void _ask() {
+  void _ask({String? quote}) {
     _setMenu(false);
     final title = widget.book.title;
     final r = AiChatRequest(
@@ -771,7 +811,9 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
       quickPrompts: S.aiBookQuickPrompts,
       system: (q) async => bookSystemPrompt(await _collectAsk(), q),
     );
-    unawaited(showAiChat(context, r, book: r, toggle: true));
+    unawaited(
+      showAiChat(context, r, book: r, toggle: quote == null, quote: quote),
+    );
   }
 
   Future<BookAskInfo> _collectAsk() async {
@@ -865,41 +907,32 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
     if (_entered) _system.apply(settings, onVolumeKey: _turn);
     final theme = settings.effectiveTheme(Theme.of(context).brightness);
     final size = MediaQuery.sizeOf(context);
-    final sideNotes =
-        isTabletLayout(context) && size.width > size.height && _engine != null;
+    // 平板上（横竖屏都是）PDF 旁边带笔记栏
+    final sideNotes = isTabletLayout(context) && _engine != null;
     final reader = _readerArea(theme, prefs, sideNotes);
     Widget body = reader;
     if (sideNotes) {
-      final p = context.palette;
-      final notes = SizedBox(
-        width: size.width * 0.38,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: p.surface,
-            border: Border(
-              left: prefs.notesLeft
-                  ? BorderSide.none
-                  : BorderSide(color: p.hairline, width: hairlineWidth),
-              right: prefs.notesLeft
-                  ? BorderSide(color: p.hairline, width: hairlineWidth)
-                  : BorderSide.none,
-            ),
-          ),
-          child: SafeArea(
-            left: prefs.notesLeft,
-            right: !prefs.notesLeft,
-            child: _SideNotes(
-              bookId: _bookId,
-              onOpen: (n) => unawaited(_openNote(n)),
-              onJump: _jumpToNote,
-            ),
-          ),
+      final portrait = size.height > size.width;
+      body = PdfNotesSplit(
+        reader: reader,
+        bookId: _bookId,
+        page: _page,
+        mode: prefs.notesModeFor(portrait: portrait),
+        ratio: prefs.notesRatio,
+        left: prefs.notesLeft,
+        pageOnly: prefs.notesPageOnly,
+        onMode: (m) => _changePrefs(
+          (x) => portrait
+              ? x.copyWith(notesModePortrait: m)
+              : x.copyWith(notesMode: m),
         ),
-      );
-      body = Row(
-        children: prefs.notesLeft
-            ? [notes, Expanded(child: reader)]
-            : [Expanded(child: reader), notes],
+        onRatio: (r) => _changePrefs((x) => x.copyWith(notesRatio: r)),
+        onPageOnly: (v) => _changePrefs((x) => x.copyWith(notesPageOnly: v)),
+        onOpen: (n) {
+          // 点一下：翻到那一页，再打开这条笔记
+          _jumpToNote(n);
+          unawaited(_openNote(n));
+        },
       );
     }
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -935,6 +968,7 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
               tint: tint,
               crop: _crop,
               onZoomed: _onZoomed,
+              horizontal: prefs.horizontal,
             )
           : PdfPagedSurface(
               key: _surfaceKey,
@@ -997,16 +1031,18 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
                 onSelected: (_, _) => setState(() {}),
               ),
             ),
-          if (_tool == PdfTool.select && _surface != null)
+          if ((_tool == PdfTool.select || _tool == PdfTool.lasso) &&
+              _surface != null)
             Positioned.fill(
               child: PdfSelectionActions(
                 surface: _surface!,
                 decor: _decor,
-                onCancel: () {
-                  _decor.selection = null;
-                  _decor.changed();
-                },
+                onCancel: () => _decor
+                  ..selection = null
+                  ..lasso = null
+                  ..changed(),
                 onConfirm: () => unawaited(_excerpt()),
+                onAsk: () => unawaited(_askSelection()),
               ),
             ),
           // 缩放过：右上角"固定宽度 / 恢复默认"，停几秒自己收起
@@ -1042,6 +1078,7 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
                 alignment: Alignment.bottomRight,
                 child: PdfToolBar(
                   tool: _tool,
+                  vertical: prefs.toolsVertical,
                   expanded: toolsExpanded,
                   opacity: prefs.toolOpacity,
                   background: theme.background,
@@ -1321,43 +1358,6 @@ class _PageStripState extends State<_PageStrip> {
         },
       );
     },
-  );
-}
-
-/// 平板横屏时 PDF 旁边的笔记栏：这本书的笔记卡片，点一条打开、"跳到原文"翻到那一页
-class _SideNotes extends StatelessWidget {
-  const _SideNotes({
-    required this.bookId,
-    required this.onOpen,
-    required this.onJump,
-  });
-
-  final String bookId;
-  final ValueChanged<Note> onOpen;
-  final ValueChanged<Note> onJump;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
-        child: Text(
-          S.notesOfBook,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-      ),
-      Expanded(
-        child: NotesList(
-          bookId: bookId,
-          onOpen: (item) {
-            // 点一下：翻到那一页，再打开这条笔记
-            onJump(item.note);
-            onOpen(item.note);
-          },
-        ),
-      ),
-    ],
   );
 }
 

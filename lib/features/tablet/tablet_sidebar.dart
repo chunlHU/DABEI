@@ -12,8 +12,10 @@ import '../../app/theme.dart';
 import '../../app/toast.dart';
 import '../../data/book_repository.dart';
 import '../../data/providers.dart';
+import '../../data/resource_kind.dart';
 import '../bookshelf/library.dart';
 import '../bookshelf/shelf_grouping.dart';
+import '../bookshelf/shelf_scope.dart';
 import '../bookshelf/shelf_view.dart';
 import '../notes/note_labels.dart';
 import '../notes/note_repository.dart';
@@ -36,7 +38,7 @@ String currentLocation(GoRouter router) {
 
 /// 从侧栏换页：先关掉盖在上面的页面（书单、统计、设置……），回到底下那四个页面，
 /// 再换到 [location]。底下四个页面（书库、书架、笔记、我的）一直保留着，滚动位置都在。
-/// [push] 为 true 时 [location] 是盖在上面的页面（书单、统计），否则是底下四个页面之一
+/// [push] 为 true 时 [location] 是盖在上面的页面，否则是底下四个页面之一
 void sidebarGo(GoRouter router, String location, {bool push = false}) {
   if (currentLocation(router) == location) return;
   // go_router 没有 onExit 的页面是同步关掉的，关完再 push 就叠在底下的页面上
@@ -51,13 +53,22 @@ void sidebarGo(GoRouter router, String location, {bool push = false}) {
 }
 
 /// 侧栏里哪一项是选中的
-String sidebarSelection(String location, ShelfFilter shelf, NoteFilter notes) {
+String sidebarSelection(
+  String location,
+  ShelfFilter shelf,
+  NoteFilter notes, {
+  ResourceKind? scope = ResourceKind.book,
+}) {
   if (location == AppRoutes.bookshelf) {
-    if (shelf.by == ShelfGroupBy.status) return 'state:${shelf.only ?? ''}';
-    if (shelf.by == ShelfGroupBy.tag && shelf.only != null) {
+    if (scope == null && shelf.by == ShelfGroupBy.status) {
+      return 'state:${shelf.only ?? ''}';
+    }
+    if (scope == null && shelf.by == ShelfGroupBy.tag && shelf.only != null) {
       return 'btag:${shelf.only}';
     }
-    return SidebarItem.shelf.name;
+    return scope == ResourceKind.paper
+        ? SidebarItem.papers.name
+        : SidebarItem.shelf.name;
   }
   if (location == AppRoutes.notes) {
     if (notes.by == NoteGroupBy.tag && notes.only != null) {
@@ -67,8 +78,6 @@ String sidebarSelection(String location, ShelfFilter shelf, NoteFilter notes) {
   }
   if (location.startsWith('/note/')) return SidebarItem.notes.name;
   if (location == AppRoutes.library) return SidebarItem.library.name;
-  if (location.startsWith('/booklist')) return SidebarItem.booklists.name;
-  if (location == AppRoutes.stats) return SidebarItem.stats.name;
   return 'me';
 }
 
@@ -112,9 +121,8 @@ class _TabletSidebarState extends ConsumerState<TabletSidebar> {
   static IconData iconOf(SidebarItem i) => switch (i) {
     SidebarItem.library => Icons.local_library_outlined,
     SidebarItem.shelf => Icons.auto_stories_outlined,
-    SidebarItem.booklists => Icons.collections_bookmark_outlined,
+    SidebarItem.papers => Icons.article_outlined,
     SidebarItem.notes => Icons.edit_note_outlined,
-    SidebarItem.stats => Icons.insights_outlined,
     SidebarItem.all => Icons.library_books_outlined,
     SidebarItem.reading => Icons.schedule_rounded,
     SidebarItem.unread => Icons.radio_button_unchecked_rounded,
@@ -126,9 +134,8 @@ class _TabletSidebarState extends ConsumerState<TabletSidebar> {
   static String labelOf(SidebarItem i) => switch (i) {
     SidebarItem.library => S.sideLibrary,
     SidebarItem.shelf => S.sideShelf,
-    SidebarItem.booklists => S.sideBooklists,
+    SidebarItem.papers => S.sidePapers,
     SidebarItem.notes => S.sideNotes,
-    SidebarItem.stats => S.sideStats,
     SidebarItem.all => S.sideAll,
     SidebarItem.reading => S.sideReading,
     SidebarItem.unread => S.sideUnread,
@@ -146,13 +153,18 @@ class _TabletSidebarState extends ConsumerState<TabletSidebar> {
     switch (i) {
       case SidebarItem.library:
         sidebarGo(_router, AppRoutes.library);
-      case SidebarItem.shelf:
+      case SidebarItem.shelf || SidebarItem.papers:
         // 从侧栏的状态、标签过来的筛选回到默认（自己在筛选面板里选的分组方式不动）
         final f = ref.read(shelfFiltersProvider)[_view]!;
         if (f.by == ShelfGroupBy.status ||
             (f.by == ShelfGroupBy.tag && f.only != null)) {
           unawaited(_shelfFilters.set(_view, ShelfFilters.defaults[_view]!));
         }
+        ref
+            .read(shelfKindScopeProvider.notifier)
+            .set(
+              i == SidebarItem.papers ? ResourceKind.paper : ResourceKind.book,
+            );
         sidebarGo(_router, AppRoutes.bookshelf);
       case SidebarItem.notes:
         final notes = ref.read(notesViewProvider.notifier);
@@ -161,10 +173,6 @@ class _TabletSidebarState extends ConsumerState<TabletSidebar> {
           unawaited(notes.setFilter(NoteFilter.defaults));
         }
         sidebarGo(_router, AppRoutes.notes);
-      case SidebarItem.booklists:
-        sidebarGo(_router, AppRoutes.booklists, push: true);
-      case SidebarItem.stats:
-        sidebarGo(_router, AppRoutes.stats, push: true);
       default:
         break;
     }
@@ -172,6 +180,8 @@ class _TabletSidebarState extends ConsumerState<TabletSidebar> {
 
   void _state(SidebarItem i) {
     final s = _stateOf[i]!;
+    // 书籍状态、标签：书籍和文献都列（和侧栏上的数量一样）
+    ref.read(shelfKindScopeProvider.notifier).set(null);
     unawaited(
       _shelfFilters.set(
         _view,
@@ -182,6 +192,7 @@ class _TabletSidebarState extends ConsumerState<TabletSidebar> {
   }
 
   void _bookTag(String tag) {
+    ref.read(shelfKindScopeProvider.notifier).set(null);
     unawaited(
       _shelfFilters.set(
         _view,
@@ -261,6 +272,7 @@ class _TabletSidebarState extends ConsumerState<TabletSidebar> {
     } else {
       final n = await ref.read(libraryRepositoryProvider).renameTag(tag, to);
       await _shelfFilters.tagRenamed(tag, to);
+      await ref.read(paperFiltersProvider.notifier).tagRenamed(tag, to);
       unawaited(toast.show(S.tagUpdatedBooks(n)));
     }
   }
@@ -284,6 +296,7 @@ class _TabletSidebarState extends ConsumerState<TabletSidebar> {
       widget.location,
       ref.watch(shelfFiltersProvider)[view]!,
       ref.watch(notesViewProvider).filter,
+      scope: ref.watch(shelfKindScopeProvider),
     );
     final open = widget.open;
     final padTop = MediaQuery.paddingOf(context).top;

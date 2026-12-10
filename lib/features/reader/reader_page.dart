@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/strings.dart';
+import '../../data/book_repository.dart';
 import '../../data/providers.dart';
 import '../bookshelf/library.dart';
 import '../pdf/pdf_reader_view.dart';
 import '../settings/reader_settings.dart';
 import 'epub_reader_view.dart';
+import 'last_reader.dart';
 import 'reader_route.dart';
 import 'txt_reader_view.dart';
 
@@ -27,6 +29,18 @@ class ReaderPage extends ConsumerStatefulWidget {
 
 class _ReaderPageState extends ConsumerState<ReaderPage> {
   bool _marked = false;
+  BookRepository? _repo;
+
+  @override
+  void dispose() {
+    // 正常退出阅读页：下次打开 App 不用回到这里（App 被关掉时不会走到这里）
+    if (_repo case final repo?) {
+      unawaited(
+        LastReader.closed(repo, widget.bookId).catchError((Object _) {}),
+      );
+    }
+    super.dispose();
+  }
 
   @override
   void didChangeDependencies() {
@@ -39,7 +53,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
       // 不能在页面构建时改 provider：等这一帧画完
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        unawaited(ref.read(bookRepositoryProvider).markOpened(widget.bookId));
+        final repo = ref.read(bookRepositoryProvider);
+        _repo = repo;
+        unawaited(repo.markOpened(widget.bookId));
+        unawaited(LastReader.opened(repo, widget.bookId));
         ref.read(sessionReadsProvider.notifier).opened(widget.bookId);
       });
     });

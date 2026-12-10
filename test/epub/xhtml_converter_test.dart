@@ -269,23 +269,21 @@ void main() {
     });
   });
 
-  test('大备书库的 db- 类：两种排版都照样显示（标题不再套标题样式，说话人用强调色）', () {
+  test('大备书库的 db- 类：两种排版都照样显示（篇名按标题样式装饰，说话人用强调色，旧版的章号、寄语不显示）', () {
     for (final mode in EpubStyleMode.values) {
       final c = _conv(
-        '<h1 class="db-title">学而</h1><p class="db-cn">一之一</p>'
+        '<h1 class="db-title">第一篇　学而</h1><p class="db-cn">一之一</p>'
         '<p class="c"><span class="db-spk">子曰</span>：“学而时习之。”</p>'
-        '<p class="db-motto">寄语</p>',
+        '<p class="db-motto-head">大备　·　寄语</p><p class="db-motto">寄语</p>',
         css: '.db-title { font-size: 3em; text-align: left; }',
         mode: mode,
       );
       final t = _texts(c);
-      expect(t[0].style, dabeiBlockStyles['db-title'], reason: '$mode');
-      expect(t[0].style.align, TextAlign.center);
-      expect(t[0].style.fixed, isTrue);
-      expect(t[1].style.tone, TextTone.faint);
-      expect(t[3].style.tone, TextTone.accent);
-      final spk = t[2].runs.single;
-      expect(t[2].text.substring(spk.start, spk.end), '子曰');
+      expect(t.map((b) => b.text), ['第一篇　学而', '子曰：“学而时习之。”']);
+      expect(t[0].style, BlockStyle.title, reason: '$mode');
+      expect(t[0].style.fixed, isFalse);
+      final spk = t[1].runs.single;
+      expect(t[1].text.substring(spk.start, spk.end), '子曰');
       expect(spk.style.tone, TextTone.accent);
       expect(spk.style.scale, closeTo(0.9, 1e-9));
     }

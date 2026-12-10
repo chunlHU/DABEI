@@ -9,9 +9,10 @@ import '../../data/providers.dart';
 enum SidebarItem {
   library(SidebarGroup.pages),
   shelf(SidebarGroup.pages),
-  booklists(SidebarGroup.pages),
+
+  /// 我的文献：书架上资源类型是文献的（"我的书架"只列书籍）
+  papers(SidebarGroup.pages),
   notes(SidebarGroup.pages),
-  stats(SidebarGroup.pages),
   all(SidebarGroup.states),
   reading(SidebarGroup.states),
   unread(SidebarGroup.states),
@@ -99,7 +100,8 @@ class TabletPrefs {
     'aiDock': aiDock.name,
   };
 
-  /// 读不懂的字段用默认值；存的顺序里没有的项目（以后的版本新加的）排在它那一组的最后
+  /// 读不懂的字段用默认值；存的顺序里没有的项目（以后的版本新加的）插在默认顺序里它前面那一项的后面
+  /// （"我的文献"跟在"我的书架"后面），前面没有时放在这一组最前
   factory TabletPrefs.fromJson(Map<String, Object?> j) {
     SidebarItem? item(Object? name) =>
         SidebarItem.values.where((i) => i.name == name).firstOrNull;
@@ -109,12 +111,7 @@ class TabletPrefs {
     ];
     final known = saved.toSet().toList();
     final order = <SidebarItem>[
-      for (final g in SidebarGroup.values) ...[
-        for (final i in known)
-          if (i.group == g) i,
-        for (final i in SidebarItem.values)
-          if (i.group == g && !known.contains(i)) i,
-      ],
+      for (final g in SidebarGroup.values) ..._withMissing(known, g),
     ];
     return TabletPrefs(
       sidebarOpen: j['sidebarOpen'] is bool ? j['sidebarOpen']! as bool : true,
@@ -128,6 +125,29 @@ class TabletPrefs {
           AiDockSide.middle,
     );
   }
+}
+
+/// [known] 里 [g] 组的项目，按存的顺序；没存的项目插在默认顺序里它前一项的后面
+List<SidebarItem> _withMissing(List<SidebarItem> known, SidebarGroup g) {
+  final list = [
+    for (final i in known)
+      if (i.group == g) i,
+  ];
+  final all = [
+    for (final i in SidebarItem.values)
+      if (i.group == g) i,
+  ];
+  for (final (k, i) in all.indexed) {
+    if (list.contains(i)) continue;
+    final before = all
+        .take(k)
+        .toList()
+        .reversed
+        .where(list.contains)
+        .firstOrNull;
+    list.insert(before == null ? 0 : list.indexOf(before) + 1, i);
+  }
+  return list;
 }
 
 class TabletPrefsController extends Notifier<TabletPrefs> {

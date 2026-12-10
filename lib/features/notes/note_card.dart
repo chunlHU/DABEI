@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/builtin_labels.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../../data/app_paths.dart';
@@ -10,6 +11,8 @@ import '../../data/database.dart';
 import 'note_audio.dart';
 import 'note_entry.dart';
 import 'note_image.dart';
+import 'note_labels.dart';
+import 'note_links.dart';
 import 'note_repository.dart';
 import 'note_sheet.dart';
 
@@ -23,6 +26,7 @@ class NoteCard extends StatelessWidget {
     this.onTap,
     this.full = false,
     this.bookLoading = false,
+    this.showMeta = false,
   });
 
   final Note note;
@@ -34,6 +38,9 @@ class NoteCard extends StatelessWidget {
 
   /// 显示全部内容（笔记详情页），否则原文最多 8 行、随笔最多 6 行
   final bool full;
+
+  /// 底部带上类别、颜色、关联笔记（阅读页里的"本书笔记"：不用点进详情就看得到）
+  final bool showMeta;
 
   static String dateOf(int ms) {
     final d = DateTime.fromMillisecondsSinceEpoch(ms);
@@ -107,7 +114,30 @@ class NoteCard extends StatelessWidget {
                         left: BorderSide(color: p.accentSoft, width: 1.5),
                       ),
                     ),
-                    child: noteHasImage(note)
+                    child: noteImageAsThumb(note)
+                        // 誊写过的摘录：原文的字在上面，原图缩成右上角的小图
+                        ? Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  note.quote.trim(),
+                                  maxLines: full ? null : 8,
+                                  overflow: full ? null : TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: context.titleFont,
+                                    fontSize: 13,
+                                    height: 1.75,
+                                    letterSpacing: 0.3,
+                                    color: p.inkSoft,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              NoteThumb(note, size: 52),
+                            ],
+                          )
+                        : noteHasImage(note)
                         ? Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -194,6 +224,7 @@ class NoteCard extends StatelessWidget {
                       ),
                     ],
                   ],
+                  if (showMeta) NoteMetaRow(note: note),
                   const SizedBox(height: 14),
                   Row(
                     children: [
@@ -224,6 +255,100 @@ class NoteCard extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// 卡片底部的类别、颜色、关联笔记（都没有时什么也不显示）。
+class NoteMetaRow extends ConsumerWidget {
+  const NoteMetaRow({super.key, required this.note});
+
+  final Note note;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
+    final tags = note.tagList;
+    final color = NoteColor.of(note.color);
+    final rel = ref.watch(noteRelationsProvider(note.id)).value;
+    final linked = [...?rel?.outgoing, ...?rel?.incoming];
+    if (tags.isEmpty && color == null && linked.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final small = TextStyle(fontSize: 11.5, height: 1.2, color: p.inkSoft);
+    Widget pill(Widget child, {Color? border}) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: border ?? p.hairline, width: 1),
+      ),
+      child: child,
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final t in tags) pill(Text(builtinLabel(t), style: small)),
+              if (color != null)
+                pill(
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: color.color,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(color.label, style: small),
+                    ],
+                  ),
+                  border: color.color.withValues(alpha: 0.5),
+                ),
+              if (linked.isNotEmpty)
+                pill(
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.alternate_email_rounded,
+                        size: 12,
+                        color: p.inkSoft,
+                      ),
+                      const SizedBox(width: 3),
+                      Text(S.noteCardLinks(linked.length), style: small),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          // 关联的笔记各一行原文，最多两条
+          for (final n in linked.take(2))
+            Padding(
+              padding: const EdgeInsets.only(top: 6, left: 2),
+              child: Text(
+                '@ ${_preview(n.note)}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 11.5, color: p.inkFaint),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  static String _preview(Note n) {
+    final q = n.quote.trim();
+    final b = (n.body ?? '').trim();
+    return (q.isNotEmpty ? q : b).replaceAll(RegExp(r'\s+'), ' ');
   }
 }
 

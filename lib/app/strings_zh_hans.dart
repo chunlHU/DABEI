@@ -82,6 +82,7 @@ class StringsZhHans {
   String get setTurnMode => '翻页方式';
   String get turnSlide => '平移';
   String get turnCover => '覆盖';
+  String get turnCurl => '仿真';
   String get turnScroll => '上下滚动';
   String get setVolumeKeys => '音量键翻页';
   String get setVolumeKeysHint => '音量下键下一页，音量上键上一页';
@@ -104,21 +105,10 @@ class StringsZhHans {
   String get markWave => '波浪线';
   String get markHighlight => '高亮';
   String get selectExcerpt => '摘录';
-  String get selectRowMark => '标记';
-  String get selectRowNote => '笔记';
-  String get selectRowAction => '操作';
-  String get selectNoteText => '文字';
-  String get selectNoteVoice => '语音';
-  String get selectListen => '听书';
-  String get selectMarkAd => '标为广告';
   String get selectAd => '广告';
   String get selectTranslate => '翻译';
-  String get selectNoteTextFull => '文字笔记';
-  String get selectNoteVoiceFull => '语音笔记';
-  String get selectMarkHint => '点一下用第一个颜色，按住用第二个颜色';
   String get translateNone => '手机上没找到翻译应用，已复制，可以粘贴到翻译软件里';
   String get translateChooser => '用哪个应用翻译';
-  String get selectClear => '清除划线';
   String get selectPrevPage => '上一页';
   String get selectNextPage => '下一页';
   String get marksCleared => '已清除划线';
@@ -135,11 +125,13 @@ class StringsZhHans {
   String get setSelectModeDragHint => '长按文字后拖动选择，松手弹出菜单；拖两端的圆点可以调整';
   String get popMark => '划线';
   String get popThought => '写想法';
-  String get popVoice => '语音';
-  String get popListen => '听';
   String get popMore => '更多';
   String get popBack => '返回';
-  String get popClear => '清除';
+  String get popSay => '说一句';
+  String get popAsk => '问AI';
+  String get popDeleteMark => '删除划线';
+  List<String> get markColorNames => const ['红', '蓝', '绿', '黄', '浅绿', '粉'];
+  String get excerptShare => '分享卡片';
   String get popHandleStart => '选区起点';
   String get popHandleEnd => '选区终点';
   String get noteStop => '停止';
@@ -183,6 +175,7 @@ class StringsZhHans {
   String get linkNone => '还没有关联的笔记';
   String linkOutgoing(int n) => '链接到（$n）';
   String linkIncoming(int n) => '被引用（$n）';
+  String noteCardLinks(int n) => '关联 $n 条';
   String get linkAdd => '关联笔记';
   String get linkUnlinkTitle => '取消关联？';
   String get linkUnlink => '取消关联';
@@ -288,12 +281,10 @@ class StringsZhHans {
   String get hiddenRestored => '已恢复显示';
   String get footnoteTitle => '注释';
   String get footnoteMissing => '这条注释在书里找不到内容';
-  String get setTitleStyle => '章节标题';
-  String get setChapterEnd => '章末样式';
-  String get setTitleStyleHint =>
-      '对 TXT 和 EPUB 都生效；EPUB 选了"书籍自带样式"时按书里原来的样子显示。章末样式在章节最后一页正文下面放得下时才画。';
-  List<String> get titleStyleNames => const ['默认', '竖线', '居中', '大序号', '简约'];
-  List<String> get chapterEndNames => const ['无', '短线', '三点', '花饰', '波纹'];
+  String get chapterEndDone => '本章已读完';
+  String get chapterEndSeal => '大备';
+  String chapterEndStats(String percent, String time, int notes) =>
+      '本书已读完 $percent，用时 $time，有 $notes 张笔记卡片';
   String get close => '关闭';
   String get purifyAllowed => '恢复显示的（不当作广告）';
   String get builtinAdFeature => '广告特征识别';
@@ -600,11 +591,11 @@ class StringsZhHans {
   String get restoreTooNew => '这个备份来自更新版本的大备读书，请先升级 App';
   String get restoreCorrupt => '备份文件损坏了（可能没下载完），换一个试试';
   String get restoreUnsupported => '这台手机暂时不能从备份恢复';
-  String get fontSystem => '系统';
   String get fontSystemFull => '系统字体';
   String get fontSystemMeta => '手机自带的字体，不用下载';
   String get fontsTitle => '正文字体';
-  String get fontsIntro => '下载后所有书都能用。都是开源字体（SIL OFL），可以免费使用；字体文件只存在这台手机上。';
+  String get fontsIntro =>
+      '下载后所有书都能用。都是可以免费使用的字体（开源许可、公有领域或作者声明免费商用）；字体文件只存在这台手机上。';
   String fontDownloadTitle(String name) => '下载「$name」？';
   String fontDownloadBody(String size, String style) =>
       '$style。大小约 $size，下载后所有书都能用。';
@@ -613,7 +604,20 @@ class StringsZhHans {
   String get fontUse => '使用';
   String get fontInUse => '使用中';
   String get fontDelete => '删除字体';
-  String get fontLicense => 'OFL 开源';
+  String fontLicenseOf(String license) => switch (license) {
+    'PD' => '公有领域',
+    'Free' => '作者声明免费商用',
+    'mine' => '自己添加',
+    _ => '$license 开源',
+  };
+  List<String> get fontGroupNames => const ['全部', '宋体', '楷体', '黑体', '其他', '我的'];
+  String get fontAdd => '添加字体';
+  String get fontAddHint => '可以添加手机里的 TTF、OTF 字体文件。请只添加你有权使用的字体。';
+  String get fontAddUnsupported => '这台设备暂时不能添加字体';
+  String fontAdded(String name) => '已添加并使用「$name」';
+  String get fontAddNotFont => '这个文件不是能用的字体（只支持 TTF、OTF）';
+  String get fontAddTooLarge => '字体文件太大了（最大 80 MB）';
+  String get fontMore => '更多字体';
   String shelfCount(int n) => '$n 本';
 
   // 书架 2
@@ -990,24 +994,39 @@ class StringsZhHans {
   String get pdfExcerptSaved => '已存为摘录笔记';
   String get pdfTools => '编辑工具';
   String get pdfToolSelect => '框选摘录';
+  String get pdfToolLasso => '套索摘录';
   String get pdfToolPen => '涂鸦笔';
   String get pdfToolEraser => '橡皮';
   String get pdfToolDone => '完成';
   String get pdfToolsFold => '收起';
   String get pdfSelectHint => '拖出一个框，框住要摘录的内容';
+  String get pdfLassoHint => '按住画一圈，圈住要摘录的内容';
+  String get pdfToolsPlace => '工具位置';
+  String get pdfToolsVertical => '竖向';
+  String get pdfToolsHorizontal => '横向';
+  String get pdfAskNoText => '这一块没有文字层（扫描页），只能按页码来问';
   String get pdfPageColor => '页面颜色';
   String get pdfPageTinted => '跟随背景';
   String get pdfPageOriginal => '原样';
   String get pdfFlowPaged => '左右翻页';
   String get pdfFlowScroll => '上下连续';
+  String get pdfFlowHorizontal => '左右连续';
   String get pdfToolsExpanded => '展开';
   String get pdfToolsFolded => '折叠';
   String get pdfToolOpacity => '工具透明度';
   String get pdfAutoSpeed => '自动阅读速度';
+  String get pdfNotesPage => '本页';
+  String get pdfNotesAll => '全部';
+  String get pdfNotesPageEmpty => '这一页还没有笔记';
+  String get pdfNotesFold => '折叠笔记栏';
+  String get pdfNotesClose => '收起笔记栏';
+  String get pdfNotesExpand => '展开笔记栏';
+  String get pdfNotesResize => '拖动调整笔记栏宽度';
   String get pdfNotesSide => '笔记栏';
   String get pdfNotesRight => '在右边';
   String get pdfNotesLeft => '在左边';
   String get noteImageMissing => '摘录图片还没生成，打开这本书后会自动补上';
+  String get noteImagePreview => '查看原文图片';
   String get noteTranscript => '原文誊写';
   String get noteExtractText => '提取文字';
   String get noteNoTextLayer => '这一页没有文字层（扫描件），可以用 AI 誊写';
@@ -1131,6 +1150,7 @@ class StringsZhHans {
       '填上你自己申请的大模型 API Key 就能用。支持 DeepSeek、通义千问、Kimi、智谱、Claude 等';
   String get aiGoSettings => '去设置';
   String get aiInputHint => '问点什么…';
+  String get aiRemoveQuote => '不带这段引用';
   String get aiSend => '发送';
   String get aiStop => '停止';
   String get aiRetry => '重试';
@@ -1222,6 +1242,7 @@ class StringsZhHans {
       '· API Key 和聊天记录只保存在这台手机上，不进备份、不跟着账号同步。\n'
       '· 费用由服务商按用量向你收取，与大备读书无关。';
   String get aiNeedUrl => '先填接口地址和模型';
+  String get aiManageModels => '管理模型…';
   String get aiSwitchModel => '换模型';
   String get aiMyModels => '语言模型';
   String get aiAddModel => '添加模型';
@@ -1312,9 +1333,10 @@ class StringsZhHans {
   // ---------------- 平板布局 ----------------
   String get sideLibrary => '公版书库';
   String get sideShelf => '我的书架';
-  String get sideBooklists => '我的书单';
+  String get sidePapers => '我的文献';
+  String get shelfNoPapers => '还没有文献。导入 PDF 时选"文献"，或在书的详情里把资源类型改成文献';
+  String get shelfNoBooks => '书架上只有文献，在"我的文献"里';
   String get sideNotes => '我的笔记';
-  String get sideStats => '我的统计';
   String get sideStates => '书籍状态';
   String get sideAll => '全部';
   String get sideReading => '在读';
