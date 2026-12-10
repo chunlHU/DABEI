@@ -5,6 +5,7 @@ import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../notes/note_sheet.dart' show formatDuration;
 import '../settings/reader_settings.dart';
+import 'headphones_icon.dart';
 import 'listen_controller.dart';
 import 'tts_engine.dart';
 
@@ -49,10 +50,13 @@ class ListenButton extends StatelessWidget {
                 ),
               ],
             ),
-            child: Icon(
-              playing ? Icons.headphones_rounded : Icons.headset_off_outlined,
-              size: 21,
-              color: playing ? p.accent : p.inkFaint,
+            child: Center(
+              child: HeadphonesIcon(
+                size: 22,
+                filled: playing,
+                paused: !playing,
+                color: playing ? p.accent : p.inkFaint,
+              ),
             ),
           ),
         ),
@@ -131,7 +135,7 @@ class ListenSheet extends StatelessWidget {
                 // 状态、章节；回到朗读处、退出
                 Row(
                   children: [
-                    Icon(Icons.headphones_rounded, size: 17, color: p.accent),
+                    HeadphonesIcon(size: 17, filled: true, color: p.accent),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
