@@ -68,6 +68,12 @@ abstract final class S {
   static String get importErrorEpub => _t.importErrorEpub;
   static String get importErrorCopy => _t.importErrorCopy;
   static String get importErrorGeneric => _t.importErrorGeneric;
+  static String get importErrorArchiveFormat => _t.importErrorArchiveFormat;
+  static String get importErrorArchiveBroken => _t.importErrorArchiveBroken;
+  static String get importErrorArchiveEmpty => _t.importErrorArchiveEmpty;
+  static String get importErrorArchivePassword => _t.importErrorArchivePassword;
+  static String importArchiveItem(String archive, String book) =>
+      _t.importArchiveItem(archive, book);
   static String get readerStyleUnified => _t.readerStyleUnified;
   static String get readerStyleBook => _t.readerStyleBook;
   static String readerBattery(int level, bool charging) =>

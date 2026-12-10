@@ -56,6 +56,12 @@ class StringsZhHans {
   String get importErrorEpub => 'EPUB 文件损坏或无法识别';
   String get importErrorCopy => '复制文件失败，请检查手机存储空间';
   String get importErrorGeneric => '导入失败';
+  String get importErrorArchiveFormat => '暂不支持 RAR、7z 等压缩包。请解压后导入，或者改打包成 zip';
+  String get importErrorArchiveBroken => '压缩包损坏或无法识别';
+  String get importErrorArchiveEmpty =>
+      '压缩包里没有能导入的书（支持 TXT、EPUB、MOBI、AZW3、PDF）';
+  String get importErrorArchivePassword => '有密码，暂不支持带密码的压缩包';
+  String importArchiveItem(String archive, String book) => '$archive › $book';
 
   // 阅读页
   String get readerStyleUnified => '统一排版';
@@ -1070,7 +1076,7 @@ class StringsZhHans {
 
   // ---------------- 导入方式 ----------------
   String get importFromDevice => '从本机导入';
-  String get importFromDeviceHint => '用系统文件选择器选书，可以多选';
+  String get importFromDeviceHint => '用系统文件选择器选书，可以多选；也可以选 zip 压缩包';
   String get importWifi => 'Wi-Fi 传书';
   String get importWifiHint => '电脑浏览器打开一个地址，把书拖进去';
   String get importScanFolder => '扫描文件夹';

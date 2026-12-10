@@ -143,6 +143,25 @@ class StringsEn extends StringsZhHans {
   String get importErrorGeneric => 'Import failed';
 
   @override
+  String get importErrorArchiveFormat =>
+      'RAR, 7z and similar archives aren’t supported yet. Extract the books first, or pack them as a zip';
+
+  @override
+  String get importErrorArchiveBroken =>
+      'The archive is damaged or unrecognized';
+
+  @override
+  String get importErrorArchiveEmpty =>
+      'No importable books in the archive (TXT, EPUB, MOBI, AZW3 and PDF are supported)';
+
+  @override
+  String get importErrorArchivePassword =>
+      'is password-protected; protected archives aren’t supported';
+
+  @override
+  String importArchiveItem(String archive, String book) => '$archive › $book';
+
+  @override
   String get readerStyleUnified => 'Unified layout';
 
   @override
@@ -2826,7 +2845,8 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get importFromDevice => 'Import from device';
   @override
-  String get importFromDeviceHint => 'Pick books with the system file picker';
+  String get importFromDeviceHint =>
+      'Pick books with the system file picker, or a zip of books';
   @override
   String get importWifi => 'Wi-Fi transfer';
   @override

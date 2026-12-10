@@ -133,6 +133,19 @@ class StringsZhHant extends StringsZhHans {
   String get importErrorGeneric => '匯入失敗';
 
   @override
+  String get importErrorArchiveFormat => '暫不支援 RAR、7z 等壓縮包。請解壓後匯入，或者改打包成 zip';
+
+  @override
+  String get importErrorArchiveBroken => '壓縮包損壞或無法識別';
+
+  @override
+  String get importErrorArchiveEmpty =>
+      '壓縮包裡沒有能匯入的書（支援 TXT、EPUB、MOBI、AZW3、PDF）';
+
+  @override
+  String get importErrorArchivePassword => '有密碼，暫不支援帶密碼的壓縮包';
+
+  @override
   String get readerStyleUnified => '統一排版';
 
   @override
@@ -2431,7 +2444,7 @@ class StringsZhHant extends StringsZhHans {
   String get importFromDevice => '從本機匯入';
 
   @override
-  String get importFromDeviceHint => '用系統檔案選擇器選書，可以多選';
+  String get importFromDeviceHint => '用系統檔案選擇器選書，可以多選；也可以選 zip 壓縮包';
 
   @override
   String get importWifi => 'Wi-Fi 傳書';

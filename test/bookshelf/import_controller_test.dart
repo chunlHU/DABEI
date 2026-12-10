@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dabeidushu/app/strings.dart';
@@ -8,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import '../helpers/test_app.dart';
+import '../helpers/zip_builder.dart';
 
 void main() {
   late TestApp app;
@@ -115,5 +117,99 @@ void main() {
     expect(await app.db.select(app.db.books).get(), hasLength(1));
     expect(File(good).existsSync(), isFalse);
     expect(File(bad).existsSync(), isFalse);
+  });
+
+  group('压缩包', () {
+    ({String name, Future<ImportSource> Function() open}) zipSrc(
+      String name,
+      List<RawZipEntry> entries,
+    ) {
+      final f = File(p.join(app.dir.path, 'src', name))
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(buildRawZip(entries));
+      return (name: name, open: () async => FileImportSource(f.path));
+    }
+
+    List<int> bytes(String fixture) => File(fixture).readAsBytesSync();
+
+    test('zip 里的书都导入（子文件夹也算），跳过 __MACOSX、隐藏文件和不是书的文件', () async {
+      await controller().importSources([
+        zipSrc('十本书.zip', [
+          RawZipEntry(
+            utf8.encode('小说/《青石镇旧事》作者：林远.txt'),
+            bytes('test/fixtures/txt/std_arabic_utf8.txt'),
+          ),
+          RawZipEntry(
+            utf8.encode('b.epub'),
+            bytes('test/fixtures/epub/epub3_basic.epub'),
+          ),
+          // GBK 文件名（中文 Windows 打的包）
+          RawZipEntry(const [
+            202, 233, 47, 199, 224, 202, 175, 213, 242, 190, 201, 202, 194, //
+            46, 116, 120, 116,
+          ], bytes('test/fixtures/txt/tiny_gbk.txt')),
+          RawZipEntry(utf8.encode('__MACOSX/._b.epub'), [0, 1, 2]),
+          RawZipEntry(utf8.encode('小说/.DS_Store'), [0, 1, 2]),
+          RawZipEntry(utf8.encode('说明.jpg'), [0xFF, 0xD8]),
+        ]),
+      ]);
+      final books = await app.db.select(app.db.books).get();
+      expect(books, hasLength(3));
+      // 一本 UTF-8 文件名、一本 GBK 文件名，书名都认对了
+      expect(books.where((b) => b.title == '青石镇旧事'), hasLength(2));
+      expect(notice()!.text, startsWith(S.importDoneMany(3, 0, 0)));
+      // 临时解出来的文件都删掉了
+      final tmp = Directory(p.join(app.dir.path, 'import_tmp'));
+      expect(
+        tmp.existsSync() ? tmp.listSync() : const <FileSystemEntity>[],
+        isEmpty,
+      );
+    });
+
+    test('有密码的那本记成失败，其余照常导入', () async {
+      await controller().importSources([
+        zipSrc('a.zip', [
+          RawZipEntry(utf8.encode('锁着.txt'), [1, 2, 3], flags: 1),
+          RawZipEntry(
+            utf8.encode('好的.txt'),
+            bytes('test/fixtures/txt/tiny_gbk.txt'),
+          ),
+        ]),
+      ]);
+      expect(await app.db.select(app.db.books).get(), hasLength(1));
+      expect(notice()!.text, startsWith(S.importDoneMany(1, 0, 1)));
+      expect(notice()!.text, contains('《锁着》${S.importErrorArchivePassword}'));
+    });
+
+    test('没有书的 zip、坏的 zip、RAR / 7z：给出对应的提示', () async {
+      await controller().importSources([
+        zipSrc('空.zip', [
+          RawZipEntry(utf8.encode('a.jpg'), [1]),
+        ]),
+      ]);
+      expect(notice()!.text, contains(S.importErrorArchiveEmpty));
+
+      final broken = File(p.join(app.dir.path, 'src', '坏.zip'))
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(List.filled(100, 7));
+      await controller().importSources([
+        (name: '坏.zip', open: () async => FileImportSource(broken.path)),
+      ]);
+      expect(notice()!.text, contains(S.importErrorArchiveBroken));
+
+      final rar = File(p.join(app.dir.path, 'src', 'x.dat'))
+        ..createSync(recursive: true)
+        ..writeAsBytesSync([0x52, 0x61, 0x72, 0x21, 0x1A, 0x07, 0, 9, 9]);
+      await controller().importSources([
+        (name: '书.rar', open: () async => FileImportSource(rar.path)),
+        (name: 'x.dat', open: () async => FileImportSource(rar.path)),
+      ]);
+      expect(
+        RegExp(S.importErrorArchiveFormat).allMatches(notice()!.text),
+        hasLength(2),
+        reason: '扩展名改过的 RAR 按文件头也认出来',
+      );
+      expect(await app.db.select(app.db.books).get(), isEmpty);
+    });
   });
 }
