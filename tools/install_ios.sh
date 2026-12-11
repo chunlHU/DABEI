@@ -97,7 +97,7 @@ if [ -z "$team" ]; then
       echo "// 本机的签名设置，由 tools/install_ios.sh 从${from}找出来写好。不提交到仓库。"
       echo "DEVELOPMENT_TEAM = $team"
     } >"$SIGNING"
-    echo "已从${from}找到开发者团队 $team，写进 $SIGNING（只在这台 Mac 上，不提交）。"
+    echo "已从${from}找到开发者团队 ${team}，写进 ${SIGNING}（只在这台 Mac 上，不提交）。"
   elif [ "$count" = "0" ]; then
     echo "找不到开发者团队编号，没法签名。"
     if security find-identity -p codesigning 2>/dev/null | grep -qE 'Apple Development|iPhone Developer'; then
@@ -107,7 +107,7 @@ if [ -z "$team" ]; then
     else
       echo "请确认 Xcode → Settings → Apple Accounts 里登录了 Apple ID。"
     fi
-    echo "也可以手动填：复制 ios/Flutter/Signing.xcconfig.example 为 $SIGNING，填上团队编号。"
+    echo "也可以手动填：复制 ios/Flutter/Signing.xcconfig.example 为 ${SIGNING}，填上团队编号。"
     echo "团队编号查法：Xcode 打开 ios/Runner.xcworkspace，在 Runner → Signing & Capabilities 里临时选一下 Team，"
     echo "  运行 git diff ios/Runner.xcodeproj 看 DEVELOPMENT_TEAM 后面的 10 位编号，"
     echo "  记下后运行 git checkout ios/Runner.xcodeproj 撤销（团队编号不能提交）。"
@@ -115,7 +115,7 @@ if [ -z "$team" ]; then
   else
     echo "找到几个开发者团队（来自${from}）："
     printf '%s\n' "$teams" | awk -F'\t' '{printf "  %s  %s\n", $1, $2}'
-    echo "请复制 ios/Flutter/Signing.xcconfig.example 为 $SIGNING，填上要用的那个，再运行这个脚本。"
+    echo "请复制 ios/Flutter/Signing.xcconfig.example 为 ${SIGNING}，填上要用的那个，再运行这个脚本。"
     exit 1
   fi
 fi
@@ -161,7 +161,7 @@ want="${1:-}"
 if [ -n "$want" ]; then
   line="$(printf '%s\n' "$devices" | awk -F'\t' -v w="$want" '$1==w || $2==w || $5==w' | head -1)"
   if [ -z "$line" ]; then
-    echo "没找到设备：$want。现在连着的设备："
+    echo "没找到设备：${want}。现在连着的设备："
     show_devices
     exit 1
   fi
@@ -193,7 +193,7 @@ destination="generic/platform=iOS"
 # ---------- 编译 ----------
 
 version="$(sed -n 's/^version: *//p' pubspec.yaml)"
-echo "编译 Release 版 $version（团队 $team），装到 $device_name …"
+echo "编译 Release 版 ${version}（团队 ${team}），装到 $device_name …"
 flutter build ios --config-only --release
 mkdir -p build
 # -allowProvisioningUpdates：用 Xcode 里登录的 Apple ID 自动生成、续签描述文件，并登记这台手机
@@ -216,7 +216,7 @@ fi
 
 # ---------- 覆盖安装 ----------
 
-echo "安装到 $device_name（覆盖安装，保留数据）…"
+echo "安装到 ${device_name}（覆盖安装，保留数据）…"
 if ! xcrun devicectl device install app --device "$device_id" "$APP"; then
   echo
   echo "安装失败，旧版本和数据都还在。常见原因："
