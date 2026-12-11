@@ -34,6 +34,13 @@ if ! command -v flutter >/dev/null 2>&1; then
   echo "找不到 flutter，请把 Flutter 的 bin 文件夹加到 PATH。"
   exit 1
 fi
+# 听书用的 flutter_tts 还不支持 Swift Package Manager，Flutter 要用 CocoaPods 装它（pod install 由 Flutter 自动运行）
+if ! command -v pod >/dev/null 2>&1; then
+  echo "没装 CocoaPods（听书用的 flutter_tts 插件需要）。用 Homebrew 装："
+  echo "  brew install cocoapods"
+  echo "还没有 Homebrew 的话，先按 https://brew.sh 上的一行命令装好它。装完再运行这个脚本。"
+  exit 1
+fi
 
 # ---------- 签名：本机的开发者团队编号 ----------
 

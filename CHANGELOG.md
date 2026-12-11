@@ -13,7 +13,7 @@
 - 第一次听书时的"锁屏后继续听书"提示里，"去设置"能打开本 App 的系统设置页。
 - 开发：新增 `tools/install_ios.sh`，在 Mac 上一条命令编译并覆盖安装到 iPhone，保留数据、绝不卸载；
   开发者团队编号改放在本机的 `ios/Flutter/Signing.xcconfig`，不提交到仓库；
-  `docs/building.md` 的 iOS 一节重写（不再需要 `pod install`）。
+  `docs/building.md` 的 iOS 一节重写（`pod install` 由 Flutter 自动运行，不用手动）。
 
 ## v0.9.11 测试版
 
