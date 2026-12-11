@@ -43,7 +43,7 @@ read_team() {
 }
 
 # 钥匙串里能用来签名的开发证书属于哪些团队（证书的"组织单位"就是团队编号）
-detect_teams() {
+teams_from_certs() {
   security find-identity -v -p codesigning 2>/dev/null |
     sed -nE 's/^.*"((Apple Development|iPhone Developer): .*)"$/\1/p' |
     while IFS= read -r name; do
@@ -53,28 +53,68 @@ detect_teams() {
     done | sort -u
 }
 
+# Xcode → Settings → Accounts 里登录的账号属于哪些团队（Xcode 记在自己的偏好设置里）。
+# 还没有开发证书时用它：有了团队编号，编译时 -allowProvisioningUpdates 会让 Xcode 自动生成证书。
+# 每行：团队编号、团队名
+teams_from_xcode() {
+  defaults export com.apple.dt.Xcode - 2>/dev/null | /usr/bin/python3 -c '
+import plistlib, sys
+try:
+    prefs = plistlib.loads(sys.stdin.buffer.read())
+except Exception:
+    sys.exit(0)
+found = {}
+def walk(x):
+    if isinstance(x, dict):
+        team = x.get("teamID")
+        if isinstance(team, str) and len(team) == 10 and team.isalnum():
+            found.setdefault(team, str(x.get("teamName", "")))
+        for v in x.values():
+            walk(v)
+    elif isinstance(x, list):
+        for v in x:
+            walk(v)
+walk(prefs)
+for team, name in sorted(found.items()):
+    print(team + "\t" + name)
+' || true
+}
+
 team="$(read_team)"
 # 照模板复制了但还没填（占位的 XXXXXXXXXX）也当作没有
 [ "$team" = "XXXXXXXXXX" ] && team=""
 if [ -z "$team" ]; then
-  teams="$(detect_teams || true)"
+  from="钥匙串里的开发证书"
+  teams="$(teams_from_certs || true)"
+  if [ -z "$teams" ]; then
+    from="Xcode 里登录的账号"
+    teams="$(teams_from_xcode)"
+  fi
   count="$(printf '%s' "$teams" | grep -c . || true)"
   if [ "$count" = "1" ]; then
-    team="$teams"
+    team="$(printf '%s' "$teams" | cut -f1)"
     {
-      echo "// 本机的签名设置，由 tools/install_ios.sh 从钥匙串里的开发证书找出来写好。不提交到仓库。"
+      echo "// 本机的签名设置，由 tools/install_ios.sh 从${from}找出来写好。不提交到仓库。"
       echo "DEVELOPMENT_TEAM = $team"
     } >"$SIGNING"
-    echo "已把开发者团队编号写进 $SIGNING（只在这台 Mac 上，不提交）。"
+    echo "已从${from}找到开发者团队 $team，写进 $SIGNING（只在这台 Mac 上，不提交）。"
   elif [ "$count" = "0" ]; then
-    echo "还没有开发证书，没法签名。请先："
-    echo "  Xcode → Settings → Accounts，登录 Apple ID（免费的也可以）；"
-    echo "  选中账号 → Manage Certificates → 左下角 + → Apple Development。"
-    echo "然后再运行这个脚本。"
+    echo "找不到开发者团队编号，没法签名。"
+    if security find-identity -p codesigning 2>/dev/null | grep -qE 'Apple Development|iPhone Developer'; then
+      echo "钥匙串里有开发证书，但系统认为它无效。常见原因是缺少苹果的中间证书："
+      echo "  到 https://www.apple.com/certificateauthority/ 下载 \"Worldwide Developer Relations - G3\"，双击装进钥匙串。"
+      echo "详细原因：security find-identity -p codesigning"
+    else
+      echo "请确认 Xcode → Settings → Apple Accounts 里登录了 Apple ID。"
+    fi
+    echo "也可以手动填：复制 ios/Flutter/Signing.xcconfig.example 为 $SIGNING，填上团队编号。"
+    echo "团队编号查法：Xcode 打开 ios/Runner.xcworkspace，在 Runner → Signing & Capabilities 里临时选一下 Team，"
+    echo "  运行 git diff ios/Runner.xcodeproj 看 DEVELOPMENT_TEAM 后面的 10 位编号，"
+    echo "  记下后运行 git checkout ios/Runner.xcodeproj 撤销（团队编号不能提交）。"
     exit 1
   else
-    echo "钥匙串里有几个团队的开发证书："
-    printf '%s\n' "$teams" | sed 's/^/  /'
+    echo "找到几个开发者团队（来自${from}）："
+    printf '%s\n' "$teams" | awk -F'\t' '{printf "  %s  %s\n", $1, $2}'
     echo "请复制 ios/Flutter/Signing.xcconfig.example 为 $SIGNING，填上要用的那个，再运行这个脚本。"
     exit 1
   fi

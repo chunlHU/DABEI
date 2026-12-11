@@ -152,11 +152,11 @@ iOS 版还在适配，部分功能（备份恢复、导出笔记、翻译等）�
    sudo xcodebuild -runFirstLaunch
    ```
 
-2. Xcode → Settings → Accounts，登录 Apple ID（免费的也可以，限制见下面）；
-   选中账号 → Manage Certificates → 左下角 + → Apple Development，生成开发证书。
+2. Xcode → Settings → Apple Accounts（旧版 Xcode 叫 Accounts），登录 Apple ID（免费的也可以，限制见下面）。
+   开发证书和描述文件不用手动生成，第一次运行 `tools/install_ios.sh` 时 Xcode 会自动生成。
 3. `flutter doctor -v`，Xcode 一项没有报错。
 4. 签名：开发者团队编号只放在本机的 `ios/Flutter/Signing.xcconfig`（已在 `.gitignore` 里，不提交）。
-   `tools/install_ios.sh` 第一次运行时会从开发证书里找出团队编号自动写好；有几个团队时照
+   `tools/install_ios.sh` 第一次运行时会从开发证书或 Xcode 里登录的账号找出团队编号自动写好；有几个团队时照
    `ios/Flutter/Signing.xcconfig.example` 手动写。
    **不要在 Xcode 的 Signing & Capabilities 里选 Team**，那会把团队编号写进 `project.pbxproj`。
 5. 用 Xcode 打开工程时，如果提示 "Update to recommended settings" 或者转换工程格式，先不要接受：
