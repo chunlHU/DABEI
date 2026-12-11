@@ -1,7 +1,10 @@
 import 'dart:io';
 
+import 'package:dabeidushu/app/strings.dart';
 import 'package:dabeidushu/data/database.dart';
 import 'package:dabeidushu/features/notes/note_audio.dart';
+import 'package:dabeidushu/features/notes/note_labels.dart';
+import 'package:dabeidushu/features/notes/note_links.dart';
 import 'package:dabeidushu/features/notes/note_repository.dart';
 import 'package:dabeidushu/features/notes/note_sheet.dart';
 import 'package:dabeidushu/features/notes/voice_recorder.dart';
@@ -229,6 +232,50 @@ void main() {
     await settle(tester);
     n = (await repo.byId(id))!;
     expect(n.deletedAt, isNotNull);
+    await app.unmount(tester);
+  });
+
+  testWidgets('打开已有的笔记：类别、颜色、关联笔记都能改，保存后写回', (tester) async {
+    final id = await repo.add(
+      bookId: 'b1',
+      kind: NoteKind.text,
+      anchor: _anchor,
+      quote: _quote,
+      body: '伏笔',
+      tags: const ['想法'],
+      color: 'rose',
+    );
+    final other = await repo.add(
+      bookId: 'b1',
+      kind: NoteKind.text,
+      anchor: _anchor,
+      quote: _quote,
+      body: '呼应',
+    );
+    final links = NoteLinkRepository(app.db);
+    await links.link(id, [other]);
+    final note = (await repo.byId(id))!;
+    await pumpHost(tester, (c) => showNoteSheet(c, note));
+    await settle(tester);
+    // 原来的关联读出来了，可以去掉
+    expect(find.bySemanticsLabel(S.linkRemove), findsOneWidget);
+    await tester.tap(find.textContaining(S.noteAddTags));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('疑问'));
+    await tester.tap(find.text('想法'));
+    await tester.tap(find.text(NoteColor.rose.label));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel(NoteColor.slate.label));
+    await tester.tap(find.bySemanticsLabel(S.linkRemove));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(S.noteSave));
+    await settle(tester);
+    final n = (await repo.byId(id))!;
+    expect(n.tagList, ['疑问']);
+    expect(n.color, 'slate');
+    expect(n.body, '伏笔');
+    expect(await links.relatedOf(id), isEmpty);
+    await app.unmount(tester);
   });
 
   testWidgets('从列表打开的笔记可以"跳到原文"', (tester) async {
@@ -249,6 +296,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(jumped, 1);
     expect(find.text('伏笔'), findsNothing);
+    await app.unmount(tester);
   });
 
   // 改了没保存就点"跳到原文"，先问一句，不悄悄丢掉
@@ -283,6 +331,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(jumped, 1);
     expect((await repo.byId(id))!.body, '伏笔', reason: '放弃了，不保存改动');
+    await app.unmount(tester);
   });
 
   // ---------------- 框选后的语音笔记：自动开始录，只有停止键 ----------------

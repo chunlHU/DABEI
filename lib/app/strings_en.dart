@@ -2782,19 +2782,26 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get pdfNotesPageEmpty => 'No notes on this page yet';
 
   @override
-  String get pdfNotesFold => 'Fold notes';
-
-  @override
-  String get pdfNotesClose => 'Hide notes';
-
-  @override
   String get pdfNotesExpand => 'Show notes';
 
   @override
-  String get pdfNotesResize => 'Drag to resize the notes column';
+  String get pdfNotesResize =>
+      'Drag to resize the notes column, tap to fold or unfold it';
 
   @override
   String get pdfNotesSide => 'Notes column';
+
+  @override
+  String get pdfNotesPosition => 'Notes side';
+
+  @override
+  String get pdfNotesShow => 'Show';
+
+  @override
+  String get pdfNotesHide => 'Hide';
+
+  @override
+  String get pdfNotesPageOrAll => 'Notes on this page or all notes';
 
   @override
   String get pdfNotesViewCards => 'Cards';
@@ -2850,7 +2857,10 @@ Contents: reading progress, booklists and settings for $books books; $notes note
 
   @override
   String get boardHint =>
-      'Write here with a pen or your finger. Once a stylus has been used, fingers only scroll';
+      'Write here with a pen or your finger. Scroll with two fingers';
+
+  @override
+  String get boardFingerScroll => 'Fingers only scroll (for stylus use)';
 
   @override
   String get outlineBefore => 'Before the contents';

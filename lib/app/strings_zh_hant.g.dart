@@ -2416,19 +2416,22 @@ class StringsZhHant extends StringsZhHans {
   String get pdfNotesPageEmpty => '這一頁還沒有筆記';
 
   @override
-  String get pdfNotesFold => '摺疊筆記欄';
-
-  @override
-  String get pdfNotesClose => '收起筆記欄';
-
-  @override
   String get pdfNotesExpand => '展開筆記欄';
 
   @override
-  String get pdfNotesResize => '拖動調整筆記欄寬度';
+  String get pdfNotesResize => '拖動調整筆記欄寬度，點一下摺疊或展開';
 
   @override
   String get pdfNotesSide => '筆記欄';
+
+  @override
+  String get pdfNotesPosition => '筆記欄位置';
+
+  @override
+  String get pdfNotesShow => '顯示';
+
+  @override
+  String get pdfNotesPageOrAll => '列出本頁還是全部筆記';
 
   @override
   String get pdfNotesViewOutline => '大綱';
@@ -2455,7 +2458,10 @@ class StringsZhHant extends StringsZhHans {
   String get boardClearConfirm => '清空白板上的全部筆跡？寫在這張筆記裡的文字會留著。';
 
   @override
-  String get boardHint => '用筆或手指在這裡寫；用過手寫筆以後，手指只用來上下滑動';
+  String get boardHint => '用筆或手指在這裡寫；兩根手指上下滑動';
+
+  @override
+  String get boardFingerScroll => '手指只滑動（用手寫筆時開啟）';
 
   @override
   String get outlineBefore => '目錄之前';

@@ -3,14 +3,17 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/builtin_labels.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../../data/database.dart';
 import '../notes/note_image.dart';
 import '../notes/note_labels.dart';
 import '../notes/note_repository.dart';
+import '../notes/note_tiles.dart' show noteTintOf;
 import '../notes/notes_list.dart';
 import 'engine/pdf_engine.dart';
+import 'pdf_note_store.dart' show boardNoteColor, boardNoteTag;
 import 'pdf_notes_outline.dart';
 import 'pdf_prefs.dart';
 
@@ -24,8 +27,8 @@ bool isBoardNote(Note n) => NoteAnchor.parse(n.locator)?.board ?? false;
 bool _onPage(Note n, int page) => isBoardNote(n) || pdfPageOfNote(n) == page;
 
 /// 平板上 PDF 和笔记栏左右并排。笔记栏三种样子（[PdfNotesMode]）：
-/// 展开时中间分隔线靠下约三分之一处有个左右小箭头，按住左右拖改宽度（松手后记住）；
-/// 往外滑收起，往里滑展开；折叠时是一窄列小卡片。
+/// 分隔线靠下约三分之一处有个左右小箭头：按住左右拖改宽度（松手后记住），点一下折叠成一窄列
+/// 小卡片、再点展开（折叠时小箭头还在）；往外滑收起，往里滑展开；收起也可以在 PDF 设置里选。
 /// 默认只列当前页的笔记，翻页时跟着换。
 /// 展开时顶上可以换成白板、大纲（[PdfNotesView]），三种用同一份笔记。
 class PdfNotesSplit extends StatefulWidget {
@@ -119,14 +122,14 @@ class _PdfNotesSplitState extends State<PdfNotesSplit> {
     builder: (context, box) {
       final total = box.maxWidth;
       final open = PdfNotesSplit.openWidth(total, widget.ratio);
-      final width = switch (widget.mode) {
-        PdfNotesMode.open =>
-          _dragWidth == null
-              ? open
-              : _dragWidth!.clamp(PdfNotesSplit.foldedWidth, total * 0.6),
+      final idle = switch (widget.mode) {
+        PdfNotesMode.open => open,
         PdfNotesMode.folded => PdfNotesSplit.foldedWidth,
         PdfNotesMode.closed => 0.0,
       };
+      final width = _dragWidth == null
+          ? idle
+          : _dragWidth!.clamp(PdfNotesSplit.foldedWidth, total * 0.6);
       final p = context.palette;
       final side = BorderSide(color: p.hairline, width: hairlineWidth);
       final panel = widget.mode == PdfNotesMode.closed
@@ -158,7 +161,6 @@ class _PdfNotesSplitState extends State<PdfNotesSplit> {
                             page: widget.page,
                             left: widget.left,
                             pageOnly: widget.pageOnly,
-                            onExpand: () => widget.onMode(PdfNotesMode.open),
                             onPageOnly: widget.onPageOnly,
                             onOpen: widget.onOpen,
                           ),
@@ -176,22 +178,29 @@ class _PdfNotesSplitState extends State<PdfNotesSplit> {
       return Stack(
         children: [
           Positioned.fill(child: row),
-          if (widget.mode == PdfNotesMode.open)
+          if (widget.mode != PdfNotesMode.closed)
             Positioned(
               left: divider - 22,
               top: handleTop - 8,
               child: _ResizeHandle(
-                onStart: () => setState(() => _dragWidth = open),
+                onTap: () => widget.onMode(
+                  widget.mode == PdfNotesMode.open
+                      ? PdfNotesMode.folded
+                      : PdfNotesMode.open,
+                ),
+                onStart: () => setState(() => _dragWidth = idle),
                 onUpdate: (dx) => setState(
                   () => _dragWidth =
-                      (_dragWidth ?? open) + (widget.left ? dx : -dx),
+                      (_dragWidth ?? idle) + (widget.left ? dx : -dx),
                 ),
                 onEnd: () {
-                  final w = _dragWidth ?? open;
+                  final w = _dragWidth ?? idle;
                   setState(() => _dragWidth = null);
-                  // 拖到比最窄还窄不少：折叠成一列小卡片
+                  // 拖到比最窄还窄不少：折叠成一列小卡片；从折叠拖宽了就展开
                   if (w < PdfNotesSplit.minWidth - 60) {
-                    widget.onMode(PdfNotesMode.folded);
+                    if (widget.mode != PdfNotesMode.folded) {
+                      widget.onMode(PdfNotesMode.folded);
+                    }
                   } else {
                     widget.onRatio(
                       (w / total).clamp(
@@ -199,6 +208,9 @@ class _PdfNotesSplitState extends State<PdfNotesSplit> {
                         PdfPrefs.maxNotesRatio,
                       ),
                     );
+                    if (widget.mode == PdfNotesMode.folded) {
+                      widget.onMode(PdfNotesMode.open);
+                    }
                   }
                 },
               ),
@@ -229,47 +241,57 @@ class _PdfNotesSplitState extends State<PdfNotesSplit> {
     final p = context.palette;
     final view = _view;
     final onView = widget.onView;
+    final cards = view == PdfNotesView.cards;
+    final pageSwitch = _Segmented<bool>(
+      label: S.pdfNotesPageOrAll,
+      value: widget.pageOnly,
+      items: [(true, S.pdfNotesPage), (false, S.pdfNotesAll)],
+      onChanged: widget.onPageOnly,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // 一行：左边卡片 / 白板 / 大纲，卡片时右边本页 / 全部。笔记栏窄时两边一起缩小一点
         Padding(
-          padding: EdgeInsets.fromLTRB(onView == null ? 20 : 12, 10, 4, 0),
-          child: Row(
-            children: [
-              Expanded(
-                child: onView == null
-                    ? Text(
-                        S.notesOfBook,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      )
-                    : Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: _ViewSwitch(
-                          view: view,
-                          board: widget.board != null,
-                          onView: onView,
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+          child: SizedBox(
+            height: 32,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(
+                  flex: 3,
+                  child: onView == null
+                      ? Text(
+                          S.notesOfBook,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        )
+                      : _shrink(
+                          AlignmentDirectional.centerStart,
+                          _Segmented<PdfNotesView>(
+                            label: S.pdfNotesView,
+                            value: view,
+                            items: [
+                              (PdfNotesView.cards, S.pdfNotesViewCards),
+                              if (widget.board != null)
+                                (PdfNotesView.board, S.pdfNotesViewBoard),
+                              (PdfNotesView.outline, S.pdfNotesViewOutline),
+                            ],
+                            onChanged: onView,
+                          ),
                         ),
-                      ),
-              ),
-              IconButton(
-                tooltip: S.pdfNotesFold,
-                color: p.inkSoft,
-                icon: Icon(
-                  widget.left
-                      ? Icons.keyboard_double_arrow_left_rounded
-                      : Icons.keyboard_double_arrow_right_rounded,
                 ),
-                onPressed: () => widget.onMode(PdfNotesMode.folded),
-              ),
-              IconButton(
-                tooltip: S.pdfNotesClose,
-                color: p.inkSoft,
-                icon: const Icon(Icons.close_rounded),
-                onPressed: () => widget.onMode(PdfNotesMode.closed),
-              ),
-            ],
+                if (cards) ...[
+                  const SizedBox(width: 8),
+                  Flexible(
+                    flex: 2,
+                    child: _shrink(AlignmentDirectional.centerEnd, pageSwitch),
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
         if (view == PdfNotesView.board)
@@ -298,65 +320,53 @@ class _PdfNotesSplitState extends State<PdfNotesSplit> {
               ),
             ),
           )
-        else ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
-            child: Row(
-              children: [
-                for (final (only, label) in [
-                  (true, '${S.pdfNotesPage} · ${S.pdfPageN(widget.page + 1)}'),
-                  (false, S.pdfNotesAll),
-                ])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(label),
-                      selected: widget.pageOnly == only,
-                      showCheckmark: false,
-                      visualDensity: VisualDensity.compact,
-                      onSelected: (_) => widget.onPageOnly(only),
-                    ),
-                  ),
-              ],
-            ),
-          ),
+        else
           Expanded(
             child: NotesList(
               bookId: widget.bookId,
-              showMeta: true,
-              where: widget.pageOnly ? (n) => _onPage(n, widget.page) : null,
+              grid: true,
+              // 白板笔记不进网格，是搜索框右边那张小卡
+              where: (n) =>
+                  !isBoardNote(n) &&
+                  (!widget.pageOnly || pdfPageOfNote(n) == widget.page),
               emptyText: widget.pageOnly ? S.pdfNotesPageEmpty : null,
+              searchTrailing: widget.board == null
+                  ? null
+                  : BoardMiniCard(
+                      bookId: widget.bookId,
+                      onTap: () => onView?.call(PdfNotesView.board),
+                    ),
               onOpen: (item) => widget.onOpen(item.note),
             ),
           ),
-        ],
       ],
     );
   }
+
+  /// 放不下时整体缩小（不换行、不截字）
+  static Widget _shrink(AlignmentGeometry align, Widget child) =>
+      FittedBox(fit: BoxFit.scaleDown, alignment: align, child: child);
 }
 
-/// 卡片 / 白板 / 大纲：笔记栏顶上的三段切换
-class _ViewSwitch extends StatelessWidget {
-  const _ViewSwitch({
-    required this.view,
-    required this.board,
-    required this.onView,
+/// 笔记栏顶上的分段切换：左边卡片 / 白板 / 大纲，右边本页 / 全部，两个一个样子
+class _Segmented<T> extends StatelessWidget {
+  const _Segmented({
+    required this.label,
+    required this.value,
+    required this.items,
+    required this.onChanged,
   });
 
-  final PdfNotesView view;
-  final bool board;
-  final ValueChanged<PdfNotesView> onView;
+  final String label;
+  final T value;
+  final List<(T, String)> items;
+  final ValueChanged<T> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final items = [
-      (PdfNotesView.cards, S.pdfNotesViewCards),
-      if (board) (PdfNotesView.board, S.pdfNotesViewBoard),
-      (PdfNotesView.outline, S.pdfNotesViewOutline),
-    ];
     return Semantics(
-      label: S.pdfNotesView,
+      label: label,
       container: true,
       child: Container(
         padding: const EdgeInsets.all(2),
@@ -367,22 +377,22 @@ class _ViewSwitch extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            for (final (v, label) in items)
+            for (final (v, text) in items)
               Semantics(
                 button: true,
-                selected: v == view,
+                selected: v == value,
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: () => onView(v),
+                  onTap: () => onChanged(v),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: v == view ? p.surface : null,
+                      color: v == value ? p.surface : null,
                       borderRadius: BorderRadius.circular(7),
-                      boxShadow: v == view
+                      boxShadow: v == value
                           ? [
                               BoxShadow(
                                 color: Colors.black.withValues(alpha: 0.08),
@@ -393,13 +403,13 @@ class _ViewSwitch extends StatelessWidget {
                           : null,
                     ),
                     child: Text(
-                      label,
+                      text,
                       style: TextStyle(
                         fontSize: 13,
-                        fontWeight: v == view
+                        fontWeight: v == value
                             ? FontWeight.w600
                             : FontWeight.w400,
-                        color: v == view ? p.ink : p.inkSoft,
+                        color: v == value ? p.ink : p.inkSoft,
                       ),
                     ),
                   ),
@@ -412,14 +422,16 @@ class _ViewSwitch extends StatelessWidget {
   }
 }
 
-/// 分隔线上的左右小箭头：按住左右拖
+/// 分隔线上的左右小箭头：按住左右拖改宽度，点一下折叠 / 展开
 class _ResizeHandle extends StatelessWidget {
   const _ResizeHandle({
+    required this.onTap,
     required this.onStart,
     required this.onUpdate,
     required this.onEnd,
   });
 
+  final VoidCallback onTap;
   final VoidCallback onStart;
   final ValueChanged<double> onUpdate;
   final VoidCallback onEnd;
@@ -429,12 +441,15 @@ class _ResizeHandle extends StatelessWidget {
     final p = context.palette;
     return Semantics(
       label: S.pdfNotesResize,
+      button: true,
       child: Tooltip(
         message: S.pdfNotesResize,
+        excludeFromSemantics: true,
         child: MouseRegion(
           cursor: SystemMouseCursors.resizeColumn,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
+            onTap: onTap,
             onHorizontalDragStart: (_) => onStart(),
             onHorizontalDragUpdate: (d) => onUpdate(d.delta.dx),
             onHorizontalDragEnd: (_) => onEnd(),
@@ -531,7 +546,6 @@ class _FoldedNotes extends ConsumerStatefulWidget {
     required this.page,
     required this.left,
     required this.pageOnly,
-    required this.onExpand,
     required this.onPageOnly,
     required this.onOpen,
   });
@@ -540,7 +554,6 @@ class _FoldedNotes extends ConsumerStatefulWidget {
   final int page;
   final bool left;
   final bool pageOnly;
-  final VoidCallback onExpand;
   final ValueChanged<bool> onPageOnly;
   final ValueChanged<Note> onOpen;
 
@@ -558,22 +571,12 @@ class _FoldedNotesState extends ConsumerState<_FoldedNotes> {
     final p = context.palette;
     return Column(
       children: [
-        IconButton(
-          tooltip: S.pdfNotesExpand,
-          color: p.inkSoft,
-          icon: Icon(
-            widget.left
-                ? Icons.keyboard_double_arrow_right_rounded
-                : Icons.keyboard_double_arrow_left_rounded,
-          ),
-          onPressed: widget.onExpand,
-        ),
-        // 本页 / 全部：点一下换
+        // 本页 / 全部：点一下换（展开、折叠都用分隔线上的小箭头）
         GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => widget.onPageOnly(!widget.pageOnly),
           child: Container(
-            margin: const EdgeInsets.only(bottom: 6),
+            margin: const EdgeInsets.fromLTRB(0, 10, 0, 6),
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
               color: p.accentSoft.withValues(alpha: 0.5),
@@ -692,6 +695,84 @@ class _MiniCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// 卡片模式搜索框右边的白板小卡：有字时是白板的缩略图，点一下换到白板
+class BoardMiniCard extends ConsumerStatefulWidget {
+  const BoardMiniCard({super.key, required this.bookId, required this.onTap});
+
+  final String bookId;
+  final VoidCallback onTap;
+
+  static const size = Size(72, 44);
+
+  @override
+  ConsumerState<BoardMiniCard> createState() => _BoardMiniCardState();
+}
+
+class _BoardMiniCardState extends ConsumerState<BoardMiniCard> {
+  late final _stream = ref
+      .read(noteRepositoryProvider)
+      .watchSearch('', bookId: widget.bookId);
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return StreamBuilder<List<NoteWithBook>>(
+      stream: _stream,
+      builder: (context, snap) {
+        final note = snap.data
+            ?.map((i) => i.note)
+            .where(isBoardNote)
+            .firstOrNull;
+        final label = Text(
+          builtinLabel(boardNoteTag),
+          style: TextStyle(fontSize: 10, color: p.inkSoft, height: 1),
+        );
+        return Semantics(
+          button: true,
+          label: S.pdfNotesViewBoard,
+          child: Material(
+            color: noteTintOf(context, boardNoteColor),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+              side: BorderSide(color: p.hairline, width: hairlineWidth * 1.5),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: widget.onTap,
+              child: SizedBox.fromSize(
+                size: BoardMiniCard.size,
+                child: ExcludeSemantics(
+                  child: note == null
+                      ? Center(child: label)
+                      : Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(4, 4, 4, 14),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(3),
+                                child: NoteImage(
+                                  note,
+                                  maxHeight: BoardMiniCard.size.height,
+                                  fit: BoxFit.cover,
+                                  alignment: Alignment.topCenter,
+                                  missing: const SizedBox.expand(),
+                                ),
+                              ),
+                            ),
+                            Positioned(left: 5, bottom: 3, child: label),
+                          ],
+                        ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

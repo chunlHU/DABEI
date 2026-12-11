@@ -29,6 +29,7 @@ class PdfPrefs {
     this.notesModePortrait = PdfNotesMode.folded,
     this.notesPageOnly = true,
     this.notesView = PdfNotesView.cards,
+    this.boardFingerScroll = false,
   });
 
   /// 翻页方式：false = 左右一页一页翻，true = 上下连续滚动
@@ -68,6 +69,9 @@ class PdfPrefs {
   /// 笔记栏显示卡片、白板还是大纲
   final PdfNotesView notesView;
 
+  /// 白板上手指只用来滑动（手掌按钮）：用手写笔写字时手掌碰到屏幕不会画出线
+  final bool boardFingerScroll;
+
   static const minOpacity = 0.3;
   static const minNotesRatio = 0.22;
   static const maxNotesRatio = 0.6;
@@ -96,6 +100,7 @@ class PdfPrefs {
     PdfNotesMode? notesModePortrait,
     bool? notesPageOnly,
     PdfNotesView? notesView,
+    bool? boardFingerScroll,
   }) => PdfPrefs(
     scroll: scroll ?? this.scroll,
     horizontal: horizontal ?? this.horizontal,
@@ -110,6 +115,7 @@ class PdfPrefs {
     notesModePortrait: notesModePortrait ?? this.notesModePortrait,
     notesPageOnly: notesPageOnly ?? this.notesPageOnly,
     notesView: notesView ?? this.notesView,
+    boardFingerScroll: boardFingerScroll ?? this.boardFingerScroll,
   );
 
   Map<String, Object?> toJson() => {
@@ -126,6 +132,7 @@ class PdfPrefs {
     'notesModePortrait': notesModePortrait.name,
     'notesPageOnly': notesPageOnly,
     'notesView': notesView.name,
+    'boardFingerScroll': boardFingerScroll,
   };
 
   factory PdfPrefs.fromJson(Map<String, Object?> j) {
@@ -154,6 +161,7 @@ class PdfPrefs {
       notesModePortrait: mode('notesModePortrait', d.notesModePortrait),
       notesPageOnly: b('notesPageOnly', d.notesPageOnly),
       notesView: PdfNotesView.values.asNameMap()[j['notesView']] ?? d.notesView,
+      boardFingerScroll: b('boardFingerScroll', d.boardFingerScroll),
     );
   }
 }

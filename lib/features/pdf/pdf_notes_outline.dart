@@ -5,9 +5,8 @@ import '../../app/builtin_labels.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../../data/database.dart';
-import '../notes/note_image.dart';
-import '../notes/note_labels.dart';
 import '../notes/note_repository.dart';
+import '../notes/note_tiles.dart' show NoteGridTile;
 import 'engine/pdf_engine.dart';
 
 /// 大纲里的一组：目录里的一项（或"目录之前"、没有目录时的每 10 页），
@@ -165,12 +164,14 @@ class _PdfNotesOutlineState extends ConsumerState<PdfNotesOutline> {
         final rows = <Widget>[];
         void add(OutlineGroup g, int depth, String key) {
           final folded = _folded.contains(key);
+          final hasContent = g.notes.isNotEmpty || g.children.isNotEmpty;
           rows.add(
             _Heading(
               title: _titleOf(g),
               count: g.count,
               depth: depth,
               folded: folded,
+              open: !folded && hasContent,
               current: g.tocIndex != null && g.tocIndex == here,
               onTap: () => setState(
                 () => folded ? _folded.remove(key) : _folded.add(key),
@@ -178,11 +179,26 @@ class _PdfNotesOutlineState extends ConsumerState<PdfNotesOutline> {
             ),
           );
           if (folded) return;
-          for (final n in g.notes) {
+          if (g.notes.isNotEmpty) {
+            // 小卡左边和这一级标题的字对齐，竖线画到这一级（连着标题前的圆点）
             rows.add(
-              Padding(
-                padding: EdgeInsets.only(left: 12.0 + 14 * depth, right: 12),
-                child: OutlineNoteCard(note: n, onTap: () => widget.onOpen(n)),
+              CustomPaint(
+                painter: _Guides(p.hairline, lines: depth + 1),
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(_textX(depth), 2, 12, 6),
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final n in g.notes)
+                        OutlineNoteCard(
+                          key: ValueKey(n.id),
+                          note: n,
+                          onTap: () => widget.onOpen(n),
+                        ),
+                    ],
+                  ),
+                ),
               ),
             );
           }
@@ -209,12 +225,89 @@ String _titleOf(OutlineGroup g) {
   return S.outlineBefore;
 }
 
+/// 第 [depth] 级标题前圆点的横坐标；每深一级往右 16
+double _dotX(int depth) => 14.0 + 16 * depth;
+
+/// 第 [depth] 级标题文字（和它下面小卡）的左边
+double _textX(int depth) => _dotX(depth) + 10;
+
+/// 目录的对齐竖线：外面每一级一条，画满这一行的高度
+class _Guides extends CustomPainter {
+  _Guides(this.color, {required this.lines});
+
+  final Color color;
+  final int lines;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1;
+    for (var k = 0; k < lines; k++) {
+      final x = _dotX(k);
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Guides old) => old.color != color || old.lines != lines;
+}
+
+/// 标题前的小圆点（折叠时空心），从圆点往下一条线连到下面的内容
+class _Dot extends CustomPainter {
+  _Dot({
+    required this.line,
+    required this.dot,
+    required this.depth,
+    required this.hollow,
+    required this.open,
+  });
+
+  final Color line;
+  final Color dot;
+  final int depth;
+  final bool hollow;
+  final bool open;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    _Guides(line, lines: depth).paint(canvas, size);
+    final c = Offset(_dotX(depth), size.height / 2);
+    if (open) {
+      canvas.drawLine(
+        c,
+        Offset(c.dx, size.height),
+        Paint()
+          ..color = line
+          ..strokeWidth = 1,
+      );
+    }
+    canvas.drawCircle(
+      c,
+      depth == 0 ? 3.5 : 3,
+      Paint()
+        ..color = dot
+        ..style = hollow ? PaintingStyle.stroke : PaintingStyle.fill
+        ..strokeWidth = 1.3,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_Dot old) =>
+      old.line != line ||
+      old.dot != dot ||
+      old.depth != depth ||
+      old.hollow != hollow ||
+      old.open != open;
+}
+
 class _Heading extends StatelessWidget {
   const _Heading({
     required this.title,
     required this.count,
     required this.depth,
     required this.folded,
+    required this.open,
     required this.current,
     required this.onTap,
   });
@@ -223,6 +316,9 @@ class _Heading extends StatelessWidget {
   final int count;
   final int depth;
   final bool folded;
+
+  /// 下面有展开着的内容（圆点往下连一条线）
+  final bool open;
   final bool current;
   final VoidCallback onTap;
 
@@ -234,36 +330,39 @@ class _Heading extends StatelessWidget {
       expanded: !folded,
       child: InkWell(
         onTap: onTap,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(6.0 + 14 * depth, 8, 12, 6),
-          child: Row(
-            children: [
-              Icon(
-                folded
-                    ? Icons.chevron_right_rounded
-                    : Icons.expand_more_rounded,
-                size: 18,
-                color: p.inkFaint,
-              ),
-              const SizedBox(width: 2),
-              Expanded(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: depth == 0 ? 14 : 13,
-                    fontWeight: depth == 0 ? FontWeight.w600 : FontWeight.w500,
-                    color: current ? p.accent : p.ink,
+        child: CustomPaint(
+          painter: _Dot(
+            line: p.hairline,
+            dot: current ? p.accent : p.inkSoft,
+            depth: depth,
+            hollow: folded,
+            open: open,
+          ),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(_textX(depth), 7, 12, 7),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: depth == 0 ? 14 : 13,
+                      fontWeight: depth == 0
+                          ? FontWeight.w600
+                          : FontWeight.w500,
+                      color: current ? p.accent : p.ink,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                S.outlineCount(count),
-                style: TextStyle(fontSize: 11, color: p.inkFaint),
-              ),
-            ],
+                const SizedBox(width: 8),
+                Text(
+                  S.outlineCount(count),
+                  style: TextStyle(fontSize: 11, color: p.inkFaint),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -271,100 +370,24 @@ class _Heading extends StatelessWidget {
   }
 }
 
-/// 大纲里的笔记卡片：都一样高。左边一道笔记的颜色、原文小图，右边两行字，底下类别和页码
+/// 大纲里的笔记：和"我的笔记"网格视图一样的带底色小卡，缩小一些，都一样大
 class OutlineNoteCard extends StatelessWidget {
   const OutlineNoteCard({super.key, required this.note, required this.onTap});
 
   final Note note;
   final VoidCallback onTap;
 
-  static const height = 72.0;
+  static const width = 96.0;
+  static const height = width / 0.95;
 
   @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final color = NoteColor.of(note.color)?.color ?? p.accent;
-    final a = note.anchor;
-    final tags = [for (final t in note.tagList) builtinLabel(t)];
-    final text = note.hasText ? note.body!.trim() : note.quote.trim();
-    final shown = text.isEmpty
-        ? (tags.isEmpty ? S.notesOfBook : tags.first)
-        : text.replaceAll(RegExp(r'\s+'), ' ');
-    final meta = [
-      ...tags,
-      if (a?.pdf case final pdf? when !a!.board) 'P${pdf.page + 1}',
-    ].join(' · ');
-    return Semantics(
-      button: true,
-      label: shown,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Container(
-          height: height,
-          margin: const EdgeInsets.only(bottom: 6),
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: p.paper,
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: p.hairline, width: hairlineWidth),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Container(width: 3, color: color),
-              if (noteHasImage(note))
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 8, 0, 8),
-                  child: Container(
-                    width: height - 16,
-                    clipBehavior: Clip.antiAlias,
-                    decoration: BoxDecoration(
-                      color: p.raised,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: NoteImage(
-                      note,
-                      maxHeight: height - 16,
-                      fit: BoxFit.cover,
-                      alignment: Alignment.topCenter,
-                      missing: const SizedBox.expand(),
-                    ),
-                  ),
-                ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 7),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ExcludeSemantics(
-                        child: Text(
-                          shown,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            height: 1.35,
-                            color: p.ink,
-                          ),
-                        ),
-                      ),
-                      const Spacer(),
-                      Text(
-                        meta,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 10.5, color: p.inkFaint),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SizedBox(
+    width: width,
+    height: height,
+    child: NoteGridTile(
+      item: (note: note, book: null),
+      showBook: false,
+      onTap: onTap,
+    ),
+  );
 }

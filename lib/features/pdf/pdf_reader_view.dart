@@ -940,6 +940,9 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
           key: ValueKey('board-$_bookId'),
           load: _store.loadBoard,
           save: _store.saveBoard,
+          fingerScroll: prefs.boardFingerScroll,
+          onFingerScroll: (v) =>
+              _changePrefs((x) => x.copyWith(boardFingerScroll: v)),
         ),
         toc: _toc,
         onOpen: (n) {

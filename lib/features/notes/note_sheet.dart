@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
@@ -135,21 +135,29 @@ class _NoteSheetState extends ConsumerState<_NoteSheet> {
   bool _done = false;
   String? _error;
 
-  /// 新建笔记时选的类别、颜色、关联的笔记；颜色默认玫红，语音笔记的类别默认"想法"，框选摘录默认"摘录"
+  /// 类别、颜色、关联的笔记：新建时颜色默认玫红，语音笔记的类别默认"想法"，框选摘录默认"摘录"；
+  /// 打开已有的笔记时是它现在的，一样能改
   late final List<String> _initialTags = !_isNew
-      ? const []
+      ? widget.note!.tagList
       : _kind == NoteKind.voice
       ? const [voiceNoteTag]
       : _isImage
       ? const [excerptNoteTag]
       : const [];
   late final _tags = [..._initialTags];
-  static final _defaultColor = NoteColor.rose.name;
-  String? _color = _defaultColor;
+  late final String? _initialColor = _isNew
+      ? NoteColor.rose.name
+      : widget.note!.color;
+  late String? _color = _initialColor;
   final _links = <NoteWithBook>[];
 
+  /// 已有笔记原来关联着的（打开后读出来）
+  Set<String> _initialLinks = const {};
+
+  Set<String> get _linkIds => {for (final n in _links) n.note.id};
+
   /// 输入框下面展开的是哪一项：标签 / 颜色（关联笔记用弹出的选择面板）。新建时类别默认展开
-  _Extra _open = _Extra.tags;
+  late _Extra _open = _isNew ? _Extra.tags : _Extra.none;
 
   bool get _isNew => widget.note == null;
 
@@ -179,8 +187,8 @@ class _NoteSheetState extends ConsumerState<_NoteSheet> {
       _body.text != _initialBody ||
       (_isImage && _quoteCtl.text != _initialQuote) ||
       !listEquals(_tags, _initialTags) ||
-      _color != _defaultColor ||
-      _links.isNotEmpty;
+      _color != _initialColor ||
+      !setEquals(_linkIds, _initialLinks);
 
   bool get _canSave {
     if (_recording) return false;
@@ -203,6 +211,18 @@ class _NoteSheetState extends ConsumerState<_NoteSheet> {
     _body.addListener(() => setState(() {}));
     _quoteCtl.addListener(() => setState(() {}));
     _quoteFocus.addListener(() => setState(() {}));
+    if (!_isNew) unawaited(_loadLinks());
+  }
+
+  Future<void> _loadLinks() async {
+    final related = await ref.read(noteLinkRepositoryProvider).relatedOf(_id);
+    if (!mounted) return;
+    setState(() {
+      _links
+        ..clear()
+        ..addAll(related);
+      _initialLinks = _linkIds;
+    });
   }
 
   @override
@@ -422,6 +442,15 @@ class _NoteSheetState extends ConsumerState<_NoteSheet> {
         await _repo.setQuote(_id, _quoteCtl.text.trim());
       }
       if (_pending != null) await _repo.setAudio(_id, _pending, _pendingMs);
+      if (!listEquals(_tags, _initialTags)) await _repo.setTags(_id, _tags);
+      if (_color != _initialColor) await _repo.setColor(_id, _color);
+      final now = _linkIds;
+      final links = ref.read(noteLinkRepositoryProvider);
+      final added = now.difference(_initialLinks);
+      if (added.isNotEmpty) await links.link(_id, added);
+      for (final gone in _initialLinks.difference(now)) {
+        await links.unlink(_id, gone);
+      }
     }
   }
 
@@ -533,7 +562,8 @@ class _NoteSheetState extends ConsumerState<_NoteSheet> {
                   ),
                 ),
               ],
-              if (_isNew && !voice) ..._extras(),
+              // 新建的语音笔记先录音；已有的笔记都能改类别、颜色、关联
+              if (!_isNew || !voice) ..._extras(),
               const SizedBox(height: 8),
               Row(
                 children: [
@@ -743,7 +773,7 @@ class _NoteSheetState extends ConsumerState<_NoteSheet> {
     });
   }
 
-  /// 新建文字笔记：输入框下面一排"标签、颜色、@ 关联笔记"
+  /// 输入框下面一排"标签、颜色、@ 关联笔记"（新建的文字笔记、打开的已有笔记）
   List<Widget> _extras() {
     final p = context.palette;
     final custom = ref.watch(noteCustomTagsProvider).value ?? const [];
@@ -804,7 +834,7 @@ class _NoteSheetState extends ConsumerState<_NoteSheet> {
             () async {
               final picked = await showNoteLinkPicker(
                 context,
-                bookId: widget.draft?.bookId,
+                bookId: widget.draft?.bookId ?? widget.note?.bookId,
                 exclude: {_id},
                 initial: _links,
               );

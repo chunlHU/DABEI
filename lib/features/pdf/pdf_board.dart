@@ -9,7 +9,7 @@ import '../../app/strings.dart';
 import '../../app/theme.dart';
 import 'pdf_ink.dart';
 import 'pdf_note_store.dart';
-import 'pdf_tools.dart' show EraserIcon, PenNibIcon;
+import 'pdf_tools.dart' show EraserIcon;
 
 /// 白板的钢笔：墨色、粗细（白板宽度的比例，笔压正好一半时）、橡皮半径
 abstract final class BoardPens {
@@ -25,22 +25,28 @@ abstract final class BoardPens {
   static const eraser = 0.02;
 }
 
-/// 用过手写笔以后（这次打开 App 期间），手指只用来上下滑动白板：写字时手掌压在屏幕上也不会画出线。
-/// 没用过手写笔时一根手指写、两根手指滑动
-bool _stylusSeen = false;
-
-@visibleForTesting
-void resetBoardStylus() => _stylusSeen = false;
-
-/// 平板 PDF 笔记栏的白板模式：整个笔记栏是一块往下长的白板，左边一列工具。
+/// 平板 PDF 笔记栏的白板模式：整个笔记栏是一块往下长的白板，顶上一排悬浮的小按钮
+/// （左边钢笔、橡皮、手掌，点钢笔时下面出颜色和粗细；右边撤销、重做、清空）。
 ///
 /// 写的东西自动存成这本书的一张"白板"笔记（见 [PdfNoteStore.saveBoard]）：停笔一会儿就存，
 /// 离开白板模式、关书时也存。坐标按白板宽度的比例记，拖动分隔线改宽度时内容跟着等比缩放。
+///
+/// 手指：[fingerScroll] 打开（手掌按钮）时手指只用来上下滑动，写字时手掌压在屏幕上也不会画出线；
+/// 关着时一根手指写、两根手指滑。第一次用手写笔写字时自动打开（[onFingerScroll]）。
+/// 有的手写笔报的是手指触点，认不出来，这时手掌按钮也能手动关掉。
 class PdfBoard extends StatefulWidget {
-  const PdfBoard({super.key, required this.load, required this.save});
+  const PdfBoard({
+    super.key,
+    required this.load,
+    required this.save,
+    this.fingerScroll = false,
+    this.onFingerScroll,
+  });
 
   final Future<BoardInk?> Function() load;
   final Future<void> Function(List<InkStroke> strokes) save;
+  final bool fingerScroll;
+  final ValueChanged<bool>? onFingerScroll;
 
   /// 停笔多久后存
   static const saveDelay = Duration(milliseconds: 800);
@@ -62,6 +68,26 @@ class PdfBoardState extends State<PdfBoard>
   bool _eraser = false;
   int _color = 0;
   int _width = 1;
+
+  /// 钢笔的颜色、粗细那一排开着
+  bool _penOptions = false;
+
+  /// 手指只滑动（手掌按钮）。跟着 [PdfBoard.fingerScroll]，自己改了先用自己的，等外面存好再跟上
+  late bool _fingerScroll = widget.fingerScroll;
+
+  @override
+  void didUpdateWidget(PdfBoard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.fingerScroll != widget.fingerScroll) {
+      _fingerScroll = widget.fingerScroll;
+    }
+  }
+
+  void _setFingerScroll(bool v) {
+    if (v == _fingerScroll) return;
+    setState(() => _fingerScroll = v);
+    widget.onFingerScroll?.call(v);
+  }
 
   /// 往下滑了多少（逻辑像素）
   double _scroll = 0;
@@ -230,8 +256,10 @@ class PdfBoardState extends State<PdfBoard>
   void _onDown(PointerDownEvent e) {
     if (!_loaded || _w <= 0) return;
     _fling.stop();
+    if (_penOptions) setState(() => _penOptions = false);
     if (_isStylus(e)) {
-      _stylusSeen = true;
+      // 第一次用手写笔：手指改成只滑动
+      if (!_fingerScroll) _setFingerScroll(true);
       if (_drawByTouch) _cancelStroke();
       // 笔的另一头（橡皮头）按下就是擦
       _start(e, erase: _eraser || e.kind == PointerDeviceKind.invertedStylus);
@@ -244,7 +272,7 @@ class PdfBoardState extends State<PdfBoard>
     _touches.add(e.pointer);
     _trackers[e.pointer] = VelocityTracker.withKind(e.kind)
       ..addPosition(e.timeStamp, e.position);
-    if (_stylusSeen || _touches.length > 1) {
+    if (_fingerScroll || _touches.length > 1) {
       // 第二根手指按下：刚才那根手指写的一点点不算，两根手指一起滑
       if (_drawByTouch) _cancelStroke();
       if (_erasePointer != null && !_isStylusPointer) _endErase();
@@ -419,63 +447,63 @@ class PdfBoardState extends State<PdfBoard>
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _tools(p),
-        VerticalDivider(width: hairlineWidth, color: p.hairline),
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, box) {
-              _view = box.biggest;
-              if (_scroll > _maxScroll) _scroll = _maxScroll;
-              final picture = _pictureFor(_w);
-              return ClipRect(
-                child: Listener(
-                  behavior: HitTestBehavior.opaque,
-                  onPointerDown: _onDown,
-                  onPointerMove: _onMove,
-                  onPointerUp: _onUp,
-                  onPointerCancel: _onUp,
-                  onPointerSignal: _onSignal,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      const ColoredBox(color: boardPaper),
-                      RepaintBoundary(
-                        child: CustomPaint(
-                          painter: _PicturePainter(picture, _scroll),
-                        ),
+    return LayoutBuilder(
+      builder: (context, box) {
+        _view = box.biggest;
+        if (_scroll > _maxScroll) _scroll = _maxScroll;
+        final picture = _pictureFor(_w);
+        return ClipRect(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Listener(
+                behavior: HitTestBehavior.opaque,
+                onPointerDown: _onDown,
+                onPointerMove: _onMove,
+                onPointerUp: _onUp,
+                onPointerCancel: _onUp,
+                onPointerSignal: _onSignal,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    const ColoredBox(color: boardPaper),
+                    RepaintBoundary(
+                      child: CustomPaint(
+                        painter: _PicturePainter(picture, _scroll),
                       ),
-                      CustomPaint(
-                        painter: _LivePainter(this, _scroll, repaint: _live),
-                      ),
-                      if (_loaded && _strokes.isEmpty && _pts.isEmpty)
-                        IgnorePointer(
-                          child: Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(24),
-                              child: Text(
-                                S.boardHint,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  height: 1.5,
-                                  color: Color(0xFF9A9A92),
-                                ),
+                    ),
+                    CustomPaint(
+                      painter: _LivePainter(this, _scroll, repaint: _live),
+                    ),
+                    if (_loaded && _strokes.isEmpty && _pts.isEmpty)
+                      IgnorePointer(
+                        child: Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Text(
+                              S.boardHint,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                height: 1.5,
+                                color: Color(0xFF9A9A92),
                               ),
                             ),
                           ),
                         ),
-                      if (_maxScroll > 0) _scrollbar(),
-                    ],
-                  ),
+                      ),
+                    if (_maxScroll > 0) _scrollbar(),
+                  ],
                 ),
-              );
-            },
+              ),
+              // 工具条浮在白板上面、放在 Listener 外面：点按钮不会在白板上画出点来
+              Positioned(left: 8, right: 8, top: 8, child: _toolbar(p)),
+              if (_penOptions && !_eraser)
+                Positioned(left: 8, top: 8 + _barH + 6, child: _penBar(p)),
+            ],
           ),
-        ),
-      ],
+        );
+      },
     );
   }
 
@@ -500,123 +528,229 @@ class PdfBoardState extends State<PdfBoard>
     );
   }
 
-  Widget _tools(Palette p) {
-    Widget button({
-      required String label,
-      required Widget icon,
-      required VoidCallback? onTap,
-      bool selected = false,
-    }) => Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      child: Tooltip(
-        message: label,
-        child: InkResponse(
-          onTap: onTap,
-          radius: 20,
-          child: Container(
-            width: 36,
-            height: 36,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: selected ? p.accentWash : null,
-              shape: BoxShape.circle,
-            ),
-            child: ExcludeSemantics(child: icon),
-          ),
-        ),
-      ),
-    );
+  static const _barH = 40.0;
 
-    Color tint(bool on) => on ? p.ink : p.inkFaint;
-    final gap = Divider(
-      height: 14,
-      indent: 10,
-      endIndent: 10,
-      color: p.hairline,
-    );
-    final colorNames = [S.boardInkBlack, S.boardInkBlue, S.boardInkRed];
-    final widthNames = [S.boardThin, S.boardMedium, S.boardThick];
-    return SizedBox(
-      width: 44,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Column(
-          children: [
-            button(
-              label: S.boardPen,
-              selected: !_eraser,
-              icon: PenNibIcon(color: tint(!_eraser), size: 20),
-              onTap: () => setState(() => _eraser = false),
-            ),
-            button(
-              label: S.boardEraser,
-              selected: _eraser,
-              icon: EraserIcon(color: tint(_eraser), size: 20),
-              onTap: () => setState(() => _eraser = true),
-            ),
-            gap,
-            for (var i = 0; i < BoardPens.colors.length; i++)
-              button(
-                label: colorNames[i],
-                selected: !_eraser && _color == i,
-                icon: Container(
-                  width: 16,
-                  height: 16,
-                  decoration: BoxDecoration(
-                    color: BoardPens.colors[i],
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                onTap: () => setState(() {
-                  _color = i;
-                  _eraser = false;
-                }),
-              ),
-            gap,
-            for (var i = 0; i < BoardPens.widths.length; i++)
-              button(
-                label: widthNames[i],
-                selected: !_eraser && _width == i,
-                icon: Container(
-                  width: 4.0 + i * 4,
-                  height: 4.0 + i * 4,
-                  decoration: BoxDecoration(
-                    color: tint(!_eraser && _width == i),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                onTap: () => setState(() {
-                  _width = i;
-                  _eraser = false;
-                }),
-              ),
-            gap,
-            button(
-              label: S.boardUndo,
-              icon: Icon(Icons.undo_rounded, size: 20, color: p.inkSoft),
-              onTap: _undo.isEmpty ? null : _undoStep,
-            ),
-            button(
-              label: S.boardRedo,
-              icon: Icon(Icons.redo_rounded, size: 20, color: p.inkSoft),
-              onTap: _redo.isEmpty ? null : _redoStep,
-            ),
-            button(
-              label: S.boardClear,
-              icon: Icon(
-                Icons.delete_sweep_outlined,
-                size: 20,
-                color: p.inkSoft,
-              ),
-              onTap: _strokes.isEmpty ? null : _clear,
-            ),
-          ],
+  /// 一组浮着的小按钮（圆角白底、带一点阴影），和 PDF 页面上的浮动工具条一个样子
+  Widget _pill(Palette p, List<Widget> children) => Material(
+    color: p.surface,
+    elevation: 3,
+    borderRadius: BorderRadius.circular(_barH / 2),
+    child: SizedBox(
+      height: _barH,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Row(mainAxisSize: MainAxisSize.min, children: children),
+      ),
+    ),
+  );
+
+  Widget _button(
+    Palette p, {
+    required String label,
+    required Widget icon,
+    required VoidCallback? onTap,
+    bool selected = false,
+  }) => Semantics(
+    button: true,
+    selected: selected,
+    enabled: onTap != null,
+    label: label,
+    child: Tooltip(
+      message: label,
+      child: InkResponse(
+        onTap: onTap,
+        radius: 18,
+        child: Container(
+          width: 32,
+          height: 32,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? p.accentWash : null,
+            shape: BoxShape.circle,
+          ),
+          child: ExcludeSemantics(child: icon),
         ),
       ),
+    ),
+  );
+
+  Widget _toolbar(Palette p) {
+    Color tint(bool on) => on ? p.ink : p.inkFaint;
+    Widget action(String label, IconData icon, VoidCallback? onTap) => _button(
+      p,
+      label: label,
+      icon: Icon(icon, size: 19, color: onTap == null ? p.hairline : p.inkSoft),
+      onTap: onTap,
+    );
+    return Row(
+      children: [
+        _pill(p, [
+          _button(
+            p,
+            label: S.boardPen,
+            selected: !_eraser,
+            icon: FountainPenIcon(color: tint(!_eraser), size: 19),
+            // 已经是钢笔时点一下开关颜色和粗细；从橡皮换回钢笔时顺手打开
+            onTap: () => setState(() {
+              _penOptions = _eraser || !_penOptions;
+              _eraser = false;
+            }),
+          ),
+          _button(
+            p,
+            label: S.boardEraser,
+            selected: _eraser,
+            icon: EraserIcon(color: tint(_eraser), size: 19),
+            onTap: () => setState(() {
+              _eraser = true;
+              _penOptions = false;
+            }),
+          ),
+          _button(
+            p,
+            label: S.boardFingerScroll,
+            selected: _fingerScroll,
+            icon: Icon(
+              Icons.back_hand_outlined,
+              size: 18,
+              color: tint(_fingerScroll),
+            ),
+            onTap: () => _setFingerScroll(!_fingerScroll),
+          ),
+        ]),
+        const Spacer(),
+        _pill(p, [
+          action(
+            S.boardUndo,
+            Icons.undo_rounded,
+            _undo.isEmpty ? null : _undoStep,
+          ),
+          action(
+            S.boardRedo,
+            Icons.redo_rounded,
+            _redo.isEmpty ? null : _redoStep,
+          ),
+          action(
+            S.boardClear,
+            Icons.delete_sweep_outlined,
+            _strokes.isEmpty ? null : _clear,
+          ),
+        ]),
+      ],
     );
   }
+
+  /// 点钢笔时出来的一排：三种颜色、三种粗细
+  Widget _penBar(Palette p) {
+    final colorNames = [S.boardInkBlack, S.boardInkBlue, S.boardInkRed];
+    final widthNames = [S.boardThin, S.boardMedium, S.boardThick];
+    return _pill(p, [
+      for (var i = 0; i < BoardPens.colors.length; i++)
+        _button(
+          p,
+          label: colorNames[i],
+          selected: _color == i,
+          icon: Container(
+            width: 16,
+            height: 16,
+            decoration: BoxDecoration(
+              color: BoardPens.colors[i],
+              shape: BoxShape.circle,
+            ),
+          ),
+          onTap: () => setState(() => _color = i),
+        ),
+      Container(
+        width: hairlineWidth,
+        height: 20,
+        margin: const EdgeInsets.symmetric(horizontal: 4),
+        color: p.hairline,
+      ),
+      for (var i = 0; i < BoardPens.widths.length; i++)
+        _button(
+          p,
+          label: widthNames[i],
+          selected: _width == i,
+          icon: Container(
+            width: 4.0 + i * 4,
+            height: 4.0 + i * 4,
+            decoration: BoxDecoration(
+              color: _width == i ? BoardPens.colors[_color] : p.inkFaint,
+              shape: BoxShape.circle,
+            ),
+          ),
+          onTap: () => setState(() => _width = i),
+        ),
+    ]);
+  }
+}
+
+/// 白板的钢笔：整支笔斜放（笔杆、笔握、笔尖），和 PDF 涂鸦笔那个"笔尖 + 波浪线"区分开
+class FountainPenIcon extends StatelessWidget {
+  const FountainPenIcon({super.key, required this.color, this.size = 22});
+
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(size: Size.square(size), painter: _FountainPenPainter(color));
+}
+
+class _FountainPenPainter extends CustomPainter {
+  _FountainPenPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width;
+    canvas.save();
+    // 从右上斜到左下，笔尖朝左下；竖着画好再转 45°
+    canvas.translate(s / 2, s / 2);
+    canvas.rotate(pi / 4);
+    final len = s * 1.18, w = s * 0.24;
+    final top = -len / 2;
+    final fill = Paint()..color = color;
+    // 笔杆（顶端圆头）
+    canvas.drawRRect(
+      RRect.fromRectAndCorners(
+        Rect.fromLTRB(-w / 2, top, w / 2, top + len * 0.5),
+        topLeft: Radius.circular(w / 2),
+        topRight: Radius.circular(w / 2),
+      ),
+      fill,
+    );
+    // 笔握：比笔杆细一点，中间空一道缝分开
+    final grip = top + len * 0.53;
+    canvas.drawRect(
+      Rect.fromLTRB(-w * 0.4, grip, w * 0.4, grip + len * 0.13),
+      fill,
+    );
+    // 笔尖：从笔握下面收成尖
+    final nibTop = grip + len * 0.15;
+    final nib = Path()
+      ..moveTo(-w * 0.4, nibTop)
+      ..lineTo(w * 0.4, nibTop)
+      ..quadraticBezierTo(w * 0.4, nibTop + len * 0.16, 0, len / 2)
+      ..quadraticBezierTo(-w * 0.4, nibTop + len * 0.16, -w * 0.4, nibTop)
+      ..close();
+    canvas.drawPath(nib, fill);
+    // 笔尖中间的缝和气孔
+    final cut = Paint()
+      ..color = color.computeLuminance() > 0.5
+          ? Colors.black.withValues(alpha: 0.35)
+          : Colors.white
+      ..strokeWidth = s * 0.045
+      ..strokeCap = StrokeCap.round;
+    final hole = nibTop + len * 0.07;
+    canvas.drawCircle(Offset(0, hole), s * 0.04, cut);
+    canvas.drawLine(Offset(0, hole), Offset(0, len / 2 - len * 0.05), cut);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_FountainPenPainter old) => old.color != color;
 }
 
 /// 已经写好的笔迹（一张 Picture），按滑动的位置往上挪

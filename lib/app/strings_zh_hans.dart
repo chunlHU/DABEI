@@ -1075,11 +1075,13 @@ class StringsZhHans {
   String get pdfNotesPage => '本页';
   String get pdfNotesAll => '全部';
   String get pdfNotesPageEmpty => '这一页还没有笔记';
-  String get pdfNotesFold => '折叠笔记栏';
-  String get pdfNotesClose => '收起笔记栏';
   String get pdfNotesExpand => '展开笔记栏';
-  String get pdfNotesResize => '拖动调整笔记栏宽度';
+  String get pdfNotesResize => '拖动调整笔记栏宽度，点一下折叠或展开';
   String get pdfNotesSide => '笔记栏';
+  String get pdfNotesPosition => '笔记栏位置';
+  String get pdfNotesShow => '显示';
+  String get pdfNotesHide => '收起';
+  String get pdfNotesPageOrAll => '列出本页还是全部笔记';
   String get pdfNotesViewCards => '卡片';
   String get pdfNotesViewBoard => '白板';
   String get pdfNotesViewOutline => '大纲';
@@ -1097,7 +1099,8 @@ class StringsZhHans {
   String get boardClear => '清空白板';
   String get boardClearConfirm => '清空白板上的全部笔迹？写在这张笔记里的文字会留着。';
   String get boardClearOk => '清空';
-  String get boardHint => '用笔或手指在这里写；用过手写笔以后，手指只用来上下滑动';
+  String get boardHint => '用笔或手指在这里写；两根手指上下滑动';
+  String get boardFingerScroll => '手指只滑动（用手写笔时打开）';
   String get outlineBefore => '目录之前';
   String outlinePages(int from, int to) => '第 $from–$to 页';
   String get outlineEmpty => '这本书还没有笔记';

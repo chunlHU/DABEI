@@ -925,11 +925,13 @@ abstract final class S {
   static String get pdfNotesPage => _t.pdfNotesPage;
   static String get pdfNotesAll => _t.pdfNotesAll;
   static String get pdfNotesPageEmpty => _t.pdfNotesPageEmpty;
-  static String get pdfNotesFold => _t.pdfNotesFold;
-  static String get pdfNotesClose => _t.pdfNotesClose;
   static String get pdfNotesExpand => _t.pdfNotesExpand;
   static String get pdfNotesResize => _t.pdfNotesResize;
   static String get pdfNotesSide => _t.pdfNotesSide;
+  static String get pdfNotesPosition => _t.pdfNotesPosition;
+  static String get pdfNotesShow => _t.pdfNotesShow;
+  static String get pdfNotesHide => _t.pdfNotesHide;
+  static String get pdfNotesPageOrAll => _t.pdfNotesPageOrAll;
   static String get pdfNotesViewCards => _t.pdfNotesViewCards;
   static String get pdfNotesViewBoard => _t.pdfNotesViewBoard;
   static String get pdfNotesViewOutline => _t.pdfNotesViewOutline;
@@ -948,6 +950,7 @@ abstract final class S {
   static String get boardClearConfirm => _t.boardClearConfirm;
   static String get boardClearOk => _t.boardClearOk;
   static String get boardHint => _t.boardHint;
+  static String get boardFingerScroll => _t.boardFingerScroll;
   static String get outlineBefore => _t.outlineBefore;
   static String outlinePages(int from, int to) => _t.outlinePages(from, to);
   static String get outlineEmpty => _t.outlineEmpty;
