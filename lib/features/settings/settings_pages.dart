@@ -1066,8 +1066,7 @@ class _FontsPageState extends ConsumerState<FontsPage> {
   /// 添加字体：选一个 TTF / OTF 文件，复制进来，加好后直接用上
   Future<void> _addFont() async {
     final toast = Toaster.of(context);
-    if (!Platform.isAndroid) {
-      // TODO(iOS)：iOS 用文件选择器选字体文件
+    if (!ImportChannel.supported) {
       unawaited(toast.show(S.fontAddUnsupported));
       return;
     }
@@ -1098,6 +1097,7 @@ class _FontsPageState extends ConsumerState<FontsPage> {
       unawaited(toast.show(S.fontAddNotFont));
     } finally {
       if (tmp.existsSync()) unawaited(tmp.delete());
+      ImportChannel.discardPicked(uri);
       if (mounted) setState(() => _adding = false);
     }
   }

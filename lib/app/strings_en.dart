@@ -1981,6 +1981,16 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get cardSaved => 'Saved to gallery (Pictures/Dabei Reader)';
 
   @override
+  String get cardSavedPhotos => 'Saved to Photos';
+
+  @override
+  String get cardSaveFailed => 'Couldn’t save to Photos. Please try again';
+
+  @override
+  String get cardPhotosDenied =>
+      'No permission to save to Photos. Allow adding photos in Settings → 大备读书 → Photos';
+
+  @override
   String get shareUnsupported =>
       'This phone’s system is too old to save files (Android 10 or later needed)';
 

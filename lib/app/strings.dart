@@ -674,6 +674,9 @@ abstract final class S {
   static String get cardFontGo => _t.cardFontGo;
   static String get cardShare => _t.cardShare;
   static String get cardSaved => _t.cardSaved;
+  static String get cardSavedPhotos => _t.cardSavedPhotos;
+  static String get cardSaveFailed => _t.cardSaveFailed;
+  static String get cardPhotosDenied => _t.cardPhotosDenied;
   static String get shareUnsupported => _t.shareUnsupported;
   static String get mdExport => _t.mdExport;
   static String get exportTitle => _t.exportTitle;

@@ -135,7 +135,8 @@ bash tools/build_release_apk.sh
 
 ## iOS
 
-iOS 版还在适配，部分功能（备份恢复、导出笔记、翻译等）暂时只有安卓有。
+iOS 版还在适配，部分功能（翻译、Wi-Fi 传书显示地址、扫描导入等）暂时只有安卓有。
+iOS 没有"下载"文件夹：导出笔记和完整备份直接弹系统分享面板，由用户选"存储到文件"等；笔记卡片存进相册。
 
 需要一台 Apple 芯片的 Mac，Xcode 要支持手机上的 iOS 版本（比如 iOS 27.2 要 Xcode 27.2，它要求 macOS 26.6 及以上）。
 插件大多由 Swift Package Manager 管理；听书用的 `flutter_tts` 还不支持它，要用 CocoaPods，

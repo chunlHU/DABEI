@@ -802,6 +802,9 @@ class StringsZhHans {
   String get cardFontGo => '去下载';
   String get cardShare => '分享';
   String get cardSaved => '已存到相册（图片/大备读书）';
+  String get cardSavedPhotos => '已存到相册';
+  String get cardSaveFailed => '没能存进相册，请再试一次';
+  String get cardPhotosDenied => '没有权限存进相册：请在"设置 → 大备读书 → 照片"里允许添加照片';
   String get shareUnsupported => '这台手机的系统版本太低，暂时不能保存（需要安卓 10 及以上）';
   String get mdExport => '导出';
   String get exportTitle => '导出笔记';

@@ -93,17 +93,17 @@ abstract final class ImportChannel {
   }
 
   /// 选一个备份文件（我的 → 数据与存储 → 从备份恢复）：返回地址，取消时为 null。
-  /// 之后用 [open] 读大小、复制。只做了安卓（TODO(iOS)：iOS 用文件选择器）。
+  /// 之后用 [open] 读大小、复制，用完交给 [discardPicked]。
   static Future<String?> pickBackup() async {
-    if (!Platform.isAndroid) return null;
+    if (!supported) return null;
     _init();
     return _ch.invokeMethod<String>('pickBackup');
   }
 
-  /// 选一个字体文件（正文字体 → 添加字体）：返回地址，取消时为 null。之后用 [open] 复制。
-  /// 只做了安卓（TODO(iOS)：iOS 用文件选择器选 .ttf / .otf）。
+  /// 选一个字体文件（正文字体 → 添加字体）：返回地址，取消时为 null。
+  /// 之后用 [open] 复制，用完交给 [discardPicked]。
   static Future<String?> pickFont() async {
-    if (!Platform.isAndroid) return null;
+    if (!supported) return null;
     _init();
     return _ch.invokeMethod<String>('pickFont');
   }
@@ -205,6 +205,17 @@ abstract final class ImportChannel {
   static Stream<List<String>> get incomingUris {
     _init();
     return _incoming.stream;
+  }
+
+  /// [pickBackup]、[pickFont] 选的文件复制好以后调用：iOS 上那是系统复制进临时文件夹的一份
+  /// （备份可能有几百 MB），马上删掉；安卓是别的 App 的文件，不动。
+  static void discardPicked(String uri) {
+    if (!Platform.isIOS) return;
+    try {
+      File(uri).deleteSync();
+    } on FileSystemException {
+      // 已经不在了；剩下的启动时也会清掉
+    }
   }
 
   /// 打开一个待导入的文件：安卓是 content:// 地址，iOS 是本地文件路径

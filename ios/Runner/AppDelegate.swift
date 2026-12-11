@@ -1,4 +1,5 @@
 import Flutter
+import Photos
 import PhotosUI
 import UIKit
 import UniformTypeIdentifiers
@@ -34,7 +35,7 @@ import UniformTypeIdentifiers
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     let registry = engineBridge.pluginRegistry
-    // 导入书：文件选择器、"用其他应用打开"；选头像图片
+    // 导入书：文件选择器、"用其他应用打开"；选头像图片、备份文件、字体文件
     if let registrar = registry.registrar(forPlugin: "DabeiImportChannel") {
       let channel = ImportChannelIOS(messenger: registrar.messenger())
       registrar.addSceneDelegate(channel)
@@ -48,7 +49,7 @@ import UniformTypeIdentifiers
     if let registrar = registry.registrar(forPlugin: "DabeiPlatformChannel") {
       platformChannel = PlatformChannelIOS(messenger: registrar.messenger())
     }
-    // 打开网址（"我的"页的官网、反馈入口）
+    // 保存和分享：系统分享面板、存图到相册、打开网址
     if let registrar = registry.registrar(forPlugin: "DabeiShareChannel") {
       shareChannel = ShareChannelIOS(messenger: registrar.messenger())
     }
@@ -61,6 +62,8 @@ import UniformTypeIdentifiers
 /// - pickFiles：系统文件选择器（可多选），选中的文件复制到 App 的临时文件夹，返回本地路径
 /// - takePendingUris / incomingUris：从"文件"、微信、隔空投送等"用其他应用打开"进来的文件
 /// - pickImage(path)：系统照片选择器，选的图片存成 JPEG 写到 path（头像、书架语录背景）
+/// - pickBackup / pickFont：文件选择器选一个 zip（从备份恢复）或字体文件（添加字体），
+///   同样复制到临时文件夹，返回本地路径；取消时为 nil
 final class ImportChannelIOS: NSObject, FlutterSceneLifeCycleDelegate, UIDocumentPickerDelegate,
   PHPickerViewControllerDelegate
 {
@@ -68,6 +71,8 @@ final class ImportChannelIOS: NSObject, FlutterSceneLifeCycleDelegate, UIDocumen
   private var pending: [String] = []
   private var dartReady = false
   private var pickResult: FlutterResult?
+  /// 这次文件选择器是不是只选一个（pickBackup、pickFont）：结果给一个路径，而不是一组
+  private var pickSingle = false
   private var imageResult: FlutterResult?
   private var imagePath: String?
 
@@ -83,7 +88,13 @@ final class ImportChannelIOS: NSObject, FlutterSceneLifeCycleDelegate, UIDocumen
   private func handle(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
     switch call.method {
     case "pickFiles":
-      pickFiles(result)
+      // 任何文件都能选（TXT、EPUB、MOBI、AZW3、PDF、zip），格式在 App 里判断
+      presentPicker([UTType.data], single: false, result)
+    case "pickBackup":
+      presentPicker([UTType.zip], single: true, result)
+    case "pickFont":
+      // 字体类型包括 TTF、OTF（和 TTC，App 里会提示不支持）
+      presentPicker([UTType.font], single: true, result)
     case "takePendingUris":
       dartReady = true
       result(pending)
@@ -165,42 +176,51 @@ final class ImportChannelIOS: NSObject, FlutterSceneLifeCycleDelegate, UIDocumen
     }
   }
 
-  private func topController() -> UIViewController? {
-    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-    let windows = scenes.flatMap { $0.windows }
-    var top = (windows.first { $0.isKeyWindow } ?? windows.first)?.rootViewController
-    while let presented = top?.presentedViewController {
-      top = presented
-    }
-    return top
-  }
-
-  private func pickFiles(_ result: @escaping FlutterResult) {
-    guard pickResult == nil, let top = topController() else {
-      result([String]())
+  private func presentPicker(
+    _ types: [UTType], single: Bool, _ result: @escaping FlutterResult
+  ) {
+    guard pickResult == nil, let top = topViewController() else {
+      if single {
+        result(nil)
+      } else {
+        result([String]())
+      }
       return
     }
     pickResult = result
-    // 任何文件都能选（TXT、EPUB、MOBI、AZW3、PDF），格式在 App 里判断
-    let picker = UIDocumentPickerViewController(forOpeningContentTypes: [UTType.data], asCopy: true)
-    picker.allowsMultipleSelection = true
+    pickSingle = single
+    // asCopy：系统先复制一份给 App，原文件不受影响，也不用一直拿着访问权限
+    let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: true)
+    picker.allowsMultipleSelection = !single
     picker.delegate = self
     top.present(picker, animated: true)
   }
 
   func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
     let paths = urls.compactMap { copyToTemp($0, move: true) }
-    pickResult?(paths)
-    pickResult = nil
+    if pickSingle {
+      finishPick(paths.first)
+    } else {
+      finishPick(paths)
+    }
   }
 
   func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
-    pickResult?([String]())
+    if pickSingle {
+      finishPick(nil)
+    } else {
+      finishPick([String]())
+    }
+  }
+
+  private func finishPick(_ value: Any?) {
+    pickResult?(value)
     pickResult = nil
+    pickSingle = false
   }
 
   private func pickImage(_ path: String?, _ result: @escaping FlutterResult) {
-    guard let path = path, imageResult == nil, let top = topController() else {
+    guard let path = path, imageResult == nil, let top = topViewController() else {
       result(false)
       return
     }
@@ -306,17 +326,31 @@ final class PlatformChannelIOS {
 
 // MARK: - 保存和分享
 
-/// 保存和分享（Dart 侧见 lib/platform/share_channel.dart）：现在只有打开网址。
-/// 保存文件、系统分享面板、翻译还没做（TODO(iOS)），Dart 侧在 iOS 上不会调用它们。
+/// 保存和分享（Dart 侧见 lib/platform/share_channel.dart）：
+/// - save：iOS 没有安卓那样的"下载"文件夹，只把图片（笔记卡片）存进相册；文件返回 nil，
+///   Dart 侧在 iOS 上直接用 share 弹分享面板，由用户选"存储到文件"、微信、隔空投送等
+/// - share(uri)：系统分享面板，uri 是本地文件路径；面板关掉后才返回（Dart 侧这时再删临时文件）
+/// - openUrl：打开 https 网址
+/// 翻译还没做（TODO(iOS)），Dart 侧在 iOS 上不会调用。
 final class ShareChannelIOS {
   private let channel: FlutterMethodChannel
 
   init(messenger: FlutterBinaryMessenger) {
     channel = FlutterMethodChannel(name: "dabeidushu/share", binaryMessenger: messenger)
     channel.setMethodCallHandler { call, result in
+      let args = call.arguments as? [String: Any]
       switch call.method {
+      case "save":
+        let path = args?["path"] as? String ?? ""
+        if args?["image"] as? Bool == true {
+          ShareChannelIOS.saveImage(path, result)
+        } else {
+          result(nil)
+        }
+      case "share":
+        ShareChannelIOS.share(args?["uri"] as? String ?? "", result)
       case "openUrl":
-        let url = (call.arguments as? [String: Any])?["url"] as? String ?? ""
+        let url = args?["url"] as? String ?? ""
         // 和安卓一样只开 https，不让电话、自定义协议之类的地址从这里打开
         if url.hasPrefix("https://") {
           openURL(url, result)
@@ -328,6 +362,65 @@ final class ShareChannelIOS {
       }
     }
   }
+
+  /// 存进相册。只申请"添加照片"权限（看不到相册里已有的照片），第一次存时系统会问一次。
+  /// 成功返回 path；用户不允许时返回 denied 错误，Dart 侧提示去设置里打开。
+  private static func saveImage(_ path: String, _ result: @escaping FlutterResult) {
+    let url = URL(fileURLWithPath: path)
+    guard FileManager.default.fileExists(atPath: path) else {
+      result(nil)
+      return
+    }
+    PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+      guard status == .authorized || status == .limited else {
+        DispatchQueue.main.async {
+          result(FlutterError(code: "denied", message: "photo library add denied", details: nil))
+        }
+        return
+      }
+      PHPhotoLibrary.shared().performChanges({
+        _ = PHAssetChangeRequest.creationRequestForAssetFromImage(atFileURL: url)
+      }) { ok, _ in
+        DispatchQueue.main.async { result(ok ? path : nil) }
+      }
+    }
+  }
+
+  /// 系统分享面板。面板关掉（分享完或取消）后返回是否完成；文件不在、弹不出来时返回 false。
+  private static func share(_ path: String, _ result: @escaping FlutterResult) {
+    guard FileManager.default.fileExists(atPath: path), let top = topViewController() else {
+      result(false)
+      return
+    }
+    let sheet = UIActivityViewController(
+      activityItems: [URL(fileURLWithPath: path)], applicationActivities: nil)
+    // 有的操作（比如"存储到文件"里取消）结束后面板还开着，回调可能不止一次：只回第一次
+    var replied = false
+    sheet.completionWithItemsHandler = { _, completed, _, _ in
+      if replied { return }
+      replied = true
+      result(completed)
+    }
+    // iPad 上分享面板是浮层，必须指定从哪里弹出，否则会闪退：从屏幕底部中间弹出，不带箭头
+    if let popover = sheet.popoverPresentationController {
+      let view: UIView = top.view
+      popover.sourceView = view
+      popover.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - 1, width: 1, height: 1)
+      popover.permittedArrowDirections = []
+    }
+    top.present(sheet, animated: true)
+  }
+}
+
+/// 现在最上层的界面，弹出文件选择器、分享面板时用
+private func topViewController() -> UIViewController? {
+  let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+  let windows = scenes.flatMap { $0.windows }
+  var top = (windows.first { $0.isKeyWindow } ?? windows.first)?.rootViewController
+  while let presented = top?.presentedViewController {
+    top = presented
+  }
+  return top
 }
 
 /// 交给系统打开一个地址（网页用 Safari，或接管这个链接的 App；设置页用"设置"），

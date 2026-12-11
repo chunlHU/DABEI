@@ -1809,6 +1809,15 @@ class StringsZhHant extends StringsZhHans {
   String get cardSaved => '已存到相簿（圖片/大備讀書）';
 
   @override
+  String get cardSavedPhotos => '已存到相簿';
+
+  @override
+  String get cardSaveFailed => '沒能存進相簿，請再試一次';
+
+  @override
+  String get cardPhotosDenied => '沒有許可權存進相簿：請在"設定 → 大備讀書 → 照片"裡允許新增照片';
+
+  @override
   String get shareUnsupported => '這臺手機的系統版本太低，暫時不能儲存（需要安卓 10 及以上）';
 
   @override

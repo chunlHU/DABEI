@@ -809,7 +809,7 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       _endSelecting();
       unawaited(_copy(text));
     },
-    onTranslate: SharePlatform.supported
+    onTranslate: SharePlatform.translateSupported
         ? () {
             final text = _selection.text;
             _endSelecting();
