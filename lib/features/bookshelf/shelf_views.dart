@@ -905,6 +905,7 @@ class _MottoSheetState extends ConsumerState<_MottoSheet> {
                           background: b,
                           photos: _photos,
                           clear: true,
+                          cacheWidth: 160,
                         ),
                 ),
               ),
@@ -925,6 +926,9 @@ class _MottoSheetState extends ConsumerState<_MottoSheet> {
     );
   }
 
+  /// 每张小图右上方给叉子多留的地方
+  static const _removeOverhang = 10.0;
+
   /// 我的图片：选了的几张（点叉去掉）和"添加"；几张时选多久换一张
   Widget _photoRow() {
     final p = context.palette;
@@ -943,46 +947,61 @@ class _MottoSheetState extends ConsumerState<_MottoSheet> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: 2,
+          runSpacing: 4,
           children: [
             for (final rel in _photos)
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  tile(
-                    Image.file(
-                      File(paths.abs(rel)),
-                      fit: BoxFit.cover,
-                      cacheWidth: 160,
-                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              // 叉子的可点范围（36×36）整个落在这一格里面：以前叉子伸出图片框外，
+              // 伸出去的那部分点不到（Stack 只在自己的范围里接触摸），要点好几下
+              SizedBox(
+                width: 52 + _removeOverhang,
+                height: 52 + _removeOverhang,
+                child: Stack(
+                  children: [
+                    Positioned(
+                      left: 0,
+                      bottom: 0,
+                      child: tile(
+                        Image.file(
+                          File(paths.abs(rel)),
+                          fit: BoxFit.cover,
+                          cacheWidth: 160,
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                        ),
+                      ),
                     ),
-                  ),
-                  Positioned(
-                    right: -6,
-                    top: -6,
-                    child: Semantics(
-                      button: true,
-                      label: S.mottoPhotoRemove,
-                      child: GestureDetector(
-                        onTap: () => _removePhoto(rel),
-                        child: Container(
-                          width: 20,
-                          height: 20,
-                          decoration: BoxDecoration(
-                            color: p.ink.withValues(alpha: 0.75),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.close_rounded,
-                            size: 14,
-                            color: p.surface,
+                    Positioned(
+                      right: 0,
+                      top: 0,
+                      child: Semantics(
+                        button: true,
+                        label: S.mottoPhotoRemove,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _removePhoto(rel),
+                          child: SizedBox.square(
+                            dimension: 36,
+                            child: Center(
+                              child: Container(
+                                width: 22,
+                                height: 22,
+                                decoration: BoxDecoration(
+                                  color: p.ink.withValues(alpha: 0.75),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.close_rounded,
+                                  size: 15,
+                                  color: p.surface,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             if (_photos.length < ShelfMotto.maxPhotos)
               Semantics(
@@ -990,11 +1009,15 @@ class _MottoSheetState extends ConsumerState<_MottoSheet> {
                 label: S.mottoPhotoAdd,
                 child: GestureDetector(
                   onTap: () => unawaited(_pickPhotos()),
-                  child: tile(
-                    Icon(
-                      Icons.add_photo_alternate_outlined,
-                      size: 20,
-                      color: p.inkSoft,
+                  child: Padding(
+                    // 和带叉子的小图底边对齐
+                    padding: const EdgeInsets.only(top: _removeOverhang),
+                    child: tile(
+                      Icon(
+                        Icons.add_photo_alternate_outlined,
+                        size: 20,
+                        color: p.inkSoft,
+                      ),
                     ),
                   ),
                 ),
@@ -1112,7 +1135,7 @@ class _MottoSheetState extends ConsumerState<_MottoSheet> {
               ],
             ),
             const SizedBox(height: 14),
-            // 背景：几种淡淡的纹理，或者自己的图片
+            // 背景：内置的几张插画，或者自己的图片
             Text(
               S.mottoBackground,
               style: TextStyle(fontSize: 14, color: p.ink),
@@ -1148,9 +1171,9 @@ class _MottoSheetState extends ConsumerState<_MottoSheet> {
                 ),
               ],
             ),
+            // 内置插画、自己的图片都可以调淡一点还是清楚一点
             if (!_hideText &&
-                _bg == MottoBackground.photo &&
-                _photos.isNotEmpty)
+                (_bg != MottoBackground.photo || _photos.isNotEmpty))
               _opacityRow(),
             if (!_hideText)
               TextField(
@@ -1168,7 +1191,7 @@ class _MottoSheetState extends ConsumerState<_MottoSheet> {
                     _avatar = ShelfAvatar.leaf;
                     _text.text = S.mottoDefault;
                     _hideText = false;
-                    _bg = MottoBackground.mountain;
+                    _bg = MottoBackground.girl;
                   }),
                   child: Text(S.mottoReset),
                 ),
@@ -1183,7 +1206,7 @@ class _MottoSheetState extends ConsumerState<_MottoSheet> {
                 const SizedBox(width: 8),
                 FilledButton(
                   onPressed: () {
-                    // 没照片了就不算"我的图片"：退回远山
+                    // 没照片了就不算"我的图片"：退回默认的插画
                     final usePhoto =
                         _bg == MottoBackground.photo && _photos.isNotEmpty;
                     final photos = usePhoto ? _photos : const <String>[];
@@ -1196,7 +1219,7 @@ class _MottoSheetState extends ConsumerState<_MottoSheet> {
                         // 把字删空了也当成不要这句话
                         hideText: _hideText || _text.text.trim().isEmpty,
                         background: _bg == MottoBackground.photo && !usePhoto
-                            ? MottoBackground.mountain
+                            ? MottoBackground.girl
                             : _bg,
                         photos: photos,
                         interval: _interval,

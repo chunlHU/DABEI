@@ -8,6 +8,7 @@ import '../../data/database.dart';
 import 'note_card.dart';
 import 'note_repository.dart';
 import 'note_sheet.dart';
+import 'note_tiles.dart';
 
 /// 本书笔记（阅读菜单底部"笔记"）：每条一张信息卡，可以搜索，点一条看笔记，可以跳到原文。
 Future<void> showBookNotesSheet(
@@ -63,6 +64,8 @@ class NotesList extends ConsumerStatefulWidget {
     this.showMeta = false,
     this.where,
     this.emptyText,
+    this.grid = false,
+    this.searchTrailing,
   });
 
   final String? bookId;
@@ -76,6 +79,15 @@ class NotesList extends ConsumerStatefulWidget {
   /// 卡片底部带上类别、颜色、关联笔记（阅读页里的本书笔记）
   final bool showMeta;
   final void Function(NoteWithBook item) onOpen;
+
+  /// 排成网格小卡（和"我的笔记"网格视图同一种卡），按宽度每排两三张；平板 PDF 笔记栏用
+  final bool grid;
+
+  /// 搜索框右边放的东西（PDF 笔记栏里是白板小卡）
+  final Widget? searchTrailing;
+
+  /// 网格每排几张：笔记栏窄时两张，宽一些三张
+  static int gridColumns(double width) => width >= 330 ? 3 : 2;
 
   @override
   ConsumerState<NotesList> createState() => _NotesListState();
@@ -96,18 +108,33 @@ class _NotesListState extends ConsumerState<NotesList> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: TextField(
-            decoration: InputDecoration(
-              hintText: S.notesSearch,
-              prefixIcon: const Icon(Icons.search),
-              isDense: true,
-              border: const OutlineInputBorder(),
-            ),
-            onChanged: (v) => setState(() {
-              _query = v;
-              _stream = _watch();
-            }),
+          padding: EdgeInsets.fromLTRB(
+            widget.grid ? 12 : 16,
+            8,
+            widget.grid ? 12 : 16,
+            8,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  decoration: InputDecoration(
+                    hintText: S.notesSearch,
+                    prefixIcon: const Icon(Icons.search),
+                    isDense: true,
+                    border: const OutlineInputBorder(),
+                  ),
+                  onChanged: (v) => setState(() {
+                    _query = v;
+                    _stream = _watch();
+                  }),
+                ),
+              ),
+              if (widget.searchTrailing case final t?) ...[
+                const SizedBox(width: 8),
+                t,
+              ],
+            ],
           ),
         ),
         Expanded(
@@ -139,6 +166,26 @@ class _NotesListState extends ConsumerState<NotesList> {
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
+                    ),
+                  ),
+                );
+              }
+              if (widget.grid) {
+                return LayoutBuilder(
+                  builder: (context, c) => GridView.builder(
+                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: NotesList.gridColumns(c.maxWidth),
+                      mainAxisSpacing: 8,
+                      crossAxisSpacing: 8,
+                      childAspectRatio: 0.95,
+                    ),
+                    itemCount: items.length,
+                    itemBuilder: (context, i) => NoteGridTile(
+                      key: ValueKey(items[i].note.id),
+                      item: items[i],
+                      showBook: widget.bookId == null,
+                      onTap: () => widget.onOpen(items[i]),
                     ),
                   ),
                 );

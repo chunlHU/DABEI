@@ -135,7 +135,8 @@ class ImportChannel(private val activity: Activity, messenger: BinaryMessenger) 
             type = "*/*"
             putExtra(
                 Intent.EXTRA_MIME_TYPES,
-                // TXT、EPUB、MOBI / AZW3、PDF；AZW3 多数没有登记类型，按 octet-stream 来
+                // TXT、EPUB、MOBI / AZW3、PDF；AZW3 多数没有登记类型，按 octet-stream 来。
+                // zip 压缩包解开后导入里面的书；RAR / 7z 也让选，选了告诉用户改用 zip
                 arrayOf(
                     "text/plain",
                     "application/epub+zip",
@@ -143,6 +144,11 @@ class ImportChannel(private val activity: Activity, messenger: BinaryMessenger) 
                     "application/vnd.amazon.ebook",
                     "application/vnd.amazon.mobi8-ebook",
                     "application/pdf",
+                    "application/zip",
+                    "application/x-zip-compressed",
+                    "application/vnd.rar",
+                    "application/x-rar-compressed",
+                    "application/x-7z-compressed",
                     "application/octet-stream",
                 ),
             )

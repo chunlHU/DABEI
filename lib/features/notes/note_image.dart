@@ -43,12 +43,16 @@ class NoteImage extends ConsumerWidget {
     this.maxHeight = 240,
     this.fit = BoxFit.contain,
     this.alignment = Alignment.centerLeft,
+    this.missing,
   });
 
   final Note note;
   final double maxHeight;
   final BoxFit fit;
   final Alignment alignment;
+
+  /// 文件还没有时显示的东西（null：一行说明；小缩略图里放不下说明时给个空白）
+  final Widget? missing;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -60,6 +64,7 @@ class NoteImage extends ConsumerWidget {
       valueListenable: noteImagesVersion,
       builder: (context, version, _) {
         if (!file.existsSync()) {
+          if (missing case final m?) return m;
           return Text(
             S.noteImageMissing,
             style: TextStyle(fontSize: 12, color: p.inkFaint),

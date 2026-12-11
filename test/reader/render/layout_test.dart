@@ -744,4 +744,68 @@ void main() {
     expect(top, greaterThan(body / 4));
     expect((top - (body - bottom)).abs(), lessThan(_t.fontSize * 3));
   });
+
+  group('英文字体、英文字号', () {
+    List<TextSpan> spans(SectionLayout layout) {
+      final out = <TextSpan>[];
+      for (final p in layout.paragraphs) {
+        p.painter?.text?.visitChildren((s) {
+          if (s is TextSpan && s.text != null) out.add(s);
+          return true;
+        });
+      }
+      return out;
+    }
+
+    SectionLayout lay(ReaderTypography t) {
+      final layout = layoutSection(
+        SectionContent.txt(
+          index: 0,
+          start: 0,
+          end: 40,
+          paragraphs: const [
+            (offset: 0, text: '他用Flutter写了3个App，说“Hello, world.”。'),
+          ],
+          titles: const {},
+        ),
+        t,
+        _geometry,
+      );
+      addTearDown(layout.dispose);
+      return layout;
+    }
+
+    test('没换英文字体、没调字号：和原来一样，不单独排', () {
+      expect(_t.splitsLatin, isFalse);
+      final all = spans(lay(_t));
+      expect(all.where((s) => s.style?.fontFamily != null), isEmpty);
+    });
+
+    test('英文用英文字体、按比例的字号；汉字照旧；缺字时用正文字体补', () {
+      const t = ReaderTypography(
+        fontFamily: 'Body',
+        latinFamily: 'Latin',
+        latinScale: 1.1,
+      );
+      final all = spans(lay(t));
+      final latin = all.where((s) => s.style?.fontFamily == 'Latin').toList();
+      expect(latin.map((s) => s.text).join(), 'Flutter3AppHello, world.');
+      for (final s in latin) {
+        expect(s.style!.fontSize, closeTo(t.fontSize * 1.1, 0.001));
+        expect(s.style!.fontFamilyFallback, ['Body']);
+      }
+      final rest = all.where((s) => s.style?.fontFamily != 'Latin');
+      expect(rest.map((s) => s.text).join(), '他用写了个，说“”。');
+    });
+
+    test('只调字号（英文跟着正文字体）：英文字号变，字体不变', () {
+      const t = ReaderTypography(fontFamily: 'Body', latinScale: 0.9);
+      final all = spans(lay(t));
+      final scaled = all.where((s) => s.style?.fontSize != null).toList();
+      expect(scaled.map((s) => s.text).join(), 'Flutter3AppHello, world.');
+      for (final s in scaled) {
+        expect(s.style!.fontFamily, 'Body');
+      }
+    });
+  });
 }

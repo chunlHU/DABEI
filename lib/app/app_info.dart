@@ -1,9 +1,19 @@
 /// 版本号，和 pubspec.yaml 的 `version` 一致（`test/app/app_info_test.dart` 会核对）。
-const appVersion = '0.9.10';
+const appVersion = '0.9.11';
 
 /// 构建号（安卓的 versionCode，pubspec.yaml 里 `+` 后面的数）。
 /// 每发一版都必须变大：安卓不允许用构建号更小的安装包覆盖安装。
-const appBuild = 910;
+const appBuild = 911;
+
+/// 官网（我的 → 官方网站）
+const websiteUrl = 'https://dabeidushu.com';
+
+/// 反馈用的 QQ 群（我的 → QQ 群反馈）：群号，和加群链接（QQ 会接管这个链接）
+const qqGroupNumber = '1042491394';
+const qqGroupUrl = 'https://qm.qq.com/q/Tl9FxvZOgI';
+
+/// 小红书主页（我的 → 小红书反馈）
+const xhsUrl = 'https://xhslink.com/o/8P5zFB9VKEj';
 
 /// 版本清单：检查更新时读取。里面只有最新版本号、更新说明和下载地址，App 不会往这里发送任何信息。
 const updateManifestUrl = 'https://dabeidushu.com/version.json';

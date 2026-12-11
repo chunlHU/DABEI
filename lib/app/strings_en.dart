@@ -143,6 +143,25 @@ class StringsEn extends StringsZhHans {
   String get importErrorGeneric => 'Import failed';
 
   @override
+  String get importErrorArchiveFormat =>
+      'RAR, 7z and similar archives aren’t supported yet. Extract the books first, or pack them as a zip';
+
+  @override
+  String get importErrorArchiveBroken =>
+      'The archive is damaged or unrecognized';
+
+  @override
+  String get importErrorArchiveEmpty =>
+      'No importable books in the archive (TXT, EPUB, MOBI, AZW3 and PDF are supported)';
+
+  @override
+  String get importErrorArchivePassword =>
+      'is password-protected; protected archives aren’t supported';
+
+  @override
+  String importArchiveItem(String archive, String book) => '$archive › $book';
+
+  @override
   String get readerStyleUnified => 'Unified layout';
 
   @override
@@ -1352,6 +1371,59 @@ class StringsEn extends StringsZhHans {
   @override
   String get aboutLicenses => 'Open-source licenses';
 
+  @override
+  String get aboutWebsite => 'Website';
+
+  @override
+  String get aboutFaq => 'FAQ';
+
+  @override
+  String get aboutQq => 'QQ group';
+
+  @override
+  String get aboutXhs => 'Xiaohongshu';
+
+  @override
+  String get aboutQqJoin => 'Join in QQ';
+
+  @override
+  String get aboutQqCopy => 'Copy group number';
+
+  @override
+  String aboutQqCopied(String n) => 'Group number $n copied';
+
+  @override
+  String get aboutOpenFailed =>
+      'Couldn’t open the link. Is there a browser on this phone?';
+
+  @override
+  List<String> get faqQuestions => const [
+    'Are my books uploaded anywhere?',
+    'Which formats can I import?',
+    'How do I move books from my computer to the phone?',
+    'Will my books and notes survive a new phone or a reinstall?',
+    'A TXT file shows garbled text. What can I do?',
+    'How are ads in the text removed? What if something was removed by mistake?',
+    'A font won’t download.',
+    'Read-aloud makes no sound.',
+    'How does AI Q&A work? Does it cost money?',
+    'How do I report a problem?',
+  ];
+
+  @override
+  List<String> get faqAnswers => const [
+    'No. Importing copies the book into the app’s own folder on this phone; you can delete the original. Books go to your own cloud drive only if you turn on “Sync book files” in Sync.',
+    'TXT, EPUB, MOBI, AZW3 and PDF. You can also pick a zip of several books and each one will be imported. DRM-protected books and KFX can’t be opened; extract RAR or 7z archives first, or pack them as a zip.',
+    'Bookshelf → Import books → Wi-Fi transfer: with the computer on the same Wi-Fi, open the address shown on the phone in a browser and drop the books in.',
+    'Installing a new version over the old one keeps everything; don’t uninstall first. Before changing phones, make a backup in Me → Data & storage and restore it on the new phone, or use Sync between phones.',
+    'Encodings such as GBK, Big5 and UTF-8 are detected automatically, but a rare file may be misread. Please tell us about it (no need to send the book; where it came from and what you see is enough).',
+    'Ad cleanup hides URLs and promotions mixed into the text and leaves a small grey mark. Tap it to see the original or mark it as not an ad. You can turn ad cleanup off in the reading settings.',
+    'Font files are large, so download them on a good connection; several mirrors are tried in turn. You can also use “Add font” on the font page with a font file you already have.',
+    'Read-aloud uses the phone’s text-to-speech engine. Search for “text-to-speech” in the phone’s settings, make sure an engine and a voice for your language are installed, then pick that engine in the read-aloud panel.',
+    'Enter an API key for your own AI service (DeepSeek, Qwen, Kimi and so on) in Settings → AI assistant. The service charges you for what you use; 大备读书 charges nothing and never sees your questions.',
+    'Join the QQ group or find us on Xiaohongshu from the Me page, or open an issue on GitHub. Please never send copyrighted book files.',
+  ];
+
   // ---------------- Version and updates ----------------
   @override
   String aboutVersionValue(String v) => 'Beta v$v';
@@ -1559,8 +1631,34 @@ Contents: reading progress, booklists and settings for $books books; $notes note
     'Kai',
     'Sans',
     'Other',
+    'English',
     'Mine',
   ];
+
+  @override
+  String get latinFontsIntro =>
+      'Latin letters and digits in books use the font chosen here, while Chinese characters keep the body font; the two are chosen separately. All are OFL open-source fonts with italic and bold.';
+
+  @override
+  String get latinFollow => 'Same as body font';
+
+  @override
+  String get latinFollowShort => 'Same as body';
+
+  @override
+  String get latinFollowMeta => 'Latin letters come from the body font';
+
+  @override
+  String get setLatin => 'English';
+
+  @override
+  String get setLatinFont => 'English font';
+
+  @override
+  String get setLatinSize => 'English size';
+
+  @override
+  String latinSizeValue(int percent) => '$percent%';
   @override
   String get fontMore => 'More fonts';
 
@@ -2348,10 +2446,16 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get mottoBackground => 'Background';
 
   @override
-  String get mottoBgPlain => 'Plain';
+  String get mottoBgGirl => 'Painting girl';
 
   @override
-  String get mottoBgMountain => 'Mountains';
+  String get mottoBgBoardwalk => 'Boardwalk';
+
+  @override
+  String get mottoBgWindmill => 'Windmills';
+
+  @override
+  String get mottoBgCottage => 'Doodle houses';
 
   @override
   String get mottoBgPhoto => 'My photo';
@@ -2360,10 +2464,10 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get mottoPickPhoto => 'Pick pictures as the background';
 
   @override
-  String get mottoShowText => 'Show the motto';
+  String get mottoShowText => 'Show my motto';
   @override
   String get mottoPhotoClearHint =>
-      'With the motto hidden, the photo fills the block as is';
+      'With the motto hidden, the picture fills the block as is';
   @override
   String get mottoPhotoHint =>
       'Your photos are laid underneath faintly, so the text stays easy to read. Pick several to rotate them.';
@@ -2678,19 +2782,97 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get pdfNotesPageEmpty => 'No notes on this page yet';
 
   @override
-  String get pdfNotesFold => 'Fold notes';
-
-  @override
-  String get pdfNotesClose => 'Hide notes';
-
-  @override
   String get pdfNotesExpand => 'Show notes';
 
   @override
-  String get pdfNotesResize => 'Drag to resize the notes column';
+  String get pdfNotesResize =>
+      'Drag to resize the notes column, tap to fold or unfold it';
 
   @override
   String get pdfNotesSide => 'Notes column';
+
+  @override
+  String get pdfNotesPosition => 'Notes side';
+
+  @override
+  String get pdfNotesShow => 'Show';
+
+  @override
+  String get pdfNotesHide => 'Hide';
+
+  @override
+  String get pdfNotesPageOrAll => 'Notes on this page or all notes';
+
+  @override
+  String get pdfNotesViewCards => 'Cards';
+
+  @override
+  String get pdfNotesViewBoard => 'Board';
+
+  @override
+  String get pdfNotesViewOutline => 'Outline';
+
+  @override
+  String get pdfNotesView => 'Notes column view';
+
+  @override
+  String get boardPen => 'Pen';
+
+  @override
+  String get boardEraser => 'Eraser';
+
+  @override
+  String get boardInkBlack => 'Black ink';
+
+  @override
+  String get boardInkBlue => 'Blue ink';
+
+  @override
+  String get boardInkRed => 'Red ink';
+
+  @override
+  String get boardThin => 'Fine';
+
+  @override
+  String get boardMedium => 'Medium';
+
+  @override
+  String get boardThick => 'Broad';
+
+  @override
+  String get boardUndo => 'Undo';
+
+  @override
+  String get boardRedo => 'Redo';
+
+  @override
+  String get boardClear => 'Clear board';
+
+  @override
+  String get boardClearConfirm =>
+      'Clear everything written on the board? Text typed into this note is kept.';
+
+  @override
+  String get boardClearOk => 'Clear';
+
+  @override
+  String get boardHint =>
+      'Write here with a pen or your finger. Scroll with two fingers';
+
+  @override
+  String get boardFingerScroll => 'Fingers only scroll (for stylus use)';
+
+  @override
+  String get outlineBefore => 'Before the contents';
+
+  @override
+  String outlinePages(int from, int to) => 'Pages $from–$to';
+
+  @override
+  String get outlineEmpty => 'No notes in this book yet';
+
+  @override
+  String outlineCount(int n) => n == 1 ? '1 note' : '$n notes';
 
   @override
   String get pdfNotesRight => 'Right';
@@ -2826,7 +3008,8 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get importFromDevice => 'Import from device';
   @override
-  String get importFromDeviceHint => 'Pick books with the system file picker';
+  String get importFromDeviceHint =>
+      'Pick books with the system file picker, or a zip of books';
   @override
   String get importWifi => 'Wi-Fi transfer';
   @override

@@ -16,6 +16,10 @@
   python3 tools/gen_test_books.py epub [--image-sizes 50,100]
       生成性能测试用的大 EPUB（大量图片、3000 章）到 build/test_books/。
 
+  python3 tools/gen_test_books.py pdf [--pdf-pages 12,300]
+      生成英文双栏论文样式的 PDF（标题、摘要通栏，正文左右两栏，有跨栏的图框）到 build/test_books/，
+      测 PDF 缩放、双栏切分用。文字用 PDF 自带的 Times 字体（不嵌入字体文件）。
+
   python3 tools/gen_test_books.py all
       以上全部。
 
@@ -1168,12 +1172,115 @@ def gen_epub_perf(image_sizes: list[int], out_dir: Path) -> None:
 
 # ---------------------------------------------------------------------------
 
+
+# ---------------------------------------------------------------------------
+# 双栏论文 PDF
+# ---------------------------------------------------------------------------
+
+def _pdf_escape(t: str) -> str:
+    return t.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+
+
+def _wrap(text: str, width_chars: int) -> list[str]:
+    lines, cur = [], ""
+    for w in text.split():
+        if cur and len(cur) + 1 + len(w) > width_chars:
+            lines.append(cur)
+            cur = w
+        else:
+            cur = f"{cur} {w}" if cur else w
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def gen_paper_pdf(pages: int, out: Path) -> Path:
+    """英文双栏论文：Letter 纸，左右两栏（栏宽 243 点、栏间 18 点），第一页通栏的标题和摘要，
+    每隔几页有一个跨两栏的图框。只用 PDF 标准字体，文件很小、渲染起来和真论文差不多复杂。"""
+    r = random.Random(20251210 + pages)
+    gen = EnTextGen(r)
+    W, H, M, GAP = 612, 792, 54, 18
+    col_w = (W - 2 * M - GAP) / 2
+    size, lead = 9.5, 11.6
+    chars = int(col_w / (size * 0.46))
+    streams = []
+    for n in range(pages):
+        ops = []
+
+        def text(x, y, t, font="F1", sz=size):
+            ops.append(f"BT /{font} {sz} Tf {x:.1f} {y:.1f} Td ({_pdf_escape(t)}) Tj ET")
+
+        text(M, H - 34, f"Synthetic Two-Column Paper  -  page {n + 1}", "F1", 8)
+        text(W / 2 - 6, 30, str(n + 1), "F1", 8)
+        top = H - M
+        if n == 0:
+            text(M, top - 14, "On the Quiet Mechanics of Reading Machines", "F2", 18)
+            text(M, top - 34, "A. Writer, B. Reader, C. Editor", "F1", 10)
+            y = top - 56
+            text(M, y, "Abstract", "F2", 10)
+            for line in _wrap(" ".join(gen.sentence() for _ in range(6)), int((W - 2 * M) / (size * 0.46))):
+                y -= lead
+                text(M, y, line)
+            top = y - 20
+        elif n % 4 == 2:
+            # 跨两栏的图（框 + 图注）：切成两栏时会被切开
+            fig_h = 170
+            ops.append(f"0.6 G 1 w {M} {top - fig_h} {W - 2 * M} {fig_h} re S")
+            ops.append(f"0.85 g {M + 20} {top - fig_h + 20} {W - 2 * M - 40} {fig_h - 40} re f 0 g")
+            text(M, top - fig_h - 14, f"Figure {n // 4 + 1}: " + gen.sentence(), "F1", 8.5)
+            top = top - fig_h - 32
+        for col in range(2):
+            x = M + col * (col_w + GAP)
+            y = top
+            while y > M + lead:
+                if r.random() < 0.08:
+                    y -= lead * 0.6
+                    text(x, y, f"{r.randint(1, 9)}.{r.randint(1, 9)} " + " ".join(gen.sentence().split()[:4]).title(), "F2", 10)
+                    y -= lead
+                for line in _wrap(gen.paragraph(), chars):
+                    if y <= M + lead:
+                        break
+                    y -= lead
+                    text(x, y, line)
+                y -= lead * 0.4
+        streams.append("\n".join(ops).encode("latin-1", "replace"))
+
+    objs: list[bytes] = []
+    # 1 目录、2 页面树、3 4 字体，之后每页两个对象（页面、内容）
+    kids = " ".join(f"{5 + 2 * i} 0 R" for i in range(pages))
+    objs.append(b"<< /Type /Catalog /Pages 2 0 R >>")
+    objs.append(f"<< /Type /Pages /Kids [{kids}] /Count {pages} >>".encode())
+    objs.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman >>")
+    objs.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold >>")
+    for i, st in enumerate(streams):
+        objs.append(
+            f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {W} {H}] "
+            f"/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents {6 + 2 * i} 0 R >>".encode()
+        )
+        objs.append(f"<< /Length {len(st)} >>\nstream\n".encode() + st + b"\nendstream")
+    data = bytearray(b"%PDF-1.4\n")
+    offsets = []
+    for i, o in enumerate(objs):
+        offsets.append(len(data))
+        data += f"{i + 1} 0 obj\n".encode() + o + b"\nendobj\n"
+    xref = len(data)
+    data += f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n".encode()
+    for off in offsets:
+        data += f"{off:010d} 00000 n \n".encode()
+    data += f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
+    path = out / f"paper_2col_en_{pages}p.pdf"
+    path.write_bytes(bytes(data))
+    print(f"  {path.name}  {len(data) / 1024:.0f} KB")
+    return path
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=["fixtures", "perf", "epub", "all"])
+    ap.add_argument("what", choices=["fixtures", "perf", "epub", "pdf", "all"])
     ap.add_argument("--sizes", default="1,10,100,200,500", help="大 TXT 的体积（MB），逗号分隔")
     ap.add_argument("--encodings", default="gbk", help=f"大 TXT 的编码，逗号分隔，可选：{','.join(ENCODINGS)}")
     ap.add_argument("--image-sizes", default="50,100", help="图片 EPUB 的体积（MB），逗号分隔")
+    ap.add_argument("--pdf-pages", default="12,300", help="双栏 PDF 的页数，逗号分隔")
     ap.add_argument("--out", default=str(PERF_DIR), help="大文件输出目录")
     args = ap.parse_args()
 
@@ -1194,6 +1301,11 @@ def main() -> int:
         out.mkdir(parents=True, exist_ok=True)
         print(f"性能测试 EPUB → {out}")
         gen_epub_perf([int(s) for s in args.image_sizes.split(",")], out)
+    if args.what in ("pdf", "all"):
+        out.mkdir(parents=True, exist_ok=True)
+        print(f"双栏 PDF → {out}")
+        for n in (int(s) for s in args.pdf_pages.split(",")):
+            gen_paper_pdf(n, out)
     return 0
 
 

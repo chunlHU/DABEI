@@ -10,8 +10,70 @@ import 'package:dabeidushu/features/epub/zip_reader.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/epub_builder.dart';
+import '../helpers/zip_builder.dart';
 
 void main() {
+  Future<ZipReader> openBytes(Uint8List bytes) async {
+    final dir = Directory.systemTemp.createTempSync('zip_raw');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final f = File('${dir.path}/a.zip')..writeAsBytesSync(bytes);
+    final zip = await ZipReader.open(f.path);
+    addTearDown(zip.close);
+    return zip;
+  }
+
+  // 中文 Windows 自带的压缩用 GBK 写文件名、不标 UTF-8
+  const gbkName = [
+    202, 233, 47, 199, 224, 202, 175, 213, 242, 190, 201, 202, 194, 46, //
+    116, 120, 116,
+  ];
+
+  test('文件名：没标 UTF-8 的 GBK 文件名按 GBK 解；UTF-8 的照旧；Unicode 扩展优先', () async {
+    final zip = await openBytes(
+      buildRawZip([
+        RawZipEntry(gbkName, utf8.encode('甲')),
+        RawZipEntry(utf8.encode('其他/乙.txt'), utf8.encode('乙')),
+        RawZipEntry(utf8.encode('标了/丙.txt'), utf8.encode('丙'), flags: 0x800),
+        RawZipEntry(
+          gbkName.sublist(0, 2),
+          utf8.encode('丁'),
+          unicodeName: utf8.encode('扩展/丁.txt'),
+        ),
+      ]),
+    );
+    expect(
+      zip.entries.keys,
+      containsAll(['书/青石镇旧事.txt', '其他/乙.txt', '标了/丙.txt', '扩展/丁.txt']),
+    );
+    expect(utf8.decode(zip.read('书/青石镇旧事.txt')!), '甲');
+  });
+
+  test('ZIP64：条目大小、位置从扩展字段读，内容能解出来', () async {
+    final zip = await openBytes(
+      buildRawZip([
+        RawZipEntry(utf8.encode('a.txt'), utf8.encode('第一本')),
+        RawZipEntry(utf8.encode('b/c.txt'), utf8.encode('第二本书的内容')),
+      ], zip64: true),
+    );
+    expect(zip.entries.keys, ['a.txt', 'b/c.txt']);
+    expect(zip.entries['b/c.txt']!.size, utf8.encode('第二本书的内容').length);
+    expect(utf8.decode(zip.read('b/c.txt')!), '第二本书的内容');
+    final dir = Directory.systemTemp.createTempSync('zip64_out');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    zip.extractTo('a.txt', '${dir.path}/a.txt');
+    expect(File('${dir.path}/a.txt').readAsStringSync(), '第一本');
+  });
+
+  test('有密码的条目：标出来，读的时候报错', () async {
+    final zip = await openBytes(
+      buildRawZip([
+        RawZipEntry(utf8.encode('a.txt'), [1, 2, 3], flags: 1),
+      ]),
+    );
+    expect(zip.entries['a.txt']!.encrypted, isTrue);
+    expect(() => zip.read('a.txt'), throwsFormatException);
+  });
+
   for (final name in ['epub2_basic', 'epub3_basic', 'epub3_vertical']) {
     test('$name：只读中央目录，按需解压条目', () async {
       final exp = jsonDecode(

@@ -193,6 +193,29 @@ class _QuickSettingsState extends ConsumerState<_QuickSettings> {
                   ),
                 ),
               ),
+              // 英文字体（和中文字体分开选）、英文字号微调
+              SheetRow(
+                label: S.setLatin,
+                scroll: true,
+                child: _FontChips(
+                  latin: true,
+                  current: s.latinFontId,
+                  onPick: (id) => _change(
+                    (s) => id == null
+                        ? s.copyWith(clearLatinFont: true)
+                        : s.copyWith(latinFontId: id),
+                  ),
+                  trailing: _LatinSize(
+                    percent: s.latinSize,
+                    onStep: (d) => _change(
+                      (s) => s.copyWith(
+                        latinSize:
+                            s.latinSize + d * ReaderSettings.latinSizes.step,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
               SheetRow(
                 label: S.setBackground,
                 scroll: true,
@@ -463,11 +486,21 @@ String themeName(ReaderTheme t) => switch (t) {
 };
 
 /// 字体：系统 + 可下载的；没下载的点了先问要不要下载，下载时显示进度，下好自动用上。
+/// [latin]：英文字体那一排（第一个是"跟随正文"）。
 class _FontChips extends ConsumerWidget {
-  const _FontChips({required this.current, required this.onPick});
+  const _FontChips({
+    required this.current,
+    required this.onPick,
+    this.latin = false,
+    this.trailing,
+  });
 
   final String? current;
   final ValueChanged<String?> onPick;
+  final bool latin;
+
+  /// 排在最后的（英文字号）
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -480,9 +513,12 @@ class _FontChips extends ConsumerWidget {
           SheetPill(
             selected: current == null || readerFontOf(current) == null,
             onTap: () => onPick(null),
-            child: Text(S.fontSystemFull),
+            child: Text(latin ? S.latinFollowShort : S.fontSystemFull),
           ),
-          for (final f in quickFonts(store, current))
+          for (final f
+              in latin
+                  ? quickLatinFonts(store, current)
+                  : quickFonts(store, current))
             SheetPill(
               selected: current == f.id,
               onTap: () => unawaited(_pick(context, store, f)),
@@ -493,7 +529,10 @@ class _FontChips extends ConsumerWidget {
             selected: false,
             onTap: () => unawaited(
               Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const FontsPage()),
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      FontsPage(initialGroup: latin ? FontGroup.latin : null),
+                ),
               ),
             ),
             child: Row(
@@ -505,6 +544,7 @@ class _FontChips extends ConsumerWidget {
               ],
             ),
           ),
+          ?trailing,
         ],
       ),
     );
@@ -524,6 +564,55 @@ class _FontChips extends ConsumerWidget {
     final ok = await confirmFontDownload(context, f);
     if (!ok) return;
     if (await store.install(f)) onPick(f.id);
+  }
+}
+
+/// 英文字号微调：− 100% ＋
+class _LatinSize extends StatelessWidget {
+  const _LatinSize({required this.percent, required this.onStep});
+
+  final int percent;
+  final ValueChanged<int> onStep;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    Widget step(int d) => SheetPill(
+      selected: false,
+      padding: 8,
+      margin: EdgeInsets.zero,
+      tooltip: '${S.setLatinSize} ${d < 0 ? '−' : '+'}',
+      onTap: () => onStep(d),
+      child: Icon(
+        d < 0 ? Icons.remove_rounded : Icons.add_rounded,
+        size: 16,
+        color: p.inkSoft,
+      ),
+    );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: hairlineWidth * 2,
+          height: 18,
+          margin: const EdgeInsets.only(right: 4),
+          color: p.hairline,
+        ),
+        step(-1),
+        Semantics(
+          label: S.setLatinSize,
+          child: Text(
+            S.latinSizeValue(percent),
+            style: TextStyle(
+              fontSize: 13,
+              color: p.inkSoft,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+        step(1),
+      ],
+    );
   }
 }
 

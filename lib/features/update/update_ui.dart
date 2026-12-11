@@ -166,6 +166,22 @@ class _VersionSheetState extends ConsumerState<_VersionSheet> {
                     ref.read(updateControllerProvider.notifier).setAuto(on),
               ),
             ],
+            // 开源许可：Apache-2.0、BSD、OFL 等要求随安装包附上声明，放在这里不占"我的"一行
+            const SizedBox(height: 8),
+            TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: p.inkFaint,
+                textStyle: const TextStyle(fontSize: 12),
+                visualDensity: VisualDensity.compact,
+              ),
+              onPressed: () => showLicensePage(
+                context: context,
+                applicationName: S.appName,
+                applicationVersion: S.aboutVersionValue(appVersion),
+                useRootNavigator: true,
+              ),
+              child: Text(S.aboutLicenses),
+            ),
           ],
         ),
       ),

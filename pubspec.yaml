@@ -2,7 +2,7 @@ name: dabeidushu
 description: "大备读书：本地电子书阅读器"
 publish_to: 'none'
 
-version: 0.9.10+910
+version: 0.9.11+911
 
 environment:
   sdk: ^3.14.0
@@ -60,3 +60,5 @@ flutter:
     - assets/library/covers/
     # 笔记卡片 AI 定制的示例效果：左半边原照片、右半边重画的水彩（作者自己拍摄和生成，约 160 KB）
     - assets/cards/
+    # 书架语录内置的四张背景插画（Pixabay，Pixabay Content License，共约 400 KB）
+    - assets/motto/

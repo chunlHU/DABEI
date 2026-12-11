@@ -133,6 +133,19 @@ class StringsZhHant extends StringsZhHans {
   String get importErrorGeneric => '匯入失敗';
 
   @override
+  String get importErrorArchiveFormat => '暫不支援 RAR、7z 等壓縮包。請解壓後匯入，或者改打包成 zip';
+
+  @override
+  String get importErrorArchiveBroken => '壓縮包損壞或無法識別';
+
+  @override
+  String get importErrorArchiveEmpty =>
+      '壓縮包裡沒有能匯入的書（支援 TXT、EPUB、MOBI、AZW3、PDF）';
+
+  @override
+  String get importErrorArchivePassword => '有密碼，暫不支援帶密碼的壓縮包';
+
+  @override
   String get readerStyleUnified => '統一排版';
 
   @override
@@ -1231,6 +1244,58 @@ class StringsZhHant extends StringsZhHans {
   String get aboutLicenses => '開源許可';
 
   @override
+  String get aboutWebsite => '官方網站';
+
+  @override
+  String get aboutFaq => '常見問題';
+
+  @override
+  String get aboutQq => 'QQ 群反饋';
+
+  @override
+  String get aboutXhs => '小紅書反饋';
+
+  @override
+  String get aboutQqJoin => '開啟 QQ 加群';
+
+  @override
+  String get aboutQqCopy => '複製群號';
+
+  @override
+  String aboutQqCopied(String n) => '群號 $n 已複製';
+
+  @override
+  String get aboutOpenFailed => '打不開連結，請檢查手機裡有沒有瀏覽器';
+
+  @override
+  List<String> get faqQuestions => const [
+    '書會上傳到網上嗎？',
+    '能匯入哪些格式？',
+    '電腦上的書怎麼傳到手機？',
+    '換手機、重灌後書和筆記還在嗎？',
+    '開啟 TXT 是亂碼怎麼辦？',
+    '正文裡的廣告是怎麼去掉的？刪錯了怎麼辦？',
+    '字型下載不了怎麼辦？',
+    '聽書沒有聲音？',
+    'AI 問答怎麼用？要錢嗎？',
+    '發現問題怎麼反饋？',
+  ];
+
+  @override
+  List<String> get faqAnswers => const [
+    '不會。匯入時書被複制到 App 自己的資料夾裡，只在這臺手機上；原來那份檔案可以刪掉。只有你開啟了多端同步裡的"同步書籍檔案"時，書才會存進你自己的網盤。',
+    'TXT、EPUB、MOBI、AZW3、PDF。幾本書打成的 zip 壓縮包也能直接選，裡面的書會一本一本匯入。有版權保護（DRM）的書和 KFX 格式打不開；RAR、7z 壓縮包請先解壓，或者改打包成 zip。',
+    '書架右上角 → 匯入書籍 → Wi-Fi 傳書：電腦和手機連同一個 Wi-Fi，電腦瀏覽器開啟頁面上顯示的地址，把書拖進去就行。',
+    '覆蓋安裝新版本不會丟資料，不要先解除安裝。換手機前在"我的 → 資料與儲存"裡備份，把備份檔案拷到新手機上再恢復；也可以用"多端同步"在幾臺手機之間同步。',
+    'App 會自動識別 GBK、Big5、UTF-8 等編碼，極少數檔案會認錯。遇到亂碼請告訴我們（不用發書，說一下來源和現象就好）。',
+    '"淨化"會把夾在正文裡的網址、推廣語藏起來，留一個灰色的"廣"字。點它能看原文，也能標"這不是廣告"。不想要時在閱讀設定裡關掉淨化。',
+    '字型檔案比較大，請在網路好的時候下載；下載會依次換幾個地址重試。也可以在字型頁"新增字型"，用你自己手機裡的字型檔案。',
+    '聽書用的是手機系統的朗讀引擎。請在手機設定裡搜"文字轉語音"，看看有沒有裝好語音引擎、有沒有下載中文語音包；裝好後回到聽書面板選這個引擎。',
+    '在"設定 → AI 助手"裡填你自己的 AI 服務（DeepSeek、通義千問、Kimi 等）的 API Key。費用由服務商按用量收取，大備讀書不收費，也不經手你的問題。',
+    '歡迎在"我的"頁面加 QQ 群或在小紅書上找到我們，也可以在 GitHub 上提 Issue。請不要傳送受版權保護的書籍檔案。',
+  ];
+
+  @override
   String aboutVersionValue(String v) => '測試版 v$v';
 
   @override
@@ -1435,7 +1500,34 @@ class StringsZhHant extends StringsZhHans {
   };
 
   @override
-  List<String> get fontGroupNames => const ['全部', '宋體', '楷體', '黑體', '其他', '我的'];
+  List<String> get fontGroupNames => const [
+    '全部',
+    '宋體',
+    '楷體',
+    '黑體',
+    '其他',
+    '英文',
+    '我的',
+  ];
+
+  @override
+  String get latinFontsIntro =>
+      '書裡的英文字母和數字用這裡選的字型，漢字照樣用正文字型，兩邊分開選。都是 OFL 開源字型，帶斜體和粗體。';
+
+  @override
+  String get latinFollow => '跟隨正文字型';
+
+  @override
+  String get latinFollowShort => '跟隨正文';
+
+  @override
+  String get latinFollowMeta => '英文用正文字型自帶的字母';
+
+  @override
+  String get setLatinFont => '英文字型';
+
+  @override
+  String get setLatinSize => '英文字號';
 
   @override
   String get fontAdd => '新增字型';
@@ -1962,7 +2054,16 @@ class StringsZhHant extends StringsZhHans {
   String get mottoShowAvatar => '顯示我的頭像';
 
   @override
-  String get mottoBgMountain => '遠山';
+  String get mottoBgGirl => '油畫女孩';
+
+  @override
+  String get mottoBgBoardwalk => '棧道漫步';
+
+  @override
+  String get mottoBgWindmill => '水邊風車';
+
+  @override
+  String get mottoBgCottage => '塗鴉木屋';
 
   @override
   String get mottoBgPhoto => '我的圖片';
@@ -1971,10 +2072,10 @@ class StringsZhHant extends StringsZhHans {
   String get mottoPickPhoto => '選幾張圖片做背景';
 
   @override
-  String get mottoShowText => '顯示這句話';
+  String get mottoShowText => '顯示我的語錄';
 
   @override
-  String get mottoPhotoClearHint => '不顯示語錄時，照片原樣鋪滿這一塊';
+  String get mottoPhotoClearHint => '不顯示語錄時，圖片原樣鋪滿這一塊';
 
   @override
   String get mottoPhotoHint => '照片淡淡地鋪在底下，不影響看字；可以選幾張，輪流換';
@@ -2315,19 +2416,64 @@ class StringsZhHant extends StringsZhHans {
   String get pdfNotesPageEmpty => '這一頁還沒有筆記';
 
   @override
-  String get pdfNotesFold => '摺疊筆記欄';
-
-  @override
-  String get pdfNotesClose => '收起筆記欄';
-
-  @override
   String get pdfNotesExpand => '展開筆記欄';
 
   @override
-  String get pdfNotesResize => '拖動調整筆記欄寬度';
+  String get pdfNotesResize => '拖動調整筆記欄寬度，點一下摺疊或展開';
 
   @override
   String get pdfNotesSide => '筆記欄';
+
+  @override
+  String get pdfNotesPosition => '筆記欄位置';
+
+  @override
+  String get pdfNotesShow => '顯示';
+
+  @override
+  String get pdfNotesPageOrAll => '列出本頁還是全部筆記';
+
+  @override
+  String get pdfNotesViewOutline => '大綱';
+
+  @override
+  String get pdfNotesView => '筆記欄顯示方式';
+
+  @override
+  String get boardPen => '鋼筆';
+
+  @override
+  String get boardInkBlue => '藍色墨水';
+
+  @override
+  String get boardInkRed => '紅色墨水';
+
+  @override
+  String get boardThin => '細';
+
+  @override
+  String get boardUndo => '撤銷';
+
+  @override
+  String get boardClearConfirm => '清空白板上的全部筆跡？寫在這張筆記裡的文字會留著。';
+
+  @override
+  String get boardHint => '用筆或手指在這裡寫；兩根手指上下滑動';
+
+  @override
+  String get boardFingerScroll => '手指只滑動（用手寫筆時開啟）';
+
+  @override
+  String get outlineBefore => '目錄之前';
+
+  @override
+  String outlinePages(int from, int to) => '第 $from–$to 頁';
+
+  @override
+  String get outlineEmpty => '這本書還沒有筆記';
+
+  @override
+  String outlineCount(int n) => '$n 張';
 
   @override
   String get pdfNotesRight => '在右邊';
@@ -2431,7 +2577,7 @@ class StringsZhHant extends StringsZhHans {
   String get importFromDevice => '從本機匯入';
 
   @override
-  String get importFromDeviceHint => '用系統檔案選擇器選書，可以多選';
+  String get importFromDeviceHint => '用系統檔案選擇器選書，可以多選；也可以選 zip 壓縮包';
 
   @override
   String get importWifi => 'Wi-Fi 傳書';

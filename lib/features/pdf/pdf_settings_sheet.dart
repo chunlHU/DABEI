@@ -13,7 +13,7 @@ import '../settings/reader_settings.dart';
 import 'pdf_prefs.dart';
 
 /// PDF 阅读设置（点屏幕中间 → 设置）：背景、页面颜色、翻页方式、编辑工具、自动阅读速度、
-/// 平板横屏时笔记栏在哪边，还有文献信息的入口（只有资源类型是文献时才有，[onPaperMeta] 为 null 时不显示）。背景不变暗，改了马上能在上面的页面看到效果。
+/// 平板上笔记栏显示还是收起、在哪边，还有文献信息的入口（只有资源类型是文献时才有，[onPaperMeta] 为 null 时不显示）。背景不变暗，改了马上能在上面的页面看到效果。
 Future<void> showPdfSettings(
   BuildContext context, {
   required ReaderTheme theme,
@@ -59,6 +59,8 @@ class _PdfSettings extends ConsumerWidget {
     final prefs = ref.watch(pdfPrefsProvider);
     final p = context.palette;
     final app = appBrightnessOf(ref, context);
+    final size = MediaQuery.sizeOf(context);
+    final portrait = size.height > size.width;
     void change(PdfPrefs Function(PdfPrefs) edit) =>
         unawaited(ref.read(pdfPrefsProvider.notifier).change(edit));
     Widget pills<T>(List<(T, String)> options, T current, ValueChanged<T> on) =>
@@ -144,6 +146,8 @@ class _PdfSettings extends ConsumerWidget {
               SheetRow(
                 labelWidth: _labelWidth,
                 label: S.setTurnShort,
+                // 三个选项在窄屏（360 宽）上放不下一行：可以左右滑
+                scroll: true,
                 child: pills(
                   [
                     (0, S.pdfFlowPaged),
@@ -196,16 +200,38 @@ class _PdfSettings extends ConsumerWidget {
                       change((x) => x.copyWith(autoSpeed: v.round())),
                 ),
               ),
-              if (sideNotes)
+              if (sideNotes) ...[
+                // 横屏、竖屏各记各的（和笔记栏上折叠、展开一样）
                 SheetRow(
                   labelWidth: _labelWidth,
                   label: S.pdfNotesSide,
+                  child: pills(
+                    [(true, S.pdfNotesShow), (false, S.pdfNotesHide)],
+                    prefs.notesModeFor(portrait: portrait) !=
+                        PdfNotesMode.closed,
+                    (show) => change((x) {
+                      final now = x.notesModeFor(portrait: portrait);
+                      final next = !show
+                          ? PdfNotesMode.closed
+                          : now == PdfNotesMode.closed
+                          ? PdfNotesMode.open
+                          : now;
+                      return portrait
+                          ? x.copyWith(notesModePortrait: next)
+                          : x.copyWith(notesMode: next);
+                    }),
+                  ),
+                ),
+                SheetRow(
+                  labelWidth: _labelWidth,
+                  label: S.pdfNotesPosition,
                   child: pills(
                     [(false, S.pdfNotesRight), (true, S.pdfNotesLeft)],
                     prefs.notesLeft,
                     (v) => change((x) => x.copyWith(notesLeft: v)),
                   ),
                 ),
+              ],
               if (onPaperMeta case final meta?)
                 Align(
                   alignment: Alignment.centerLeft,

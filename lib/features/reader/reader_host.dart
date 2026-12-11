@@ -628,6 +628,8 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       );
     }
     _editingMark = false;
+    _markedThisSelection = false;
+    _lastPick = null;
     _selection = ReaderSelection();
     _preview = null;
     _dragBands = const {};
@@ -734,6 +736,7 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
           ),
         ];
       }
+      final bounds = _preview == null ? _selectionBounds() : null;
       return [
         Positioned.fill(
           child: TextSelectOverlay(
@@ -750,7 +753,8 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
             ),
             dark: theme.dark,
             actions: actions,
-            selectionBounds: _preview == null ? _selectionBounds() : null,
+            selectionBounds: bounds?.rect,
+            selectionCenterX: bounds?.centerX,
           ),
         ),
       ];
@@ -844,35 +848,60 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   void askAbout(String quote);
 
   /// 选中的字在这一屏上占的范围（选文字层的坐标）：浮动菜单放在它旁边
-  Rect? _selectionBounds() {
+  /// 浮动菜单对着的地方（这一层的坐标）：最后一次点选、拖选的那几个字（还选着时），
+  /// 没有就是整个选区；和它所在那一页的左右中线（两页并排时菜单放在那一页上）
+  ({Rect rect, double centerX})? _selectionBounds() {
     final view = turnKey.currentState, p = pager;
     final cur = p?.current;
     if (view == null || p == null || cur == null || _selection.isEmpty) {
       return null;
     }
-    Rect? out;
-    for (final page in {cur, ?p.rightOf(cur), ?p.next}) {
-      final layout = page.layout;
-      final seen = <int>{};
-      for (final f in page.page.fragments) {
-        if (!seen.add(f.para)) continue;
-        final para = layout.paragraphs[f.para];
-        if (para.painter == null || para.generated) continue;
-        for (final (s, e) in _selection.rangesOf(page.section, para.offset)) {
-          for (final b in layout.selectionBoxes(page.page, (
-            start: (f.para, s),
-            end: (f.para, e),
-          ))) {
-            final a = view.layerPointOf(page, b.topLeft);
-            final z = view.layerPointOf(page, b.bottomRight);
-            if (a == null || z == null) continue;
-            final r = Rect.fromPoints(a, z);
-            out = out == null ? r : out.expandToInclude(r);
+    ({Rect rect, double centerX})? collect(
+      bool Function(int section, int offset, int s, int e) wanted,
+    ) {
+      Rect? out;
+      double? centerX;
+      for (final page in {cur, ?p.rightOf(cur), ?p.next}) {
+        final layout = page.layout;
+        final seen = <int>{};
+        for (final f in page.page.fragments) {
+          if (!seen.add(f.para)) continue;
+          final para = layout.paragraphs[f.para];
+          if (para.painter == null || para.generated) continue;
+          for (final (s, e) in _selection.rangesOf(page.section, para.offset)) {
+            if (!wanted(page.section, para.offset, s, e)) continue;
+            for (final b in layout.selectionBoxes(page.page, (
+              start: (f.para, s),
+              end: (f.para, e),
+            ))) {
+              final a = view.layerPointOf(page, b.topLeft);
+              final z = view.layerPointOf(page, b.bottomRight);
+              if (a == null || z == null) continue;
+              final r = Rect.fromPoints(a, z);
+              out = out == null ? r : out.expandToInclude(r);
+              // 最后放进来的那一页说了算（最后点的字在后面那一页上）
+              centerX = view
+                  .layerPointOf(page, Offset(layout.geometry.size.width / 2, 0))
+                  ?.dx;
+            }
           }
         }
       }
+      if (out == null) return null;
+      return (rect: out, centerX: centerX ?? out.center.dx);
     }
-    return out;
+
+    final last = _lastPick;
+    if (last != null) {
+      final hit = collect(
+        (section, offset, s, e) =>
+            section == last.section &&
+            last.offsets.contains(offset) &&
+            (last.range == null || (s < last.range!.$2 && e > last.range!.$1)),
+      );
+      if (hit != null) return hit;
+    }
+    return collect((_, _, _, _) => true);
   }
 
   /// 显示随笔记入口：开着"显示随笔记图标"、选文字方式是"右下角点按"时
@@ -886,6 +915,10 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 
   /// 点了一下：点在没选中的字上选整段，点在选中的字上取消那一句
   void _selectTap(Offset local) {
+    if (_markedThisSelection) {
+      _endSelecting();
+      return;
+    }
     final hit = turnKey.currentState?.pagePointAt(local);
     if (hit == null) return;
     final (page, point) = hit;
@@ -896,8 +929,23 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     if (p.text.trim().isEmpty) return;
     _remember(page.section, p);
     _selection.toggleAt(page.section, p.offset, p.text, char);
+    // 浮动菜单跟着最后点的那一句（跨段、跨页选时也一样）；点掉了的不算
+    _lastPick = _selection.contains(page.section, p.offset, char)
+        ? (
+            section: page.section,
+            offsets: {p.offset},
+            range: sentenceRange(p.text, char),
+          )
+        : null;
     _selectionChanged();
   }
+
+  /// 最后一次点选、拖选的地方：哪一节、哪几段（点选时还有那一句在段里的范围）。
+  /// 浮动菜单放在它旁边，而不是整个选区的中间——两页并排、选了几处时菜单不会跑到屏幕正中
+  ({int section, Set<int> offsets, (int, int)? range})? _lastPick;
+
+  /// 这次选中以后点过"划线"：再点页面就是看完了，收起选区（不再接着选下一句）
+  bool _markedThisSelection = false;
 
   /// 拖动中：从 [from] 拖到 [to]（这一层的坐标）上下经过的段落整段选上（左右铺满），松手后才算数
   void _selectDrag(Offset from, Offset to) {
@@ -907,11 +955,13 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     final bottom = view.pagePointAt(Offset(from.dx, max(from.dy, to.dy)));
     if (top == null || bottom == null) return;
     final next = _selection.copy();
+    final dragged = <int>{};
     void addOn(PageRef page, double y1, double y2) {
       for (final k in page.layout.paragraphsIn(page.page, y1, y2)) {
         final p = page.layout.paragraphs[k];
         _remember(page.section, p);
         next.addParagraph(page.section, p.offset, p.text);
+        if (page.section == bottom.$1.section) dragged.add(p.offset);
       }
     }
 
@@ -939,6 +989,9 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       };
     }
     _preview = next;
+    _lastPick = dragged.isEmpty
+        ? null
+        : (section: bottom.$1.section, offsets: dragged, range: null);
     _selectionChanged();
   }
 
@@ -976,6 +1029,7 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     final pieces = _markPieces();
     final draft = _draftOf(NoteKind.text);
     if (!keep) _endSelecting();
+    if (keep && pieces.isNotEmpty) _markedThisSelection = true;
     if (pieces.isEmpty) return;
     final mark = '${style.name}:${color.name}';
     if (settings?.lastMark != mark) {
@@ -1484,19 +1538,36 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   // ---------------- 正文字体 ----------------
 
   bool _waitingFont = false;
+  bool _waitingLatin = false;
 
   /// 设置里选的字体：加载好了返回字体族名；下载好但没加载时开始加载（加载完重画）；没下载返回 null（用系统字体）。
-  String? _fontFamily(ReaderSettings s) {
-    final font = readerFontOf(s.fontId);
+  String? _fontFamily(ReaderSettings s) => _loadedFamily(
+    readerFontOf(s.fontId),
+    () => _waitingFont,
+    (v) => _waitingFont = v,
+  );
+
+  /// 设置里选的英文字体（同上；null = 英文跟着正文字体）
+  String? _latinFamily(ReaderSettings s) => _loadedFamily(
+    readerFontOf(s.latinFontId),
+    () => _waitingLatin,
+    (v) => _waitingLatin = v,
+  );
+
+  String? _loadedFamily(
+    ReaderFont? font,
+    bool Function() waiting,
+    void Function(bool) setWaiting,
+  ) {
     if (font == null) return null;
     final store = ref.read(fontStoreProvider);
     if (store.isLoaded(font)) return font.family;
     if (!store.isReady(font)) return null;
-    if (!_waitingFont) {
-      _waitingFont = true;
+    if (!waiting()) {
+      setWaiting(true);
       unawaited(
         store.ensureLoaded(font).whenComplete(() {
-          _waitingFont = false;
+          setWaiting(false);
           if (mounted) setState(() {});
         }),
       );
@@ -1580,6 +1651,7 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     final brightness = Theme.of(context).brightness;
     final theme = s.effectiveTheme(brightness);
     final family = _fontFamily(s);
+    final latinFamily = _latinFamily(s);
     final paper = _paper(theme);
     if (geometry == null && !_readerEntered()) {
       // 阅读页还在滑进来：先只画一张纸，滑完了再排版、开书、进沉浸式全屏（放在滑动当中会卡一下）
@@ -1587,6 +1659,7 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     }
     if (geometry == null &&
         ((family == null && _waitingFont) ||
+            (latinFamily == null && _waitingLatin) ||
             (paper == null && _waitingPaper))) {
       // 选了下载好的字体但还没加载进来、背景图还没解码好（几十毫秒）：先画空白，好了再开书，
       // 免得先排一遍再重排
@@ -1597,6 +1670,7 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       brightness,
       // 系统字体时英文书用 Inter，中文书用系统字体
       fontFamily: family ?? (latinBook ? latinFontFamily : null),
+      latinFamily: latinFamily,
       uiFontFamily: uiFont,
       systemWeight: ref.watch(systemWeightProvider).effective,
       texture: paper,

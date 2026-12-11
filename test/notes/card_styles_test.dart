@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dabeidushu/features/bookshelf/motto_background.dart';
@@ -120,29 +121,31 @@ void main() {
   });
 
   group('书架语录背景', () {
-    test('以前的纹理背景读出来是远山，素色还是素色', () {
-      for (final old in ['paper', 'linen', 'grid', 'wave', null]) {
-        expect(MottoBackgroundX.of(old), MottoBackground.mountain);
+    test('以前的纹理、远山、素色、双色背景读出来都是油画女孩', () {
+      for (final old in [
+        'paper',
+        'linen',
+        'mountain',
+        'plain',
+        'burgundy',
+        'forest',
+        null,
+      ]) {
+        expect(MottoBackgroundX.of(old), MottoBackground.girl, reason: old);
       }
-      expect(MottoBackgroundX.of('plain'), MottoBackground.plain);
-      expect(MottoBackgroundX.of('burgundy'), MottoBackground.burgundy);
+      expect(MottoBackgroundX.of('windmill'), MottoBackground.windmill);
     });
 
-    test('双色背景都对得上笔记卡片的配色；远山排第一、图片排最后', () {
-      final duo = MottoBackground.values.where(
-        (b) => ![
-          MottoBackground.plain,
-          MottoBackground.mountain,
-          MottoBackground.photo,
-        ].contains(b),
-      );
-      for (final b in duo) {
-        expect(b.palette, isNotNull, reason: b.name);
-      }
+    test('四张内置插画都有图片文件，排在前面；我的图片排最后', () {
       final choices = MottoBackgroundX.choices;
-      expect(choices.first, MottoBackground.mountain);
+      expect(choices.first, MottoBackground.girl);
       expect(choices.last, MottoBackground.photo);
-      expect(choices.toSet().length, MottoBackground.values.length);
+      expect(MottoBackground.photo.asset, isNull);
+      final builtin = choices.where((b) => b != MottoBackground.photo);
+      expect(builtin, hasLength(4));
+      for (final b in builtin) {
+        expect(File(b.asset!).existsSync(), isTrue, reason: b.name);
+      }
     });
   });
 }

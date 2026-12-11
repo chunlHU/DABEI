@@ -609,7 +609,7 @@ class SyncStore {
     return true;
   }
 
-  /// 划线、波浪线、高亮、PDF 的涂鸦（ink）：按 uuid 对应
+  /// 划线、波浪线、高亮、PDF 的涂鸦和白板（都是 ink）：按 uuid 对应
   Future<bool> _mark(SyncChange c) async {
     final local = await (db.select(
       db.marks,

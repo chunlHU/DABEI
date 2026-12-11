@@ -17,7 +17,13 @@ import 'pdf_ink.dart';
 const doodleNoteTag = '涂鸦';
 const doodleNoteColor = NoteColor.plum;
 
-/// 划线表里涂鸦用的样式名（一页一条，locator 里带着这一页的全部笔迹）
+/// 白板笔记的类别和默认颜色
+const boardNoteTag = '白板';
+const boardNoteColor = NoteColor.slate;
+
+/// 划线表里涂鸦用的样式名（一页一条，locator 里带着这一页的全部笔迹）。
+/// 白板的笔迹也用它（一本书一条，locator 是 `{"t": "board", "ink": [...]}`，没有页码）：
+/// 旧版 App 同步时认得这个样式，读涂鸦时没有页码的自动跳过
 const inkMarkStyle = 'ink';
 
 /// 整页（涂鸦笔记的位置）
@@ -26,6 +32,21 @@ const fullPage = Rect.fromLTRB(0, 0, 1, 1);
 /// 一页的涂鸦
 class PageInk {
   const PageInk({
+    required this.markId,
+    required this.noteId,
+    required this.strokes,
+    required this.updatedAt,
+  });
+
+  final String markId;
+  final String? noteId;
+  final List<InkStroke> strokes;
+  final int updatedAt;
+}
+
+/// 白板：全部笔迹（白板坐标）、连着的白板笔记
+class BoardInk {
+  const BoardInk({
     required this.markId,
     required this.noteId,
     required this.strokes,
@@ -79,6 +100,15 @@ class PdfNoteStore {
                 m.deletedAt.isNull(),
           ))
           .get();
+
+  static bool _isBoard(TextMark m) {
+    try {
+      final j = jsonDecode(m.locator);
+      return j is Map && j['t'] == 'board';
+    } on FormatException {
+      return false;
+    }
+  }
 
   static int? _pageOf(TextMark m) {
     try {
@@ -218,12 +248,117 @@ class PdfNoteStore {
     );
   }
 
+  /// 这本书的白板（没写过是 null）。两台设备同时第一次写会有两条：用新的那条
+  Future<BoardInk?> loadBoard() async {
+    BoardInk? out;
+    for (final m in await _inkRows()) {
+      if (!_isBoard(m)) continue;
+      if (out != null && out.updatedAt >= m.updatedAt) continue;
+      out = BoardInk(
+        markId: m.id,
+        noteId: m.noteId,
+        strokes: decodeInk((jsonDecode(m.locator) as Map)['ink']),
+        updatedAt: m.updatedAt,
+      );
+    }
+    return out;
+  }
+
+  /// 存白板：有笔迹时更新（没有就新建）笔迹那一条和白板笔记、重画笔记图片；
+  /// 擦干净了删掉笔迹，白板笔记自己没写字的一起删掉（写了字的留着，图片换成空白板）
+  Future<BoardInk?> saveBoard(List<InkStroke> strokes) async {
+    final rows = [
+      for (final m in await _inkRows())
+        if (_isBoard(m)) m,
+    ]..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    final now = _now();
+    String? noteId;
+    for (final m in rows) {
+      final id = m.noteId;
+      if (id == null) continue;
+      final n = await notes.byId(id);
+      if (n != null && n.deletedAt == null) {
+        noteId = id;
+        break;
+      }
+    }
+    if (strokes.isEmpty) {
+      await db.transaction(() async {
+        for (final m in rows) {
+          await (db.update(db.marks)..where((x) => x.id.equals(m.id))).write(
+            MarksCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+          );
+        }
+      });
+      if (noteId case final id?) {
+        final n = await notes.byId(id);
+        if (n != null && n.hasText) {
+          final png = await composeBoardPng(const []);
+          if (png != null) await writeImage(id, png);
+        } else {
+          await notes.delete(id);
+        }
+      }
+      return null;
+    }
+    noteId ??= await notes.add(
+      bookId: bookId,
+      kind: NoteKind.text,
+      anchor: NoteAnchor.pdfBoard(),
+      quote: '',
+      tags: const [boardNoteTag],
+      color: boardNoteColor.name,
+    );
+    final locator = jsonEncode({'t': 'board', 'ink': encodeInk(strokes)});
+    final keep = rows.isEmpty ? const Uuid().v4() : rows.first.id;
+    await db.transaction(() async {
+      if (rows.isEmpty) {
+        await db
+            .into(db.marks)
+            .insert(
+              MarksCompanion.insert(
+                id: keep,
+                bookId: bookId,
+                locator: locator,
+                style: inkMarkStyle,
+                color: inkMarkStyle,
+                noteId: Value(noteId),
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
+      } else {
+        await (db.update(db.marks)..where((x) => x.id.equals(keep))).write(
+          MarksCompanion(
+            locator: Value(locator),
+            noteId: Value(noteId),
+            updatedAt: Value(now),
+          ),
+        );
+        for (final m in rows.skip(1)) {
+          await (db.update(db.marks)..where((x) => x.id.equals(m.id))).write(
+            MarksCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+          );
+        }
+      }
+    });
+    final png = await composeBoardPng(strokes);
+    if (png != null) await writeImage(noteId, png);
+    return BoardInk(
+      markId: keep,
+      noteId: noteId,
+      strokes: strokes,
+      updatedAt: now,
+    );
+  }
+
   /// 补画缺的笔记图片：同步来的笔记（图片不同步）、另一台手机改过的涂鸦。返回补了几张
   Future<int> repairImages(
     PdfEngine engine,
     List<Note> bookNotes,
-    Map<int, PageInk> ink,
-  ) async {
+    Map<int, PageInk> ink, {
+    BoardInk? board,
+  }) async {
     final inkByNote = {
       for (final i in ink.values)
         if (i.noteId != null) i.noteId!: i,
@@ -237,7 +372,17 @@ class PdfNoteStore {
       final pageInk = inkByNote[n.id];
       Uint8List? png;
       try {
-        if (pageInk != null) {
+        if (n.anchor?.board ?? false) {
+          // 白板笔记：按白板的笔迹画（不是第 1 页）
+          final b = board?.noteId == n.id ? board : null;
+          if (exists &&
+              (b == null ||
+                  f.lastModifiedSync().millisecondsSinceEpoch >=
+                      b.updatedAt - 1000)) {
+            continue;
+          }
+          png = await composeBoardPng(b?.strokes ?? const []);
+        } else if (pageInk != null) {
           // 文件比笔迹旧（另一台手机上改过）也重画；留一秒余量（写文件在写数据库之后）
           if (exists &&
               f.lastModifiedSync().millisecondsSinceEpoch >=

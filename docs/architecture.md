@@ -19,7 +19,7 @@
 | `lib/features/txt/` | TXT 引擎：编码识别（含 GB18030、Big5 码表）、按字节范围读取、分章、段落整理 |
 | `lib/features/epub/` | EPUB：zip 按需读取、OPF / 目录（nav、NCX）、XHTML 和 CSS 转成内容块 |
 | `lib/features/mobi/` | MOBI / AZW3：解析并在导入时转成 EPUB |
-| `lib/features/pdf/` | PDF 阅读页（PDFium 渲染）、框选摘录、涂鸦、平板横屏的笔记栏 |
+| `lib/features/pdf/` | PDF 阅读页（PDFium 渲染）、框选摘录、涂鸦、平板的笔记栏（卡片、白板、大纲） |
 | `lib/features/reader/` | 阅读页：排版和分页（`render/`）、翻页动画、选文字、菜单和设置面板 |
 | `lib/features/purify/` | 净化：广告识别、隐藏规则 |
 | `lib/features/library/` | 书库：内置的大备精排公版书（书目、搜索和筛选、加入书架），制作方法见 [library.md](library.md) |
@@ -48,6 +48,7 @@
 
 - 输入是一个章节的**内容块**列表（段落、标题、图片、分隔线），TXT 和 EPUB 共用。
 - 每个段落用 `TextPainter` 排版：统一行高（所有行落在同一行距网格上）、首行缩进、两端对齐、标点挤压、中西文之间加间距；图片按页面宽度缩放。然后按行分页。
+  英文字体单独设置时，段落里的西文、数字和夹在西文中间的标点（`cjk_spacing.dart` 的 `latinMask`）拆成单独的文字段，用英文字体和英文字号比例。
 - **确定性**：同样的内容、设置和页面尺寸，排版结果完全一样，所以记住"页首是这段的第几个字"就能回到同一页。
 - 分页器同时保留当前章和前后各一章的结果，相邻章节在后台分片排版，翻页动画进行时让出主线程，翻到章节边界时不会出现空白页。
 
@@ -75,13 +76,24 @@
 - **MOBI / AZW3**：按公开的格式说明解析（PalmDOC 解压、KF8 的骨架和片段、EXTH 元数据、图片），导入时转成一个标准 EPUB 存起来，之后和 EPUB 走同一条路。有 DRM 的书会提示打不开。
 - **PDF**：用 PDFium（通过 pdfrx_engine 的 Dart 接口，它在自己的后台 Isolate 里排队调用，不卡界面）渲染页面、取文字层、读目录。
   所有对 PDF 的访问都经过 `engine/pdf_engine.dart` 的 `PdfEngine` 接口（测试里换成假的）。读文档信息时直接用 ffi 调 `FPDF_GetMetaText`。
-  - 两种翻页：左右翻页（`PageView`，每页自己能放大）、上下连续（`InteractiveViewer.builder`，只画看得见的页）；页面图片按屏幕宽度渲染、
-    放大后按 128 像素一档重新渲染，最多缓存 10 张（`pdf_surface.dart`）。"页面颜色跟随背景"是一个颜色矩阵：白 → 主题底色、黑 → 主题字色。
+  - 翻页：左右翻页（`PageView` 本身不接手势，外面一个 `ScaleGestureRecognizer` 统一判断：一根手指没放大时拖页、
+    放大后拖动带惯性，两根手指缩放；这样双指一落下就是缩放，不会和翻页抢手势）、上下 / 左右连续（`InteractiveViewer.builder`，只画看得见的页）。
+    页面图片按显示宽度（128 像素一档）渲染整页底图；缩放中只放大底图不重新渲染，停下 140 毫秒后再把看得见的一块按清晰度补渲染一张盖上去。
+    图片缓存按字节算（默认 96 MB），超出时丢最久没用的（`pdf_surface.dart` 的 `PdfImages`）。
+  - "页面颜色跟随背景"是一个颜色矩阵：白 → 主题底色、黑 → 主题字色。
   - 编辑工具（`pdf_tools.dart`）：用工具时盖一层 `Listener`，一根手指给工具、两根手指照常缩放拖动。
     框选摘录存成一条笔记：位置是"页 + 框"（`NoteAnchor.pdfRegion`，0–1 的比例坐标），框里的一块渲染成图片存在 `notes/<笔记 id>.png`；
     "原文誊写"就是笔记的原文字段，可以一键从文字层取（框里中心落在框内的字），也可以让用户自己的视觉模型誊写（`ai/ai_transcribe.dart`）。
   - 涂鸦：笔迹存在 `marks` 表（样式 `ink`，一页一行，位置里带笔画；坐标是页面的 0–1 比例，笔宽是页宽的比例），会同步；
     这一页同时有一条"涂鸦"笔记（整页截图）。图片不同步，换了手机打开这本 PDF 时按笔迹重新画（`pdf_note_store.dart` 的 `repairImages`）。
+  - 平板笔记栏（`pdf_side_notes.dart`）顶上切换卡片 / 白板 / 大纲（`PdfPrefs.notesView`，本机记），三种都读同一份笔记，改了马上互相看到。
+    - 白板（`pdf_board.dart`）：一本书一块，笔迹也存在 `marks` 表的 `ink` 样式里（一本书一行，位置是 `{"t": "board", "ink": [...]}`，没有页码，
+      旧版 App 读涂鸦时自动跳过、同步时照样认），坐标按白板宽度算（往下可以超过 1），钢笔每个点多存一个笔压（`InkStroke.pressures`）。
+      对应一条"白板"笔记（`NoteAnchor.pdfBoard`：带 `bd` 标记，暂时记成第 1 页，排在本书笔记最前面），图片是整块白板。
+      用 `Listener` 直接收触点：手写笔写字；"手掌"打开（`PdfPrefs.boardFingerScroll`，第一次用笔时自动打开）时手指只用来滑动（防手掌误触），
+      关着时一根手指写、两根手指滑。工具条浮在 `Listener` 外面，点按钮不会落成笔画。
+    - 大纲（`pdf_notes_outline.dart`）：按 PDF 目录给笔记分组（归到开始页不在它后面的最深那一节），只显示有笔记的节；没有目录时每 10 页一组。
+      卡片和大纲都用"我的笔记"网格视图的小卡（`NoteGridTile`），卡片模式是 `NotesList(grid: true)`，白板笔记不进网格、在搜索框右边单独一张小卡。
   - 文献信息存在 `books.paperMeta`（JSON，第 9 版表结构加的），会同步；导出到 Obsidian 时写进书和每条笔记的属性（`citekey`）。
   - 固定宽度：放大后右上角的按钮把当前看得见的左右范围记成页宽的比例（`PdfCrop`，存在本地设置 `pdf.crop.<书 id>`，不同步），
     以后这本书的最小缩放就是这个宽度铺满屏幕；左右翻页模式下这时 `PageView` 不再自己滑，拖到页边再快速横划才翻页。

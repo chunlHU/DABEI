@@ -60,4 +60,33 @@ void main() {
     expect(isLatinTitle('ノルウェイの森'), isFalse);
     expect(isLatinTitle('채식주의자'), isFalse);
   });
+
+  group('英文部分（英文字体、英文字号）', () {
+    String marks(String text) {
+      final m = latinMask(text);
+      if (m == null) return '';
+      return [for (final on in m) on ? 'x' : '.'].join();
+    }
+
+    test('没有字母和数字的段落不用分开排', () {
+      expect(latinMask('他说：“好的。”'), isNull);
+      expect(latinMask(''), isNull);
+    });
+
+    test('字母、数字是英文；汉字、全角标点不是', () {
+      expect(marks('共3章'), '.x.');
+      expect(marks('用Flutter写。'), '.xxxxxxx..');
+    });
+
+    test('空格、半角标点挨着英文时算英文，夹在汉字中间的不算', () {
+      expect(marks('Hello, world.'), 'xxxxxxxxxxxxx');
+      expect(marks('用 Flutter 写'), '.xxxxxxxxx.');
+      expect(marks('（注:见下）A'), '......x');
+    });
+
+    test('引号：英文里的算英文，中文里的不算', () {
+      expect(marks('“Hi,” she said'), 'xxxxxxxxxxxxxx');
+      expect(marks('他说“OK”然后'), '...xx...');
+    });
+  });
 }

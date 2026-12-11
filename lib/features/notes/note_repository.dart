@@ -31,6 +31,7 @@ class NoteAnchor {
     this.chapter,
     this.percent,
     this.pdf,
+    this.board = false,
   });
 
   /// PDF 上的笔记：第几页、框在页面上的位置（0–1 的比例坐标）。
@@ -52,7 +53,19 @@ class NoteAnchor {
     );
   }
 
+  /// PDF 笔记栏白板模式的那一张笔记（每本书一张）：白板不在哪一页上，[pdf] 暂时记成第 1 页整页，
+  /// 跳到原文时翻到第 1 页。排在本书笔记的最前面
+  factory NoteAnchor.pdfBoard() => const NoteAnchor(
+    start: ParaPosition(-1),
+    end: ParaPosition(0),
+    pdf: (page: 0, rect: Rect.fromLTRB(0, 0, 1, 1)),
+    board: true,
+  );
+
   final int? spine;
+
+  /// 是白板笔记（见 [NoteAnchor.pdfBoard]）
+  final bool board;
 
   /// 不为 null 时是 PDF 上的笔记（原文是一张图片，见 [NoteRepository.imagePathFor]）
   final ({int page, Rect rect})? pdf;
@@ -89,6 +102,7 @@ class NoteAnchor {
     chapter: chapter ?? this.chapter,
     percent: percent ?? this.percent,
     pdf: pdf,
+    board: board,
   );
 
   Map<String, dynamic> toJson() => {
@@ -111,6 +125,7 @@ class NoteAnchor {
     'suf': ?suffix,
     'ch': ?chapter,
     if (percent case final p?) 'pct': (p * 10000).round() / 10000,
+    if (board) 'bd': 1,
   };
 
   static NoteAnchor? fromJson(Map<String, dynamic> m) {
@@ -132,6 +147,7 @@ class NoteAnchor {
       suffix: str('suf'),
       chapter: str('ch'),
       percent: (m['pct'] as num?)?.toDouble(),
+      board: m['bd'] == 1,
     );
   }
 

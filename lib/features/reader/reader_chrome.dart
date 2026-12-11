@@ -6,6 +6,7 @@ import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../../data/book_repository.dart';
 import '../ai/ai_entries.dart' show AiMark;
+import '../tts/headphones_icon.dart';
 
 // 阅读页的菜单（左上角返回键、底部面板）、目录、计时标签（TXT 和 EPUB 共用）。
 
@@ -227,9 +228,12 @@ class _ReaderBottomBarState extends State<ReaderBottomBar> {
                     if (widget.onListen != null || widget.listening)
                       ReaderToolButton(
                         onPressed: widget.onListen,
-                        icon: widget.listening
-                            ? Icons.headphones_rounded
-                            : Icons.headphones_outlined,
+                        icon: Icons.headphones_outlined,
+                        glyph: HeadphonesIcon(
+                          size: 21,
+                          filled: widget.listening,
+                          color: p.ink,
+                        ),
                         label: S.listen,
                       ),
                     if (widget.onNotes != null)
@@ -323,11 +327,15 @@ class ReaderToolButton extends StatelessWidget {
     required this.onPressed,
     required this.icon,
     required this.label,
+    this.glyph,
   });
 
   /// null：自己不响应点击（放在弹出菜单按钮里时由外面处理）
   final VoidCallback? onPressed;
   final IconData icon;
+
+  /// 自己画的图标（听书的耳机）；有它时不画 [icon]
+  final Widget? glyph;
   final String label;
 
   @override
@@ -339,7 +347,7 @@ class ReaderToolButton extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 21, color: context.palette.ink),
+          glyph ?? Icon(icon, size: 21, color: context.palette.ink),
           const SizedBox(height: 3),
           Text(
             label,

@@ -221,6 +221,8 @@ class ReaderSettings {
     this.ttsVoiceLocale,
     this.ttsEngine,
     this.fontId,
+    this.latinFontId,
+    this.latinSize = 100,
     this.fontWeight = 0,
     this.letterSpacing = 0.02,
     this.autoReadMode = AutoReadMode.scroll,
@@ -246,6 +248,9 @@ class ReaderSettings {
   /// 系统字重是测出来的（见 system_weight.dart），改了手机的字体粗细会跟着变
   static const fontWeights = [0, 1, 2];
   static const weightOffsets = [0, 70, 170];
+
+  /// 英文字号微调（百分比）：英文字体和中文字体放在一起，常常看着偏大或偏小
+  static const latinSizes = (min: 85, max: 120, step: 5);
 
   /// 字间距的几档（字号的倍数）：紧凑、标准（默认）、舒展、宽松
   static const letterSpacings = [0.0, 0.02, 0.05, 0.1];
@@ -340,6 +345,12 @@ class ReaderSettings {
   /// 正文字体（见 readerFonts；null = 系统字体）
   final String? fontId;
 
+  /// 英文字体（见 latinFonts）：书里的英文字母、数字用它；null = 跟着中文字体
+  final String? latinFontId;
+
+  /// 英文字号（中文字号的百分之几，[latinSizes] 里的一档）
+  final int latinSize;
+
   /// 正文字重（[fontWeights] 里的一档：0 细、1 标准、2 粗）。
   /// 字体文件里没有这么细时显示成常规，粗的由系统自动加粗
   final int fontWeight;
@@ -366,12 +377,14 @@ class ReaderSettings {
   ReaderSettings withTheme(ReaderTheme t, Brightness app) =>
       app == Brightness.dark ? copyWith(darkTheme: t) : copyWith(theme: t);
 
-  /// 排版参数。[fontFamily]：已经加载好的正文字体（没加载好时为 null，用系统字体）。
+  /// 排版参数。[fontFamily]：已经加载好的正文字体（没加载好时为 null，用系统字体）；
+  /// [latinFamily]：已经加载好的英文字体（null = 英文跟着正文字体）。
   /// 章节标题的样式和配色按 [bookId] 固定挑一种（见 [titleLookForBook]），章末样式统一；
   /// EPUB 用书籍自带样式（[bookStyle]）时标题照书里的样子、不画章末。
   ReaderTypography typography(
     Brightness platform, {
     String? fontFamily,
+    String? latinFamily,
     String? uiFontFamily,
     int systemWeight = 330,
     ui.Image? texture,
@@ -382,6 +395,8 @@ class ReaderSettings {
     final look = titleLookForBook(bookId);
     return ReaderTypography(
       fontFamily: fontFamily,
+      latinFamily: latinFamily,
+      latinScale: latinSize / 100,
       uiFontFamily: uiFontFamily,
       fontSize: fontSize,
       lineHeight: lineHeight,
@@ -437,6 +452,9 @@ class ReaderSettings {
     bool clearTtsEngine = false,
     String? fontId,
     bool clearFont = false,
+    String? latinFontId,
+    bool clearLatinFont = false,
+    int? latinSize,
     int? fontWeight,
     double? letterSpacing,
     AutoReadMode? autoReadMode,
@@ -474,6 +492,8 @@ class ReaderSettings {
     ttsVoiceLocale: clearTtsVoice ? null : (ttsVoice?.$2 ?? ttsVoiceLocale),
     ttsEngine: clearTtsEngine ? null : (ttsEngine ?? this.ttsEngine),
     fontId: clearFont ? null : (fontId ?? this.fontId),
+    latinFontId: clearLatinFont ? null : (latinFontId ?? this.latinFontId),
+    latinSize: _step(latinSize ?? this.latinSize, latinSizes),
     fontWeight: _weight(fontWeight ?? this.fontWeight),
     letterSpacing: _nearest(
       letterSpacing ?? this.letterSpacing,
@@ -491,6 +511,11 @@ class ReaderSettings {
   );
 
   static int _weight(int w) => w.clamp(0, 2);
+
+  static int _step(int v, ({int min, int max, int step}) r) {
+    final c = v.clamp(r.min, r.max);
+    return r.min + ((c - r.min) / r.step).round() * r.step;
+  }
 
   /// 以前存的字重（早期版本存的是 300、330、400、500 这样的粗细）换成三档：
   /// 400 以下（含"系统"0）是细，400 是标准，再粗是粗
@@ -548,6 +573,8 @@ class ReaderSettings {
     'ttsVoiceLocale': ttsVoiceLocale,
     'ttsEngine': ttsEngine,
     'fontId': fontId,
+    'latinFontId': latinFontId,
+    'latinSize': latinSize,
     // 后来换了键名：默认字重从 400 改成 350，旧数据里的 400 要能认出来
     'weightLevel': fontWeight,
     'letterSpacing': letterSpacing,
@@ -605,6 +632,10 @@ class ReaderSettings {
           ? m['ttsEngine'] as String
           : null,
       fontId: m['fontId'] is String ? m['fontId'] as String : null,
+      latinFontId: m['latinFontId'] is String
+          ? m['latinFontId'] as String
+          : null,
+      latinSize: (m['latinSize'] as num?)?.round() ?? d.latinSize,
       fontWeight:
           (m['weightLevel'] as num?)?.toInt() ??
           legacyWeight(m) ??
@@ -662,7 +693,7 @@ final readerSettingsProvider =
       ReaderSettingsController.new,
     );
 
-/// 排版类的设置（字号、字体、字重、行距、段距、页边距、缩进、对齐、EPUB 排版）：在书里改的只用于这本书
+/// 排版类的设置（字号、字体、英文字体和字号、字重、行距、段距、页边距、缩进、对齐、EPUB 排版）：在书里改的只用于这本书
 const bookLayoutKeys = {
   'fontSize',
   'lineHeight',
@@ -671,6 +702,8 @@ const bookLayoutKeys = {
   'indent',
   'justify',
   'fontId',
+  'latinFontId',
+  'latinSize',
   'weightLevel',
   'letterSpacing',
   'epubBookStyle',

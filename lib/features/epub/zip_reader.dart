@@ -3,6 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import '../../app/zip_writer.dart';
+import '../txt/codec/decoders.dart' show Gb18030Decoder;
+import '../txt/codec/encoding_detector.dart' show isValidUtf8;
 
 /// zip 中的一个文件条目。
 class ZipEntry {
@@ -13,9 +15,13 @@ class ZipEntry {
     required this.size,
     required this.localHeaderOffset,
     this.crc,
+    this.encrypted = false,
   });
 
   final String name;
+
+  /// 加了密码的条目（读不出来）
+  final bool encrypted;
 
   /// 目录里记的 CRC-32（解压到文件时用来检查有没有损坏）
   final int? crc;
@@ -71,6 +77,7 @@ class ZipReader {
   void extractTo(String name, String dest, {int maxBytes = 0xFFFFFFFF}) {
     final e = entries[name];
     if (e == null) throw FormatException('zip 里没有 $name');
+    if (e.encrypted) throw const FormatException('zip 条目有密码');
     if (e.size > maxBytes) throw const FormatException('zip 条目过大');
     _raf.setPositionSync(e.localHeaderOffset);
     final h = ByteData.sublistView(_raf.readSync(30));
@@ -120,6 +127,7 @@ class ZipReader {
   Uint8List? read(String name) {
     final e = entries[name];
     if (e == null) return null;
+    if (e.encrypted) throw const FormatException('zip 条目有密码');
     _raf.setPositionSync(e.localHeaderOffset);
     final header = _raf.readSync(30);
     final h = ByteData.sublistView(header);
@@ -215,11 +223,15 @@ class ZipReader {
       }
     }
     if (eocd < 0) throw const FormatException('不是有效的 zip / EPUB 文件');
-    final count = td.getUint16(eocd + 10, Endian.little);
-    final cdSize = td.getUint32(eocd + 12, Endian.little);
-    final cdOffset = td.getUint32(eocd + 16, Endian.little);
-    if (count == 0xFFFF || cdOffset == 0xFFFFFFFF) {
-      throw const FormatException('暂不支持超过 4 GB 的 EPUB（ZIP64）');
+    int count = td.getUint16(eocd + 10, Endian.little);
+    int cdSize = td.getUint32(eocd + 12, Endian.little);
+    int cdOffset = td.getUint32(eocd + 16, Endian.little);
+    if (count == 0xFFFF || cdSize == 0xFFFFFFFF || cdOffset == 0xFFFFFFFF) {
+      // ZIP64（条目超过 65535 个或文件超过 4 GB，几本大 PDF 打成一个包就可能）：
+      // EOCD 前面 20 字节是 ZIP64 定位记录，指向真正的目录信息
+      final z = _zip64Directory(raf, length - tailLen + eocd);
+      if (z == null) throw const FormatException('不是有效的 zip 文件');
+      (count, cdSize, cdOffset) = z;
     }
 
     if (cdSize > maxDirectoryBytes || cdOffset + cdSize > length) {
@@ -232,18 +244,55 @@ class ZipReader {
     var p = 0;
     for (var k = 0; k < count && p + 46 <= cd.length; k++) {
       if (d.getUint32(p, Endian.little) != 0x02014b50) break;
+      final flags = d.getUint16(p + 8, Endian.little);
       final method = d.getUint16(p + 10, Endian.little);
       final crc = d.getUint32(p + 16, Endian.little);
-      final compSize = d.getUint32(p + 20, Endian.little);
-      final size = d.getUint32(p + 24, Endian.little);
+      int compSize = d.getUint32(p + 20, Endian.little);
+      int size = d.getUint32(p + 24, Endian.little);
       final nameLen = d.getUint16(p + 28, Endian.little);
       final extraLen = d.getUint16(p + 30, Endian.little);
       final commentLen = d.getUint16(p + 32, Endian.little);
-      final localOffset = d.getUint32(p + 42, Endian.little);
-      final name = utf8.decode(
-        Uint8List.sublistView(cd, p + 46, p + 46 + nameLen),
-        allowMalformed: true,
+      int localOffset = d.getUint32(p + 42, Endian.little);
+      if (p + 46 + nameLen + extraLen > cd.length) break;
+      final raw = Uint8List.sublistView(cd, p + 46, p + 46 + nameLen);
+      final extra = Uint8List.sublistView(
+        cd,
+        p + 46 + nameLen,
+        p + 46 + nameLen + extraLen,
       );
+      String? unicodeName;
+      for (final (id, body) in _extraFields(extra)) {
+        final b = ByteData.sublistView(body);
+        if (id == 0x0001) {
+          // ZIP64 扩展信息：只放 32 位字段写成 0xFFFFFFFF 的那几个，按固定的先后
+          var at = 0;
+          int next() {
+            final v = at + 8 <= body.length
+                ? b.getUint64(at, Endian.little)
+                : -1;
+            at += 8;
+            return v;
+          }
+
+          if (size == 0xFFFFFFFF) size = next();
+          if (compSize == 0xFFFFFFFF) compSize = next();
+          if (localOffset == 0xFFFFFFFF) localOffset = next();
+        } else if (id == 0x7075 && body.length > 5 && body[0] == 1) {
+          // Info-ZIP 的 Unicode 文件名（版本 1、原文件名的 CRC、UTF-8 文件名）
+          final c = Crc32()..add(raw);
+          if (b.getUint32(1, Endian.little) == c.value) {
+            unicodeName = utf8.decode(
+              Uint8List.sublistView(body, 5),
+              allowMalformed: true,
+            );
+          }
+        }
+      }
+      if (size < 0 || compSize < 0 || localOffset < 0) {
+        throw const FormatException('zip 目录损坏');
+      }
+      final name =
+          unicodeName ?? decodeZipName(raw, utf8Flag: flags & 0x800 != 0);
       if (!name.endsWith('/')) {
         entries[name] = ZipEntry(
           name: name,
@@ -252,12 +301,59 @@ class ZipReader {
           size: size,
           localHeaderOffset: localOffset,
           crc: crc,
+          encrypted: flags & 1 != 0,
         );
       }
       p += 46 + nameLen + extraLen + commentLen;
     }
     return entries;
   }
+
+  /// ZIP64 的（条目数、目录大小、目录位置）；[eocdAt] 是普通 EOCD 在文件里的位置
+  static (int, int, int)? _zip64Directory(RandomAccessFile raf, int eocdAt) {
+    if (eocdAt < 20) return null;
+    raf.setPositionSync(eocdAt - 20);
+    final loc = ByteData.sublistView(raf.readSync(20));
+    if (loc.lengthInBytes < 20 ||
+        loc.getUint32(0, Endian.little) != 0x07064b50) {
+      return null;
+    }
+    final at = loc.getUint64(8, Endian.little);
+    if (at < 0 || at + 56 > eocdAt) return null;
+    raf.setPositionSync(at);
+    final r = ByteData.sublistView(raf.readSync(56));
+    if (r.lengthInBytes < 56 || r.getUint32(0, Endian.little) != 0x06064b50) {
+      return null;
+    }
+    final count = r.getUint64(32, Endian.little);
+    final size = r.getUint64(40, Endian.little);
+    final offset = r.getUint64(48, Endian.little);
+    if (count < 0 || size < 0 || offset < 0) return null;
+    return (count, size, offset);
+  }
+
+  /// 扩展字段：（编号、内容）
+  static Iterable<(int, Uint8List)> _extraFields(Uint8List extra) sync* {
+    final b = ByteData.sublistView(extra);
+    var i = 0;
+    while (i + 4 <= extra.length) {
+      final id = b.getUint16(i, Endian.little);
+      final len = b.getUint16(i + 2, Endian.little);
+      if (i + 4 + len > extra.length) return;
+      yield (id, Uint8List.sublistView(extra, i + 4, i + 4 + len));
+      i += 4 + len;
+    }
+  }
+}
+
+/// zip 里的文件名：标了 UTF-8 的按 UTF-8；没标的，本身是合法 UTF-8 就按 UTF-8
+/// （很多压缩软件用 UTF-8 却不标），否则按 GBK / GB18030——中文 Windows 自带的压缩、
+/// 早期的 WinRAR / 好压默认都用系统代码页写文件名，不转的话解出来全是乱码。
+String decodeZipName(Uint8List raw, {required bool utf8Flag}) {
+  if (utf8Flag || isValidUtf8(raw)) {
+    return utf8.decode(raw, allowMalformed: true);
+  }
+  return Gb18030Decoder.instance.convert(raw, 0, raw.length);
 }
 
 class _Collect implements Sink<List<int>> {

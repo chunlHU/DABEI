@@ -165,7 +165,7 @@ class ShelfMotto {
     this.avatar = ShelfAvatar.leaf,
     this._text,
     this.hideText = false,
-    this.background = MottoBackground.mountain,
+    this.background = MottoBackground.girl,
     this.photos = const [],
     this.interval = defaultInterval,
     this.photoOpacity = mottoPhotoOpacity,
@@ -184,7 +184,7 @@ class ShelfMotto {
   /// 几张照片时多久换一张（秒）
   final int interval;
 
-  /// 显示这句话时照片的不透明度（不显示这句话时照片原样铺满）
+  /// 显示语录时背景图的不透明度（不显示语录时原样铺满）
   final double photoOpacity;
 
   /// 最多放几张照片

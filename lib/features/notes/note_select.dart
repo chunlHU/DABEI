@@ -74,11 +74,15 @@ class TextSelectOverlay extends StatefulWidget {
     required this.actions,
     required this.cancelRect,
     this.selectionBounds,
+    this.selectionCenterX,
     this.dark = false,
   });
 
   /// 选中的字在这一屏上占的范围（这一层的坐标）：浮动菜单放在它上面或下面；不在屏幕上时为 null
   final Rect? selectionBounds;
+
+  /// 浮动菜单左右对准哪里（这一层的坐标）：平板横屏两页并排时对准选中的字所在的那一页；null 居中
+  final double? selectionCenterX;
 
   /// 选了多少字（0 = 还没选）
   final int selectedChars;
@@ -220,7 +224,7 @@ class TextSelectOverlayState extends State<TextSelectOverlay> {
                   delegate: SelectionMenuLayout(
                     top: widget.selectionBounds?.top ?? size.height,
                     bottom: widget.selectionBounds?.bottom ?? size.height,
-                    centerX: null,
+                    centerX: widget.selectionCenterX,
                     safeTop: top + 52,
                     safeBottom: MediaQuery.paddingOf(context).bottom,
                     below: 0,

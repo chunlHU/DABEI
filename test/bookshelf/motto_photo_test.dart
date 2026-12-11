@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dabeidushu/app/strings.dart';
 import 'package:dabeidushu/data/app_paths.dart';
 import 'package:dabeidushu/data/database.dart';
 import 'package:dabeidushu/features/bookshelf/motto_background.dart';
 import 'package:dabeidushu/features/bookshelf/shelf_prefs.dart';
+import 'package:dabeidushu/features/bookshelf/shelf_views.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -140,5 +142,45 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(shown(), endsWith('motto_a'));
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('去掉照片的叉子：点在叉子外圈（以前伸出图片框、点不到的地方）也能去掉', (tester) async {
+    await tester.runAsync(() async {
+      photo('profile/motto_a');
+      photo('profile/motto_b');
+    });
+    ShelfMotto? result;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: app.overrides,
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => result = await showMottoSheet(
+                context,
+                const ShelfMotto(
+                  background: MottoBackground.photo,
+                  photos: ['profile/motto_a', 'profile/motto_b'],
+                ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    final remove = find.bySemanticsLabel(S.mottoPhotoRemove);
+    expect(remove, findsNWidgets(2));
+    final box = tester.getRect(remove.first);
+    expect(box.width, greaterThanOrEqualTo(36));
+    // 点叉子可点范围的右上角（离小圆圈中心十几像素）
+    await tester.tapAt(box.topRight + const Offset(-3, 3));
+    await tester.pump();
+    expect(find.bySemanticsLabel(S.mottoPhotoRemove), findsOneWidget);
+    await tester.tap(find.text(S.confirm));
+    await tester.pumpAndSettle();
+    expect(result!.photos, ['profile/motto_b']);
   });
 }

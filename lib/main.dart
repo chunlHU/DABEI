@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -89,6 +90,13 @@ class _StartupError extends StatelessWidget {
 }
 
 /// PDFium 及其自带的第三方库的许可证（assets/licenses/pdfium/，文件名就是库名）
+/// 读一份许可证文本。上游的许可证文件偶尔不是 UTF-8（FreeType 的是 Latin-1 的 ©），
+/// 按 UTF-8 严格解码会抛异常，整个许可页只剩一行报错：认不出的字节换成替换字符，内容照常显示。
+Future<String> loadLicenseText(String path) async {
+  final data = await rootBundle.load(path);
+  return utf8.decode(Uint8List.sublistView(data), allowMalformed: true);
+}
+
 Stream<LicenseEntry> _pdfiumLicenses() async* {
   final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
   final files = manifest.listAssets().where(
@@ -101,8 +109,6 @@ Stream<LicenseEntry> _pdfiumLicenses() async* {
       'pdfium-binaries' => 'PDFium（pdfium-binaries 构建）',
       _ => 'PDFium · $name',
     };
-    yield LicenseEntryWithLineBreaks([
-      package,
-    ], await rootBundle.loadString(path));
+    yield LicenseEntryWithLineBreaks([package], await loadLicenseText(path));
   }
 }

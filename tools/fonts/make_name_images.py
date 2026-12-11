@@ -7,8 +7,9 @@
 用法（需要 Pillow）：
     python3 tools/fonts/make_name_images.py <放字体文件的文件夹>
 
-字体文件夹里放 lib/features/settings/reader_fonts.dart 里列的那些文件（文件名一致）；
-输出到 assets/fonts/names/<id>.png。加了新字体后重新跑一次。
+字体文件夹里放 lib/features/settings/reader_fonts.dart 里列的那些文件（文件名一致；
+英文字体只要常规体，包里的子文件夹不要）；输出到 assets/fonts/names/<id>.png。
+加了新字体后重新跑一次，没放进文件夹的字体跳过。
 """
 import os
 import re
@@ -51,7 +52,7 @@ def main():
     font_dir = sys.argv[1]
     os.makedirs(OUT, exist_ok=True)
     for fid, name, file in fonts():
-        path = os.path.join(font_dir, file)
+        path = os.path.join(font_dir, os.path.basename(file))
         if not os.path.exists(path):
             print(f'缺 {file}（{name}），跳过')
             continue

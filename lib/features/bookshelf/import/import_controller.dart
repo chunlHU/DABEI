@@ -9,8 +9,10 @@ import '../../../data/app_paths.dart';
 import '../../../data/providers.dart';
 import '../../../platform/import_channel.dart';
 import '../../../platform/platform_info.dart';
+import '../../epub/zip_reader.dart';
 import '../../pdf/engine/pdf_engine.dart';
 import '../library.dart';
+import 'archive_import.dart';
 import 'import_service.dart';
 
 enum ImportTaskStatus { waiting, copying, done, failed }
@@ -182,12 +184,21 @@ class ImportController extends Notifier<ImportState> {
           await src.copyTo(tmp);
           src = FileImportSource(tmp, name: src.name);
         }
-        final outcome = await service.run(
-          src,
-          onProgress: (c, total) =>
-              _update(job.id, (t) => t.copyWith(copied: c, total: total)),
-        );
-        _outcomes.add(outcome);
+        final head = await src.read(0, src.size < 8 ? src.size : 8);
+        switch (archiveKindOf(src.name, head)) {
+          case ArchiveKind.unsupported:
+            throw ImportError(S.importErrorArchiveFormat);
+          case ArchiveKind.zip:
+            // 压缩包：里面的书一本一本解出来导入，算进这一批的数量里
+            await _runArchive(job.id, src, service);
+          case null:
+            final outcome = await service.run(
+              src,
+              onProgress: (c, total) =>
+                  _update(job.id, (t) => t.copyWith(copied: c, total: total)),
+            );
+            _outcomes.add(outcome);
+        }
         _update(job.id, (t) => t.copyWith(status: ImportTaskStatus.done));
       } catch (e) {
         _failures.add(
@@ -205,6 +216,104 @@ class ImportController extends Notifier<ImportState> {
     }
     _running = false;
     await _finishBatch();
+  }
+
+  /// 导入 zip 里的书（[src] 是压缩包）。不是本地文件的先复制一份（zip 要随机读目录）。
+  /// 包本身坏了、没有书时抛 [ImportError]；里面某一本失败只记下这一本，接着导下一本。
+  Future<void> _runArchive(
+    int id,
+    ImportSource src,
+    ImportService service,
+  ) async {
+    final base = ref.read(appPathsProvider).base;
+    final dir = p.join(base, 'import_tmp');
+    Directory(dir).createSync(recursive: true);
+    String? copied;
+    try {
+      final String zipPath;
+      if (src is FileImportSource) {
+        zipPath = src.path;
+      } else {
+        zipPath = copied = p.join(dir, '${const Uuid().v4()}.zip');
+        await src.copyTo(
+          zipPath,
+          onProgress: (c, total) =>
+              _update(id, (t) => t.copyWith(copied: c, total: total)),
+        );
+      }
+      final List<ZipEntry> books;
+      try {
+        final zip = await ZipReader.open(zipPath);
+        try {
+          books = booksInZip(zip);
+        } finally {
+          await zip.close();
+        }
+      } on FormatException {
+        throw ImportError(S.importErrorArchiveBroken);
+      }
+      if (books.isEmpty) throw ImportError(S.importErrorArchiveEmpty);
+      // 一个压缩包算成里面那几本：导完的提示按本数说
+      _batchSize += books.length - 1;
+      final archive = p.basenameWithoutExtension(src.name);
+      for (final (i, e) in books.indexed) {
+        final book = archiveEntryBaseName(e.name);
+        _update(
+          id,
+          (t) => t.copyWith(
+            name: S.importArchiveItem(
+              archive,
+              '$book（${i + 1}/${books.length}）',
+            ),
+            copied: 0,
+            total: e.size,
+          ),
+        );
+        final out = p.join(dir, '${const Uuid().v4()}${p.extension(book)}');
+        try {
+          if (e.encrypted) throw ImportError(S.importErrorArchivePassword);
+          if (e.size > ImportService.maxBytes) {
+            throw ImportError(S.importErrorTooLarge);
+          }
+          // 解出来一份、导入时再复制一份
+          final free = await PlatformInfo.freeSpace(base);
+          if (free != null && free < e.size * 2 + (32 << 20)) {
+            throw ImportError(S.importErrorNoSpace);
+          }
+          try {
+            await extractZipEntry(
+              zipPath,
+              e.name,
+              out,
+              maxBytes: ImportService.maxBytes,
+            );
+          } on FormatException {
+            throw ImportError(S.importErrorArchiveBroken);
+          }
+          _outcomes.add(
+            await service.run(
+              FileImportSource(out, name: book),
+              onProgress: (c, total) =>
+                  _update(id, (t) => t.copyWith(copied: c, total: total)),
+            ),
+          );
+        } catch (err) {
+          _failures.add(
+            '《${_stripExt(book)}》${err is ImportError ? err.message : '${S.importErrorGeneric}：$err'}',
+          );
+        } finally {
+          try {
+            File(out).deleteSync();
+          } catch (_) {}
+        }
+      }
+    } finally {
+      if (copied != null) {
+        try {
+          File(copied).deleteSync();
+        } catch (_) {}
+      }
+    }
   }
 
   Future<void> _finishBatch() async {
@@ -282,8 +391,10 @@ class ImportController extends Notifier<ImportState> {
     );
   }
 
-  static String _stripExt(String name) =>
-      name.replaceAll(RegExp(r'\.(txt|epub)$', caseSensitive: false), '');
+  static String _stripExt(String name) => name.replaceAll(
+    RegExp(r'\.(txt|epub|pdf|mobi|azw3?|prc)$', caseSensitive: false),
+    '',
+  );
 }
 
 final importControllerProvider =

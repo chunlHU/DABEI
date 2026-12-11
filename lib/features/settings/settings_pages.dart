@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,6 +20,7 @@ import '../../app/theme.dart';
 import '../../app/toast.dart';
 import '../../platform/import_channel.dart';
 import '../../platform/reader_platform.dart';
+import '../../platform/share_channel.dart';
 import '../ai/ai_config.dart';
 import '../ai/ai_entries.dart' show AiMark, openShelfAi;
 import '../ai/ai_settings_page.dart';
@@ -40,6 +42,7 @@ import 'app_color_mode.dart';
 import 'app_font.dart';
 import 'app_language.dart';
 import 'data_storage/data_storage_page.dart';
+import 'faq_page.dart';
 import 'my_profile.dart';
 import 'reader_fonts.dart';
 import 'reader_settings.dart';
@@ -348,6 +351,33 @@ List<SettingsCategory> settingsCategories(
             Navigator.of(
               context,
             ).push(MaterialPageRoute<void>(builder: (_) => const FontsPage())),
+          ),
+        ),
+        // 英文字体和中文字体分开选；英文字号按中文字号的百分比微调
+        ListTile(
+          title: Text(S.setLatinFont),
+          subtitle: Text(readerFontOf(s.latinFontId)?.name ?? S.latinFollow),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => unawaited(
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const FontsPage(initialGroup: FontGroup.latin),
+              ),
+            ),
+          ),
+        ),
+        _StepRow(
+          label: S.setLatinSize,
+          value: S.latinSizeValue(s.latinSize),
+          onMinus: () => change(
+            (s) => s.copyWith(
+              latinSize: s.latinSize - ReaderSettings.latinSizes.step,
+            ),
+          ),
+          onPlus: () => change(
+            (s) => s.copyWith(
+              latinSize: s.latinSize + ReaderSettings.latinSizes.step,
+            ),
           ),
         ),
         _StepRow(
@@ -693,7 +723,7 @@ class _AppFontRow extends ConsumerWidget {
                       SelectPill(
                         label: store.isReady(f)
                             ? builtinLabel(f.name)
-                            : '${builtinLabel(f.name)} ${formatBytes(f.bytes)}',
+                            : '${builtinLabel(f.name)} ${formatBytes(f.totalBytes)}',
                         selected: current == f.id,
                         onTap: busy != null ? null : () => unawaited(pick(f)),
                       ),
@@ -724,7 +754,7 @@ Future<bool> confirmFontDownload(BuildContext context, ReaderFont f) async =>
       builder: (ctx) => AlertDialog(
         title: Text(S.fontDownloadTitle(builtinLabel(f.name))),
         content: Text(
-          S.fontDownloadBody(formatBytes(f.bytes), builtinLabel(f.style)),
+          S.fontDownloadBody(formatBytes(f.totalBytes), builtinLabel(f.style)),
         ),
         actions: [
           TextButton(
@@ -741,9 +771,13 @@ Future<bool> confirmFontDownload(BuildContext context, ReaderFont f) async =>
     true;
 
 /// 正文字体：每种字体的名字（用它自己的样子写）、大小；下载、使用、删除。
-/// 顶上按宋体、楷体、黑体、其他、我的（自己添加的）分类看。
+/// 顶上按宋体、楷体、黑体、其他、英文、我的（自己添加的）分类看。
+/// 英文字体和中文字体分开选："全部"里只有中文字体，英文字体在"英文"一类里。
 class FontsPage extends ConsumerStatefulWidget {
-  const FontsPage({super.key});
+  const FontsPage({super.key, this.initialGroup});
+
+  /// 打开时看哪一类（null = 全部）
+  final FontGroup? initialGroup;
 
   @override
   ConsumerState<FontsPage> createState() => _FontsPageState();
@@ -751,7 +785,7 @@ class FontsPage extends ConsumerStatefulWidget {
 
 class _FontsPageState extends ConsumerState<FontsPage> {
   /// 看哪一类（null = 全部）
-  FontGroup? _group;
+  late FontGroup? _group = widget.initialGroup;
 
   @override
   Widget build(BuildContext context) {
@@ -767,18 +801,33 @@ class _FontsPageState extends ConsumerState<FontsPage> {
                 : s.copyWith(fontId: id),
           ),
     );
+    void useLatin(String? id) => unawaited(
+      ref
+          .read(readerSettingsProvider.notifier)
+          .change(
+            (s) => id == null
+                ? s.copyWith(clearLatinFont: true)
+                : s.copyWith(latinFontId: id),
+          ),
+    );
+    final latinGroup = _group == FontGroup.latin;
+    final shown = [
+      for (final f in latinGroup ? latinFonts : allFonts)
+        if (_group == null || f.group == _group) f,
+    ];
     return Scaffold(
       appBar: AppBar(title: Text(S.fontsTitle)),
       body: ListenableBuilder(
         listenable: store,
         builder: (context, _) {
           // 已经下载的先加载进来，样张才能用那种字体显示
-          for (final f in allFonts) {
+          for (final f in shown) {
             if (store.isReady(f) && !store.isLoaded(f)) {
               unawaited(store.ensureLoaded(f));
             }
           }
           final current = readerFontOf(s?.fontId)?.id;
+          final currentLatin = readerFontOf(s?.latinFontId)?.id;
           Widget card({
             required String name,
             required String meta,
@@ -807,10 +856,8 @@ class _FontsPageState extends ConsumerState<FontsPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // 没下载的字体：用预先画好的名字小图显示样子（只有简体名字的图）
-                          if (family == null &&
-                              nameImage != null &&
-                              S.language == AppLanguage.zhHans)
+                          // 没下载的字体：用预先画好的名字小图显示样子
+                          if (family == null && nameImage != null)
                             Image.asset(
                               nameImage,
                               height: 22,
@@ -844,7 +891,7 @@ class _FontsPageState extends ConsumerState<FontsPage> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                 child: Text(
-                  S.fontsIntro,
+                  latinGroup ? S.latinFontsIntro : S.fontsIntro,
                   style: TextStyle(
                     fontSize: 12.5,
                     height: 1.5,
@@ -889,83 +936,97 @@ class _FontsPageState extends ConsumerState<FontsPage> {
                           child: Text(S.fontUse),
                         ),
                 ),
-              for (final f in allFonts)
-                if (_group == null || f.group == _group)
-                  () {
-                    final st = store.status(f);
-                    final ready = st.stage == FontStage.ready;
-                    final selected = current == f.id;
-                    final Widget action;
-                    if (st.busy) {
-                      action = TextButton(
-                        onPressed: () => store.cancel(f),
-                        child: Text(S.cancel),
-                      );
-                    } else if (!ready) {
-                      action = TextButton(
-                        onPressed: () async {
-                          if (await store.install(f)) use(f.id);
-                        },
-                        child: Text(S.fontDownloadSize(formatBytes(f.bytes))),
-                      );
-                    } else if (selected) {
-                      action = _InUse();
-                    } else {
-                      action = Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            tooltip: S.fontDelete,
-                            icon: Icon(
-                              Icons.delete_outline_rounded,
-                              size: 20,
-                              color: p.inkFaint,
-                            ),
-                            onPressed: () => unawaited(store.remove(f)),
-                          ),
-                          TextButton(
-                            onPressed: () => use(f.id),
-                            child: Text(S.fontUse),
-                          ),
-                        ],
-                      );
-                    }
-                    return card(
-                      name: builtinLabel(f.name),
-                      meta: [
-                        if (f.style.isNotEmpty) builtinLabel(f.style),
-                        formatBytes(f.bytes),
-                        S.fontLicenseOf(f.license),
-                      ].join(' · '),
-                      family: store.isLoaded(f) ? f.family : null,
-                      nameImage: f.user
-                          ? null
-                          : 'assets/fonts/names/${f.id}.png',
-                      selected: selected,
-                      action: action,
-                      progress: st.busy || st.stage == FontStage.failed
-                          ? Padding(
-                              padding: const EdgeInsets.only(top: 10),
-                              child: st.stage == FontStage.failed
-                                  ? Text(
-                                      st.error ?? '',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .error,
-                                      ),
-                                    )
-                                  : LinearProgressIndicator(
-                                      value: st.stage == FontStage.downloading
-                                          ? st.progress
-                                          : null,
-                                      minHeight: 2,
-                                    ),
-                            )
-                          : null,
+              if (latinGroup)
+                card(
+                  name: S.latinFollow,
+                  meta: S.latinFollowMeta,
+                  selected: currentLatin == null,
+                  action: currentLatin == null
+                      ? _InUse()
+                      : TextButton(
+                          onPressed: () => useLatin(null),
+                          child: Text(S.fontUse),
+                        ),
+                ),
+              for (final f in shown)
+                () {
+                  final st = store.status(f);
+                  final ready = st.stage == FontStage.ready;
+                  final selected = f.latin
+                      ? currentLatin == f.id
+                      : current == f.id;
+                  final pick = f.latin ? useLatin : use;
+                  final Widget action;
+                  if (st.busy) {
+                    action = TextButton(
+                      onPressed: () => store.cancel(f),
+                      child: Text(S.cancel),
                     );
-                  }(),
+                  } else if (!ready) {
+                    action = TextButton(
+                      onPressed: () async {
+                        if (await store.install(f)) pick(f.id);
+                      },
+                      child: Text(
+                        S.fontDownloadSize(formatBytes(f.totalBytes)),
+                      ),
+                    );
+                  } else if (selected) {
+                    action = _InUse();
+                  } else {
+                    action = Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: S.fontDelete,
+                          icon: Icon(
+                            Icons.delete_outline_rounded,
+                            size: 20,
+                            color: p.inkFaint,
+                          ),
+                          onPressed: () => unawaited(store.remove(f)),
+                        ),
+                        TextButton(
+                          onPressed: () => pick(f.id),
+                          child: Text(S.fontUse),
+                        ),
+                      ],
+                    );
+                  }
+                  return card(
+                    name: builtinLabel(f.name),
+                    meta: [
+                      if (f.style.isNotEmpty) builtinLabel(f.style),
+                      formatBytes(f.totalBytes),
+                      S.fontLicenseOf(f.license),
+                    ].join(' · '),
+                    family: store.isLoaded(f) ? f.family : null,
+                    nameImage: f.user ? null : 'assets/fonts/names/${f.id}.png',
+                    selected: selected,
+                    action: action,
+                    progress: st.busy || st.stage == FontStage.failed
+                        ? Padding(
+                            padding: const EdgeInsets.only(top: 10),
+                            child: st.stage == FontStage.failed
+                                ? Text(
+                                    st.error ?? '',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .error,
+                                    ),
+                                  )
+                                : LinearProgressIndicator(
+                                    value: st.stage == FontStage.downloading
+                                        ? st.progress
+                                        : null,
+                                    minHeight: 2,
+                                  ),
+                          )
+                        : null,
+                  );
+                }(),
               if (_group == null || _group == FontGroup.mine)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
@@ -1079,7 +1140,7 @@ class MePage extends ConsumerStatefulWidget {
 }
 
 /// "我的"里能在右边一栏打开的几项（平板横屏分栏时）
-enum _MePane { booklists, stats, settings, sync, data }
+enum _MePane { booklists, stats, settings, sync, data, faq }
 
 class _MePageState extends ConsumerState<MePage> {
   /// 平板横屏分栏时右边一栏显示的那一项
@@ -1098,6 +1159,7 @@ class _MePageState extends ConsumerState<MePage> {
         _MePane.settings => const SettingsPage(),
         _MePane.sync => const CloudSyncPage(),
         _MePane.data => const DataStoragePage(),
+        _MePane.faq => const FaqPage(),
       };
       return Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1229,18 +1291,32 @@ class _MePageState extends ConsumerState<MePage> {
                   highlight: update.available != null,
                   onTap: () => showVersionSheet(context),
                 ),
-                // 开源许可：系统自带的许可页，列出所有用到的开源库和 Inter 字体的许可证
-                //（Apache-2.0、OFL 等许可证都要求随软件附上声明）
+                // 开源许可不放在这里（在"版本"里面，见 update_ui.dart）；
+                // 官网、问答、反馈的几个入口都交给浏览器 / QQ / 小红书打开，App 自己不联网
                 _MeRow(
-                  icon: Icons.description_outlined,
-                  title: S.aboutLicenses,
+                  icon: Icons.language_rounded,
+                  title: S.aboutWebsite,
+                  value: Uri.parse(websiteUrl).host,
+                  onTap: () => unawaited(_open(context, websiteUrl)),
+                ),
+                _MeRow(
+                  icon: Icons.help_outline_rounded,
+                  title: S.aboutFaq,
                   value: '',
-                  onTap: () => showLicensePage(
-                    context: context,
-                    applicationName: S.appName,
-                    applicationVersion: S.aboutVersionValue(appVersion),
-                    useRootNavigator: true,
-                  ),
+                  selected: on(_MePane.faq),
+                  onTap: go(_MePane.faq, AppRoutes.faq),
+                ),
+                _MeRow(
+                  icon: Icons.groups_outlined,
+                  title: S.aboutQq,
+                  value: qqGroupNumber,
+                  onTap: () => unawaited(_qqSheet(context)),
+                ),
+                _MeRow(
+                  icon: Icons.explore_outlined,
+                  title: S.aboutXhs,
+                  value: '',
+                  onTap: () => unawaited(_open(context, xhsUrl)),
                 ),
               ],
             ),
@@ -1250,6 +1326,56 @@ class _MePageState extends ConsumerState<MePage> {
     );
   }
 }
+
+/// 用浏览器（或接管这个链接的 App）打开；打不开时提示
+Future<void> _open(BuildContext context, String url) async {
+  final toast = Toaster.of(context);
+  if (!await SharePlatform.openUrl(url)) {
+    unawaited(toast.show(S.aboutOpenFailed));
+  }
+}
+
+/// QQ 群：打开 QQ 加群，或者复制群号（手机上没装 QQ、链接打不开时用）
+Future<void> _qqSheet(BuildContext context) => showModalBottomSheet<void>(
+  context: context,
+  useRootNavigator: true,
+  showDragHandle: true,
+  builder: (ctx) => SafeArea(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(S.aboutQq, style: Theme.of(ctx).textTheme.titleMedium),
+        const SizedBox(height: 4),
+        Text(
+          qqGroupNumber,
+          style: TextStyle(fontSize: 13, color: ctx.palette.inkFaint),
+        ),
+        const SizedBox(height: 8),
+        ListTile(
+          leading: const Icon(Icons.open_in_new_rounded),
+          title: Text(S.aboutQqJoin),
+          onTap: () {
+            Navigator.pop(ctx);
+            unawaited(_open(context, qqGroupUrl));
+          },
+        ),
+        ListTile(
+          leading: const Icon(Icons.copy_rounded),
+          title: Text(S.aboutQqCopy),
+          onTap: () {
+            final toast = Toaster.of(context);
+            Navigator.pop(ctx);
+            unawaited(
+              Clipboard.setData(const ClipboardData(text: qqGroupNumber)),
+            );
+            unawaited(toast.show(S.aboutQqCopied(qqGroupNumber)));
+          },
+        ),
+        const SizedBox(height: 8),
+      ],
+    ),
+  ),
+);
 
 /// 一组行（一张圆角卡片，行之间极细线）
 class _MeGroup extends StatelessWidget {

@@ -56,6 +56,12 @@ class StringsZhHans {
   String get importErrorEpub => 'EPUB 文件损坏或无法识别';
   String get importErrorCopy => '复制文件失败，请检查手机存储空间';
   String get importErrorGeneric => '导入失败';
+  String get importErrorArchiveFormat => '暂不支持 RAR、7z 等压缩包。请解压后导入，或者改打包成 zip';
+  String get importErrorArchiveBroken => '压缩包损坏或无法识别';
+  String get importErrorArchiveEmpty =>
+      '压缩包里没有能导入的书（支持 TXT、EPUB、MOBI、AZW3、PDF）';
+  String get importErrorArchivePassword => '有密码，暂不支持带密码的压缩包';
+  String importArchiveItem(String archive, String book) => '$archive › $book';
 
   // 阅读页
   String get readerStyleUnified => '统一排版';
@@ -516,6 +522,38 @@ class StringsZhHans {
   String get purifyMarkerShowShort => '留"广"字';
   String get aboutVersion => '版本';
   String get aboutLicenses => '开源许可';
+  String get aboutWebsite => '官方网站';
+  String get aboutFaq => '常见问题';
+  String get aboutQq => 'QQ 群反馈';
+  String get aboutXhs => '小红书反馈';
+  String get aboutQqJoin => '打开 QQ 加群';
+  String get aboutQqCopy => '复制群号';
+  String aboutQqCopied(String n) => '群号 $n 已复制';
+  String get aboutOpenFailed => '打不开链接，请检查手机里有没有浏览器';
+  List<String> get faqQuestions => const [
+    '书会上传到网上吗？',
+    '能导入哪些格式？',
+    '电脑上的书怎么传到手机？',
+    '换手机、重装后书和笔记还在吗？',
+    '打开 TXT 是乱码怎么办？',
+    '正文里的广告是怎么去掉的？删错了怎么办？',
+    '字体下载不了怎么办？',
+    '听书没有声音？',
+    'AI 问答怎么用？要钱吗？',
+    '发现问题怎么反馈？',
+  ];
+  List<String> get faqAnswers => const [
+    '不会。导入时书被复制到 App 自己的文件夹里，只在这台手机上；原来那份文件可以删掉。只有你打开了多端同步里的"同步书籍文件"时，书才会存进你自己的网盘。',
+    'TXT、EPUB、MOBI、AZW3、PDF。几本书打成的 zip 压缩包也能直接选，里面的书会一本一本导入。有版权保护（DRM）的书和 KFX 格式打不开；RAR、7z 压缩包请先解压，或者改打包成 zip。',
+    '书架右上角 → 导入书籍 → Wi-Fi 传书：电脑和手机连同一个 Wi-Fi，电脑浏览器打开页面上显示的地址，把书拖进去就行。',
+    '覆盖安装新版本不会丢数据，不要先卸载。换手机前在"我的 → 数据与存储"里备份，把备份文件拷到新手机上再恢复；也可以用"多端同步"在几台手机之间同步。',
+    'App 会自动识别 GBK、Big5、UTF-8 等编码，极少数文件会认错。遇到乱码请告诉我们（不用发书，说一下来源和现象就好）。',
+    '"净化"会把夹在正文里的网址、推广语藏起来，留一个灰色的"广"字。点它能看原文，也能标"这不是广告"。不想要时在阅读设置里关掉净化。',
+    '字体文件比较大，请在网络好的时候下载；下载会依次换几个地址重试。也可以在字体页"添加字体"，用你自己手机里的字体文件。',
+    '听书用的是手机系统的朗读引擎。请在手机设置里搜"文字转语音"，看看有没有装好语音引擎、有没有下载中文语音包；装好后回到听书面板选这个引擎。',
+    '在"设置 → AI 助手"里填你自己的 AI 服务（DeepSeek、通义千问、Kimi 等）的 API Key。费用由服务商按用量收取，大备读书不收费，也不经手你的问题。',
+    '欢迎在"我的"页面加 QQ 群或在小红书上找到我们，也可以在 GitHub 上提 Issue。请不要发送受版权保护的书籍文件。',
+  ];
 
   // ---------------- 版本和检查更新 ----------------
   String aboutVersionValue(String v) => '测试版 v$v';
@@ -610,7 +648,24 @@ class StringsZhHans {
     'mine' => '自己添加',
     _ => '$license 开源',
   };
-  List<String> get fontGroupNames => const ['全部', '宋体', '楷体', '黑体', '其他', '我的'];
+  List<String> get fontGroupNames => const [
+    '全部',
+    '宋体',
+    '楷体',
+    '黑体',
+    '其他',
+    '英文',
+    '我的',
+  ];
+  String get latinFontsIntro =>
+      '书里的英文字母和数字用这里选的字体，汉字照样用正文字体，两边分开选。都是 OFL 开源字体，带斜体和粗体。';
+  String get latinFollow => '跟随正文字体';
+  String get latinFollowShort => '跟随正文';
+  String get latinFollowMeta => '英文用正文字体自带的字母';
+  String get setLatin => '英文';
+  String get setLatinFont => '英文字体';
+  String get setLatinSize => '英文字号';
+  String latinSizeValue(int percent) => '$percent%';
   String get fontAdd => '添加字体';
   String get fontAddHint => '可以添加手机里的 TTF、OTF 字体文件。请只添加你有权使用的字体。';
   String get fontAddUnsupported => '这台设备暂时不能添加字体';
@@ -850,12 +905,14 @@ class StringsZhHans {
   String get profileSignature => '个性签名';
   String get mottoShowAvatar => '显示我的头像';
   String get mottoBackground => '背景';
-  String get mottoBgPlain => '素色';
-  String get mottoBgMountain => '远山';
+  String get mottoBgGirl => '油画女孩';
+  String get mottoBgBoardwalk => '栈道漫步';
+  String get mottoBgWindmill => '水边风车';
+  String get mottoBgCottage => '涂鸦木屋';
   String get mottoBgPhoto => '我的图片';
   String get mottoPickPhoto => '选几张图片做背景';
-  String get mottoShowText => '显示这句话';
-  String get mottoPhotoClearHint => '不显示语录时，照片原样铺满这一块';
+  String get mottoShowText => '显示我的语录';
+  String get mottoPhotoClearHint => '不显示语录时，图片原样铺满这一块';
   String get mottoPhotoHint => '照片淡淡地铺在底下，不影响看字；可以选几张，轮流换';
   String get mottoPhotoAdd => '添加照片';
   String get mottoPhotoRemove => '去掉这张';
@@ -1018,11 +1075,36 @@ class StringsZhHans {
   String get pdfNotesPage => '本页';
   String get pdfNotesAll => '全部';
   String get pdfNotesPageEmpty => '这一页还没有笔记';
-  String get pdfNotesFold => '折叠笔记栏';
-  String get pdfNotesClose => '收起笔记栏';
   String get pdfNotesExpand => '展开笔记栏';
-  String get pdfNotesResize => '拖动调整笔记栏宽度';
+  String get pdfNotesResize => '拖动调整笔记栏宽度，点一下折叠或展开';
   String get pdfNotesSide => '笔记栏';
+  String get pdfNotesPosition => '笔记栏位置';
+  String get pdfNotesShow => '显示';
+  String get pdfNotesHide => '收起';
+  String get pdfNotesPageOrAll => '列出本页还是全部笔记';
+  String get pdfNotesViewCards => '卡片';
+  String get pdfNotesViewBoard => '白板';
+  String get pdfNotesViewOutline => '大纲';
+  String get pdfNotesView => '笔记栏显示方式';
+  String get boardPen => '钢笔';
+  String get boardEraser => '橡皮';
+  String get boardInkBlack => '黑色墨水';
+  String get boardInkBlue => '蓝色墨水';
+  String get boardInkRed => '红色墨水';
+  String get boardThin => '细';
+  String get boardMedium => '中';
+  String get boardThick => '粗';
+  String get boardUndo => '撤销';
+  String get boardRedo => '重做';
+  String get boardClear => '清空白板';
+  String get boardClearConfirm => '清空白板上的全部笔迹？写在这张笔记里的文字会留着。';
+  String get boardClearOk => '清空';
+  String get boardHint => '用笔或手指在这里写；两根手指上下滑动';
+  String get boardFingerScroll => '手指只滑动（用手写笔时打开）';
+  String get outlineBefore => '目录之前';
+  String outlinePages(int from, int to) => '第 $from–$to 页';
+  String get outlineEmpty => '这本书还没有笔记';
+  String outlineCount(int n) => '$n 张';
   String get pdfNotesRight => '在右边';
   String get pdfNotesLeft => '在左边';
   String get noteImageMissing => '摘录图片还没生成，打开这本书后会自动补上';
@@ -1070,7 +1152,7 @@ class StringsZhHans {
 
   // ---------------- 导入方式 ----------------
   String get importFromDevice => '从本机导入';
-  String get importFromDeviceHint => '用系统文件选择器选书，可以多选';
+  String get importFromDeviceHint => '用系统文件选择器选书，可以多选；也可以选 zip 压缩包';
   String get importWifi => 'Wi-Fi 传书';
   String get importWifiHint => '电脑浏览器打开一个地址，把书拖进去';
   String get importScanFolder => '扫描文件夹';

@@ -26,6 +26,8 @@ class ReaderTypography {
     this.background = const Color(0xFFFBFAF7),
     this.texture,
     this.fontFamily,
+    this.latinFamily,
+    this.latinScale = 1,
     this.uiFontFamily,
     this.indent = 2,
     this.justify = true,
@@ -112,6 +114,15 @@ class ReaderTypography {
   final ui.Image? texture;
   final String? fontFamily;
 
+  /// 英文字母、数字用的字体（null = 跟着 [fontFamily]）
+  final String? latinFamily;
+
+  /// 英文字母、数字的字号是正文字号的几倍（中英文字体放在一起时的大小微调）
+  final double latinScale;
+
+  /// 英文要单独排（换了英文字体或调了英文字号）
+  bool get splitsLatin => latinFamily != null || latinScale != 1;
+
   /// 只给截图自查工具用（tools/screens）：测试环境的默认字体没有中文，指定一个；App 里始终为 null
   static String? debugFontFamily;
 
@@ -139,6 +150,8 @@ class ReaderTypography {
       other.background == background &&
       identical(other.texture, texture) &&
       other.fontFamily == fontFamily &&
+      other.latinFamily == latinFamily &&
+      other.latinScale == latinScale &&
       other.uiFontFamily == uiFontFamily &&
       other.indent == indent &&
       other.justify == justify &&
@@ -161,6 +174,7 @@ class ReaderTypography {
     background,
     texture,
     fontFamily,
+    Object.hash(latinFamily, latinScale),
     uiFontFamily,
     indent,
     justify,
@@ -1189,6 +1203,8 @@ LaidOutParagraph _layoutText(
   final widths = t.punctWidths(style);
   final spacing = cjkSpacing(text, em: em, widthOf: (c) => widths[c] ?? em);
   final extra = spacing.after;
+  // 换了英文字体、调了英文字号：英文字母、数字（和夹在它们中间的空格、西文标点）单独一种样式
+  final latin = t.splitsLatin ? latinMask(text) : null;
 
   // 带样式的片段、行内图片和被隐藏的一截
   final inlines = <Object>[];
@@ -1257,7 +1273,7 @@ LaidOutParagraph _layoutText(
     final children = <InlineSpan>[if (indent > 0) _placeholder];
 
     /// 一段文字：需要多留空的字单独成一小段（加字距）
-    void addText(int from, int to, TextStyle? runStyle) {
+    void addSpaced(int from, int to, TextStyle? runStyle) {
       var a = from;
       for (var i = from; i < to; i++) {
         final x = extra[i];
@@ -1277,6 +1293,21 @@ LaidOutParagraph _layoutText(
       }
       if (to > a) {
         children.add(TextSpan(text: text.substring(a, to), style: runStyle));
+      }
+    }
+
+    /// 一段文字：英文的部分换成英文字体、英文字号
+    void addText(int from, int to, TextStyle? runStyle) {
+      if (latin == null) return addSpaced(from, to, runStyle);
+      var a = from;
+      while (a < to) {
+        final on = latin[a];
+        var e = a + 1;
+        while (e < to && latin[e] == on) {
+          e++;
+        }
+        addSpaced(a, e, on ? _latinStyle(runStyle, style, em, t) : runStyle);
+        a = e;
       }
     }
 
@@ -1660,6 +1691,21 @@ double _balancedWidth(TextPainter painter, double width) {
     }
   }
   return hi.ceilToDouble();
+}
+
+/// 英文部分的样式：英文字体（缺字时用正文字体补）、按比例调过的字号
+TextStyle _latinStyle(
+  TextStyle? runStyle,
+  TextStyle block,
+  double em,
+  ReaderTypography t,
+) {
+  final body = block.fontFamily;
+  return (runStyle ?? const TextStyle()).copyWith(
+    fontFamily: t.latinFamily ?? body,
+    fontFamilyFallback: [?body],
+    fontSize: (runStyle?.fontSize ?? em) * t.latinScale,
+  );
 }
 
 TextStyle? _runStyle(RunStyle r, double fontPx, ReaderTypography t) {

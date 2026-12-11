@@ -2,11 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dabeidushu/app/tablet.dart';
 import 'package:dabeidushu/data/app_paths.dart';
 import 'package:dabeidushu/data/database.dart';
 import 'package:dabeidushu/features/notes/marks.dart';
 import 'package:dabeidushu/features/notes/note_audio.dart';
 import 'package:dabeidushu/features/notes/note_repository.dart';
+import 'package:dabeidushu/features/notes/note_select_popup.dart';
 import 'package:dabeidushu/features/reader/render/content.dart';
 import 'package:dabeidushu/features/reader/render/layout.dart';
 import 'package:dabeidushu/features/reader/render/page_painter.dart';
@@ -438,6 +440,67 @@ void main() {
     await tester.tap(find.text('撤销'));
     await tester.pumpAndSettle();
     await waitFor(tester, () async => pageText().contains(ad));
+
+    await app.unmount(tester);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('点按选文字：点过"划线"以后再点页面，收起选区，不再接着选下一句', (tester) async {
+    await openOnSecondPage(tester);
+    final layout = currentPainter(tester)!.layout;
+    final body = layout.geometry.body;
+    final paras = wholeParas(tester);
+    final f1 = paras.first, f2 = paras.last;
+    await tester.tap(find.byTooltip('随笔记'));
+    await tester.pump();
+    await tester.tapAt(
+      Offset(body.left + 30, lineMid(layout, f1, f1.firstLine)),
+    );
+    await tester.pumpAndSettle();
+    // 没划线之前：点别的句子是接着选
+    await tester.tapAt(
+      Offset(body.left + 30, lineMid(layout, f2, f2.firstLine)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('复制'), findsOneWidget);
+    await tester.tap(find.text('划线'));
+    await tester.pumpAndSettle();
+    await waitFor(tester, () async => (await marksNow(tester)).isNotEmpty);
+    expect(find.text('复制'), findsOneWidget, reason: '划完菜单还在，可以换样式');
+    // 划过线以后点页面（点在字上也一样）：退出选文字
+    await tester.tapAt(
+      Offset(body.left + 30, lineMid(layout, f2, f2.lastLine)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('复制'), findsNothing);
+    expect(decos(tester, DecorationKind.selection), isEmpty);
+    expect(decos(tester, DecorationKind.veil), isEmpty);
+
+    await app.unmount(tester);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('平板横屏两页并排：浮动菜单放在最后点选的那一页上，不在屏幕正中', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    debugTabletLayout = true;
+    addTearDown(() => debugTabletLayout = false);
+    await openOnSecondPage(tester);
+    final g = currentPainter(tester)!.layout.geometry;
+    expect(g.spread, isTrue, reason: '够宽时两页并排');
+    final w = tester.getSize(find.byType(TxtReaderView)).width;
+    double menuX() => tester.getCenter(find.byType(SelectionMenu)).dx;
+    await tester.tap(find.byTooltip('随笔记'));
+    await tester.pump();
+    // 右页上点一句
+    await tester.tapAt(Offset(w * 0.75, g.body.top + g.body.height * 0.3));
+    await tester.pumpAndSettle();
+    expect(find.byType(SelectionMenu), findsOneWidget);
+    expect(menuX(), greaterThan(w / 2 + 100));
+    // 再到左页点一句：菜单跟过去（以最后点的为准）
+    await tester.tapAt(Offset(w * 0.25, g.body.top + g.body.height * 0.6));
+    await tester.pumpAndSettle();
+    expect(menuX(), lessThan(w / 2 - 100));
 
     await app.unmount(tester);
     await tester.pump(const Duration(seconds: 5));
