@@ -1068,11 +1068,6 @@ class StringsZhHans {
   String get pdfFlowPaged => '左右翻页';
   String get pdfFlowScroll => '上下连续';
   String get pdfFlowHorizontal => '左右连续';
-  String get pdfSplit => '双栏';
-  String get pdfSplitOff => '整页';
-  String get pdfSplitOn => '左右两栏';
-  String get pdfSplitToLeft => '换到左栏';
-  String get pdfSplitToRight => '换到右栏';
   String get pdfToolsExpanded => '展开';
   String get pdfToolsFolded => '折叠';
   String get pdfToolOpacity => '工具透明度';

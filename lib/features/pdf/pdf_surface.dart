@@ -9,47 +9,10 @@ import 'package:material_ui/material_ui.dart';
 import 'engine/pdf_engine.dart';
 import 'pdf_ink.dart';
 
-/// 一页上的一块（0–1 的比例坐标）：平常一页就是一块（整页）；双栏切分时一页切成左右两块，
-/// 翻页、滚动都按块来，页上的笔记、涂鸦、框选还是按整页的坐标记。
-class PdfSlice {
-  const PdfSlice(this.page, [this.region = full]);
+/// 整页（0–1 的比例坐标）
+const _wholePage = Rect.fromLTRB(0, 0, 1, 1);
 
-  static const full = Rect.fromLTRB(0, 0, 1, 1);
-
-  final int page;
-  final Rect region;
-
-  bool get whole => region == full;
-
-  /// 这一块的大小（PDF 的点）
-  Size sizeIn(ui.Size page) =>
-      Size(page.width * region.width, page.height * region.height);
-
-  /// 这一块在屏幕上是 [shown] 时，整页在屏幕上的位置（往外推出来，切掉的那边在屏幕外面）
-  Rect pageRectFrom(Rect shown) {
-    final w = shown.width / region.width, h = shown.height / region.height;
-    return Rect.fromLTWH(
-      shown.left - region.left * w,
-      shown.top - region.top * h,
-      w,
-      h,
-    );
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      other is PdfSlice && other.page == page && other.region == region;
-
-  @override
-  int get hashCode => Object.hash(page, region);
-}
-
-/// 每页一块（不切分）
-List<PdfSlice> wholePages(int count) => [
-  for (var i = 0; i < count; i++) PdfSlice(i),
-];
-
-/// 渲染好的页面图片（整页或页上的一块）：按（页、哪一块、宽度）缓存，总共不超过 [budget] 字节；
+/// 渲染好的页面图片（整页，或放大后页上看得到的一块）：按（页、哪一块、宽度）缓存，总共不超过 [budget] 字节；
 /// 同一张同时只渲染一次。
 class PdfImages {
   PdfImages(this.engine, {this.budget = defaultBudget});
@@ -73,11 +36,7 @@ class PdfImages {
   int renders = 0;
 
   /// 拿到一张图片（调用方用完要 dispose 自己这一份）。[region]：页上的一块，默认整页
-  Future<ui.Image?> get(
-    int page,
-    int width, {
-    Rect region = PdfSlice.full,
-  }) async {
+  Future<ui.Image?> get(int page, int width, {Rect region = _wholePage}) async {
     final key = _keyOf(page, region, width);
     final hit = _cache.remove(key);
     if (hit != null) {
@@ -99,7 +58,7 @@ class PdfImages {
   ) async {
     try {
       renders++;
-      final img = region == PdfSlice.full
+      final img = region == _wholePage
           ? await engine.renderPage(page, width)
           : await engine.renderRegion(page, region, width);
       if (_disposed) {
@@ -184,7 +143,7 @@ ColorFilter tintFilter(Color background, Color text) {
   ]);
 }
 
-/// 一页（或页上的一块）：按显示大小渲染一张整块的图；放大后再把屏幕上看得到的那一部分
+/// 一页：按显示大小渲染一张整页的图；放大后再把屏幕上看得到的那一部分
 /// 按放大后的清晰度单独渲染一张盖在上面。上面画摘录框、涂鸦。
 ///
 /// 缩放、拖动的过程中不重新渲染（GPU 直接把现有的图放大，手势跟手）；停下来 [settleDelay] 后
@@ -197,22 +156,18 @@ class PdfPageLayer extends StatefulWidget {
     required this.images,
     required this.decor,
     required this.scale,
-    this.region = PdfSlice.full,
     this.visible,
     this.tint,
   });
 
   final int page;
-
-  /// 画的是页上的哪一块（0–1）
-  final Rect region;
   final PdfImages images;
   final PdfDecor decor;
 
   /// 现在放大了几倍
   final double scale;
 
-  /// 屏幕上看得到这一块的哪一部分（这一块自己的 0–1 坐标）；null：整块都看得到
+  /// 屏幕上看得到这一页的哪一部分（0–1）；null：整页都看得到
   final Rect? visible;
   final ColorFilter? tint;
 
@@ -234,7 +189,7 @@ class _PdfPageLayerState extends State<PdfPageLayer> {
   int _baseWidth = 0;
   int _wantedBase = 0;
 
-  /// 放大后看得到的那一部分：图片、在这一块上的位置（0–1）、按几倍渲染的
+  /// 放大后看得到的那一部分：图片、在页上的位置（0–1）、按几倍渲染的
   ui.Image? _patch;
   Rect? _patchRect;
   double _patchScale = 0;
@@ -248,7 +203,7 @@ class _PdfPageLayerState extends State<PdfPageLayer> {
   @override
   void didUpdateWidget(PdfPageLayer old) {
     super.didUpdateWidget(old);
-    if (old.page != widget.page || old.region != widget.region) {
+    if (old.page != widget.page) {
       _dropPatch();
       _base?.dispose();
       _base = null;
@@ -276,13 +231,13 @@ class _PdfPageLayerState extends State<PdfPageLayer> {
     _patchScale = 0;
   }
 
-  /// 整块的图：按显示宽度，128 像素取整（缓存更容易命中），最宽 4096
+  /// 整页的图：按显示宽度，128 像素取整（缓存更容易命中），最宽 4096
   void _wantBase(int px) {
     final w = ((px + 127) ~/ 128 * 128).clamp(128, 4096);
     if (w <= _baseWidth || w == _wantedBase) return;
     _wantedBase = w;
     unawaited(
-      widget.images.get(widget.page, w, region: widget.region).then((img) {
+      widget.images.get(widget.page, w).then((img) {
         if (img == null) return;
         if (!mounted || w < _baseWidth) {
           img.dispose();
@@ -312,7 +267,7 @@ class _PdfPageLayerState extends State<PdfPageLayer> {
     if (!mounted || _box.isEmpty) return;
     final scale = widget.scale;
     if (scale <= PdfPageLayer.patchFrom) return;
-    final seen = (widget.visible ?? PdfSlice.full).intersect(PdfSlice.full);
+    final seen = (widget.visible ?? _wholePage).intersect(_wholePage);
     if (seen.width <= 0 || seen.height <= 0) return;
     // 已经有的清晰图盖住了看得到的地方、清晰度也够：不用再渲染
     final have = _patchRect;
@@ -328,7 +283,7 @@ class _PdfPageLayerState extends State<PdfPageLayer> {
       seen.top - seen.height * 0.25,
       seen.right + seen.width * 0.25,
       seen.bottom + seen.height * 0.25,
-    ).intersect(PdfSlice.full);
+    ).intersect(_wholePage);
     var k = scale;
     double px(Rect r, double k) =>
         r.width * _box.width * _dpr * k * r.height * _box.height * _dpr * k;
@@ -338,16 +293,9 @@ class _PdfPageLayerState extends State<PdfPageLayer> {
       k *= sqrt(PdfPageLayer.maxPatchPixels / px(r, k));
     }
     final width = (r.width * _box.width * _dpr * k).round().clamp(1, 8192);
-    final reg = widget.region;
-    final onPage = Rect.fromLTWH(
-      reg.left + r.left * reg.width,
-      reg.top + r.top * reg.height,
-      r.width * reg.width,
-      r.height * reg.height,
-    );
     final gen = ++_patchGen;
     unawaited(
-      widget.images.get(widget.page, width, region: onPage).then((img) {
+      widget.images.get(widget.page, width, region: r).then((img) {
         if (img == null) return;
         if (!mounted || gen != _patchGen) {
           img.dispose();
@@ -391,7 +339,7 @@ class _PdfPageLayerState extends State<PdfPageLayer> {
           page,
           RepaintBoundary(
             child: CustomPaint(
-              painter: _DecorPainter(widget.decor, widget.page, widget.region),
+              painter: _DecorPainter(widget.decor, widget.page),
             ),
           ),
         ],
@@ -400,7 +348,7 @@ class _PdfPageLayerState extends State<PdfPageLayer> {
   );
 }
 
-/// 整块的图铺满，清晰的那一部分盖在它的位置上
+/// 整页的图铺满，清晰的那一部分盖在它的位置上
 class _ImagePainter extends CustomPainter {
   _ImagePainter(this.base, this.patch, this.patchRect);
 
@@ -436,26 +384,13 @@ class _ImagePainter extends CustomPainter {
 }
 
 class _DecorPainter extends CustomPainter {
-  _DecorPainter(this.decor, this.page, this.region) : super(repaint: decor);
+  _DecorPainter(this.decor, this.page) : super(repaint: decor);
 
   final PdfDecor decor;
   final int page;
 
-  /// 画的是页上的哪一块：按整页的坐标画，切掉这一块以外的
-  final Rect region;
-
   @override
-  void paint(Canvas canvas, Size shown) {
-    canvas
-      ..save()
-      ..clipRect(Offset.zero & shown);
-    final size = Size(shown.width / region.width, shown.height / region.height);
-    canvas.translate(-region.left * size.width, -region.top * size.height);
-    _paintPage(canvas, size);
-    canvas.restore();
-  }
-
-  void _paintPage(Canvas canvas, Size size) {
+  void paint(Canvas canvas, Size size) {
     Rect scaled(Rect r) => Rect.fromLTRB(
       r.left * size.width,
       r.top * size.height,
@@ -542,7 +477,7 @@ class _DecorPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DecorPainter old) =>
-      old.decor != decor || old.page != page || old.region != region;
+      old.decor != decor || old.page != page;
 }
 
 /// 两种翻页方式共用的接口：阅读页通过它翻页、跳页、把屏幕上的点换算成页面上的位置、
@@ -550,12 +485,6 @@ class _DecorPainter extends CustomPainter {
 abstract class PdfSurface {
   /// 现在是第几页（上下连续时是屏幕中间那一页）
   int get current;
-
-  /// 现在是第几块（[PdfSlice]；不切分时和 [current] 一样）
-  int get currentSlice;
-
-  /// 跳到第几块（双栏切分时换到同一页的另一栏）
-  void jumpToSlice(int slice);
 
   bool get zoomed;
 
@@ -573,9 +502,7 @@ abstract class PdfSurface {
   /// 屏幕上的点（这一层自己的坐标）落在哪一页的什么位置（0–1）
   (int, Offset)? locate(Offset point);
 
-  /// 一页在屏幕上的位置（这一层自己的坐标；不在屏幕上时可能在外面）。
-  /// 切分成两栏时按最近一次 [locate] 到的那一栏（没有时按屏幕上离中间最近的那一栏）往外推出整页：
-  /// 工具层按下时先 [locate]，接下来拖动、画笔都按这一栏换算
+  /// 一页在屏幕上的位置（这一层自己的坐标；不在屏幕上时可能在外面）
   Rect? pageRect(int page);
 
   /// 用编辑工具时两根手指缩放拖动：[scale] 这一下放大了几倍、以 [focal] 为中心，再平移 [pan]
@@ -699,7 +626,7 @@ Size fitPage(ui.Size page, Size box) {
 /// 拖动松手后的减速（和 InteractiveViewer 一样）
 const _kDrag = 0.0000135;
 
-/// 左右一块一块翻（不切分时一块就是一页）：每块自己能放大，放大了拖到边上再划才翻页。
+/// 左右一页一页翻：每页自己能放大，放大了拖到边上再划才翻页。
 ///
 /// 翻页、拖动、双指缩放都由同一个手势识别器处理：以前 PageView 的左右拖动和每页
 /// InteractiveViewer 的缩放是两个识别器抢手势，双指放大时手指稍微横着动一点就被当成翻页，
@@ -713,8 +640,6 @@ class PdfPagedSurface extends StatefulWidget {
     required this.initialPage,
     required this.interactive,
     required this.onPage,
-    this.slices,
-    this.onSlice,
     this.tint,
     this.crop,
     this.onZoomed,
@@ -725,13 +650,7 @@ class PdfPagedSurface extends StatefulWidget {
   final PdfDecor decor;
   final int initialPage;
 
-  /// 一块一块的（null：每页一块）
-  final List<PdfSlice>? slices;
-
-  /// 换到了另一块
-  final ValueChanged<int>? onSlice;
-
-  /// 固定的左右范围（null：缩到最小是整页）。切分时不用
+  /// 固定的左右范围（null：缩到最小是整页）
   final PdfCrop? crop;
 
   /// 用户放大、缩小了（双指、双击）：阅读页在右上角给出"固定宽度"
@@ -746,27 +665,28 @@ class PdfPagedSurface extends StatefulWidget {
   State<PdfPagedSurface> createState() => PdfPagedSurfaceState();
 }
 
-/// 一次手势在做什么：翻页（左右拖）、拖动这一块、双指缩放
+/// 一次手势在做什么：翻页（左右拖）、拖动这一页、双指缩放
 enum _Gesture { page, pan, zoom }
 
 class PdfPagedSurfaceState extends State<PdfPagedSurface>
     with SingleTickerProviderStateMixin
     implements PdfSurface {
-  late List<PdfSlice> _slices =
-      widget.slices ?? wholePages(widget.engine.pageCount);
-  late final _pages = PageController(initialPage: _sliceOf(widget.initialPage));
-  late int _current = _sliceOf(widget.initialPage);
+  late final _pages = PageController(
+    initialPage: _clampPage(widget.initialPage),
+  );
+  late int _current = _clampPage(widget.initialPage);
   final _zooms = <int, TransformationController>{};
   final _moved = _Ping();
   Size _view = Size.zero;
 
-  /// 切分时不用固定宽度
-  PdfCrop? get _crop => widget.slices == null ? widget.crop : null;
+  int get _count => widget.engine.pageCount;
 
-  int _sliceOf(int page, [Rect? focus]) => sliceFor(_slices, page, focus);
+  int _clampPage(int page) => page.clamp(0, max(0, _count - 1));
 
-  TransformationController _zoomOf(int slice) => _zooms.putIfAbsent(slice, () {
-    final c = TransformationController(_base(slice));
+  PdfCrop? get _crop => widget.crop;
+
+  TransformationController _zoomOf(int page) => _zooms.putIfAbsent(page, () {
+    final c = TransformationController(_base(page));
     c.addListener(_moved.ping);
     return c;
   });
@@ -774,20 +694,7 @@ class PdfPagedSurfaceState extends State<PdfPagedSurface>
   @override
   void didUpdateWidget(PdfPagedSurface oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final slices = widget.slices ?? wholePages(widget.engine.pageCount);
-    if (!_sameSlices(slices, _slices)) {
-      // 切分 / 不切分换了：停在同一页
-      final page = current;
-      _slices = slices;
-      for (final c in _zooms.values) {
-        c.dispose();
-      }
-      _zooms.clear();
-      _current = _sliceOf(page);
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _pages.hasClients) _pages.jumpToPage(_current);
-      });
-    } else if (oldWidget.crop != widget.crop) {
+    if (oldWidget.crop != widget.crop) {
       // 固定 / 恢复了宽度：每页回到新的最小倍数
       for (final e in _zooms.entries) {
         e.value.value = _base(e.key);
@@ -807,10 +714,7 @@ class PdfPagedSurfaceState extends State<PdfPagedSurface>
   }
 
   @override
-  int get current => _slices[_current].page;
-
-  @override
-  int get currentSlice => _current;
+  int get current => _current;
 
   @override
   Size get viewSize => _view;
@@ -824,23 +728,9 @@ class PdfPagedSurfaceState extends State<PdfPagedSurface>
   bool _zoomedAt(int i) =>
       _zoomOf(i).value.getMaxScaleOnAxis() > _minScale(i) * 1.01;
 
-  /// 这一块不放大时在屏幕上的大小、位置：整页时整页放进屏幕居中；
-  /// 切分出来的一栏按屏幕宽铺满，比屏幕高时从上面开始（上下拖着看）
+  /// 这一页不放大时在屏幕上的大小、位置：整页放进屏幕居中
   Rect _fit(int i) {
-    final sl = _slices[i];
-    final size = sl.sizeIn(widget.engine.pageSizes[sl.page]);
-    if (!sl.whole) {
-      final h = size.width <= 0
-          ? _view.height
-          : _view.width * size.height / size.width;
-      return Rect.fromLTWH(
-        0,
-        h >= _view.height ? 0 : (_view.height - h) / 2,
-        _view.width,
-        h,
-      );
-    }
-    final s = fitPage(size, _view);
+    final s = fitPage(widget.engine.pageSizes[i], _view);
     return Rect.fromLTWH(
       (_view.width - s.width) / 2,
       (_view.height - s.height) / 2,
@@ -857,20 +747,12 @@ class PdfPagedSurfaceState extends State<PdfPagedSurface>
 
   double _maxScale(int i) => max(4, _minScale(i) * _zoomRange);
 
-  /// 拖动的范围：没固定宽度时是屏幕和这一块合起来的范围（这一块比屏幕高时能上下拖），
-  /// 固定了是这一页上固定的那一段
+  /// 拖动的范围：没固定宽度时是屏幕，固定了是这一页上固定的那一段
   Rect _region(int i) {
     if (_view.isEmpty) return Offset.zero & _view;
     final f = _fit(i);
     final crop = _crop;
-    if (crop == null) {
-      return Rect.fromLTRB(
-        0,
-        min(0, f.top),
-        _view.width,
-        max(_view.height, f.bottom),
-      );
-    }
+    if (crop == null) return Offset.zero & _view;
     return Rect.fromLTRB(
       f.left + crop.left * f.width,
       f.top,
@@ -887,7 +769,7 @@ class PdfPagedSurfaceState extends State<PdfPagedSurface>
     maxScale: _maxScale(i),
   );
 
-  /// 翻到一块时的样子：没固定宽度是整块（比屏幕高时从上面开始）；固定了是固定的那一段铺满宽、从页顶开始
+  /// 翻到一页时的样子：没固定宽度是整页；固定了是固定的那一段铺满宽、从页顶开始（从后面翻回来时停在页底）
   Matrix4 _base(int i, {bool bottom = false}) {
     if (_view.isEmpty) return Matrix4.identity();
     final k = _minScale(i);
@@ -905,35 +787,30 @@ class PdfPagedSurfaceState extends State<PdfPagedSurface>
     );
   }
 
-  /// 从后面翻回来时停在这一块的底部（接着往上看）
+  /// 从后面翻回来时停在这一页的底部（接着往上看）
   bool _arriveAtBottom = false;
 
   void _onPage(int i) {
     if (i == _current) return;
     final back = _arriveAtBottom;
     _arriveAtBottom = false;
-    // 翻走的那一块回到不放大
+    // 翻走的那一页回到不放大
     final was = _current;
     _zooms[was]?.value = _base(was);
     _zooms[i]?.value = _base(i, bottom: back);
-    final page = _slices[was].page;
     setState(() => _current = i);
-    widget.onSlice?.call(i);
-    if (_slices[i].page != page) widget.onPage(_slices[i].page);
+    widget.onPage(i);
   }
 
   @override
-  void jumpTo(int page, {Rect? focus}) => jumpToSlice(_sliceOf(page, focus));
-
-  @override
-  void jumpToSlice(int slice) {
+  void jumpTo(int page, {Rect? focus}) {
     if (!_pages.hasClients) return;
-    final i = slice.clamp(0, _slices.length - 1);
+    final i = _clampPage(page);
     _pages.jumpToPage(i);
     _onPage(i);
   }
 
-  /// 这一块在屏幕上能不能往 [dir] 方向（1 往下、-1 往上）再挪一屏
+  /// 这一页在屏幕上能不能往 [dir] 方向（1 往下、-1 往上）再挪一屏
   bool _canScroll(int dir) {
     final c = _zoomOf(_current);
     final before = c.value.getTranslation().y;
@@ -946,7 +823,7 @@ class PdfPagedSurfaceState extends State<PdfPagedSurface>
 
   @override
   bool turn(int dir) {
-    // 这一块比屏幕高（切分出来的一栏、固定了宽度）：先在这一块里往下 / 往上挪一屏，到头了再翻
+    // 这一页比屏幕高（固定了宽度）：先在这一页里往下 / 往上挪一屏，到头了再翻
     if (!_view.isEmpty && _canScroll(dir)) {
       final c = _zoomOf(_current);
       final to = _clamp(
@@ -958,7 +835,7 @@ class PdfPagedSurfaceState extends State<PdfPagedSurface>
       return true;
     }
     final next = _current + dir;
-    if (next < 0 || next >= _slices.length) return false;
+    if (next < 0 || next >= _count) return false;
     _arriveAtBottom = dir < 0;
     unawaited(
       _pages.animateToPage(
@@ -970,7 +847,7 @@ class PdfPagedSurfaceState extends State<PdfPagedSurface>
     return true;
   }
 
-  /// 动画挪到 [to]（翻页时块里往下挪一屏）
+  /// 动画挪到 [to]（翻页时页里往下挪一屏）
   void _animateTo(TransformationController c, Matrix4 to) {
     _stopFling();
     final from = c.value.clone();
@@ -997,12 +874,8 @@ class PdfPagedSurfaceState extends State<PdfPagedSurface>
 
   @override
   Rect? pageRect(int page) {
-    if (_slices[_current].page != page || _view.isEmpty) return null;
-    final shown = MatrixUtils.transformRect(
-      _zoomOf(_current).value,
-      _fit(_current),
-    );
-    return _slices[_current].pageRectFrom(shown);
+    if (_current != page || _view.isEmpty) return null;
+    return MatrixUtils.transformRect(_zoomOf(_current).value, _fit(_current));
   }
 
   @override
@@ -1110,7 +983,7 @@ class PdfPagedSurfaceState extends State<PdfPagedSurface>
       return;
     }
     if (_gesture == null) {
-      // 一根手指：没放大时横着拖是翻页，竖着拖是在这一块里上下看；放大了就是拖动
+      // 一根手指：没放大时横着拖是翻页，竖着拖是在这一页里上下看（固定了宽度时）；放大了就是拖动
       final moved = d.localFocalPoint - _startFocal;
       _gesture = !_zoomedAt(_current) && moved.dx.abs() > moved.dy.abs()
           ? _Gesture.page
@@ -1144,7 +1017,7 @@ class PdfPagedSurfaceState extends State<PdfPagedSurface>
         final stuck = (c.value.getTranslation().x - _startX).abs() < 2;
         if (zoomed && stuck && v.dx.abs() > 350 && v.dx.abs() > v.dy.abs()) {
           // 放大了、左右已经拖到头了还在划：翻页
-          turnSlice(v.dx < 0 ? 1 : -1);
+          _turnPage(v.dx < 0 ? 1 : -1);
         } else if (v.distance > 50) {
           _flingPan(c, v);
         }
@@ -1158,10 +1031,10 @@ class PdfPagedSurfaceState extends State<PdfPagedSurface>
     setState(() {});
   }
 
-  /// 翻到上一块 / 下一块（不先在块里挪）
-  void turnSlice(int dir) {
+  /// 翻到上一页 / 下一页（不先在页里挪）
+  void _turnPage(int dir) {
     final next = _current + dir;
-    if (next < 0 || next >= _slices.length) return;
+    if (next < 0 || next >= _count) return;
     unawaited(
       _pages.animateToPage(
         next,
@@ -1180,7 +1053,7 @@ class PdfPagedSurfaceState extends State<PdfPagedSurface>
     var target = at.round();
     if (velocity < -300) target = at.floor() + 1;
     if (velocity > 300) target = at.ceil() - 1;
-    target = target.clamp(0, _slices.length - 1);
+    target = target.clamp(0, max(0, _count - 1));
     unawaited(
       _pages.animateToPage(
         target,
@@ -1225,7 +1098,7 @@ class PdfPagedSurfaceState extends State<PdfPagedSurface>
     return log(30 / v.abs()) / log(_kDrag);
   }
 
-  /// 屏幕上看得到这一块的哪一部分（这一块自己的 0–1 坐标）
+  /// 屏幕上看得到这一页的哪一部分（0–1）
   Rect? _visible(int i, TransformationController c) {
     final f = _fit(i);
     if (f.isEmpty) return null;
@@ -1255,10 +1128,9 @@ class PdfPagedSurfaceState extends State<PdfPagedSurface>
         // 翻页由下面的手势识别器拖动 PageController，PageView 自己不认手势
         physics: const NeverScrollableScrollPhysics(),
         onPageChanged: _onPage,
-        itemCount: _slices.length,
+        itemCount: _count,
         itemBuilder: (context, i) {
           final c = _zoomOf(i);
-          final sl = _slices[i];
           return ClipRect(
             child: ListenableBuilder(
               listenable: c,
@@ -1271,8 +1143,7 @@ class PdfPagedSurfaceState extends State<PdfPagedSurface>
                       Positioned.fromRect(
                         rect: f,
                         child: PdfPageLayer(
-                          page: sl.page,
-                          region: sl.region,
+                          page: i,
                           images: widget.images,
                           decor: widget.decor,
                           scale: c.value.getMaxScaleOnAxis(),
@@ -1307,31 +1178,6 @@ class PdfPagedSurfaceState extends State<PdfPagedSurface>
   );
 }
 
-/// 一页（[focus] 是页上的一块时，按它在哪一栏）对应第几块
-int sliceFor(List<PdfSlice> slices, int page, [Rect? focus]) {
-  var first = -1;
-  for (var i = 0; i < slices.length; i++) {
-    final sl = slices[i];
-    if (sl.page != page) continue;
-    if (first < 0) first = i;
-    if (focus == null) break;
-    final x = focus.center.dx;
-    if (x >= sl.region.left && x <= sl.region.right) return i;
-  }
-  if (first >= 0) return first;
-  // 没有这一页（不该发生）：最接近的一块
-  return slices.indexWhere((s) => s.page >= page).clamp(0, slices.length - 1);
-}
-
-bool _sameSlices(List<PdfSlice> a, List<PdfSlice> b) {
-  if (identical(a, b)) return true;
-  if (a.length != b.length) return false;
-  for (var i = 0; i < a.length; i++) {
-    if (a[i] != b[i]) return false;
-  }
-  return true;
-}
-
 // ---------------- 上下连续 ----------------
 
 /// 上下连续滚动：整本书竖着排成一长条，一起放大（只画屏幕上看得见的几页）
@@ -1344,8 +1190,6 @@ class PdfScrollSurface extends StatefulWidget {
     required this.initialPage,
     required this.interactive,
     required this.onPage,
-    this.slices,
-    this.onSlice,
     this.tint,
     this.crop,
     this.onZoomed,
@@ -1359,12 +1203,6 @@ class PdfScrollSurface extends StatefulWidget {
   final bool interactive;
   final ValueChanged<int> onPage;
   final ColorFilter? tint;
-
-  /// 一块一块的（null：每页一块）。切分出来的一栏也按屏幕宽铺满
-  final List<PdfSlice>? slices;
-
-  /// 屏幕中间换到了另一块
-  final ValueChanged<int>? onSlice;
 
   /// 固定的左右范围（null：缩到最小是整页宽）。左右连续时不用（每页整页放进屏幕）
   final PdfCrop? crop;
@@ -1382,18 +1220,16 @@ class PdfScrollSurface extends StatefulWidget {
 class PdfScrollSurfaceState extends State<PdfScrollSurface>
     implements PdfSurface {
   final _zoom = TransformationController();
-  late List<PdfSlice> _slices =
-      widget.slices ?? wholePages(widget.engine.pageCount);
 
-  /// 屏幕中间是第几块
-  late int _current = sliceFor(_slices, widget.initialPage);
+  /// 屏幕中间是第几页
+  late int _current = widget.initialPage.clamp(
+    0,
+    max(0, widget.engine.pageCount - 1),
+  );
   Size _view = Size.zero;
 
-  /// 每页最近一次 [locate] 到的是哪一块（[pageRect] 按它换算）
-  final _located = <int, int>{};
-
-  /// 每块在长条上的上边、高（宽都是屏幕宽）。
-  /// 左右连续时是每块的左边、宽（[_cross] 是每块的上边、高）
+  /// 每页在长条上的上边、高（宽都是屏幕宽）。
+  /// 左右连续时是每页的左边、宽（[_cross] 是每页的上边、高）
   List<double> _tops = const [];
   List<double> _heights = const [];
   List<(double, double)> _cross = const [];
@@ -1401,15 +1237,10 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
   double _layoutWidth = -1;
   double _layoutHeight = -1;
 
-  /// 左右连续时上下方向有多高（切分出来的一栏比屏幕高时上下拖着看）
-  double _crossExtent = 0;
-
   bool get _h => widget.horizontal;
 
-  bool get _split => widget.slices != null;
-
-  /// 左右连续、切分时不用固定宽度
-  PdfCrop? get _crop => _h || _split ? null : widget.crop;
+  /// 左右连续时不用固定宽度
+  PdfCrop? get _crop => _h ? null : widget.crop;
   bool _positioned = false;
 
   /// 第一次摆好之前要跳去的地方（从笔记"跳到原文"打开时）：摆好时用它代替 [PdfScrollSurface.initialPage]，
@@ -1445,14 +1276,9 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
   @override
   void didUpdateWidget(PdfScrollSurface oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final slices = widget.slices ?? wholePages(widget.engine.pageCount);
-    if (oldWidget.horizontal != widget.horizontal ||
-        !_sameSlices(slices, _slices)) {
-      // 上下、左右连续换了，切分换了：重新排，停在现在这一页
+    if (oldWidget.horizontal != widget.horizontal) {
+      // 上下、左右连续换了：重新排，停在现在这一页
       final keep = current;
-      _slices = slices;
-      _current = sliceFor(_slices, keep);
-      _located.clear();
       _layoutWidth = -1;
       _zoom.value = Matrix4.identity();
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1516,7 +1342,7 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
     final width = view.width;
     if (width == _layoutWidth && (!_h || view.height == _layoutHeight)) return;
     final old = _layoutWidth;
-    // 宽度变了（转屏、平板开关笔记栏）：保持在同一块
+    // 宽度变了（转屏、平板开关笔记栏）：保持在同一页
     final keep = _current;
     _layoutWidth = width;
     _layoutHeight = view.height;
@@ -1524,18 +1350,15 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
     final tops = <double>[], heights = <double>[];
     final cross = <(double, double)>[];
     var y = 0.0;
-    var crossExtent = view.height;
-    for (final sl in _slices) {
-      final s = sl.sizeIn(sizes[sl.page]);
+    for (final s in sizes) {
       final aspect = s.width <= 0 ? 1.4 : s.height / s.width;
       if (_h) {
-        // 整页放进屏幕：宽、高都不超出；切分出来的一栏按屏幕宽铺满，比屏幕高时从上面开始
-        final w = sl.whole ? min(width, view.height / aspect) : width;
+        // 整页放进屏幕：宽、高都不超出，上下居中
+        final w = min(width, view.height / aspect);
         final ph = w * aspect;
         tops.add(y);
         heights.add(w);
-        cross.add((ph >= view.height ? 0 : (view.height - ph) / 2, ph));
-        crossExtent = max(crossExtent, ph);
+        cross.add(((view.height - ph) / 2, ph));
         y += w + gap;
       } else {
         final h = width * aspect;
@@ -1547,19 +1370,18 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
     _tops = tops;
     _heights = heights;
     _cross = cross;
-    _crossExtent = crossExtent;
     _total = max(0, y - gap);
     if (old >= 0) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) jumpToSlice(keep);
+        if (mounted) jumpTo(keep);
       });
     }
   }
 
   Size get _content =>
-      _h ? Size(_total, _crossExtent) : Size(_layoutWidth, _total);
+      _h ? Size(_total, _layoutHeight) : Size(_layoutWidth, _total);
 
-  /// 第几块在长条上的位置（缩放前）
+  /// 第几页在长条上的位置（缩放前）
   Rect _pageBox(int i) => _h
       ? Rect.fromLTWH(_tops[i], _cross[i].$1, _heights[i], _cross[i].$2)
       : Rect.fromLTWH(0, _tops[i], _layoutWidth, _heights[i]);
@@ -1569,8 +1391,8 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
 
   double get _scale => _zoom.value.getMaxScaleOnAxis();
 
-  /// 长条上第 y 处是第几块
-  int _sliceAt(double y) {
+  /// 长条上第 y 处是第几页
+  int _pageAt(double y) {
     var lo = 0, hi = _tops.length - 1;
     while (lo < hi) {
       final mid = (lo + hi + 1) ~/ 2;
@@ -1589,20 +1411,15 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
     final center = _h
         ? (_view.width / 2 - t.x) / _scale
         : (_view.height / 2 - t.y) / _scale;
-    final i = _sliceAt(center);
+    final i = _pageAt(center);
     if (i != _current) {
-      final page = current;
       _current = i;
-      widget.onSlice?.call(i);
-      if (current != page) widget.onPage(current);
+      widget.onPage(i);
     }
   }
 
   @override
-  int get current => _slices[_current].page;
-
-  @override
-  int get currentSlice => _current;
+  int get current => _current;
 
   @override
   Listenable get moved => _zoom;
@@ -1619,29 +1436,7 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
       _pendingJump = () => jumpTo(page, focus: focus);
       return;
     }
-    final i = sliceFor(_slices, page, focus);
-    final r = _slices[i].region;
-    // 框在页上的位置换成在这一块上的位置
-    _jump(
-      i,
-      focus == null
-          ? null
-          : Rect.fromLTRB(
-              (focus.left - r.left) / r.width,
-              (focus.top - r.top) / r.height,
-              (focus.right - r.left) / r.width,
-              (focus.bottom - r.top) / r.height,
-            ),
-    );
-  }
-
-  @override
-  void jumpToSlice(int slice) {
-    if (!_ready || _tops.isEmpty || _view.isEmpty) {
-      _pendingJump = () => jumpToSlice(slice);
-      return;
-    }
-    _jump(slice.clamp(0, _slices.length - 1), null);
+    _jump(page.clamp(0, _tops.length - 1), focus);
   }
 
   void _jump(int page, Rect? focus) {
@@ -1674,10 +1469,8 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
       );
     }
     if (page != _current) {
-      final before = current;
       _current = page;
-      widget.onSlice?.call(page);
-      if (current != before) widget.onPage(current);
+      widget.onPage(page);
     }
     _onMoved();
     setState(() {});
@@ -1686,10 +1479,10 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
   @override
   bool turn(int dir) {
     if (!_h || zoomed) return scrollBy(dir * _viewMain * 0.9);
-    // 左右连续、没放大：翻到上一块 / 下一块（整页居中）
+    // 左右连续、没放大：翻到上一页 / 下一页（整页居中）
     final next = _current + dir;
     if (next < 0 || next >= _tops.length) return false;
-    jumpToSlice(next);
+    jumpTo(next);
     return true;
   }
 
@@ -1707,36 +1500,21 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
 
   @override
   Rect? pageRect(int page) {
-    if (_tops.isEmpty) return null;
-    var i = _located[page];
-    if (i == null || _slices[i].page != page) {
-      // 没点过这一页：按离屏幕中间最近的那一块
-      final center = _zoom.toScene(_view.center(Offset.zero));
-      double dist(int k) => (_pageBox(k).center - center).distanceSquared;
-      for (var k = 0; k < _slices.length; k++) {
-        if (_slices[k].page != page) continue;
-        if (i == null || dist(k) < dist(i)) i = k;
-      }
-    }
-    if (i == null) return null;
-    final shown = MatrixUtils.transformRect(_zoom.value, _pageBox(i));
-    return _slices[i].pageRectFrom(shown);
+    if (_tops.isEmpty || page < 0 || page >= _tops.length) return null;
+    return MatrixUtils.transformRect(_zoom.value, _pageBox(page));
   }
 
   @override
   (int, Offset)? locate(Offset point) {
     if (_tops.isEmpty) return null;
     final scene = _zoom.toScene(point);
-    final i = _sliceAt(_h ? scene.dx : scene.dy);
+    final i = _pageAt(_h ? scene.dx : scene.dy);
     final box = _pageBox(i);
-    final sl = _slices[i];
-    _located[sl.page] = i;
-    final r = sl.region;
     return (
-      sl.page,
+      i,
       Offset(
-        r.left + (scene.dx - box.left) / box.width * r.width,
-        r.top + (scene.dy - box.top) / box.height * r.height,
+        (scene.dx - box.left) / box.width,
+        (scene.dy - box.top) / box.height,
       ),
     );
   }
@@ -1809,9 +1587,7 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
         scaleEnabled: widget.interactive,
         // 固定了宽度、没再放大时左右已经铺满：只能上下拖，不会左右晃
         panAxis: _h
-            ? (zoomed || _crossExtent > _view.height + 0.5
-                  ? PanAxis.free
-                  : PanAxis.horizontal)
+            ? (zoomed ? PanAxis.free : PanAxis.horizontal)
             : (_crop != null && !zoomed ? PanAxis.vertical : PanAxis.free),
         boundaryMargin: EdgeInsets.zero,
         onInteractionStart: (_) => _startScale = _scale,
@@ -1841,8 +1617,8 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
             xs.reduce(max),
             ys.reduce(max),
           );
-          final first = _sliceAt(_h ? rect.left : rect.top);
-          final last = _sliceAt(_h ? rect.right : rect.bottom);
+          final first = _pageAt(_h ? rect.left : rect.top);
+          final last = _pageAt(_h ? rect.right : rect.bottom);
           final content = _content;
           return SizedBox(
             width: content.width,
@@ -1854,8 +1630,7 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
                     key: ValueKey(i),
                     rect: _pageBox(i),
                     child: PdfPageLayer(
-                      page: _slices[i].page,
-                      region: _slices[i].region,
+                      page: i,
                       images: widget.images,
                       decor: widget.decor,
                       scale: _scale,

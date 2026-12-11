@@ -2401,21 +2401,6 @@ class StringsZhHant extends StringsZhHans {
   String get pdfFlowHorizontal => '左右連續';
 
   @override
-  String get pdfSplit => '雙欄';
-
-  @override
-  String get pdfSplitOff => '整頁';
-
-  @override
-  String get pdfSplitOn => '左右兩欄';
-
-  @override
-  String get pdfSplitToLeft => '換到左欄';
-
-  @override
-  String get pdfSplitToRight => '換到右欄';
-
-  @override
   String get pdfToolsExpanded => '展開';
 
   @override

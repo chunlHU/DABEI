@@ -73,36 +73,3 @@ class FakePdfEngine implements PdfEngine {
     closed = true;
   }
 }
-
-/// 两栏论文样子的文字层：左栏 0.08–[gutterStart]、右栏 [gutterEnd]–0.92，各 [lines] 行，
-/// 顶上一行通栏标题（横穿栏间空白），页脚正中一个页码。每个字宽 0.01。
-PdfPageText twoColumnText({
-  double gutterStart = 0.47,
-  double gutterEnd = 0.53,
-  int lines = 40,
-  bool singleColumn = false,
-}) {
-  final text = StringBuffer();
-  final boxes = <Rect>[];
-  void line(double from, double to, double y) {
-    for (var x = from; x + 0.01 <= to + 1e-9; x += 0.01) {
-      text.write('a');
-      boxes.add(Rect.fromLTWH(x, y, 0.01, 0.015));
-    }
-    text.write('\n');
-    boxes.add(Rect.zero);
-  }
-
-  line(0.08, 0.92, 0.06);
-  for (var i = 0; i < lines; i++) {
-    final y = 0.12 + i * 0.02;
-    if (singleColumn) {
-      line(0.08, 0.92, y);
-    } else {
-      line(0.08, gutterStart, y);
-      line(gutterEnd, 0.92, y);
-    }
-  }
-  line(0.495, 0.505, 0.96);
-  return PdfPageText(text.toString(), boxes);
-}
