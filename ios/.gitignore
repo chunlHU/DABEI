@@ -24,6 +24,8 @@ Flutter/app.flx
 Flutter/app.zip
 Flutter/flutter_assets/
 Flutter/flutter_export_environment.sh
+# 本机的签名设置（开发者团队编号），模板见 Flutter/Signing.xcconfig.example
+Flutter/Signing.xcconfig
 ServiceDefinitions.json
 Runner/GeneratedPluginRegistrant.*
 

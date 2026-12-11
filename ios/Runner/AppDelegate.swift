@@ -7,6 +7,8 @@ import UniformTypeIdentifiers
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private var importChannel: ImportChannelIOS?
   private var readerChannel: ReaderChannelIOS?
+  private var platformChannel: PlatformChannelIOS?
+  private var shareChannel: ShareChannelIOS?
 
   override func application(
     _ application: UIApplication,
@@ -38,9 +40,17 @@ import UniformTypeIdentifiers
       registrar.addSceneDelegate(channel)
       importChannel = channel
     }
-    // 阅读页：屏幕常亮、电量（iOS 不能用音量键翻页）
+    // 阅读页：屏幕常亮、电量、打开本 App 的系统设置（iOS 不能用音量键翻页）
     if let registrar = registry.registrar(forPlugin: "DabeiReaderChannel") {
       readerChannel = ReaderChannelIOS(messenger: registrar.messenger())
+    }
+    // 剩余空间（导入前检查）
+    if let registrar = registry.registrar(forPlugin: "DabeiPlatformChannel") {
+      platformChannel = PlatformChannelIOS(messenger: registrar.messenger())
+    }
+    // 打开网址（"我的"页的官网、反馈入口）
+    if let registrar = registry.registrar(forPlugin: "DabeiShareChannel") {
+      shareChannel = ShareChannelIOS(messenger: registrar.messenger())
     }
   }
 }
@@ -234,8 +244,9 @@ final class ImportChannelIOS: NSObject, FlutterSceneLifeCycleDelegate, UIDocumen
 
 // MARK: - 阅读页
 
-/// 阅读页的系统功能（Dart 侧见 lib/platform/reader_platform.dart）：屏幕常亮、电量。
-/// iOS 不允许 App 拦截音量键，所以没有音量键翻页。
+/// 阅读页的系统功能（Dart 侧见 lib/platform/reader_platform.dart）：屏幕常亮、电量、打开本 App 的系统设置。
+/// iOS 不允许 App 拦截音量键，所以没有音量键翻页；也没有公开的办法直接打开"朗读内容"设置，
+/// 所以没有 openTtsSettings（返回未实现，Dart 侧当作打不开）。
 final class ReaderChannelIOS {
   private let channel: FlutterMethodChannel
 
@@ -252,6 +263,8 @@ final class ReaderChannelIOS {
         let level = device.batteryLevel < 0 ? -1 : Int((device.batteryLevel * 100).rounded())
         let charging = device.batteryState == .charging || device.batteryState == .full
         result(["level": level, "charging": charging])
+      case "openAppSettings":
+        openURL(UIApplication.openSettingsURLString, result)
       default:
         result(FlutterMethodNotImplemented)
       }
@@ -259,3 +272,72 @@ final class ReaderChannelIOS {
   }
 }
 
+// MARK: - 平台信息
+
+/// 平台信息（Dart 侧见 lib/platform/platform_info.dart）：剩余空间。
+/// 跟随系统字重（systemFontWeight）还没做：返回未实现，Dart 侧在 iOS 上也不会调用。
+final class PlatformChannelIOS {
+  private let channel: FlutterMethodChannel
+
+  init(messenger: FlutterBinaryMessenger) {
+    channel = FlutterMethodChannel(name: "dabeidushu/platform", binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      switch call.method {
+      case "freeSpace":
+        result(PlatformChannelIOS.freeSpace(call.arguments as? String))
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  /// [path] 所在的存储还剩多少字节；拿不到时为 nil（Dart 侧就不检查）。
+  /// 用"重要用途可用空间"：它把系统需要时会清掉的缓存也算进去，和"设置 → 通用 → iPhone 存储空间"
+  /// 看到的接近；只看 volumeAvailableCapacity 会比实际能用的小很多，容易误报空间不够。
+  /// TODO(iOS): 上架前要在隐私清单（PrivacyInfo.xcprivacy）里声明用了磁盘空间 API，理由 E174.1。
+  private static func freeSpace(_ path: String?) -> NSNumber? {
+    guard let path = path else { return nil }
+    let values = try? URL(fileURLWithPath: path).resourceValues(
+      forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+    guard let bytes = values?.volumeAvailableCapacityForImportantUsage else { return nil }
+    return NSNumber(value: bytes)
+  }
+}
+
+// MARK: - 保存和分享
+
+/// 保存和分享（Dart 侧见 lib/platform/share_channel.dart）：现在只有打开网址。
+/// 保存文件、系统分享面板、翻译还没做（TODO(iOS)），Dart 侧在 iOS 上不会调用它们。
+final class ShareChannelIOS {
+  private let channel: FlutterMethodChannel
+
+  init(messenger: FlutterBinaryMessenger) {
+    channel = FlutterMethodChannel(name: "dabeidushu/share", binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      switch call.method {
+      case "openUrl":
+        let url = (call.arguments as? [String: Any])?["url"] as? String ?? ""
+        // 和安卓一样只开 https，不让电话、自定义协议之类的地址从这里打开
+        if url.hasPrefix("https://") {
+          openURL(url, result)
+        } else {
+          result(false)
+        }
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+}
+
+/// 交给系统打开一个地址（网页用 Safari，或接管这个链接的 App；设置页用"设置"），
+/// 打开了没有回给 Dart。
+private func openURL(_ string: String, _ result: @escaping FlutterResult) {
+  guard let url = URL(string: string) else {
+    result(false)
+    return
+  }
+  UIApplication.shared.open(url, options: [:]) { ok in
+    result(ok)
+  }
+}

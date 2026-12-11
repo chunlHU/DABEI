@@ -2,12 +2,17 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
-/// 保存和分享（安卓侧见 ShareChannel.kt）：图片存进相册，文件存进"下载"，再用系统分享发给微信等。
-/// 安卓 10 以前的系统和 iOS 暂不支持（TODO(iOS)：iOS 用分享面板）。
+/// 保存和分享（安卓侧见 ShareChannel.kt，iOS 见 ios/Runner/AppDelegate.swift）：
+/// 图片存进相册，文件存进"下载"，再用系统分享发给微信等。
+/// 安卓 10 以前的系统暂不支持；iOS 现在只能打开网址（TODO(iOS)：保存、分享、翻译用系统分享面板）。
 abstract final class SharePlatform {
   static const _ch = MethodChannel('dabeidushu/share');
 
+  /// 保存、分享、翻译：只有安卓
   static bool get supported => Platform.isAndroid;
+
+  /// 打开网址：安卓和 iOS 都有
+  static bool get _canOpenUrl => Platform.isAndroid || Platform.isIOS;
 
   /// 存一个文件；返回 content:// 地址，存不了返回 null
   static Future<String?> save(
@@ -36,9 +41,10 @@ abstract final class SharePlatform {
         false;
   }
 
-  /// 用浏览器打开一个 https 地址（下载新版本的安装包）；打不开时返回 false
+  /// 用浏览器（或接管这个链接的 App）打开一个 https 地址：下载新版本的安装包、"我的"页的官网和反馈入口。
+  /// 打不开时返回 false
   static Future<bool> openUrl(String url) async {
-    if (!supported || !url.startsWith('https://')) return false;
+    if (!_canOpenUrl || !url.startsWith('https://')) return false;
     return await _ch.invokeMethod<bool>('openUrl', {'url': url}) ?? false;
   }
 

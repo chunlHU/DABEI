@@ -2,14 +2,14 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
-/// 平台相关的信息（Android 实现见 android/app/src/main/kotlin/.../MainActivity.kt）。
+/// 平台相关的信息（Android 实现见 android/app/src/main/kotlin/.../MainActivity.kt，
+/// iOS 见 ios/Runner/AppDelegate.swift）。
 abstract final class PlatformInfo {
   static const _channel = MethodChannel('dabeidushu/platform');
 
   /// [path] 所在的存储还剩多少字节（导入前检查空间）；拿不到时为 null（不检查）。
-  // TODO(iOS): iOS 实现（volumeAvailableCapacityForImportantUsage）。
   static Future<int?> freeSpace(String path) async {
-    if (!Platform.isAndroid) return null;
+    if (!Platform.isAndroid && !Platform.isIOS) return null;
     try {
       return await _channel.invokeMethod<int>('freeSpace', path);
     } on PlatformException {

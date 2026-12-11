@@ -1,0 +1,8 @@
+// 本机的 iOS 签名设置：复制成同一文件夹里的 Signing.xcconfig，填上自己的开发者团队编号（10 位字母数字）。
+// Signing.xcconfig 已在 ios/.gitignore 里，不会被提交：仓库公开，不放任何人的团队编号。
+//
+// tools/install_ios.sh 第一次运行时，会从钥匙串里的开发证书（Apple Development）找出团队编号并自动写好；
+// 找不到或者有几个团队时，再照这个文件手动写。团队编号在钥匙串访问里打开开发证书，"组织单位"一项就是。
+//
+// 不要在 Xcode 的 Signing & Capabilities 里选 Team：那会把团队编号写进 project.pbxproj。
+DEVELOPMENT_TEAM = XXXXXXXXXX

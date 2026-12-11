@@ -127,15 +127,74 @@ bash tools/build_release_apk.sh
 `build/release/` 里会有安装包、校验值和 `version.json`（`tools/write_version_json.sh` 生成）。
 上传时先传安装包，**最后**再传 `version.json`；顺序反了的话，用户可能收到更新提示却下载不到安装包。
 
+### 只改了 iOS 的版本
+
+版本号照样改大（安卓和 iOS 共用一个版本号，iOS 的版本和构建号也取自 `pubspec.yaml`），
+但 `tools/release_notes.txt` 不改：它会显示在安卓用户的更新提示里。改动写进 `CHANGELOG.md` 这一版的"iOS"一节，
+这一版不打标签，安卓用户也就不会收到没有变化的更新。下一个有安卓改动的版本照常写更新说明、发版。
+
 ## iOS
 
+iOS 版还在适配，部分功能（备份恢复、导出笔记、翻译等）暂时只有安卓有。
+
+需要一台 Apple 芯片的 Mac，Xcode 要支持手机上的 iOS 版本（比如 iOS 27.2 要 Xcode 27.2，它要求 macOS 26.6 及以上）。
+插件由 Swift Package Manager 管理，不需要 CocoaPods，也不用 `pod install`。
+
+### 第一次准备：Mac
+
+1. 从 App Store 装 Xcode，打开一次让它装好组件，再运行：
+
+   ```bash
+   sudo xcode-select -s /Applications/Xcode.app
+   ```
+
+   ```bash
+   sudo xcodebuild -runFirstLaunch
+   ```
+
+2. Xcode → Settings → Accounts，登录 Apple ID（免费的也可以，限制见下面）；
+   选中账号 → Manage Certificates → 左下角 + → Apple Development，生成开发证书。
+3. `flutter doctor -v`，Xcode 一项没有报错。
+4. 签名：开发者团队编号只放在本机的 `ios/Flutter/Signing.xcconfig`（已在 `.gitignore` 里，不提交）。
+   `tools/install_ios.sh` 第一次运行时会从开发证书里找出团队编号自动写好；有几个团队时照
+   `ios/Flutter/Signing.xcconfig.example` 手动写。
+   **不要在 Xcode 的 Signing & Capabilities 里选 Team**，那会把团队编号写进 `project.pbxproj`。
+5. 用 Xcode 打开工程时，如果提示 "Update to recommended settings" 或者转换工程格式，先不要接受：
+   它会大面积改动工程文件，要单独评估。
+
+### 第一次准备：iPhone
+
+1. 用数据线连上 Mac，手机解锁，提示"要信任此电脑吗"时点信任。
+2. 打开开发者模式：设置 → 隐私与安全性 → 开发者模式（手机连过一次 Xcode 后才出现），打开后手机会重启。
+   第一次连时可以打开 Xcode → Window → Devices and Simulators，等它把这台手机准备好。
+3. 用免费 Apple ID 第一次装好后，要在 设置 → 通用 → VPN 与设备管理 里信任你的开发者，App 才能打开。
+4. 可选：在 Devices and Simulators 里选中手机，勾上 "Connect via network"，以后同一个 Wi-Fi 下不插线也能装。
+
+### 装到手机上
+
 ```bash
-cd ios && pod install && cd ..
-open ios/Runner.xcworkspace
+bash tools/install_ios.sh
 ```
 
-在 Xcode 里选 Runner → Signing & Capabilities，选你自己的开发者团队（Team），再连上 iPhone 运行。
-仓库里不包含任何开发者团队编号。iOS 版还在适配，部分功能（备份恢复、导出笔记、翻译等）暂时只有安卓有。
+编译 Release 版并覆盖安装，**保留手机里的书和设置**；失败就停下并说明原因，绝不卸载。
+连着几台设备时，在后面加设备名（运行后会列出来）。它会让 Xcode 自动生成、续签描述文件，
+免费 Apple ID 装的 App 7 天后打不开时，再运行一次就好，数据还在。
+
+### 调试
+
+- 改界面：`flutter run` 跑在模拟器上（可以热重载）。
+- 真机用 Release 版（上面的脚本），量性能用 `flutter run --profile`。
+  较新的 iOS 限制了调试版需要的即时编译，真机上跑 Debug 版可能卡住或闪退。
+- 日志：`flutter logs`，或者 Mac 上的"控制台"App 里选中手机。
+  闪退报告在手机的 设置 → 隐私与安全性 → 分析与改进 → 分析数据，名字以 `Runner` 开头。
+- 测试书：用 `tools/gen_test_books.py` 生成，隔空投送到手机，在"文件"App 里点开，选"大备读书"导入。
+
+### 免费 Apple ID 的限制
+
+- 装的 App 7 天后打不开，重新运行 `tools/install_ios.sh` 即可，数据还在。
+- 最多同时装 3 个自己签名的 App。
+- 换开发者团队（比如以后改用付费账号）后，系统不让覆盖安装旧团队签名的 App，只能先删掉（会清空书架和笔记）。
+  换之前先备份（iOS 的备份恢复还在适配）。
 
 ## 生成和检查脚本（`tools/`）
 
