@@ -8,6 +8,10 @@ import '../../data/providers.dart';
 /// 平板上 PDF 旁边的笔记栏：展开、折叠成一窄列小卡片、收起（只留边上一个小把手）
 enum PdfNotesMode { open, folded, closed }
 
+/// 笔记栏展开时显示什么：笔记卡片列表、白板（这本书的一块手写白板）、按目录排的大纲。
+/// 三种用的是同一份笔记
+enum PdfNotesView { cards, board, outline }
+
 /// PDF 阅读页自己的设置（所有 PDF 共用，只存本机，不同步：手机和平板各用各的）。
 /// 背景色用阅读设置里的主题（和 TXT / EPUB 同一个）。
 class PdfPrefs {
@@ -24,6 +28,7 @@ class PdfPrefs {
     this.notesMode = PdfNotesMode.open,
     this.notesModePortrait = PdfNotesMode.folded,
     this.notesPageOnly = true,
+    this.notesView = PdfNotesView.cards,
   });
 
   /// 翻页方式：false = 左右一页一页翻，true = 上下连续滚动
@@ -60,6 +65,9 @@ class PdfPrefs {
   /// 笔记栏只列当前页的笔记（翻页时跟着换）；false 列出整本书的
   final bool notesPageOnly;
 
+  /// 笔记栏显示卡片、白板还是大纲
+  final PdfNotesView notesView;
+
   static const minOpacity = 0.3;
   static const minNotesRatio = 0.22;
   static const maxNotesRatio = 0.6;
@@ -87,6 +95,7 @@ class PdfPrefs {
     PdfNotesMode? notesMode,
     PdfNotesMode? notesModePortrait,
     bool? notesPageOnly,
+    PdfNotesView? notesView,
   }) => PdfPrefs(
     scroll: scroll ?? this.scroll,
     horizontal: horizontal ?? this.horizontal,
@@ -100,6 +109,7 @@ class PdfPrefs {
     notesMode: notesMode ?? this.notesMode,
     notesModePortrait: notesModePortrait ?? this.notesModePortrait,
     notesPageOnly: notesPageOnly ?? this.notesPageOnly,
+    notesView: notesView ?? this.notesView,
   );
 
   Map<String, Object?> toJson() => {
@@ -115,6 +125,7 @@ class PdfPrefs {
     'notesMode': notesMode.name,
     'notesModePortrait': notesModePortrait.name,
     'notesPageOnly': notesPageOnly,
+    'notesView': notesView.name,
   };
 
   factory PdfPrefs.fromJson(Map<String, Object?> j) {
@@ -142,6 +153,7 @@ class PdfPrefs {
       notesMode: mode('notesMode', d.notesMode),
       notesModePortrait: mode('notesModePortrait', d.notesModePortrait),
       notesPageOnly: b('notesPageOnly', d.notesPageOnly),
+      notesView: PdfNotesView.values.asNameMap()[j['notesView']] ?? d.notesView,
     );
   }
 }

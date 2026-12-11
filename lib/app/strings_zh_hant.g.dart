@@ -2431,6 +2431,45 @@ class StringsZhHant extends StringsZhHans {
   String get pdfNotesSide => '筆記欄';
 
   @override
+  String get pdfNotesViewOutline => '大綱';
+
+  @override
+  String get pdfNotesView => '筆記欄顯示方式';
+
+  @override
+  String get boardPen => '鋼筆';
+
+  @override
+  String get boardInkBlue => '藍色墨水';
+
+  @override
+  String get boardInkRed => '紅色墨水';
+
+  @override
+  String get boardThin => '細';
+
+  @override
+  String get boardUndo => '撤銷';
+
+  @override
+  String get boardClearConfirm => '清空白板上的全部筆跡？寫在這張筆記裡的文字會留著。';
+
+  @override
+  String get boardHint => '用筆或手指在這裡寫；用過手寫筆以後，手指只用來上下滑動';
+
+  @override
+  String get outlineBefore => '目錄之前';
+
+  @override
+  String outlinePages(int from, int to) => '第 $from–$to 頁';
+
+  @override
+  String get outlineEmpty => '這本書還沒有筆記';
+
+  @override
+  String outlineCount(int n) => '$n 張';
+
+  @override
   String get pdfNotesRight => '在右邊';
 
   @override

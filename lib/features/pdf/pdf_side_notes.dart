@@ -10,15 +10,24 @@ import '../notes/note_image.dart';
 import '../notes/note_labels.dart';
 import '../notes/note_repository.dart';
 import '../notes/notes_list.dart';
+import 'engine/pdf_engine.dart';
+import 'pdf_notes_outline.dart';
 import 'pdf_prefs.dart';
 
 /// 笔记在 PDF 的第几页（不是 PDF 上的笔记时为 null）
 int? pdfPageOfNote(Note n) => NoteAnchor.parse(n.locator)?.pdf?.page;
 
+/// 是不是白板笔记（不在哪一页上，"本页"里也一直列在最前面）
+bool isBoardNote(Note n) => NoteAnchor.parse(n.locator)?.board ?? false;
+
+/// 笔记栏"本页"里列哪些：这一页的笔记，加上白板笔记
+bool _onPage(Note n, int page) => isBoardNote(n) || pdfPageOfNote(n) == page;
+
 /// 平板上 PDF 和笔记栏左右并排。笔记栏三种样子（[PdfNotesMode]）：
 /// 展开时中间分隔线靠下约三分之一处有个左右小箭头，按住左右拖改宽度（松手后记住）；
 /// 往外滑收起，往里滑展开；折叠时是一窄列小卡片。
 /// 默认只列当前页的笔记，翻页时跟着换。
+/// 展开时顶上可以换成白板、大纲（[PdfNotesView]），三种用同一份笔记。
 class PdfNotesSplit extends StatefulWidget {
   const PdfNotesSplit({
     super.key,
@@ -33,6 +42,10 @@ class PdfNotesSplit extends StatefulWidget {
     required this.onRatio,
     required this.onPageOnly,
     required this.onOpen,
+    this.view = PdfNotesView.cards,
+    this.onView,
+    this.board,
+    this.toc = const [],
   });
 
   final Widget reader;
@@ -52,6 +65,16 @@ class PdfNotesSplit extends StatefulWidget {
 
   /// 点了一条笔记：翻到那一页并打开它
   final ValueChanged<Note> onOpen;
+
+  /// 展开时显示卡片、白板还是大纲；[onView] 为 null 时只有卡片
+  final PdfNotesView view;
+  final ValueChanged<PdfNotesView>? onView;
+
+  /// 白板模式里的白板（见 PdfBoard）
+  final Widget? board;
+
+  /// 大纲模式按它分组
+  final List<PdfTocEntry> toc;
 
   /// 折叠时那一列的宽度
   static const foldedWidth = 88.0;
@@ -111,7 +134,12 @@ class _PdfNotesSplitState extends State<PdfNotesSplit> {
           : SizedBox(
               width: width,
               child: GestureDetector(
-                onHorizontalDragEnd: _swipe,
+                // 白板上横着写字不能被当成"往外滑收起"
+                onHorizontalDragEnd:
+                    widget.mode == PdfNotesMode.open &&
+                        _view == PdfNotesView.board
+                    ? null
+                    : _swipe,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: p.surface,
@@ -190,22 +218,40 @@ class _PdfNotesSplitState extends State<PdfNotesSplit> {
     },
   );
 
+  /// 展开时显示的（没有白板时白板模式退回卡片）
+  PdfNotesView get _view => switch (widget.view) {
+    _ when widget.onView == null => PdfNotesView.cards,
+    PdfNotesView.board when widget.board == null => PdfNotesView.cards,
+    final v => v,
+  };
+
   Widget _openPanel(BuildContext context) {
     final p = context.palette;
+    final view = _view;
+    final onView = widget.onView;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 8, 0),
+          padding: EdgeInsets.fromLTRB(onView == null ? 20 : 12, 10, 4, 0),
           child: Row(
             children: [
               Expanded(
-                child: Text(
-                  S.notesOfBook,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
+                child: onView == null
+                    ? Text(
+                        S.notesOfBook,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      )
+                    : Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: _ViewSwitch(
+                          view: view,
+                          board: widget.board != null,
+                          onView: onView,
+                        ),
+                      ),
               ),
               IconButton(
                 tooltip: S.pdfNotesFold,
@@ -226,39 +272,142 @@ class _PdfNotesSplitState extends State<PdfNotesSplit> {
             ],
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
-          child: Row(
-            children: [
-              for (final (only, label) in [
-                (true, '${S.pdfNotesPage} · ${S.pdfPageN(widget.page + 1)}'),
-                (false, S.pdfNotesAll),
-              ])
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(label),
-                    selected: widget.pageOnly == only,
-                    showCheckmark: false,
-                    visualDensity: VisualDensity.compact,
-                    onSelected: (_) => widget.onPageOnly(only),
+        if (view == PdfNotesView.board)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(color: p.hairline, width: hairlineWidth),
                   ),
                 ),
-            ],
+                child: widget.board,
+              ),
+            ),
+          )
+        else if (view == PdfNotesView.outline)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: PdfNotesOutline(
+                bookId: widget.bookId,
+                toc: widget.toc,
+                page: widget.page,
+                onOpen: widget.onOpen,
+              ),
+            ),
+          )
+        else ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
+            child: Row(
+              children: [
+                for (final (only, label) in [
+                  (true, '${S.pdfNotesPage} · ${S.pdfPageN(widget.page + 1)}'),
+                  (false, S.pdfNotesAll),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(label),
+                      selected: widget.pageOnly == only,
+                      showCheckmark: false,
+                      visualDensity: VisualDensity.compact,
+                      onSelected: (_) => widget.onPageOnly(only),
+                    ),
+                  ),
+              ],
+            ),
           ),
-        ),
-        Expanded(
-          child: NotesList(
-            bookId: widget.bookId,
-            showMeta: true,
-            where: widget.pageOnly
-                ? (n) => pdfPageOfNote(n) == widget.page
-                : null,
-            emptyText: widget.pageOnly ? S.pdfNotesPageEmpty : null,
-            onOpen: (item) => widget.onOpen(item.note),
+          Expanded(
+            child: NotesList(
+              bookId: widget.bookId,
+              showMeta: true,
+              where: widget.pageOnly ? (n) => _onPage(n, widget.page) : null,
+              emptyText: widget.pageOnly ? S.pdfNotesPageEmpty : null,
+              onOpen: (item) => widget.onOpen(item.note),
+            ),
           ),
-        ),
+        ],
       ],
+    );
+  }
+}
+
+/// 卡片 / 白板 / 大纲：笔记栏顶上的三段切换
+class _ViewSwitch extends StatelessWidget {
+  const _ViewSwitch({
+    required this.view,
+    required this.board,
+    required this.onView,
+  });
+
+  final PdfNotesView view;
+  final bool board;
+  final ValueChanged<PdfNotesView> onView;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final items = [
+      (PdfNotesView.cards, S.pdfNotesViewCards),
+      if (board) (PdfNotesView.board, S.pdfNotesViewBoard),
+      (PdfNotesView.outline, S.pdfNotesViewOutline),
+    ];
+    return Semantics(
+      label: S.pdfNotesView,
+      container: true,
+      child: Container(
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(
+          color: p.raised,
+          borderRadius: BorderRadius.circular(9),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (v, label) in items)
+              Semantics(
+                button: true,
+                selected: v == view,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onView(v),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: v == view ? p.surface : null,
+                      borderRadius: BorderRadius.circular(7),
+                      boxShadow: v == view
+                          ? [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.08),
+                                blurRadius: 2,
+                                offset: const Offset(0, 1),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: v == view
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                        color: v == view ? p.ink : p.inkSoft,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -442,8 +591,7 @@ class _FoldedNotesState extends ConsumerState<_FoldedNotes> {
             builder: (context, snap) {
               final notes = [
                 for (final i in snap.data ?? const <NoteWithBook>[])
-                  if (!widget.pageOnly || pdfPageOfNote(i.note) == widget.page)
-                    i.note,
+                  if (!widget.pageOnly || _onPage(i.note, widget.page)) i.note,
               ];
               if (notes.isEmpty) {
                 return Padding(

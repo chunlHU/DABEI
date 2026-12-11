@@ -2797,6 +2797,74 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get pdfNotesSide => 'Notes column';
 
   @override
+  String get pdfNotesViewCards => 'Cards';
+
+  @override
+  String get pdfNotesViewBoard => 'Board';
+
+  @override
+  String get pdfNotesViewOutline => 'Outline';
+
+  @override
+  String get pdfNotesView => 'Notes column view';
+
+  @override
+  String get boardPen => 'Pen';
+
+  @override
+  String get boardEraser => 'Eraser';
+
+  @override
+  String get boardInkBlack => 'Black ink';
+
+  @override
+  String get boardInkBlue => 'Blue ink';
+
+  @override
+  String get boardInkRed => 'Red ink';
+
+  @override
+  String get boardThin => 'Fine';
+
+  @override
+  String get boardMedium => 'Medium';
+
+  @override
+  String get boardThick => 'Broad';
+
+  @override
+  String get boardUndo => 'Undo';
+
+  @override
+  String get boardRedo => 'Redo';
+
+  @override
+  String get boardClear => 'Clear board';
+
+  @override
+  String get boardClearConfirm =>
+      'Clear everything written on the board? Text typed into this note is kept.';
+
+  @override
+  String get boardClearOk => 'Clear';
+
+  @override
+  String get boardHint =>
+      'Write here with a pen or your finger. Once a stylus has been used, fingers only scroll';
+
+  @override
+  String get outlineBefore => 'Before the contents';
+
+  @override
+  String outlinePages(int from, int to) => 'Pages $from–$to';
+
+  @override
+  String get outlineEmpty => 'No notes in this book yet';
+
+  @override
+  String outlineCount(int n) => n == 1 ? '1 note' : '$n notes';
+
+  @override
   String get pdfNotesRight => 'Right';
 
   @override

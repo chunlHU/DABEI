@@ -9,11 +9,15 @@ import 'package:dabeidushu/data/book_repository.dart';
 import 'package:dabeidushu/data/database.dart';
 import 'package:dabeidushu/features/ai/ai_chat_sheet.dart';
 import 'package:dabeidushu/features/bookshelf/import/import_service.dart';
+import 'package:dabeidushu/features/notes/note_card.dart';
 import 'package:dabeidushu/features/notes/note_repository.dart';
 import 'package:dabeidushu/features/pdf/engine/pdf_engine.dart';
+import 'package:dabeidushu/features/pdf/pdf_board.dart';
+import 'package:dabeidushu/features/pdf/pdf_notes_outline.dart';
 import 'package:dabeidushu/features/pdf/pdf_prefs.dart';
 import 'package:dabeidushu/features/pdf/pdf_reader_view.dart';
 import 'package:dabeidushu/features/pdf/pdf_surface.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -489,7 +493,7 @@ void main() {
           ProviderScope.containerOf(tester.element(find.byType(PdfReaderView)))
               .read(pdfPrefsProvider);
 
-      expect(find.text(S.notesOfBook), findsOneWidget);
+      expect(find.text(S.pdfNotesViewCards), findsOneWidget);
       expect(find.textContaining('第一页的想法'), findsOneWidget);
       expect(find.textContaining('第二页的想法'), findsNothing);
 
@@ -517,7 +521,7 @@ void main() {
       await tester.tap(find.byTooltip(S.pdfNotesFold));
       await settle(tester);
       expect(prefs().notesMode, PdfNotesMode.folded);
-      expect(find.text(S.notesOfBook), findsNothing);
+      expect(find.text(S.pdfNotesViewCards), findsNothing);
       expect(find.text('P1'), findsOneWidget);
       // 往外（右）滑收起，只剩边上的小把手；点一下展开
       await tester.fling(find.text('P1'), const Offset(200, 0), 1000);
@@ -526,7 +530,226 @@ void main() {
       await tester.tap(find.bySemanticsLabel(S.pdfNotesExpand));
       await settle(tester);
       expect(prefs().notesMode, PdfNotesMode.open);
-      expect(find.text(S.notesOfBook), findsOneWidget);
+      expect(find.text(S.pdfNotesViewCards), findsOneWidget);
+      await app.unmount(tester);
+      await settle(tester);
+    });
+
+    testWidgets('平板白板：手写笔写字自动存成"白板"笔记；用过笔后手指只滑动；橡皮、撤销；卡片里一直在最前面，点它回到白板', (
+      tester,
+    ) async {
+      final engine = FakePdfEngine(pages: 3);
+      debugTabletLayout = true;
+      resetBoardStylus();
+      addTearDown(() {
+        debugTabletLayout = false;
+        resetBoardStylus();
+      });
+      tester.view.physicalSize = const Size(2400, 1600);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      await app.addBook('p', '说明书', format: 'pdf');
+      await NoteRepository(app.db, app.paths).add(
+        bookId: 'p',
+        kind: NoteKind.text,
+        anchor: NoteAnchor.pdfRegion(
+          1,
+          const Rect.fromLTRB(0.1, 0.1, 0.5, 0.2),
+        ),
+        quote: '',
+        body: '第二页的想法',
+      );
+      final book = await app.db.select(app.db.books).getSingle();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...app.overrides,
+            pdfEngineOpenerProvider.overrideWithValue(engine.opener()),
+          ],
+          child: MaterialApp(home: PdfReaderView(book: book)),
+        ),
+      );
+      await settle(tester, 8);
+      PdfPrefs prefs() =>
+          ProviderScope.containerOf(tester.element(find.byType(PdfReaderView)))
+              .read(pdfPrefsProvider);
+
+      await tester.tap(find.text(S.pdfNotesViewBoard));
+      await settle(tester);
+      expect(prefs().notesView, PdfNotesView.board);
+      expect(find.text(S.boardHint), findsOneWidget);
+      PdfBoardState board() => tester.state(find.byType(PdfBoard));
+      Finder inBoard(String label) => find.descendant(
+        of: find.byType(PdfBoard),
+        matching: find.bySemanticsLabel(label),
+      );
+
+      // 手写笔横着写一笔（不能被当成"往外滑收起笔记栏"）
+      final r = tester.getRect(find.byType(PdfBoard));
+      final start = Offset(r.left + 120, r.top + 120);
+      final pen = await tester.startGesture(
+        start,
+        kind: PointerDeviceKind.stylus,
+      );
+      for (var i = 1; i <= 10; i++) {
+        await pen.moveTo(start + Offset(i * 15.0, i * 2.0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await pen.up();
+      await tester.pump();
+      expect(board().strokes, hasLength(1));
+      expect(board().strokes.single.isPen, isTrue);
+      expect(prefs().notesMode, PdfNotesMode.open);
+      // 停笔一会儿自动存
+      await tester.pump(PdfBoard.saveDelay);
+      await settle(tester, 10);
+
+      var notes = (await app.db.select(app.db.notes).get())
+          .where((n) => n.deletedAt == null)
+          .toList();
+      final boardNote = notes.singleWhere((n) => n.anchor!.board);
+      expect(boardNote.tagList, ['白板']);
+      expect(boardNote.color, 'slate');
+      expect(
+        File(app.paths.abs(NoteRepository.imagePathFor(boardNote.id)))
+            .existsSync(),
+        isTrue,
+      );
+      final mark = (await app.db.select(app.db.marks).get()).single;
+      expect(mark.style, 'ink');
+      expect((jsonDecode(mark.locator) as Map)['t'], 'board');
+      expect(mark.noteId, boardNote.id);
+
+      // 用过手写笔：手指拖动只滑动，不写字
+      final finger = await tester.startGesture(start + const Offset(0, 200));
+      await finger.moveBy(const Offset(80, -40));
+      await finger.up();
+      await tester.pump();
+      expect(board().strokes, hasLength(1));
+
+      // 橡皮擦掉，再撤销回来
+      await tester.tap(inBoard(S.boardEraser));
+      await tester.pump();
+      final eraser = await tester.startGesture(
+        start + const Offset(75, 10),
+        kind: PointerDeviceKind.stylus,
+      );
+      await eraser.moveBy(const Offset(2, 0));
+      await eraser.up();
+      await tester.pump();
+      expect(board().strokes, isEmpty);
+      await tester.tap(inBoard(S.boardUndo));
+      await tester.pump();
+      expect(board().strokes, hasLength(1));
+      // 停笔一会儿自动存
+      await tester.pump(PdfBoard.saveDelay);
+      await settle(tester, 10);
+
+      // 卡片模式：在第 2 页的"本页"里，白板笔记也在，而且在最前面
+      await tester.tap(find.text(S.pdfNotesViewCards));
+      await settle(tester);
+      final reader = tester.getRect(find.byType(PdfPageLayer).first);
+      await tester.tapAt(Offset(reader.right - 20, reader.center.dy));
+      await settle(tester);
+      await tester.pumpAndSettle();
+      final cards = tester
+          .widgetList<NoteCard>(find.byType(NoteCard))
+          .map((c) => c.note.anchor!.board)
+          .toList();
+      expect(cards, [true, false]);
+      // 点白板卡片：回到白板模式
+      await tester.tap(find.byType(NoteCard).first);
+      await settle(tester);
+      expect(prefs().notesView, PdfNotesView.board);
+      expect(find.byType(PdfBoard), findsOneWidget);
+      expect(board().strokes, hasLength(1));
+
+      // 白板擦干净：没写字的白板笔记一起删掉
+      await tester.tap(inBoard(S.boardClear));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(S.boardClearOk));
+      await tester.pumpAndSettle();
+      // 停笔一会儿自动存
+      await tester.pump(PdfBoard.saveDelay);
+      await settle(tester, 10);
+      notes = (await app.db.select(app.db.notes).get())
+          .where((n) => n.deletedAt == null)
+          .toList();
+      expect(notes.where((n) => n.anchor!.board), isEmpty);
+      expect(notes, hasLength(1));
+      await app.unmount(tester);
+      await settle(tester);
+    });
+
+    testWidgets('平板大纲：按目录分组，卡片一样高；点标题折叠，点卡片翻到那一页', (tester) async {
+      final engine = FakePdfEngine(
+        pages: 6,
+        toc: const [
+          PdfTocEntry('第一章 起', 1, 0),
+          PdfTocEntry('一节', 2, 1),
+          PdfTocEntry('第二章 承', 1, 3),
+          PdfTocEntry('没有笔记的一章', 1, 5),
+        ],
+      );
+      debugTabletLayout = true;
+      addTearDown(() => debugTabletLayout = false);
+      tester.view.physicalSize = const Size(2400, 1600);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      await app.addBook('p', '说明书', format: 'pdf');
+      final repo = NoteRepository(app.db, app.paths);
+      for (final (page, body) in [
+        (1, '一节里短短一句'),
+        (2, '一节里很长很长的一段想法，' * 6),
+        (4, '第二章的想法'),
+      ]) {
+        await repo.add(
+          bookId: 'p',
+          kind: NoteKind.text,
+          anchor: NoteAnchor.pdfRegion(
+            page,
+            const Rect.fromLTRB(0.1, 0.1, 0.5, 0.2),
+          ),
+          quote: '',
+          body: body,
+        );
+      }
+      final book = await app.db.select(app.db.books).getSingle();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...app.overrides,
+            pdfEngineOpenerProvider.overrideWithValue(engine.opener()),
+          ],
+          child: MaterialApp(home: PdfReaderView(book: book)),
+        ),
+      );
+      await settle(tester, 8);
+      await tester.tap(find.text(S.pdfNotesViewOutline));
+      await settle(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text('第一章 起'), findsOneWidget);
+      expect(find.text('一节'), findsOneWidget);
+      expect(find.text('第二章 承'), findsOneWidget);
+      expect(find.text('没有笔记的一章'), findsNothing);
+      expect(find.text(S.outlineCount(2)), findsNWidgets(2));
+      final heights = {
+        for (final e in find.byType(OutlineNoteCard).evaluate())
+          tester.getSize(find.byWidget(e.widget)).height,
+      };
+      expect(heights, hasLength(1));
+
+      // 点"一节"折叠：下面两张卡片收起来
+      await tester.tap(find.text('一节'));
+      await tester.pumpAndSettle();
+      expect(find.byType(OutlineNoteCard), findsOneWidget);
+
+      // 点第二章的卡片：翻到第 5 页
+      await tester.tap(find.byType(OutlineNoteCard));
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('5 / 6'), findsOneWidget);
       await app.unmount(tester);
       await settle(tester);
     });

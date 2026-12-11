@@ -1,7 +1,12 @@
+import 'dart:convert';
+
+import 'package:dabeidushu/data/database.dart';
 import 'package:dabeidushu/features/ai/ai_transcribe.dart';
+import 'package:dabeidushu/features/notes/note_repository.dart';
 import 'package:dabeidushu/features/notes/paper_meta.dart';
 import 'package:dabeidushu/features/pdf/engine/pdf_engine.dart';
 import 'package:dabeidushu/features/pdf/pdf_ink.dart';
+import 'package:dabeidushu/features/pdf/pdf_notes_outline.dart';
 import 'package:dabeidushu/features/pdf/pdf_paper_meta.dart';
 import 'package:dabeidushu/features/pdf/pdf_prefs.dart';
 import 'package:dabeidushu/features/pdf/pdf_side_notes.dart';
@@ -296,6 +301,119 @@ ER  -
       // 180 宽 × 2 = 360：左边正好是固定段的左边
       expect(m.getTranslation().x, -180);
       expect(m.getTranslation().y, -100);
+    });
+  });
+
+  group('笔记栏的白板和大纲', () {
+    Note note(String id, int page, {bool board = false}) => Note(
+      id: id,
+      bookId: 'b',
+      kind: 'text',
+      locator: jsonEncode(
+        (board
+                ? NoteAnchor.pdfBoard()
+                : NoteAnchor.pdfRegion(page, const Rect.fromLTRB(0, 0, 1, 1)))
+            .toJson(),
+      ),
+      quote: '',
+      tags: '[]',
+      createdAt: 0,
+      updatedAt: 0,
+    );
+
+    test('钢笔的笔压跟着存；旧笔迹没有笔压时照旧是固定粗细', () {
+      const pen = InkStroke(
+        Color(0xFF222222),
+        0.007,
+        [Offset(0.1, 0.2), Offset(0.3, 1.8)],
+        [0.25, 0.8],
+      );
+      final back = InkStroke.fromJson(pen.toJson())!;
+      expect(back.isPen, isTrue);
+      expect(back.pressures, [0.25, 0.8]);
+      // 白板往下超过一个宽度的坐标也存得下
+      expect(back.points.last.dy, closeTo(1.8, 1e-4));
+      final old = InkStroke.fromJson({
+        'c': 0xFF000000,
+        'w': 40,
+        'p': [1000, 1000, 2000, 2000],
+      })!;
+      expect(old.isPen, isFalse);
+      // 笔压的个数对不上（数据坏了）就当作没有
+      final bad = InkStroke.fromJson({
+        ...pen.toJson(),
+        'q': [50],
+      })!;
+      expect(bad.isPen, isFalse);
+      expect(penScale(0), penThin);
+      expect(penScale(1), penThick);
+      expect(boardBottom([pen]), closeTo(1.8, 1e-4));
+      expect(boardBottom(const []), 0);
+    });
+
+    test('白板笔记的位置：带白板标记，记成第 1 页，排在本书笔记最前面', () {
+      final a = NoteAnchor.fromJson(NoteAnchor.pdfBoard().toJson())!;
+      expect(a.board, isTrue);
+      expect(a.pdf!.page, 0);
+      final page1 = NoteAnchor.pdfRegion(0, const Rect.fromLTRB(0, 0, 1, 1));
+      expect(page1.board, isFalse);
+      expect(a.sortKey.$2, lessThan(page1.sortKey.$2));
+      expect(isBoardNote(note('x', 0, board: true)), isTrue);
+      expect(isBoardNote(note('y', 0)), isFalse);
+    });
+
+    test('笔记栏显示方式记住；读不懂的值用卡片', () {
+      const d = PdfPrefs();
+      expect(d.notesView, PdfNotesView.cards);
+      final back = PdfPrefs.fromJson(
+        d.copyWith(notesView: PdfNotesView.outline).toJson(),
+      );
+      expect(back.notesView, PdfNotesView.outline);
+      expect(
+        PdfPrefs.fromJson(const {'notesView': 'x'}).notesView,
+        PdfNotesView.cards,
+      );
+    });
+
+    test('大纲：笔记归到开始页不在它后面的最深那一节；没笔记的节不显示；目录前的单独一组', () {
+      const toc = [
+        PdfTocEntry('第一章', 1, 2),
+        PdfTocEntry('1.1', 2, 3),
+        PdfTocEntry('1.2', 2, 6),
+        PdfTocEntry('第二章', 1, 10),
+        PdfTocEntry('2.1', 2, 12),
+        PdfTocEntry('第三章', 1, 20),
+      ];
+      final groups = groupNotesByOutline(toc, [
+        note('封面', 0),
+        note('章首', 2),
+        note('小节', 4),
+        note('又一条', 5),
+        note('二章', 11),
+        note('二一', 15),
+      ]);
+      expect([for (final g in groups) g.title], [null, '第一章', '第二章']);
+      expect(groups.first.notes.single.id, '封面');
+      final ch1 = groups[1];
+      expect(ch1.notes.single.id, '章首');
+      // 1.2 没有笔记：不显示
+      expect([for (final c in ch1.children) c.title], ['1.1']);
+      expect([for (final n in ch1.children.single.notes) n.id], ['小节', '又一条']);
+      expect(ch1.count, 3);
+      expect(groups[2].notes.single.id, '二章');
+      expect(groups[2].children.single.notes.single.id, '二一');
+      expect(groups[2].tocIndex, 3);
+    });
+
+    test('大纲：没有目录时每 10 页一组', () {
+      final groups = groupNotesByOutline(const [], [
+        note('a', 0),
+        note('b', 9),
+        note('c', 10),
+        note('d', 31),
+      ]);
+      expect([for (final g in groups) g.pages], [(1, 10), (11, 20), (31, 40)]);
+      expect([for (final g in groups) g.count], [2, 1, 1]);
     });
   });
 }

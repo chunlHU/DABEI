@@ -33,6 +33,7 @@ import '../reader/reader_system.dart';
 import '../settings/reader_settings.dart';
 import '../stats/reading_stats.dart';
 import 'engine/pdf_engine.dart';
+import 'pdf_board.dart';
 import 'pdf_ink.dart';
 import 'pdf_note_store.dart';
 import 'pdf_paper_meta.dart';
@@ -514,7 +515,10 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
     _decor.boxes.clear();
     for (final n in notes) {
       final a = n.anchor?.pdf;
-      if (a == null || n.tagList.contains(doodleNoteTag)) continue;
+      // 涂鸦是整页的、白板不在页面上：都不画框
+      if (a == null || n.tagList.contains(doodleNoteTag) || isBoardNote(n)) {
+        continue;
+      }
       (_decor.boxes[a.page] ??= []).add(
         PdfBox(
           n.id,
@@ -543,8 +547,9 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
     if (_repaired || engine == null) return;
     _repaired = true;
     final ink = await _store.loadInk();
+    final board = await _store.loadBoard();
     if (!mounted) return;
-    await _store.repairImages(engine, _notes, ink);
+    await _store.repairImages(engine, _notes, ink, board: board);
   }
 
   /// 涂鸦（划线表）变了：别处删了涂鸦笔记、同步来了另一台手机的涂鸦。正在改的页不动
@@ -607,7 +612,8 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
     await showNoteSheet(
       context,
       note,
-      extractText: hasText && !note.tagList.contains(doodleNoteTag)
+      extractText:
+          hasText && !note.tagList.contains(doodleNoteTag) && !isBoardNote(note)
           ? () async => (await _pageText(a.page))?.textIn(a.rect)
           : null,
     );
@@ -928,7 +934,30 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
         ),
         onRatio: (r) => _changePrefs((x) => x.copyWith(notesRatio: r)),
         onPageOnly: (v) => _changePrefs((x) => x.copyWith(notesPageOnly: v)),
+        view: prefs.notesView,
+        onView: (v) => _changePrefs((x) => x.copyWith(notesView: v)),
+        board: PdfBoard(
+          key: ValueKey('board-$_bookId'),
+          load: _store.loadBoard,
+          save: _store.saveBoard,
+        ),
+        toc: _toc,
         onOpen: (n) {
+          if (isBoardNote(n)) {
+            // 白板笔记：展开笔记栏、换到白板模式接着写
+            _changePrefs(
+              (x) => portrait
+                  ? x.copyWith(
+                      notesView: PdfNotesView.board,
+                      notesModePortrait: PdfNotesMode.open,
+                    )
+                  : x.copyWith(
+                      notesView: PdfNotesView.board,
+                      notesMode: PdfNotesMode.open,
+                    ),
+            );
+            return;
+          }
           // 点一下：翻到那一页，再打开这条笔记
           _jumpToNote(n);
           unawaited(_openNote(n));
