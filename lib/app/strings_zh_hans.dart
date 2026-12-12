@@ -907,6 +907,18 @@ class StringsZhHans {
   String get bookInfoNever => '还没打开过';
   String get bookInfoProgress => '进度';
   String get bookInfoDone => '读完';
+  String get shelfMore => '更多';
+  String get shelfMoreOneOnly => '只选一本书时可以看';
+  String get bookExport => '导出';
+  String get bookShare => '分享';
+  String bookExported(int n, int skipped) =>
+      '已导出 $n 本书${skipped > 0 ? '（$skipped 本在这台手机上没有文件，已跳过）' : ''}';
+  String get bookExportFailed => '没能导出，换一个文件夹再试试';
+  String get bookShareFailed => '没能分享，请稍后再试';
+  String get bookSharePacking => '正在打包……';
+  String bookShareZipName(int n) => '大备读书-$n本书';
+  String get bookFilesNone => '选中的书在这台手机上没有文件（纸质书或来自其他设备），不能导出、分享';
+  String bookFilesSkipped(int n) => '$n 本书在这台手机上没有文件，已跳过';
   // 我的形象
   String get profileTitle => '我的形象';
   String get profileNoName => '给自己起个昵称';

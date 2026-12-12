@@ -69,4 +69,45 @@ abstract final class SharePlatform {
       'title': ?title,
     });
   }
+
+  /// 分享一个本地文件（[path] 是 App 自己的文件）。
+  /// 安卓：文件要放在缓存目录的 share/ 文件夹里，经 SharedFileProvider 交给对方 App（不另存一份到"下载"）；
+  /// iOS：和 [share] 一样，面板关掉后才返回。
+  static Future<void> shareFile(
+    String path, {
+    required String mime,
+    String? title,
+  }) async {
+    if (!supported) return;
+    if (Platform.isIOS) return share(path, mime: mime, title: title);
+    await _ch.invokeMethod<void>('shareFile', {
+      'path': path,
+      'mime': mime,
+      'title': ?title,
+    });
+  }
+
+  /// 安卓：把 [files] 复制进用户用文件夹选择器选的文件夹 [tree]（content:// 地址）。
+  /// 返回复制成功了几个；重名时系统会自动在文件名后面加序号。
+  static Future<int> writeToFolder(
+    String tree,
+    List<({String path, String name, String mime})> files,
+  ) async {
+    if (!Platform.isAndroid) return 0;
+    return await _ch.invokeMethod<int>('writeToFolder', {
+          'tree': tree,
+          'files': [
+            for (final f in files)
+              {'path': f.path, 'name': f.name, 'mime': f.mime},
+          ],
+        }) ??
+        0;
+  }
+
+  /// iOS：系统的"存储到"面板，用户选一个位置把 [paths] 存过去。返回存了几个，取消时返回 null。
+  static Future<int?> exportFiles(List<String> paths) async {
+    if (!Platform.isIOS) return null;
+    final n = await _ch.invokeMethod<int>('exportFiles', {'paths': paths});
+    return n == null || n < 0 ? null : n;
+  }
 }

@@ -382,6 +382,7 @@ final class PlatformChannelIOS {
 /// - save：iOS 没有安卓那样的"下载"文件夹，只把图片（笔记卡片）存进相册；文件返回 nil，
 ///   Dart 侧在 iOS 上直接用 share 弹分享面板，由用户选"存储到文件"、微信、隔空投送等
 /// - share(uri)：系统分享面板，uri 是本地文件路径；面板关掉后才返回（Dart 侧这时再删临时文件）
+/// - exportFiles(paths)：系统的"存储到"面板，把书架里选的书存到用户选的位置
 /// - openUrl：打开 https 网址
 /// - translate：苹果自带的翻译面板（iOS 17.4 起）
 final class ShareChannelIOS {
@@ -401,6 +402,8 @@ final class ShareChannelIOS {
         }
       case "share":
         ShareChannelIOS.share(args?["uri"] as? String ?? "", result)
+      case "exportFiles":
+        ExportPicker.present(args?["paths"] as? [String] ?? [], result)
       case "translate":
         ShareChannelIOS.translate(args?["text"] as? String ?? "", result)
       case "openUrl":
@@ -463,6 +466,49 @@ final class ShareChannelIOS {
       popover.permittedArrowDirections = []
     }
     top.present(sheet, animated: true)
+  }
+}
+
+/// 导出书籍：系统的"存储到"面板（选"文件"里的位置、iCloud 云盘），把文件复制过去。
+/// 返回存了几个；取消时返回 -1，文件不在、弹不出来时返回 0。
+/// 面板的代理要有人拿着，否则一弹出来就被释放、收不到结果：放在 current 里，结束后清掉。
+private final class ExportPicker: NSObject, UIDocumentPickerDelegate {
+  private static var current: ExportPicker?
+  private let result: FlutterResult
+  private var replied = false
+
+  private init(_ result: @escaping FlutterResult) {
+    self.result = result
+  }
+
+  static func present(_ paths: [String], _ result: @escaping FlutterResult) {
+    let urls = paths.filter { FileManager.default.fileExists(atPath: $0) }
+      .map { URL(fileURLWithPath: $0) }
+    guard current == nil, !urls.isEmpty, let top = topViewController() else {
+      result(0)
+      return
+    }
+    let delegate = ExportPicker(result)
+    current = delegate
+    // asCopy：复制一份过去，App 里的书不受影响
+    let picker = UIDocumentPickerViewController(forExporting: urls, asCopy: true)
+    picker.delegate = delegate
+    top.present(picker, animated: true)
+  }
+
+  func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+    finish(urls.count)
+  }
+
+  func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+    finish(-1)
+  }
+
+  private func finish(_ n: Int) {
+    if replied { return }
+    replied = true
+    result(n)
+    ExportPicker.current = nil
   }
 }
 

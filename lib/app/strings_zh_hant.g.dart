@@ -2053,6 +2053,31 @@ class StringsZhHant extends StringsZhHans {
   String get bookInfoDone => '讀完';
 
   @override
+  String get shelfMoreOneOnly => '只選一本書時可以看';
+
+  @override
+  String get bookExport => '匯出';
+
+  @override
+  String bookExported(int n, int skipped) =>
+      '已匯出 $n 本書${skipped > 0 ? '（$skipped 本在這臺手機上沒有檔案，已跳過）' : ''}';
+
+  @override
+  String get bookExportFailed => '沒能匯出，換一個資料夾再試試';
+
+  @override
+  String get bookShareFailed => '沒能分享，請稍後再試';
+
+  @override
+  String bookShareZipName(int n) => '大備讀書-$n本書';
+
+  @override
+  String get bookFilesNone => '選中的書在這臺手機上沒有檔案（紙質書或來自其他裝置），不能匯出、分享';
+
+  @override
+  String bookFilesSkipped(int n) => '$n 本書在這臺手機上沒有檔案，已跳過';
+
+  @override
   String get profileNoName => '給自己起個暱稱';
 
   @override

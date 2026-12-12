@@ -2261,6 +2261,43 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get bookInfoDone => 'Finished';
 
   @override
+  String get shelfMore => 'More';
+
+  @override
+  String get shelfMoreOneOnly => 'Select a single book to see details';
+
+  @override
+  String get bookExport => 'Export';
+
+  @override
+  String get bookShare => 'Share';
+
+  @override
+  String bookExported(int n, int skipped) =>
+      '${n == 1 ? 'Exported 1 book' : 'Exported $n books'}'
+      '${skipped > 0 ? ' ($skipped without a file on this phone were skipped)' : ''}';
+
+  @override
+  String get bookExportFailed => 'Could not export. Try a different folder.';
+
+  @override
+  String get bookShareFailed => 'Could not share. Please try again later.';
+
+  @override
+  String get bookSharePacking => 'Packing…';
+
+  @override
+  String bookShareZipName(int n) => 'Dabei-$n-books';
+
+  @override
+  String get bookFilesNone =>
+      'The selected books have no file on this phone (paper books or books from another device), so they can’t be exported or shared.';
+
+  @override
+  String bookFilesSkipped(int n) =>
+      '$n ${n == 1 ? 'book has' : 'books have'} no file on this phone and ${n == 1 ? 'was' : 'were'} skipped';
+
+  @override
   String get profileTitle => 'My profile';
 
   @override

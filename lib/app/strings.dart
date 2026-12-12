@@ -764,6 +764,17 @@ abstract final class S {
   static String get bookInfoNever => _t.bookInfoNever;
   static String get bookInfoProgress => _t.bookInfoProgress;
   static String get bookInfoDone => _t.bookInfoDone;
+  static String get shelfMore => _t.shelfMore;
+  static String get shelfMoreOneOnly => _t.shelfMoreOneOnly;
+  static String get bookExport => _t.bookExport;
+  static String get bookShare => _t.bookShare;
+  static String bookExported(int n, int skipped) => _t.bookExported(n, skipped);
+  static String get bookExportFailed => _t.bookExportFailed;
+  static String get bookShareFailed => _t.bookShareFailed;
+  static String get bookSharePacking => _t.bookSharePacking;
+  static String bookShareZipName(int n) => _t.bookShareZipName(n);
+  static String get bookFilesNone => _t.bookFilesNone;
+  static String bookFilesSkipped(int n) => _t.bookFilesSkipped(n);
   static String get profileTitle => _t.profileTitle;
   static String get profileNoName => _t.profileNoName;
   static String get profileNoSignature => _t.profileNoSignature;

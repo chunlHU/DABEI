@@ -185,7 +185,7 @@ void main() {
         start: 0,
         end: 400,
         blocks: [
-          TextBlock(
+          const TextBlock(
             offset: 0,
             text:
                 'It is a truth universally acknowledged, that a single man '
