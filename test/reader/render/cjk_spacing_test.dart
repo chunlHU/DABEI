@@ -89,4 +89,13 @@ void main() {
       expect(marks('他说“OK”然后'), '...xx...');
     });
   });
+
+  test('整段西文：没有汉字和全角标点、至少有一个字母', () {
+    expect(isWesternText('“Well,” said he—“it is so.”'), isTrue);
+    expect(isWesternText('Chapter 3'), isTrue);
+    expect(isWesternText('共3章，用Flutter写'), isFalse);
+    expect(isWesternText('Hello，world'), isFalse, reason: '全角逗号');
+    expect(isWesternText('1820—1821'), isFalse, reason: '没有字母');
+    expect(isWesternText(''), isFalse);
+  });
 }

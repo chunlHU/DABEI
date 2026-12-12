@@ -313,4 +313,49 @@ void main() {
     expect(c.blocks.any((b) => b.style.centerPage), isFalse);
     expect(c.blocks.whereType<RuleBlock>().last.style.imageWidth, isNull);
   });
+
+  test('英文原版书的 db- 类：诗行按层级缩进、署名靠右、小标题和图注；放在引文里时跟着引文往里缩', () {
+    final c = _conv(
+      '<p class="db-ni">It is a truth.</p>'
+      '<p class="db-stanza">Twinkle, twinkle,</p>'
+      '<p class="db-verse2">little bat!</p>'
+      '<p class="db-h">II</p>'
+      '<p class="db-caption">“Who are you?”</p>'
+      '<blockquote><p class="db-right">Yours, R. Walton</p>'
+      '<p class="db-verse1">in a line</p></blockquote>',
+    );
+    final t = _texts(c);
+    expect(t.map((b) => b.text), [
+      'It is a truth.',
+      'Twinkle, twinkle,',
+      'little bat!',
+      'II',
+      '“Who are you?”',
+      'Yours, R. Walton',
+      'in a line',
+    ]);
+    expect(t[0].style.indent, 0);
+    expect(t[1].style.left, 0);
+    expect(t[1].style.before, greaterThan(0), reason: '一节诗的第一行前面空一点');
+    expect(t[2].style.left, 2);
+    expect(t[2].style.after, 0);
+    expect(t[3].style.role, BlockRole.heading);
+    expect(t[3].style.align, TextAlign.center);
+    expect(t[4].style.tone, TextTone.faint);
+    final quote = t[5].style.left;
+    expect(quote, greaterThan(0), reason: '引文里的段落往里缩');
+    expect(t[5].style.align, TextAlign.right);
+    expect(t[6].style.left, quote + 1);
+  });
+
+  test('BlockStyle.withLeft：只加左缩进，其余不变', () {
+    const s = BlockStyle(align: TextAlign.right, indent: 0, left: 1, after: 0);
+    expect(identical(s.withLeft(0), s), isTrue);
+    final m = s.withLeft(2);
+    expect(m.left, 3);
+    expect(
+      m,
+      const BlockStyle(align: TextAlign.right, indent: 0, left: 3, after: 0),
+    );
+  });
 }

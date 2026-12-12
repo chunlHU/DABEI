@@ -177,6 +177,34 @@ void main() {
     expect(p.lineOfChar(0), 0);
   });
 
+  test('整段西文的首行缩进短一些（约 1.2 个字宽），中文段落仍是两个字', () {
+    const t = ReaderTypography(letterSpacing: 0);
+    final layout = layoutSection(
+      SectionContent(
+        index: 0,
+        start: 0,
+        end: 400,
+        blocks: [
+          TextBlock(
+            offset: 0,
+            text:
+                'It is a truth universally acknowledged, that a single man '
+                'in possession of a good fortune, must be in want of a wife.',
+          ),
+          TextBlock(offset: 200, text: '林远站在青石镇，抬头望向远处的灯火。' * 3),
+        ],
+      ),
+      t,
+      _geometry,
+    );
+    addTearDown(layout.dispose);
+    double x(LaidOutParagraph p) => p.painter!
+        .getOffsetForCaret(TextPosition(offset: p.prefixLength), Rect.zero)
+        .dx;
+    expect(x(layout.paragraphs[0]), closeTo(1.2 * t.fontSize, 0.5));
+    expect(x(layout.paragraphs[1]), closeTo(2 * t.fontSize, 0.5));
+  });
+
   test('首行缩进在两端对齐时也看得见（以前段首的全角空格被压成 0 宽）', () {
     for (final justify in [true, false]) {
       final t = ReaderTypography(justify: justify, letterSpacing: 0);

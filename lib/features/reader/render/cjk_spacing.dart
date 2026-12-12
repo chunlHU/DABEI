@@ -48,6 +48,17 @@ bool _punctInCjk(int? prev, int? next) =>
     (next != null && _isCjk(next)) ||
     (prev == null && next != null && !isLatin(next));
 
+/// 整段都是西文：没有汉字、假名和全角标点，至少有一个英文字母。
+/// 英文原版书的段落按英文习惯排（不做中西文间距、引号补全角，首行缩进短一些）。
+bool isWesternText(String text) {
+  var latin = false;
+  for (final c in text.codeUnits) {
+    if (_isCjk(c) || (c >= 0xFF00 && c <= 0xFFEF)) return false;
+    if (!latin && isLatin(c) && c > 0x39) latin = true;
+  }
+  return latin;
+}
+
 /// 空格、半角标点、拉丁字母补充里的符号：本身不分中英文，看挨着的字
 bool _neutral(int c) =>
     (c >= 0x20 && c <= 0x7E && !isLatin(c)) ||

@@ -61,12 +61,28 @@ App 认 `db-` 开头的 class，「统一排版」和「原书样式」两种模
 | `db-note` | 注释 |
 | `db-big`、`db-line`、`db-small` | 扉页、结尾页的大字、一行字、小字 |
 | `db-seal` | 放印章图片的段落，印章宽 3 个字 |
+| `db-ni`、`db-right`、`db-center` | 不缩进的段落（引文、书信开头）、靠右（署名、日期）、居中 |
+| `db-h` | 章内小标题（居中） |
+| `db-stanza`、`db-verse` | 诗：一行一段，`db-stanza` 是一节的第一行（前面空一点）；后面加数字 1–6 表示往里缩几个字（`db-verse2`） |
+| `db-fig`、`db-fig-half`、`db-caption` | 插图（整宽 / 10 个字宽）和图注 |
+| `db-en-title`、`db-en-line` | 扉页上的英文书名、英文小字 |
 
 行内：`db-spk`（说话人）、`db-key`（强调色加粗）、`db-accent`、`db-faint`。
 
 旧版书里的 `db-cn`（章号）、`db-motto-head` / `db-motto`（篇末寄语）App 不再显示。
 
 其他：`<body class="db-page">` 让这一页上下居中（扉页、结尾页）；`<hr class="db-rule"/>` 是居中的一小段细线。
+
+段落放在 `<blockquote>` 里时，`db-` 的段落跟着引文往里缩（书信、引诗）。
+
+## 英文原版书
+
+书库里的英文书（标签"英文原版书"）用的是同一套 `db-` 样式，正文保持原文，只改版式。App 对它们有两点不同：
+
+- 整段都是西文的段落不做中西文间距和引号补全角，首行缩进约 1.2 个字宽（中文是 2 个字）。
+- 章节标题 "Chapter I. ……""Letter IV""Adventure III. ……" 能拆出序号，按标题样式装饰。
+
+书名、作者写中文（`dc:title`、`dc:creator`），原文书名放在 `<meta property="dabei:original-title">` 里；`dc:language` 写 `en`。底本的出处和许可写在「关于本书」和 `dc:rights` 里。
 
 ## 版权
 
