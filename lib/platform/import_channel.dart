@@ -64,8 +64,7 @@ abstract final class ImportChannel {
   }
 
   /// 一次选几张图片（最多 [max] 张），依次复制到 [pathFor] 给的位置（第几张 → 路径）；
-  /// 返回复制好的路径，取消时为空列表。
-  /// 安卓用系统照片选择器多选；iOS 先一张一张选（TODO(iOS)：PHPicker 设 selectionLimit 多选）。
+  /// 返回复制好的路径，取消时为空列表。安卓和 iOS 都用系统照片选择器多选。
   static Future<List<String>> pickImagesTo(
     String Function(int i) pathFor, {
     int max = 9,
@@ -73,8 +72,15 @@ abstract final class ImportChannel {
     if (!supported || max < 1) return const [];
     _init();
     if (Platform.isIOS) {
-      final path = pathFor(0);
-      return await pickImageTo(path) ? [path] : const [];
+      // iOS：原生代码按顺序直接写到这些路径，返回写好的那些
+      final paths = [for (var i = 0; i < max; i++) pathFor(i)];
+      final got =
+          await _ch.invokeListMethod<String>('pickImages', {'paths': paths}) ??
+          const [];
+      return [
+        for (final path in got)
+          if (File(path).existsSync()) path,
+      ];
     }
     final uris =
         await _ch.invokeListMethod<String>('pickImages', {'max': max}) ??
@@ -126,8 +132,7 @@ abstract final class ImportChannel {
 
   /// 现在上网用的是不是 Wi-Fi（或网线）：网盘同步只在 Wi-Fi 下传书籍文件。拿不到时当作不是。
   static Future<bool> onWifi() async {
-    // TODO(iOS): 用 NWPathMonitor 看是否走 Wi-Fi
-    if (!Platform.isAndroid) return false;
+    if (!supported) return false;
     _init();
     try {
       return await _ch.invokeMethod<bool>('onWifi') ?? false;
@@ -138,9 +143,10 @@ abstract final class ImportChannel {
     }
   }
 
-  /// Wi-Fi（或网线）网络上的 IPv4 地址，由系统按网络类型给出（安卓）；拿不到时为空
+  /// Wi-Fi（或网线）网络上的 IPv4 地址，由系统按网络类型给出（安卓）；拿不到时为空。
+  /// iOS 不需要：网卡名字固定（Wi-Fi 是 en0），Dart 自己列出的网卡就够了（见 lanAddresses）。
   static Future<List<String>> wifiAddresses() async {
-    if (!Platform.isAndroid) return const []; // TODO(iOS): 用 getifaddrs 找 en0
+    if (!Platform.isAndroid) return const [];
     _init();
     try {
       final list =

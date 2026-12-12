@@ -16,8 +16,8 @@ abstract final class SharePlatform {
   /// 文件只能用分享面板交出去（iOS）：[save] 只存图片，文件要直接 [share] 本地路径
   static bool get shareSheetOnly => Platform.isIOS;
 
-  /// 交给翻译应用：只有安卓（TODO(iOS)：系统翻译）
-  static bool get translateSupported => Platform.isAndroid;
+  /// 翻译：安卓交给翻译应用，iOS 用系统自带的翻译面板（iOS 17.4 起；更早的系统 [translate] 返回 false）
+  static bool get translateSupported => supported;
 
   /// 存一个文件；返回 content:// 地址（iOS 存进相册的图片返回原路径），存不了返回 null。
   /// iOS 上只存图片（[image]），文件返回 null；用户不允许添加照片时抛 [PlatformException]（code 为 denied）。
@@ -36,8 +36,9 @@ abstract final class SharePlatform {
     });
   }
 
-  /// 交给手机里的翻译应用：系统"处理文字"（小米、有道、谷歌翻译等都支持）或"翻译"。
-  /// 不联网、不接任何 SDK，只是把选中的这段字交给用户自己选的应用。没有能翻译的应用时返回 false。
+  /// 交给手机里的翻译应用：系统"处理文字"（小米、有道、谷歌翻译等都支持）或"翻译"；
+  /// iOS 是系统自带的翻译面板。不接任何 SDK，只是把选中的这段字交给系统或用户自己选的应用。
+  /// 没有能翻译的应用（iOS 17.4 以前）时返回 false。
   static Future<bool> translate(String text, {required String title}) async {
     if (!translateSupported) return false;
     return await _ch.invokeMethod<bool>('translate', {

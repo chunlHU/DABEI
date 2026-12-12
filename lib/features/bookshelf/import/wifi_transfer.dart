@@ -228,7 +228,11 @@ List<String> rankLanAddresses(
     if (n.startsWith('wlan') || n.startsWith('en') || n.startsWith('wifi')) {
       return 0;
     }
-    if (n.startsWith('ap') || n.startsWith('swlan') || n.startsWith('softap')) {
+    // 手机开热点时电脑连的网卡（iPhone 的个人热点是 bridge）
+    if (n.startsWith('ap') ||
+        n.startsWith('swlan') ||
+        n.startsWith('softap') ||
+        n.startsWith('bridge')) {
       return 1;
     }
     return 2;
@@ -245,8 +249,13 @@ List<String> rankLanAddresses(
   return out;
 }
 
-/// 电脑连不上的网卡：手机流量、VPN、隧道、投屏互联（p2p）等
+/// 电脑连不上的网卡：手机流量、VPN、隧道、投屏互联（p2p）等；
+/// iOS 的 pdp_ip（流量）、utun（VPN）、awdl / llw（隔空投送用的点对点网络）、anpi（和电脑的 USB 连接）
 const _skipped = [
+  'utun',
+  'awdl',
+  'llw',
+  'anpi',
   'rmnet',
   'ccmni',
   'pdp',

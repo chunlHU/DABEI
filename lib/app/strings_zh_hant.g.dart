@@ -654,6 +654,13 @@ class StringsZhHant extends StringsZhHans {
   String get noChineseHint => '不同系統版本位置可能略有不同，找不到時在設定裡搜尋"文字轉語音"。';
 
   @override
+  String get noChineseStepsIos =>
+      '開啟 設定 → 輔助功能 → 朗讀內容 → 聲音 → 中文，選一個聲音（比如"婷婷"）並下載，下載好後回來再點"聽書"。';
+
+  @override
+  String get noChineseHintIos => '找不到時在設定裡搜尋"朗讀內容"。';
+
+  @override
   String get openTtsSettings => '開啟語音設定';
 
   @override
@@ -1296,6 +1303,16 @@ class StringsZhHant extends StringsZhHans {
   ];
 
   @override
+  String get faqDataIos =>
+      '用同一個開發者簽名覆蓋安裝新版本不會丟資料，不要先刪掉 App。換手機前在"我的 → 資料與儲存"裡備份，'
+      '在分享面板裡選"儲存到檔案"或發到電腦，到新手機上再恢復；也可以用"多端同步"在幾臺裝置之間同步。';
+
+  @override
+  String get faqTtsIos =>
+      '聽書用的是 iPhone 自帶的朗讀聲音。請在 設定 → 輔助功能 → 朗讀內容 → 聲音 裡看看有沒有下載中文聲音；'
+      '聲音太小時，在聽書時按音量鍵調大。';
+
+  @override
   String aboutVersionValue(String v) => '測試版 v$v';
 
   @override
@@ -1371,6 +1388,9 @@ class StringsZhHant extends StringsZhHans {
   String get dataExportNotesSub => 'Obsidian 能開啟的資料夾，存到"下載/大備讀書"';
 
   @override
+  String get dataExportNotesSubIos => 'Obsidian 能開啟的資料夾，用分享面板存到"檔案"或發到電腦';
+
+  @override
   String get dataNoNotes => '還沒有筆記';
 
   @override
@@ -1378,6 +1398,9 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get dataBackupSub => '筆記、劃線、進度、書單、設定和錄音，存到"下載/大備讀書"；不含書的檔案';
+
+  @override
+  String get dataBackupSubIos => '筆記、劃線、進度、書單、設定和錄音，用分享面板存到"檔案"；不含書的檔案';
 
   @override
   String get dataRestore => '從備份恢復';
@@ -2646,8 +2669,16 @@ class StringsZhHant extends StringsZhHans {
     '有的路由器開了"AP 隔離""無線隔離"（公司、酒店、商場的 Wi-Fi 和很多路由器的訪客網路預設開著），同一網路裡的裝置互相訪問不了。'
         '用手機熱點能開啟、用同一個 Wi-Fi 打不開，就是這個原因：可以在路由器的管理頁面裡關掉，或者開啟手機熱點，讓電腦連上手機熱點，再回到這一頁（地址會變）。',
     '手機開著 VPN、加速器或代理時，先關掉再試。',
-    '小米、紅米手機：在 手機管家 → 流量管理 → 聯網控制 裡，確認大備讀書的 WLAN 是允許的。',
   ];
+
+  @override
+  String get wifiHelpXiaomi =>
+      '小米、紅米手機：在 手機管家 → 流量管理 → 聯網控制 裡，確認大備讀書的 WLAN 是允許的。';
+
+  @override
+  String get wifiHelpIos =>
+      'iPhone：第一次開 Wi-Fi 傳書時，系統會問能不能"查詢並連線到本地網路上的裝置"，要點允許；'
+      '點了不允許的話，到 設定 → 隱私與安全性 → 本地網路 裡開啟大備讀書。';
 
   @override
   String get wifiKeepOpen => '傳書時請停在這一頁，螢幕會保持常亮。離開這一頁或 10 分鐘沒有傳書會自動關閉';

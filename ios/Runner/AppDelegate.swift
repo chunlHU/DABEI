@@ -1,6 +1,9 @@
 import Flutter
+import Network
 import Photos
 import PhotosUI
+import SwiftUI
+import Translation
 import UIKit
 import UniformTypeIdentifiers
 
@@ -61,7 +64,9 @@ import UniformTypeIdentifiers
 /// 书籍导入（Dart 侧见 lib/platform/import_channel.dart）：
 /// - pickFiles：系统文件选择器（可多选），选中的文件复制到 App 的临时文件夹，返回本地路径
 /// - takePendingUris / incomingUris：从"文件"、微信、隔空投送等"用其他应用打开"进来的文件
-/// - pickImage(path)：系统照片选择器，选的图片存成 JPEG 写到 path（头像、书架语录背景）
+/// - pickImage(path)：系统照片选择器，选的图片存成 JPEG 写到 path（头像、卡片图片）
+/// - pickImages(paths)：一次选几张（最多 paths 那么多），依次写到 paths，返回写好的那些（书架语录背景）
+/// - onWifi：现在上网走的是不是 Wi-Fi 或网线（同步时书籍文件只在这时传）
 /// - pickBackup / pickFont：文件选择器选一个 zip（从备份恢复）或字体文件（添加字体），
 ///   同样复制到临时文件夹，返回本地路径；取消时为 nil
 final class ImportChannelIOS: NSObject, FlutterSceneLifeCycleDelegate, UIDocumentPickerDelegate,
@@ -74,12 +79,17 @@ final class ImportChannelIOS: NSObject, FlutterSceneLifeCycleDelegate, UIDocumen
   /// 这次文件选择器是不是只选一个（pickBackup、pickFont）：结果给一个路径，而不是一组
   private var pickSingle = false
   private var imageResult: FlutterResult?
-  private var imagePath: String?
+  private var imagePaths: [String] = []
+  /// 这次是 pickImages（结果给写好的路径列表），还是 pickImage（结果给 true / false）
+  private var imageMulti = false
+  /// 一直看着网络变化，onWifi 时直接读最新的状态（NWPathMonitor 不用任何权限）
+  private let pathMonitor = NWPathMonitor()
 
   init(messenger: FlutterBinaryMessenger) {
     channel = FlutterMethodChannel(name: "dabeidushu/import", binaryMessenger: messenger)
     super.init()
     ImportChannelIOS.cleanOldTemp()
+    pathMonitor.start(queue: DispatchQueue(label: "dabeidushu.network"))
     channel.setMethodCallHandler { [weak self] call, result in
       self?.handle(call, result)
     }
@@ -101,7 +111,15 @@ final class ImportChannelIOS: NSObject, FlutterSceneLifeCycleDelegate, UIDocumen
       pending = []
     case "pickImage":
       let path = (call.arguments as? [String: Any])?["path"] as? String
-      pickImage(path, result)
+      pickImages(path.map { [$0] } ?? [], multi: false, result)
+    case "pickImages":
+      let paths = (call.arguments as? [String: Any])?["paths"] as? [String] ?? []
+      pickImages(paths, multi: true, result)
+    case "onWifi":
+      let path = pathMonitor.currentPath
+      result(
+        path.status == .satisfied
+          && (path.usesInterfaceType(.wifi) || path.usesInterfaceType(.wiredEthernet)))
     default:
       result(FlutterMethodNotImplemented)
     }
@@ -219,46 +237,80 @@ final class ImportChannelIOS: NSObject, FlutterSceneLifeCycleDelegate, UIDocumen
     pickSingle = false
   }
 
-  private func pickImage(_ path: String?, _ result: @escaping FlutterResult) {
-    guard let path = path, imageResult == nil, let top = topViewController() else {
-      result(false)
+  private func pickImages(_ paths: [String], multi: Bool, _ result: @escaping FlutterResult) {
+    guard !paths.isEmpty, imageResult == nil, let top = topViewController() else {
+      if multi {
+        result([String]())
+      } else {
+        result(false)
+      }
       return
     }
     var config = PHPickerConfiguration()
     config.filter = .images
-    config.selectionLimit = 1
+    config.selectionLimit = paths.count
+    // 多选时按点选的顺序给，和安卓一样
+    if multi { config.selection = .ordered }
     let picker = PHPickerViewController(configuration: config)
     picker.delegate = self
     imageResult = result
-    imagePath = path
+    imagePaths = paths
+    imageMulti = multi
     top.present(picker, animated: true)
   }
 
   func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
     picker.dismiss(animated: true)
-    guard let provider = results.first?.itemProvider,
-      provider.canLoadObject(ofClass: UIImage.self),
-      let path = imagePath
-    else {
-      finishImage(false)
+    let paths = imagePaths
+    let chosen = Array(results.prefix(paths.count))
+    if chosen.isEmpty {
+      finishImages([])
       return
     }
-    provider.loadObject(ofClass: UIImage.self) { [weak self] object, _ in
-      var ok = false
-      if let image = object as? UIImage, let data = image.jpegData(compressionQuality: 0.9) {
-        let url = URL(fileURLWithPath: path)
-        try? FileManager.default.createDirectory(
-          at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        ok = (try? data.write(to: url)) != nil
+    // 一张张解码、存成 JPEG（在后台），都好了再按顺序把写好的路径回给 Dart
+    let written = WrittenFlags(count: chosen.count)
+    let group = DispatchGroup()
+    for (i, item) in chosen.enumerated() {
+      let provider = item.itemProvider
+      guard provider.canLoadObject(ofClass: UIImage.self) else { continue }
+      group.enter()
+      provider.loadObject(ofClass: UIImage.self) { object, _ in
+        var ok = false
+        if let image = object as? UIImage, let data = image.jpegData(compressionQuality: 0.9) {
+          let url = URL(fileURLWithPath: paths[i])
+          try? FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+          ok = (try? data.write(to: url)) != nil
+        }
+        DispatchQueue.main.async {
+          written.flags[i] = ok
+          group.leave()
+        }
       }
-      DispatchQueue.main.async { self?.finishImage(ok) }
+    }
+    group.notify(queue: .main) { [weak self] in
+      self?.finishImages(chosen.indices.filter { written.flags[$0] }.map { paths[$0] })
     }
   }
 
-  private func finishImage(_ ok: Bool) {
-    imageResult?(ok)
+  private func finishImages(_ written: [String]) {
+    if imageMulti {
+      imageResult?(written)
+    } else {
+      imageResult?(!written.isEmpty)
+    }
     imageResult = nil
-    imagePath = nil
+    imagePaths = []
+    imageMulti = false
+  }
+}
+
+/// 每张图存好了没有。只在主线程上改和读；用引用类型装，是因为后台回调里不能改捕获的 var
+private final class WrittenFlags {
+  var flags: [Bool]
+
+  init(count: Int) {
+    flags = [Bool](repeating: false, count: count)
   }
 }
 
@@ -331,7 +383,7 @@ final class PlatformChannelIOS {
 ///   Dart 侧在 iOS 上直接用 share 弹分享面板，由用户选"存储到文件"、微信、隔空投送等
 /// - share(uri)：系统分享面板，uri 是本地文件路径；面板关掉后才返回（Dart 侧这时再删临时文件）
 /// - openUrl：打开 https 网址
-/// 翻译还没做（TODO(iOS)），Dart 侧在 iOS 上不会调用。
+/// - translate：苹果自带的翻译面板（iOS 17.4 起）
 final class ShareChannelIOS {
   private let channel: FlutterMethodChannel
 
@@ -349,6 +401,8 @@ final class ShareChannelIOS {
         }
       case "share":
         ShareChannelIOS.share(args?["uri"] as? String ?? "", result)
+      case "translate":
+        ShareChannelIOS.translate(args?["text"] as? String ?? "", result)
       case "openUrl":
         let url = args?["url"] as? String ?? ""
         // 和安卓一样只开 https，不让电话、自定义协议之类的地址从这里打开
@@ -409,6 +463,42 @@ final class ShareChannelIOS {
       popover.permittedArrowDirections = []
     }
     top.present(sheet, animated: true)
+  }
+}
+
+/// 翻译用苹果自带的翻译面板：在手机上翻译，不经过我们，也不用接第三方 SDK。
+/// 面板是 SwiftUI 的，所以先盖一层透明的 SwiftUI 界面来弹它，面板关掉时这一层跟着去掉。
+/// iOS 17.4 以前没有这个面板，返回 false，Dart 侧改为复制下来、提示粘贴到翻译软件里。
+extension ShareChannelIOS {
+  fileprivate static func translate(_ text: String, _ result: @escaping FlutterResult) {
+    guard #available(iOS 17.4, *), !text.isEmpty, let top = topViewController() else {
+      result(false)
+      return
+    }
+    var close: () -> Void = {}
+    let host = UIHostingController(rootView: TranslateSheet(text: text, onClose: { close() }))
+    close = { [weak host] in host?.dismiss(animated: false) }
+    host.modalPresentationStyle = .overFullScreen
+    host.view.backgroundColor = .clear
+    top.present(host, animated: false)
+    result(true)
+  }
+}
+
+@available(iOS 17.4, *)
+private struct TranslateSheet: View {
+  let text: String
+  let onClose: () -> Void
+  @State private var shown = false
+
+  var body: some View {
+    Color.clear
+      .ignoresSafeArea()
+      .translationPresentation(isPresented: $shown, text: text)
+      .onAppear { shown = true }
+      .onChange(of: shown) { _, now in
+        if !now { onClose() }
+      }
   }
 }
 

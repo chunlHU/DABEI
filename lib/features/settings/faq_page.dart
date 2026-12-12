@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/strings.dart';
@@ -12,7 +14,12 @@ class FaqPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final qs = S.faqQuestions, as = S.faqAnswers;
+    final qs = S.faqQuestions, as = [...S.faqAnswers];
+    if (Platform.isIOS) {
+      // 第 4 条（换手机、重装）和第 8 条（听书没声音）的回答讲的是安卓的做法
+      as[3] = S.faqDataIos;
+      as[7] = S.faqTtsIos;
+    }
     return Scaffold(
       appBar: AppBar(title: Text(S.aboutFaq)),
       body: ListView(

@@ -15,7 +15,7 @@
   <a href="docs/building.md">Build from source</a>
 </p>
 
-> **Beta v0.9.0**: the main features are done and being polished. Android works today; iOS support is in progress. Try it and [report issues](https://github.com/chunlHU/DABEI/issues).
+> **Beta v0.9.0**: the main features are done and being polished. Android works today; the iOS version is nearly feature-complete but not yet on the App Store, and you can build it from source for your own iPhone. Try it and [report issues](https://github.com/chunlHU/DABEI/issues).
 
 | Shelf | Reading (night) | Notes | Note detail | Statistics (night) |
 |---|---|---|---|---|
@@ -53,7 +53,7 @@ Beta APKs for Android are available at [dabeidushu.com](https://dabeidushu.com) 
 Once installed, the app tells you when a new version is out (you can turn this off under Me → Version). Install the update over the old one; your data is kept. **Do not uninstall first.**
 
 - Installs on Android 7.0 and later; exporting notes and saving backups need Android 10 or later.
-- The iOS version is still being adapted; you can build it from source to try it.
+- The iOS version is not on the App Store yet; follow [docs/building.md](docs/building.md) to build it for your own iPhone (a Mac is needed). Folder scanning and volume-key page turns are not available on iOS (the system does not allow them).
 
 ## Build from source
 

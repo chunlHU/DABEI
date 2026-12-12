@@ -1984,6 +1984,38 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get cardSavedPhotos => 'Saved to Photos';
 
   @override
+  String get noChineseStepsIos =>
+      'Open Settings → Accessibility → Spoken Content → Voices → Chinese, pick a voice (such as Tingting) and download it, then come back and tap Listen.';
+
+  @override
+  String get noChineseHintIos =>
+      'If you can’t find it, search for “Spoken Content” in Settings.';
+
+  @override
+  String get wifiHelpXiaomi =>
+      'Xiaomi and Redmi phones: in Security → Data usage → Network access, make sure Wi-Fi is allowed for Dabei Reader.';
+
+  @override
+  String get wifiHelpIos =>
+      'iPhone: the first time you open Wi-Fi transfer, the system asks whether the app may find and connect to devices on your local network; tap Allow. If you tapped Don’t Allow, turn 大备读书 on in Settings → Privacy & Security → Local Network.';
+
+  @override
+  String get dataExportNotesSubIos =>
+      'A folder Obsidian can open, saved to Files or sent to your computer from the share sheet';
+
+  @override
+  String get dataBackupSubIos =>
+      'Notes, highlights, progress, booklists, settings and recordings, saved to Files from the share sheet; book files not included';
+
+  @override
+  String get faqDataIos =>
+      'Installing a new version over the old one (with the same developer signature) keeps everything; don’t delete the app first. Before changing phones, make a backup in Me → Data & storage, choose Save to Files or send it to your computer in the share sheet, and restore it on the new phone, or use Sync between devices.';
+
+  @override
+  String get faqTtsIos =>
+      'Read-aloud uses the iPhone’s built-in voices. Check that a voice for your language is downloaded in Settings → Accessibility → Spoken Content → Voices. If it’s too quiet, press the volume buttons while it’s reading.';
+
+  @override
   String get cardSaveFailed => 'Couldn’t save to Photos. Please try again';
 
   @override
@@ -3066,7 +3098,6 @@ Contents: reading progress, booklists and settings for $books books; $notes note
     'Some routers turn on "AP isolation" (common at offices, hotels, malls and on many guest networks), so devices on the same network cannot reach each other. '
         'If it works over the phone\'s hotspot but not over the same Wi-Fi, this is why: turn it off in the router\'s settings, or connect the computer to the phone\'s hotspot and come back to this page (the address will change).',
     'Turn off any VPN, accelerator or proxy on the phone and try again.',
-    'Xiaomi and Redmi phones: in Security → Data usage → Network access, make sure Wi-Fi is allowed for Dabei Reader.',
   ];
   @override
   String get wifiKeepOpen =>

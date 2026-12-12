@@ -103,13 +103,17 @@ class _DataStoragePageState extends ConsumerState<DataStoragePage> {
               _Row(
                 icon: Icons.ios_share_rounded,
                 title: S.dataExportNotes,
-                subtitle: S.dataExportNotesSub,
+                subtitle: SharePlatform.shareSheetOnly
+                    ? S.dataExportNotesSubIos
+                    : S.dataExportNotesSub,
                 onTap: _exportNotes,
               ),
               _Row(
                 icon: Icons.backup_outlined,
                 title: S.dataBackup,
-                subtitle: S.dataBackupSub,
+                subtitle: SharePlatform.shareSheetOnly
+                    ? S.dataBackupSubIos
+                    : S.dataBackupSub,
                 onTap: _backup,
               ),
               _Row(

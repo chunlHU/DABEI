@@ -155,7 +155,7 @@
 - 网盘地址和密码存在 `sync/cloud.json`，不放数据库：备份文件是数据库的完整副本。
 - WebDAV 只用 PROPFIND（Depth: 1）、GET、PUT、DELETE、MKCOL，按各家实现的差异容错（上级目录不存在时返回 409 或 404、列表的命名空间前缀不同）；
   S3 用 SigV4 自己签名（`crypto` 的 HMAC-SHA256），只用 GetObject、PutObject、DeleteObject、ListObjectsV2。都不引入新依赖。
-- 书籍文件按指纹命名，只在系统当前网络是 Wi-Fi 或网线时传（安卓 `ConnectivityManager`；iOS 还没做）；下载后放回书架上那本"本机未导入"的书，不算一次改动。
+- 书籍文件按指纹命名，只在系统当前网络是 Wi-Fi 或网线时传（安卓 `ConnectivityManager`，iOS `NWPathMonitor`）；下载后放回书架上那本"本机未导入"的书，不算一次改动。
 
 ## 平板布局（`lib/features/tablet/`）
 
