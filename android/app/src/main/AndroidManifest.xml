@@ -36,6 +36,12 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:hasFragileUserData="true"
         android:requestLegacyExternalStorage="true">
+        <!-- 分享书籍：只把缓存目录 share/ 里的文件以只读地址交给用户选的 App（不导出，按次授权） -->
+        <provider
+            android:name=".SharedFileProvider"
+            android:authorities="${applicationId}.share"
+            android:exported="false"
+            android:grantUriPermissions="true"/>
         <activity
             android:name=".MainActivity"
             android:exported="true"

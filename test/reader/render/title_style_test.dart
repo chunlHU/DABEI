@@ -40,6 +40,21 @@ void main() {
       expect(splitTitle('2023年的夏天'), isNull);
     });
 
+    test('英文原版书的序号：Letter、Adventure 等也认；序号后面紧跟字母的不拆', () {
+      expect(splitTitle('Letter IV'), (numEnd: 9, nameStart: 9));
+      expect(splitTitle('Adventure III. A Case of Identity'), (
+        numEnd: 13,
+        nameStart: 15,
+      ));
+      expect(splitTitle('Chapter I. Down the Rabbit-Hole'), (
+        numEnd: 9,
+        nameStart: 11,
+      ));
+      // "Book Club""Part Lily"：book、part 后面是普通单词，不是罗马数字序号
+      expect(splitTitle('Book Club'), isNull);
+      expect(splitTitle('Part Lily'), isNull);
+    });
+
     test('序号里的数', () {
       expect(titleNumberValue('第十四章'), 14);
       expect(titleNumberValue('第一百零三回'), 103);

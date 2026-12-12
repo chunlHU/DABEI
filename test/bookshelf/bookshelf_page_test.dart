@@ -297,11 +297,19 @@ void main() {
       S.addToBooklist,
       S.editTags,
       S.bookRename,
-      S.bookInfo,
-      S.deleteSelected,
+      S.coverChange,
+      S.shelfMore,
     ]) {
       expect(find.text(t), findsOneWidget);
     }
+    // 详情、导出、分享、删除收在"更多"里
+    await tester.tap(find.text(S.shelfMore));
+    await tester.pumpAndSettle();
+    for (final t in [S.bookInfo, S.bookExport, S.bookShare, S.deleteSelected]) {
+      expect(find.text(t), findsOneWidget);
+    }
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(S.editTags));
     await tester.pumpAndSettle();
     await tester.tap(find.text('科幻'));
@@ -337,6 +345,8 @@ void main() {
     await app.addBook('a', '青石镇旧事（精校版）', author: '林远');
     await app.pump(tester);
     await tester.longPress(find.text('青石镇旧事（精校版）').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(S.shelfMore));
     await tester.pumpAndSettle();
     await tester.tap(find.text(S.bookInfo));
     await tester.pumpAndSettle();
@@ -406,6 +416,8 @@ void main() {
     await app.pump(tester);
 
     await tester.longPress(find.text('青石镇旧事').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(S.shelfMore));
     await tester.pumpAndSettle();
     await tester.tap(find.text(S.deleteSelected));
     await tester.pumpAndSettle();

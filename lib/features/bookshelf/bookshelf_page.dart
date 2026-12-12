@@ -6,17 +6,20 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/format.dart';
 import '../../app/logo.dart';
+import '../../app/pills.dart';
 import '../../app/router.dart';
 import '../../app/selection_bar.dart';
 import '../../app/strings.dart';
 import '../../app/tablet.dart';
 import '../../app/theme.dart';
 import '../../app/toast.dart';
+import '../../data/app_paths.dart';
 import '../../data/book_repository.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../data/resource_kind.dart';
 import '../reader/reader_system.dart';
+import 'book_files.dart';
 import 'cover_sheet.dart';
 import 'import/import_controller.dart';
 import 'import/import_pages.dart';
@@ -352,29 +355,100 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
           }),
         ),
         PanelAction(
-          Icons.info_outline_rounded,
-          S.bookInfo,
-          when(one != null, () => showBookInfoSheet(context, ref, one!)),
-        ),
-        PanelAction(
-          Icons.delete_outline_rounded,
-          S.deleteSelected,
-          when(chosen.isNotEmpty, () async {
-            final n = await confirmDeleteBooks(context, ref, chosen);
-            if (!mounted || n == 0) return;
-            _select(null);
-            unawaited(
-              showToast(
-                context,
-                n == 1
-                    ? S.bookDeleted(chosen.single.book.title)
-                    : S.deletedMany(n),
-              ),
-            );
-          }),
+          Icons.more_horiz_rounded,
+          S.shelfMore,
+          when(chosen.isNotEmpty, () => _more(chosen)),
         ),
       ],
     );
+  }
+
+  /// "更多"：书籍信息、删除、导出、分享
+  Future<void> _more(List<ShelfItem> chosen) async {
+    final one = chosen.length == 1 ? chosen.single : null;
+    final action = await showSheet<_More>(
+      context,
+      builder: (context) => SheetFrame(
+        title: S.selectedCount(chosen.length),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (a, icon, label) in [
+              (_More.info, Icons.info_outline_rounded, S.bookInfo),
+              (_More.export, Icons.drive_folder_upload_outlined, S.bookExport),
+              (_More.share, Icons.ios_share_rounded, S.bookShare),
+              (_More.delete, Icons.delete_outline_rounded, S.deleteSelected),
+            ])
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(icon),
+                title: Text(label),
+                subtitle: a == _More.info && one == null
+                    ? Text(S.shelfMoreOneOnly)
+                    : null,
+                enabled: a != _More.info || one != null,
+                onTap: () => Navigator.pop(context, a),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (action == null || !mounted) return;
+    switch (action) {
+      case _More.info:
+        await showBookInfoSheet(context, ref, one!);
+      case _More.delete:
+        final n = await confirmDeleteBooks(context, ref, chosen);
+        if (!mounted || n == 0) return;
+        _select(null);
+        unawaited(
+          showToast(
+            context,
+            n == 1 ? S.bookDeleted(chosen.single.book.title) : S.deletedMany(n),
+          ),
+        );
+      case _More.export:
+      case _More.share:
+        await _sendFiles(chosen, share: action == _More.share);
+    }
+  }
+
+  /// 导出到文件夹 / 用系统分享发出去。本机没有文件的书（纸质书、别的设备同步来的）跳过。
+  Future<void> _sendFiles(List<ShelfItem> chosen, {required bool share}) async {
+    final (:files, :skipped) = bookFilesOf(chosen, ref.read(appPathsProvider));
+    if (files.isEmpty) {
+      unawaited(showToast(context, S.bookFilesNone));
+      return;
+    }
+    try {
+      if (share) {
+        if (files.length > 1) unawaited(showToast(context, S.bookSharePacking));
+        await shareBookFiles(
+          files,
+          zipName: S.bookShareZipName(files.length),
+          title: S.bookShare,
+        );
+        if (skipped > 0 && mounted) {
+          unawaited(showToast(context, S.bookFilesSkipped(skipped)));
+        }
+      } else {
+        final n = await exportBookFiles(files);
+        if (n == null || !mounted) return;
+        unawaited(
+          showToast(
+            context,
+            n == 0 ? S.bookExportFailed : S.bookExported(n, skipped),
+          ),
+        );
+        if (n > 0) _select(null);
+      }
+    } on Object {
+      if (mounted) {
+        unawaited(
+          showToast(context, share ? S.bookShareFailed : S.bookExportFailed),
+        );
+      }
+    }
   }
 
   Future<void> _pickFilter(
@@ -431,6 +505,8 @@ class _BookshelfPageState extends ConsumerState<BookshelfPage> {
     unawaited(context.push(AppRoutes.reader(item.book.id)));
   }
 }
+
+enum _More { info, export, share, delete }
 
 /// 导入进度（大文件导入时显示进度，不卡界面）。浮在书架底部。
 class _ImportProgress extends StatelessWidget {

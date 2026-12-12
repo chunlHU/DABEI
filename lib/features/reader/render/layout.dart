@@ -1199,9 +1199,13 @@ LaidOutParagraph _layoutText(
   // 排版用的文字（标题拆成两行时中间的分隔换成了换行，字数不变）；段落里记的还是原文
   final text = display ?? b.text;
 
-  // 中文排版的字间微调：中西文间距、引号补成全角、标点挤压
+  // 中文排版的字间微调：中西文间距、引号补成全角、标点挤压。
+  // 整段都是西文（英文原版书）时不做：英文的引号、破折号本来就是窄的，补成全角反而难看
+  final western = isWesternText(text);
   final widths = t.punctWidths(style);
-  final spacing = cjkSpacing(text, em: em, widthOf: (c) => widths[c] ?? em);
+  final spacing = western
+      ? (after: const <int, double>{}, indentExtra: 0.0)
+      : cjkSpacing(text, em: em, widthOf: (c) => widths[c] ?? em);
   final extra = spacing.after;
   // 换了英文字体、调了英文字号：英文字母、数字（和夹在它们中间的空格、西文标点）单独一种样式
   final latin = t.splitsLatin ? latinMask(text) : null;
@@ -1217,7 +1221,11 @@ LaidOutParagraph _layoutText(
     inlines.add(const _IndentSlot());
     dims.add(
       PlaceholderDimensions(
-        size: Size(indent * (em + ls) + spacing.indentExtra, 1),
+        // 西文段落缩进短一些：两个汉字宽的缩进放在英文里太空，按英文书的习惯约 1.2 个字宽
+        size: Size(
+          indent * (em + ls) * (western ? 0.6 : 1) + spacing.indentExtra,
+          1,
+        ),
         alignment: PlaceholderAlignment.middle,
       ),
     );

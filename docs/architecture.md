@@ -22,7 +22,7 @@
 | `lib/features/pdf/` | PDF 阅读页（PDFium 渲染）、框选摘录、涂鸦、平板的笔记栏（卡片、白板、大纲） |
 | `lib/features/reader/` | 阅读页：排版和分页（`render/`）、翻页动画、选文字、菜单和设置面板 |
 | `lib/features/purify/` | 净化：广告识别、隐藏规则 |
-| `lib/features/library/` | 书库：内置的大备精排公版书（书目、搜索和筛选、加入书架），制作方法见 [library.md](library.md) |
+| `lib/features/library/` | 书库：大备精排的公版书（书目、搜索和筛选、加入书架）。安装包自带几本，其余在官网上（`library_remote.dart`：读书目和封面、下载并核对校验值）。制作方法见 [library.md](library.md) |
 | `lib/features/notes/` | 随笔记：文字 / 语音笔记、划线、类别和颜色、双链关联、导出、卡片图片（含 AI 定制） |
 | `lib/features/ai/` | AI 问答（语言模型）和重画照片（视觉模型，笔记卡片的"AI 定制"用 `ai_restyle.dart`）：用户自己配置的模型、聊天记录（不进备份） |
 | `lib/features/tts/` | 听书：断句、中文朗读预处理、系统朗读引擎、后台播放 |

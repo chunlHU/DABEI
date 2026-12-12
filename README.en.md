@@ -43,7 +43,7 @@
 - No account, no ads, no analytics, push or other third-party data SDKs; device identifiers are never read.
 - Book files and their text are never uploaded to us; book files go to your own storage only if you turn on book-file sync.
 - Network access in this version: checking the official site for a new version when the app opens (can be turned off) and downloading a reading font when you choose to, neither of which sends anything about you; the optional AI Q&A and AI photo repaint, only to the provider you set up yourself; Wi-Fi transfer, a page served on your local network while that screen is open; and the optional sync, only to the storage you set up yourself.
-- No online book sources, book stores or web scraping: it only reads books you import yourself.
+- No online book sources, book stores or web scraping: it reads books you import yourself, plus public-domain books re-typeset by Dabei, which the in-app Library downloads from the official site (checked against their checksums).
 
 See [PRIVACY.md](PRIVACY.md).
 

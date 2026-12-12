@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:dabeidushu/app/app.dart';
 import 'package:dabeidushu/app/strings.dart';
@@ -44,6 +45,7 @@ import 'package:dabeidushu/features/settings/my_profile.dart';
 import 'package:dabeidushu/features/settings/reader_settings.dart';
 import 'package:dabeidushu/features/stats/paper_books.dart';
 import 'package:dabeidushu/features/stats/reading_stats.dart';
+import 'package:dabeidushu/features/stats/year_report_styles.dart';
 import 'package:dabeidushu/features/sync/cloud_config.dart';
 import 'package:dabeidushu/features/sync/cloud_sync_controller.dart';
 import 'package:dabeidushu/features/tablet/tablet_prefs.dart';
@@ -393,6 +395,39 @@ void main() {
     await tester.drag(find.byType(ListView).last, const Offset(0, -700));
     await tester.pumpAndSettle();
     await capture(tester, key, 'stats_2');
+    // 卡片堆叠看法
+    await tester.drag(find.byType(ListView).last, const Offset(0, 1400));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(S.finishedViewNames.last));
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'stats_cards');
+    // 年度报告：两种样式，整张报告单独存一张
+    await tester.tap(find.byTooltip(S.reportTitle));
+    await tester.pumpAndSettle();
+    for (final (i, name) in ['report_wall', 'report_calendar'].indexed) {
+      await tester.tap(find.text(S.reportStyleNames[i]));
+      await tester.pumpAndSettle();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 300)),
+      );
+      await tester.pumpAndSettle();
+      await capture(tester, key, '${name}_page');
+      final b = tester.renderObject<RenderRepaintBoundary>(
+        find
+            .ancestor(
+              of: find.byType(i == 0 ? ReportWall : ReportCalendar),
+              matching: find.byType(RepaintBoundary),
+            )
+            .first,
+      );
+      await tester.runAsync(() async {
+        final img = await b.toImage(pixelRatio: 3);
+        final png = await img.toByteData(format: ui.ImageByteFormat.png);
+        File('$shotDir/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+      });
+    }
+    await tester.tap(find.byType(BackButton).last);
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(BackButton).last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('书单'));

@@ -75,4 +75,21 @@ void main() {
       isFalse,
     );
   });
+
+  test('英文正文里的 principal、participate 不算版权页（CIP 只认单独的大写词）', () {
+    const english =
+        'The principal object of his visit was to participate in the '
+        'festivities, and he was not at all disposed to anticipate trouble. ';
+    expect(
+      wantsChapterEnd([
+        p('Chapter I', style: BlockStyle.title),
+        p(english * 3),
+      ]),
+      isTrue,
+    );
+    expect(
+      wantsChapterEnd([p('Library of Congress CIP data'), p(english * 3)]),
+      isFalse,
+    );
+  });
 }

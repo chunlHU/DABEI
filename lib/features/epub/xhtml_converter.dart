@@ -216,6 +216,111 @@ const dabeiBlockStyles = <String, BlockStyle>{
     after: 1.4,
     imageWidth: 3,
   ),
+  // 英文原版书用到的：正文段落照样跟着阅读设置走，只定下缩进、对齐这些原书的版式
+  'db-ni': BlockStyle(indent: 0),
+  'db-right': BlockStyle(align: TextAlign.right, indent: 0),
+  'db-center': BlockStyle(align: TextAlign.center, indent: 0),
+  'db-h': BlockStyle(
+    role: BlockRole.heading,
+    align: TextAlign.center,
+    indent: 0,
+    fontScale: 1.1,
+    before: 1.6,
+    after: 1.0,
+  ),
+  ..._verseStyles,
+  'db-fig': BlockStyle(align: TextAlign.center, before: 0.8, after: 0.8),
+  // 半页插图：约半个页宽（字号的倍数，跟着字号缩放）
+  'db-fig-half': BlockStyle(
+    align: TextAlign.center,
+    before: 0.8,
+    after: 0.8,
+    imageWidth: 10,
+  ),
+  'db-caption': BlockStyle(
+    align: TextAlign.center,
+    indent: 0,
+    fontScale: 0.84,
+    tone: TextTone.faint,
+    before: 0,
+    after: 1,
+  ),
+  'db-en-title': BlockStyle(
+    align: TextAlign.center,
+    indent: 0,
+    fontScale: 1.3,
+    before: 0.4,
+    after: 0.2,
+  ),
+  'db-en-line': BlockStyle(
+    align: TextAlign.center,
+    indent: 0,
+    fontScale: 0.92,
+    tone: TextTone.faint,
+    before: 0.2,
+    after: 0.2,
+  ),
+};
+
+/// 诗行：`db-verse` 一行，`db-stanza` 一节的第一行（前面空一点）；后面的数字是这一行往里缩几个字
+/// （原书的诗常常一行比一行缩进，《爱丽丝》里老鼠尾巴的诗就是靠缩进排出形状）。
+/// 诗行之间不留段距，也不首行缩进、不两端对齐。
+const _verseStyles = <String, BlockStyle>{
+  'db-verse': BlockStyle(align: TextAlign.left, indent: 0, after: 0),
+  'db-verse1': BlockStyle(align: TextAlign.left, indent: 0, after: 0, left: 1),
+  'db-verse2': BlockStyle(align: TextAlign.left, indent: 0, after: 0, left: 2),
+  'db-verse3': BlockStyle(align: TextAlign.left, indent: 0, after: 0, left: 3),
+  'db-verse4': BlockStyle(align: TextAlign.left, indent: 0, after: 0, left: 4),
+  'db-verse5': BlockStyle(align: TextAlign.left, indent: 0, after: 0, left: 5),
+  'db-verse6': BlockStyle(align: TextAlign.left, indent: 0, after: 0, left: 6),
+  'db-stanza': BlockStyle(
+    align: TextAlign.left,
+    indent: 0,
+    before: 0.9,
+    after: 0,
+  ),
+  'db-stanza1': BlockStyle(
+    align: TextAlign.left,
+    indent: 0,
+    before: 0.9,
+    after: 0,
+    left: 1,
+  ),
+  'db-stanza2': BlockStyle(
+    align: TextAlign.left,
+    indent: 0,
+    before: 0.9,
+    after: 0,
+    left: 2,
+  ),
+  'db-stanza3': BlockStyle(
+    align: TextAlign.left,
+    indent: 0,
+    before: 0.9,
+    after: 0,
+    left: 3,
+  ),
+  'db-stanza4': BlockStyle(
+    align: TextAlign.left,
+    indent: 0,
+    before: 0.9,
+    after: 0,
+    left: 4,
+  ),
+  'db-stanza5': BlockStyle(
+    align: TextAlign.left,
+    indent: 0,
+    before: 0.9,
+    after: 0,
+    left: 5,
+  ),
+  'db-stanza6': BlockStyle(
+    align: TextAlign.left,
+    indent: 0,
+    before: 0.9,
+    after: 0,
+    left: 6,
+  ),
 };
 
 /// 不再显示的大备书库段落：章号、篇末寄语（旧版书里还有）
@@ -908,7 +1013,7 @@ class _Converter {
   BlockStyle _blockStyle(int leadingFullWidth) {
     final c = _block;
     final db = c.dabei;
-    if (db != null) return c.centerPage ? _centered(db) : db;
+    if (db != null) return c.centerPage ? _centered(db) : db.withLeft(c.left);
     final centered = c.align == TextAlign.center || c.align == TextAlign.right;
     if (!_book) {
       return BlockStyle(

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/line_icons.dart';
 import '../../app/router.dart';
 import '../../app/strings.dart';
 import '../../app/tablet.dart';
@@ -594,37 +595,25 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
                     onPressed: _busy
                         ? null
                         : () => unawaited(_pickChat(anchor)),
-                    icon: Icon(
-                      Icons.forum_outlined,
-                      color: pal.accent,
-                      size: 22,
-                    ),
+                    icon: LineIcon(LineIconKind.chats, color: pal.accent),
                   ),
                 ),
                 if (_messages.isNotEmpty)
                   IconButton(
                     tooltip: S.aiClear,
                     onPressed: _clear,
-                    icon: Icon(
-                      Icons.delete_sweep_outlined,
-                      color: pal.inkSoft,
-                      size: 22,
-                    ),
+                    icon: LineIcon(LineIconKind.clear, color: pal.inkSoft),
                   ),
                 IconButton(
                   tooltip: S.aiSetTitle,
                   onPressed: _openSettings,
-                  icon: Icon(Icons.tune_rounded, color: pal.inkSoft, size: 22),
+                  icon: LineIcon(LineIconKind.settings, color: pal.inkSoft),
                 ),
                 if (_docked)
                   IconButton(
                     tooltip: S.aiCloseDock,
                     onPressed: widget.onClose,
-                    icon: Icon(
-                      Icons.close_rounded,
-                      color: pal.inkSoft,
-                      size: 22,
-                    ),
+                    icon: LineIcon(LineIconKind.close, color: pal.inkSoft),
                   ),
               ],
             ),

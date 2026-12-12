@@ -276,6 +276,28 @@ class BlockStyle {
         imageWidth: imageWidth,
       );
 
+  /// 左侧缩进再加 [by]（大备书库的段落放在引文、书信里时，跟着往里缩）
+  BlockStyle withLeft(double by) => by == 0
+      ? this
+      : BlockStyle(
+          role: role,
+          align: align,
+          indent: indent,
+          fontScale: fontScale,
+          before: before,
+          after: after,
+          left: left + by,
+          bold: bold,
+          italic: italic,
+          chapterHead: chapterHead,
+          breakBefore: breakBefore,
+          tone: tone,
+          tracking: tracking,
+          fixed: fixed,
+          centerPage: centerPage,
+          imageWidth: imageWidth,
+        );
+
   @override
   bool operator ==(Object other) =>
       other is BlockStyle &&

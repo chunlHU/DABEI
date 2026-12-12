@@ -63,7 +63,10 @@ const _cnNum = '[0-9０-９$_cnDigits]';
 
 final _number = RegExp(
   '^(?:第\\s*$_cnNum+\\s*[章节回卷集部篇幕话册]'
-  '|(?:卷|chapter|part|book)\\s*(?:$_cnNum+|[ivxlc]+)'
+  '|卷\\s*(?:$_cnNum+|[ivxlc]+)'
+  // 英文原版书：Chapter I、Letter IV（书信体小说）、Adventure III（福尔摩斯短篇集）……
+  // 后面不能紧跟字母，免得"Book Club""Part Lily"这种普通标题被拆开
+  '|(?:chapter|part|book|letter|adventure|volume|stave)\\s*(?:$_cnNum+|[ivxlc]+)(?![a-z])'
   '|[0-9０-９]{1,4}(?![0-9０-９])'
   '|[一二三四五六七八九十百]{1,4}(?=[、.．:：\\s])'
   '|序章|序言|序|楔子|引子|引言|前言|尾声|后记|终章|番外\\s*$_cnNum*)',

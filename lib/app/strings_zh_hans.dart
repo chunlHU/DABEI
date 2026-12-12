@@ -494,6 +494,12 @@ class StringsZhHans {
   String get librarySoon => '即将上架';
   String libraryAdded(String title) => '《$title》已加入书架';
   String get libraryAddFailed => '没能加入书架，请再试一次';
+  String get libraryDownload => '下载';
+  String libraryDownloadSize(String size) => '下载（$size）';
+  String libraryDownloading(int percent) => '下载中 $percent%';
+  String get libraryDownloadFailed => '下载失败，请检查网络后再试';
+  String get libraryChecksumFailed => '下载的文件和书库里的对不上，请再试一次';
+  String get libraryRefreshFailed => '书目没有刷新，请检查网络';
   String get setFont => '字体';
   String get setBackground => '背景';
   String get setSpacing => '间距';
@@ -907,6 +913,18 @@ class StringsZhHans {
   String get bookInfoNever => '还没打开过';
   String get bookInfoProgress => '进度';
   String get bookInfoDone => '读完';
+  String get shelfMore => '更多';
+  String get shelfMoreOneOnly => '只选一本书时可以看';
+  String get bookExport => '导出';
+  String get bookShare => '分享';
+  String bookExported(int n, int skipped) =>
+      '已导出 $n 本书${skipped > 0 ? '（$skipped 本在这台手机上没有文件，已跳过）' : ''}';
+  String get bookExportFailed => '没能导出，换一个文件夹再试试';
+  String get bookShareFailed => '没能分享，请稍后再试';
+  String get bookSharePacking => '正在打包……';
+  String bookShareZipName(int n) => '大备读书-$n本书';
+  String get bookFilesNone => '选中的书在这台手机上没有文件（纸质书或来自其他设备），不能导出、分享';
+  String bookFilesSkipped(int n) => '$n 本书在这台手机上没有文件，已跳过';
   // 我的形象
   String get profileTitle => '我的形象';
   String get profileNoName => '给自己起个昵称';
@@ -957,7 +975,56 @@ class StringsZhHans {
   String get statsOverview => '总览';
   String get statsPace => '节奏';
   String get statsEachBook => '每本书';
-  String get statsFinishedTitle => '读完的书';
+  String get statsFinishedTitle => '我的藏书';
+  String get statsShelfLead => '书架上共有';
+  String get statsShelfUnit => '本书';
+  String get statsShelfCharsLead => '约';
+  String get statsShelfCharsUnit => '字';
+  String get statsHabits => '阅读习惯';
+  String get reportTitle => '年度阅读报告';
+  List<String> get reportStyleNames => const ['深色书墙', '月历书架'];
+  String reportYear(int y) => '$y 年';
+  String get reportSave => '存到相册';
+  String get reportShare => '分享';
+  String get reportSaved => '已存到相册（图片/大备读书）';
+  String reportFileName(int y) => '大备读书-$y年度阅读报告';
+  String get reportKicker => '大备读书　·　年度阅读报告';
+  String get reportWallTitle => '读过的世界';
+  String get reportCalendarTitle => '阅读书单';
+  String get reportTime => '阅读时长';
+  String get reportFinished => '读完';
+  String get reportDays => '阅读天数';
+  String get reportChars => '阅读字数';
+  String get reportHours => '小时';
+  String get reportMinutes => '分钟';
+  String get reportBooksUnit => '本';
+  String get reportDaysUnit => '天';
+  String get reportCharsUnit => '字';
+  String get reportNoFinished => '这一年还没有读完的书。\n读完一本，它就会出现在这面墙上。';
+  String reportMore(int n) => '还有\n$n 本';
+  String reportFavorite(String period) => '最常在$period读书';
+  String reportStreak(int n) => '最长连读 $n 天';
+  String reportBestMonth(int m) => '$m 月读得最多';
+  String reportMonthShort(int m) => '$m 月';
+  String get reportPersonaLabel => '阅读性格';
+  List<String> get reportPersonas => const [
+    '夜深人静的守灯人',
+    '清晨开卷的早读者',
+    '午后闲读的散步者',
+    '灯下夜读的归人',
+  ];
+  String get reportPersonaNone => '还在等第一页';
+  String get reportSignature => '书中自有天地';
+  List<String> get periodNames => const ['凌晨', '上午', '下午', '晚间'];
+  List<String> get periodRanges => const [
+    '0–6 点',
+    '6–12 点',
+    '12–18 点',
+    '18–24 点',
+  ];
+  String get habitMost => '读得最多';
+  String habitLine(String period) => '你最常在$period读书。';
+  String get habitEmpty => '还没有阅读记录。读一会儿书，这里就会画出你常在什么时候读。';
   String get statsActivity => '活动';
   String get statsPrevYear => '上一年';
   String get statsNextYear => '下一年';
@@ -989,7 +1056,7 @@ class StringsZhHans {
   String statsReadChars(String n) => '读了约 $n 字';
   String get statsFinishedLead => '已在大备读完';
   String get statsFinishedUnit => '本书';
-  List<String> get finishedViewNames => const ['书脊', '书堆', '书墙'];
+  List<String> get finishedViewNames => const ['书脊', '书堆', '书墙', '卡片'];
   String finishedStackHeight(String h) => '叠起来约 $h 高';
   String finishedHeightCm(int cm) => '$cm 厘米';
   String finishedHeightM(String m) => '$m 米';

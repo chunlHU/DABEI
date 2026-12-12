@@ -21,7 +21,9 @@ import '../bookshelf/widgets/book_cover.dart';
 import '../bookshelf/widgets/cover_designs.dart';
 import 'finished_views.dart';
 import 'paper_books.dart';
+import 'reading_habits.dart';
 import 'reading_stats.dart';
+import 'year_report_page.dart';
 
 /// 进度条的颜色：比界面的鼠尾草绿稍微饱和一点，免得看着发灰
 Color _barColor(BuildContext context) =>
@@ -72,7 +74,7 @@ class _StatsPageState extends ConsumerState<StatsPage> {
     final finishedCard = card(
       S.statsFinishedTitle,
       Icons.auto_stories_outlined,
-      [_FinishedShelf(items: finished, paper: paper)],
+      [_FinishedShelf(all: shelf, items: finished, paper: paper)],
     );
     final overviewCard = card(S.statsOverview, Icons.insights_rounded, [
       _Tiles(
@@ -104,6 +106,11 @@ class _StatsPageState extends ConsumerState<StatsPage> {
           ),
         ],
       ),
+    ]);
+    // 阅读习惯：一天里四个时段各读了多久
+    final sessions = ref.watch(readingSessionsProvider).value ?? const [];
+    final habitCard = card(S.statsHabits, Icons.schedule_rounded, [
+      ReadingHabits(totals: periodTotals(sessions)),
     ]);
     final paceCard = card(S.statsPace, Icons.speed_rounded, [
       _Rows(
@@ -142,7 +149,20 @@ class _StatsPageState extends ConsumerState<StatsPage> {
             ),
           ]);
     return Scaffold(
-      appBar: AppBar(title: Text(S.meStats)),
+      appBar: AppBar(
+        title: Text(S.meStats),
+        actions: [
+          IconButton(
+            tooltip: S.reportTitle,
+            icon: const Icon(Icons.auto_awesome_outlined),
+            onPressed: () => unawaited(
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const YearReportPage()),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: LayoutBuilder(
         builder: (context, c) {
           // 平板横屏：分成左右两列，高的（读完的书、活动）放左边，矮的（总览、节奏、每本书）放右边，
@@ -158,7 +178,12 @@ class _StatsPageState extends ConsumerState<StatsPage> {
                   ),
                   Expanded(
                     child: Column(
-                      children: [overviewCard, paceCard, ?perBookCard],
+                      children: [
+                        overviewCard,
+                        habitCard,
+                        paceCard,
+                        ?perBookCard,
+                      ],
                     ),
                   ),
                 ],
@@ -173,6 +198,7 @@ class _StatsPageState extends ConsumerState<StatsPage> {
             children: [
               finishedCard,
               overviewCard,
+              habitCard,
               paceCard,
               activityCard,
               ?perBookCard,
@@ -204,8 +230,14 @@ final _allBooksProvider = StreamProvider.autoDispose<Map<String, Book>>((ref) {
 /// 下面是读完的纸质书（自己录入的）：默认折叠，点"纸质书 N 本"展开，和上面用同一种看法；
 /// 点一本可以改、删，"录入纸质书"加一本。
 class _FinishedShelf extends ConsumerStatefulWidget {
-  const _FinishedShelf({required this.items, required this.paper});
+  const _FinishedShelf({
+    required this.all,
+    required this.items,
+    required this.paper,
+  });
 
+  /// 书架上所有的书（我的藏书）
+  final List<ShelfItem> all;
   final List<ShelfItem> items;
   final List<PaperBook> paper;
 
@@ -271,6 +303,11 @@ class _FinishedShelfState extends ConsumerState<_FinishedShelf> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          _collection(context, widget.all),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Divider(height: hairlineWidth, color: p.hairline),
+          ),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -329,6 +366,38 @@ class _FinishedShelfState extends ConsumerState<_FinishedShelf> {
             _books(context, view, _paperScroll, [
               for (final b in paper) _paperBook(b),
             ], empty: S.paperEmpty),
+        ],
+      ),
+    );
+  }
+
+  /// 我的藏书：书架上一共几本、大约多少字（纸质书不算，它们在下面单独一排）
+  Widget _collection(BuildContext context, List<ShelfItem> all) {
+    final p = context.palette;
+    final chars = all.fold(0, (n, i) => n + estimateChars(i.book));
+    final big = TextStyle(
+      fontFamily: context.titleFont,
+      fontSize: 26,
+      fontWeight: AppWeights.semibold,
+      color: p.ink,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final small = TextStyle(fontSize: 13, color: p.inkSoft);
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: S.statsShelfLead, style: small),
+          TextSpan(text: ' ${all.length} ', style: big),
+          TextSpan(text: S.statsShelfUnit, style: small),
+          if (chars > 0) ...[
+            TextSpan(
+              text: '   ·   ',
+              style: TextStyle(color: p.inkFaint),
+            ),
+            TextSpan(text: S.statsShelfCharsLead, style: small),
+            TextSpan(text: ' ${formatWan(chars)} ', style: big),
+            TextSpan(text: S.statsShelfCharsUnit, style: small),
+          ],
         ],
       ),
     );
@@ -439,6 +508,10 @@ class _FinishedShelfState extends ConsumerState<_FinishedShelf> {
     FinishedView.wall => Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: FinishedWall(books: books, empty: empty),
+    ),
+    FinishedView.cards => Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: FinishedCards(books: books, empty: empty),
     ),
   };
 

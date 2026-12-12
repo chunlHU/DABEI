@@ -25,7 +25,7 @@ void main() {
   test('书目：内置的书和封面都在安装包里，没上架的书不带文件', () {
     expect(catalog.map((b) => b.id), containsAll(['lunyu', 'nahan']));
     for (final b in catalog) {
-      expect(File(b.coverAsset).existsSync(), isTrue, reason: b.coverAsset);
+      expect(File(b.coverAsset!).existsSync(), isTrue, reason: b.coverAsset);
       if (b.available) {
         expect(File(b.fileAsset!).existsSync(), isTrue, reason: b.fileAsset);
       }

@@ -55,7 +55,9 @@ bool _isTocLine(String text, Set<String> titles) {
 /// 正文少于这么多字（不算标题）就不是一章正文：封面、扉页、献词、插图页
 const minProseChars = 60;
 
-final _copyright = RegExp(r'ISBN|CIP|版权所有|侵权必究|图书在版编目', caseSensitive: false);
+// ISBN、CIP 区分大小写：不区分时英文正文里的 principal、participate 也会命中，
+// 整章被当成版权页，章末不画（比较前去掉了空白，词和词连在一起，所以不能按词界判断）
+final _copyright = RegExp(r'ISBN|CIP(?![A-Z])|版权所有|侵权必究|图书在版编目');
 
 /// 去掉空白和图片占位符，比较时不受排版影响
 String _squash(String s) => s.replaceAll(RegExp(r'[\s　￼]+'), '');
