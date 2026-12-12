@@ -18,6 +18,10 @@ const xhsUrl = 'https://xhslink.com/o/8P5zFB9VKEj';
 /// 版本清单：检查更新时读取。里面只有最新版本号、更新说明和下载地址，App 不会往这里发送任何信息。
 const updateManifestUrl = 'https://dabeidushu.com/version.json';
 
+/// 在线书库：书目、封面和书都放在官网的这个文件夹下（书库后台上传）。
+/// App 只读书目和封面、下载用户点了的书，不往这里发送任何信息。
+const libraryBaseUrl = 'https://dabeidushu.com/library/';
+
 /// 更新清单里的下载地址只认这几个网站（清单被人改了也不会把用户引到别处）。
 /// 以 `.` 开头的表示这个域名下的所有子域名（比如以后单独的下载域名 dl.dabeidushu.com）。
 const updateHosts = {'dabeidushu.com', '.dabeidushu.com', 'github.com'};

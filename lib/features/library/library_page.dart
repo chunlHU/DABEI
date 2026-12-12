@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/format.dart';
 import '../../app/pills.dart';
 import '../../app/router.dart';
 import '../../app/strings.dart';
@@ -11,10 +13,13 @@ import '../../app/tablet.dart';
 import '../../app/theme.dart';
 import '../../app/toast.dart';
 import 'library_catalog.dart';
+import 'library_remote.dart';
 import 'library_view.dart';
 
 /// 书库：大备读书精排的公版书。第一本是推荐（大卡片），下面是全部书目（封面网格或列表）；
 /// 点开看简介，"加入书架"后直接打开。还没上架的书显示"即将上架"。
+/// 除了安装包自带的书，还有官网上的在线书库（library_remote.dart）：打开这一页时到时间了才刷新书目，
+/// 下拉可以马上刷新；在线的书点"下载"才下。
 /// 右上角和笔记页一样：搜索、筛选（语言、上架状态、分类）、切换视图；搜索或筛选时只列结果。
 class LibraryPage extends ConsumerStatefulWidget {
   const LibraryPage({super.key});
@@ -26,6 +31,17 @@ class LibraryPage extends ConsumerStatefulWidget {
 class _LibraryPageState extends ConsumerState<LibraryPage> {
   var _searching = false;
   var _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(ref.read(remoteLibraryProvider.notifier).refreshIfStale());
+  }
+
+  Future<void> _refresh() async {
+    final ok = await ref.read(remoteLibraryProvider.notifier).refresh();
+    if (!ok && mounted) unawaited(showToast(context, S.libraryRefreshFailed));
+  }
 
   void _stopSearch() => setState(() {
     _searching = false;
@@ -55,66 +71,70 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
       },
       child: Scaffold(
         appBar: _searching ? _searchBar() : _normalBar(state, books),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 88),
-          children: [
-            if (featured != null) ...[
-              _SectionLabel(S.libraryFeatured, top: 8),
-              if (tablet)
-                _FeaturedRow(books: featuredAll)
-              else
-                _FeaturedCard(book: featured),
-            ],
-            if (books.isNotEmpty) ...[
-              _SectionLabel(
-                narrowed ? S.libraryResults(shown.length) : S.libraryAll,
-                top: featured == null ? 8 : 26,
-              ),
-              if (shown.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 40),
-                  child: Center(
-                    child: Text(
-                      S.libraryNoMatch,
-                      style: TextStyle(fontSize: 13.5, color: pal.inkSoft),
+        body: RefreshIndicator(
+          onRefresh: _refresh,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 88),
+            children: [
+              if (featured != null) ...[
+                _SectionLabel(S.libraryFeatured, top: 8),
+                if (tablet)
+                  _FeaturedRow(books: featuredAll)
+                else
+                  _FeaturedCard(book: featured),
+              ],
+              if (books.isNotEmpty) ...[
+                _SectionLabel(
+                  narrowed ? S.libraryResults(shown.length) : S.libraryAll,
+                  top: featured == null ? 8 : 26,
+                ),
+                if (shown.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 40),
+                    child: Center(
+                      child: Text(
+                        S.libraryNoMatch,
+                        style: TextStyle(fontSize: 13.5, color: pal.inkSoft),
+                      ),
                     ),
+                  )
+                else if (state.view == LibraryView.list)
+                  for (final b in shown) _ListTile(book: b)
+                else
+                  LayoutBuilder(
+                    builder: (context, c) {
+                      const gap = 16.0;
+                      // 平板上封面比手机上还小一点，一排多放几本（不把封面放大）
+                      final cols = tablet
+                          ? gridColumns(c.maxWidth, tile: 104, gap: gap)
+                          : (c.maxWidth > 560 ? 5 : 3);
+                      final w = (c.maxWidth - gap * (cols - 1)) / cols;
+                      return Wrap(
+                        spacing: gap,
+                        runSpacing: 20,
+                        children: [
+                          for (final b in shown)
+                            SizedBox(
+                              width: w,
+                              child: _CoverTile(book: b),
+                            ),
+                        ],
+                      );
+                    },
                   ),
-                )
-              else if (state.view == LibraryView.list)
-                for (final b in shown) _ListTile(book: b)
-              else
-                LayoutBuilder(
-                  builder: (context, c) {
-                    const gap = 16.0;
-                    // 平板上封面比手机上还小一点，一排多放几本（不把封面放大）
-                    final cols = tablet
-                        ? gridColumns(c.maxWidth, tile: 104, gap: gap)
-                        : (c.maxWidth > 560 ? 5 : 3);
-                    final w = (c.maxWidth - gap * (cols - 1)) / cols;
-                    return Wrap(
-                      spacing: gap,
-                      runSpacing: 20,
-                      children: [
-                        for (final b in shown)
-                          SizedBox(
-                            width: w,
-                            child: _CoverTile(book: b),
-                          ),
-                      ],
-                    );
-                  },
+              ],
+              if (!narrowed) ...[
+                const SizedBox(height: 28),
+                Center(
+                  child: Text(
+                    S.libraryMore,
+                    style: TextStyle(fontSize: 12, color: pal.inkFaint),
+                  ),
                 ),
+              ],
             ],
-            if (!narrowed) ...[
-              const SizedBox(height: 28),
-              Center(
-                child: Text(
-                  S.libraryMore,
-                  style: TextStyle(fontSize: 12, color: pal.inkFaint),
-                ),
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );
@@ -414,6 +434,45 @@ class LibraryCover extends StatelessWidget {
   final LibraryBook book;
   final double? width;
 
+  /// 自带的书用安装包里的封面，在线的书用存在手机上的封面；还没有封面时印上书名
+  Widget _coverImage(BuildContext context) {
+    final asset = book.coverAsset;
+    if (asset != null) return Image.asset(asset, fit: BoxFit.cover);
+    final local = book.localCover;
+    if (local != null) {
+      return Image.file(
+        File(local),
+        fit: BoxFit.cover,
+        errorBuilder: (context, _, _) => _plainCover(context),
+      );
+    }
+    return _plainCover(context);
+  }
+
+  Widget _plainCover(BuildContext context) {
+    final pal = context.palette;
+    return ColoredBox(
+      color: pal.accentWash,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+        child: Center(
+          child: Text(
+            book.title,
+            textAlign: TextAlign.center,
+            maxLines: 4,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 14,
+              height: 1.4,
+              color: pal.accent,
+              fontWeight: AppWeights.semibold,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => SizedBox(
     width: width,
@@ -435,7 +494,7 @@ class LibraryCover extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Image.asset(book.coverAsset, fit: BoxFit.cover),
+              _coverImage(context),
               // 书脊：最左边一道暗边，接着一道亮光，再是压出来的折痕（暗）和折痕旁的反光，
               // 像精装书封面和书脊之间的那道沟
               const DecoratedBox(
@@ -807,6 +866,21 @@ class LibraryBookButton extends ConsumerStatefulWidget {
 class _LibraryBookButtonState extends ConsumerState<LibraryBookButton> {
   bool _adding = false;
 
+  /// 在线的书：下载、核对、放进书架；详情面板还开着就直接打开
+  Future<void> _download() async {
+    final book = widget.book;
+    try {
+      final id = await ref.read(libraryDownloadsProvider.notifier).start(book);
+      if (id == null || !mounted) return;
+      unawaited(showToast(context, S.libraryAdded(book.title)));
+      await _open(id);
+    } on LibraryChecksumError {
+      if (mounted) unawaited(showToast(context, S.libraryChecksumFailed));
+    } catch (e) {
+      if (mounted) unawaited(showToast(context, S.libraryDownloadFailed));
+    }
+  }
+
   Future<void> _open(String id) async {
     final router = GoRouter.of(context);
     if (widget.closeSheet) Navigator.of(context).pop();
@@ -849,6 +923,40 @@ class _LibraryBookButtonState extends ConsumerState<LibraryBookButton> {
         style: style,
         onPressed: () => unawaited(_open(id)),
         child: Text(S.libraryRead),
+      );
+    }
+    if (book.remote) {
+      final progress = ref.watch(libraryDownloadsProvider)[book.id];
+      if (progress != null) {
+        return FilledButton(
+          style: style,
+          onPressed: null,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox.square(
+                dimension: 14,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  value: progress > 0 ? progress.clamp(0, 1) : null,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                S.libraryDownloading((progress * 100).floor().clamp(0, 100)),
+              ),
+            ],
+          ),
+        );
+      }
+      return FilledButton(
+        style: style,
+        onPressed: () => unawaited(_download()),
+        child: Text(
+          widget.compact
+              ? S.libraryDownload
+              : S.libraryDownloadSize(formatBytes(book.size ?? 0)),
+        ),
       );
     }
     return FilledButton(

@@ -1277,6 +1277,21 @@ class StringsEn extends StringsZhHans {
   String libraryAdded(String title) => '“$title” added to your shelf';
   @override
   String get libraryAddFailed => 'Couldn’t add it. Please try again.';
+  @override
+  String get libraryDownload => 'Download';
+  @override
+  String libraryDownloadSize(String size) => 'Download ($size)';
+  @override
+  String libraryDownloading(int percent) => 'Downloading $percent%';
+  @override
+  String get libraryDownloadFailed =>
+      'Download failed. Check your connection and try again.';
+  @override
+  String get libraryChecksumFailed =>
+      'The downloaded file doesn’t match the library. Please try again.';
+  @override
+  String get libraryRefreshFailed =>
+      'Couldn’t refresh the list. Check your connection.';
 
   @override
   String get setFont => 'Font';

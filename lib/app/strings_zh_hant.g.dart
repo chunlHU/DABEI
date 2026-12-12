@@ -1167,6 +1167,24 @@ class StringsZhHant extends StringsZhHans {
   String get libraryAddFailed => '沒能加入書架，請再試一次';
 
   @override
+  String get libraryDownload => '下載';
+
+  @override
+  String libraryDownloadSize(String size) => '下載（$size）';
+
+  @override
+  String libraryDownloading(int percent) => '下載中 $percent%';
+
+  @override
+  String get libraryDownloadFailed => '下載失敗，請檢查網路後再試';
+
+  @override
+  String get libraryChecksumFailed => '下載的檔案和書庫裡的對不上，請再試一次';
+
+  @override
+  String get libraryRefreshFailed => '書目沒有重新整理，請檢查網路';
+
+  @override
   String get setFont => '字型';
 
   @override

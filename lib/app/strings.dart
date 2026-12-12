@@ -460,6 +460,14 @@ abstract final class S {
   static String get librarySoon => _t.librarySoon;
   static String libraryAdded(String title) => _t.libraryAdded(title);
   static String get libraryAddFailed => _t.libraryAddFailed;
+  static String get libraryDownload => _t.libraryDownload;
+  static String libraryDownloadSize(String size) =>
+      _t.libraryDownloadSize(size);
+  static String libraryDownloading(int percent) =>
+      _t.libraryDownloading(percent);
+  static String get libraryDownloadFailed => _t.libraryDownloadFailed;
+  static String get libraryChecksumFailed => _t.libraryChecksumFailed;
+  static String get libraryRefreshFailed => _t.libraryRefreshFailed;
   static String get setFont => _t.setFont;
   static String get setBackground => _t.setBackground;
   static String get setSpacing => _t.setSpacing;

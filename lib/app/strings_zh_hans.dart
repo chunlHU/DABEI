@@ -494,6 +494,12 @@ class StringsZhHans {
   String get librarySoon => '即将上架';
   String libraryAdded(String title) => '《$title》已加入书架';
   String get libraryAddFailed => '没能加入书架，请再试一次';
+  String get libraryDownload => '下载';
+  String libraryDownloadSize(String size) => '下载（$size）';
+  String libraryDownloading(int percent) => '下载中 $percent%';
+  String get libraryDownloadFailed => '下载失败，请检查网络后再试';
+  String get libraryChecksumFailed => '下载的文件和书库里的对不上，请再试一次';
+  String get libraryRefreshFailed => '书目没有刷新，请检查网络';
   String get setFont => '字体';
   String get setBackground => '背景';
   String get setSpacing => '间距';

@@ -1,7 +1,11 @@
+import 'dart:convert';
+
+import 'package:dabeidushu/app/format.dart';
 import 'package:dabeidushu/app/strings.dart';
 import 'package:dabeidushu/app/theme.dart';
 import 'package:dabeidushu/features/library/library_catalog.dart';
 import 'package:dabeidushu/features/library/library_page.dart';
+import 'package:dabeidushu/features/library/library_remote.dart';
 import 'package:dabeidushu/features/library/library_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -133,6 +137,67 @@ void main() {
       await tester.tap(find.text(S.libraryFilterReset));
       await tester.pumpAndSettle();
       expect(find.text(S.libraryFeatured), findsOneWidget);
+      await app.unmount(tester);
+    });
+
+    testWidgets('打开书库时读在线书目：新书接在自带的后面，点开能下载', (tester) async {
+      final asked = <String>[];
+      final catalog = jsonEncode({
+        'books': [
+          {
+            'id': 'gatsby',
+            'title': 'The Great Gatsby',
+            'author': 'F. Scott Fitzgerald',
+            'lang': 'en',
+            'intro': 'In my younger and more vulnerable years',
+            'file': 'books/gatsby.epub',
+            'size': 815871,
+            'sha256': 'a' * 64,
+          },
+        ],
+      });
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...app.overrides,
+            libraryFetcherProvider.overrideWithValue((url, max) async {
+              asked.add(url);
+              return url.endsWith('catalog.json') ? utf8.encode(catalog) : null;
+            }),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: const LibraryPage(),
+          ),
+        ),
+      );
+      // 刷新书目要写数据库和文件，给真实的时间走完
+      for (
+        var i = 0;
+        i < 10 && find.text('The Great Gatsby').evaluate().isEmpty;
+        i++
+      ) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+      expect(asked, hasLength(1));
+      expect(find.text('论语'), findsWidgets);
+      await tester.scrollUntilVisible(
+        find.text('The Great Gatsby').last,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      // 没有封面时封面上印着书名，书名一共出现两次
+      expect(find.text('The Great Gatsby'), findsNWidgets(2));
+      await tester.tap(find.text('The Great Gatsby').last);
+      await tester.pumpAndSettle();
+      expect(
+        find.text(S.libraryDownloadSize(formatBytes(815871))),
+        findsOneWidget,
+      );
       await app.unmount(tester);
     });
   });

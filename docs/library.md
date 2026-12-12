@@ -1,6 +1,6 @@
 # 大备书库
 
-「书库」标签页里的书是大备读书自己排的公版书，内置在安装包里（`assets/library/`），点「加入书架」走和导入 EPUB 一样的流程。
+「书库」标签页里的书是大备读书自己排的公版书。几本内置在安装包里（`assets/library/`），点「加入书架」走和导入 EPUB 一样的流程；其余放在官网的在线书库里，点「下载」才下（见下面「在线书库」）。
 
 ## 文件
 
@@ -83,6 +83,23 @@ App 认 `db-` 开头的 class，「统一排版」和「原书样式」两种模
 - 章节标题 "Chapter I. ……""Letter IV""Adventure III. ……" 能拆出序号，按标题样式装饰。
 
 书名、作者写中文（`dc:title`、`dc:creator`），原文书名放在 `<meta property="dabei:original-title">` 里；`dc:language` 写 `en`。底本的出处和许可写在「关于本书」和 `dc:rights` 里。
+
+## 在线书库
+
+官网上的书不进这个仓库，在网站的书库后台（`https://dabeidushu.com/admin/`，网站仓库 `server/admin/`）上传。服务器上的文件：
+
+| 位置 | 内容 |
+| --- | --- |
+| `/library/catalog.json` | 书目，字段和 `assets/library/catalog.json` 一样，另加 `size`、`sha256`、`updatedAt` |
+| `/library/books/<编号>.epub` | 书 |
+| `/library/covers/<编号>.jpg`（或 `.png`） | 封面 |
+
+App 这边（`lib/features/library/library_remote.dart`）：
+
+- 打开书库页时，离上次读书目超过 6 小时才去读（下拉马上读）；书目和封面存在 `cache/library/`，没网也能看。
+- 只认合规矩的条目：编号只有小写字母、数字和 `-`；`file` 必须是 `books/<编号>.epub`，并且带上大小和 64 位小写的 SHA-256，否则当作「即将上架」；`cover` 必须是 `covers/<编号>.jpg|png`。
+- 下载用断点续传，下完核对大小和 SHA-256，对不上就删掉；对上了按导入 EPUB 的流程放进书架，记下文件指纹（设置项 `library.downloaded`），用来认出书架上已经有这本书。
+- 和内置的书编号相同时用内置的；内置的还没上架、在线的已经上架时用在线的。
 
 ## 版权
 

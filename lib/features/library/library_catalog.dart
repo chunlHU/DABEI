@@ -9,10 +9,12 @@ import '../../data/app_paths.dart';
 import '../../data/providers.dart';
 import '../bookshelf/import/fingerprint.dart';
 import '../bookshelf/import/import_service.dart';
+import 'library_remote.dart';
 
-/// 大备书库里的一本书（assets/library/catalog.json）。
+/// 大备书库里的一本书。
 ///
-/// 现在都是内置在安装包里的书；以后在线书库的书目用同样的字段，再加下载地址和校验值。
+/// 两种来源，字段一样：安装包里自带的（assets/library/catalog.json），
+/// 和官网上的在线书库（[remote]，书目和封面见 library_remote.dart，书点了“下载”才下）。
 class LibraryBook {
   const LibraryBook({
     required this.id,
@@ -26,13 +28,18 @@ class LibraryBook {
     this.tags = const [],
     this.highlights = const [],
     this.lang = 'zh',
+    this.remote = false,
+    this.size,
+    this.sha256,
+    this.updatedAt = 0,
+    this.localCover,
   });
 
   factory LibraryBook.fromJson(Map<String, Object?> j) => LibraryBook(
     id: j['id']! as String,
     title: j['title']! as String,
     author: j['author']! as String,
-    cover: j['cover']! as String,
+    cover: j['cover'] as String?,
     intro: j['intro']! as String,
     era: j['era'] as String?,
     extent: j['extent'] as String?,
@@ -46,8 +53,8 @@ class LibraryBook {
   final String title;
   final String author;
 
-  /// 封面图片（assets/library/ 下的路径）
-  final String cover;
+  /// 封面图片：自带的书是 assets/library/ 下的路径，在线的书是书库文件夹下的路径；没有时为 null
+  final String? cover;
   final String intro;
 
   /// 成书年代
@@ -56,19 +63,54 @@ class LibraryBook {
   /// 篇幅（"二十篇 · 五百零一章"）
   final String? extent;
 
-  /// EPUB 文件（assets/library/ 下的路径）；还没上架的书为 null
+  /// EPUB 文件：自带的书是 assets/library/ 下的路径，在线的书是书库文件夹下的路径；
+  /// 还没上架的书为 null
   final String? file;
   final List<String> tags;
 
   /// 这一版精排的特点
   final List<String> highlights;
 
-  /// 正文的语言：zh 中文、en 英文（以后会有英文原版书）
+  /// 正文的语言：zh 中文、en 英文原版
   final String lang;
 
+  /// 在线书库的书（要下载）
+  final bool remote;
+
+  /// 在线的书：文件大小（字节）和 SHA-256，下载完核对
+  final int? size;
+  final String? sha256;
+
+  /// 在线的书：书库后台最后一次改它的时间（毫秒），换了封面时用来换掉缓存
+  final int updatedAt;
+
+  /// 在线的书：已经存到手机上的封面文件
+  final String? localCover;
+
   bool get available => file != null;
-  String get coverAsset => '$libraryAssets/$cover';
-  String? get fileAsset => file == null ? null : '$libraryAssets/$file';
+  String? get coverAsset =>
+      remote || cover == null ? null : '$libraryAssets/$cover';
+  String? get fileAsset =>
+      remote || file == null ? null : '$libraryAssets/$file';
+
+  LibraryBook withLocalCover(String? path) => LibraryBook(
+    id: id,
+    title: title,
+    author: author,
+    cover: cover,
+    intro: intro,
+    era: era,
+    extent: extent,
+    file: file,
+    tags: tags,
+    highlights: highlights,
+    lang: lang,
+    remote: remote,
+    size: size,
+    sha256: sha256,
+    updatedAt: updatedAt,
+    localCover: path,
+  );
 }
 
 const libraryAssets = 'assets/library';
@@ -78,12 +120,38 @@ List<LibraryBook> parseLibraryCatalog(String json) => [
     LibraryBook.fromJson((b as Map).cast()),
 ];
 
-/// 书目
-final libraryCatalogProvider = FutureProvider<List<LibraryBook>>(
+/// 安装包里自带的书目
+final builtInLibraryProvider = FutureProvider<List<LibraryBook>>(
   (ref) async => parseLibraryCatalog(
     await rootBundle.loadString('$libraryAssets/catalog.json'),
   ),
 );
+
+/// 书库的全部书目：自带的在前，在线书库多出来的接在后面。
+/// 同一本书（编号相同）两边都有时用自带的，不用联网；自带的还没上架、在线的已经上架时用在线的。
+List<LibraryBook> mergeLibrary(
+  List<LibraryBook> builtIn,
+  List<LibraryBook> remote,
+) {
+  final online = {for (final b in remote) b.id: b};
+  final ids = {for (final b in builtIn) b.id};
+  return [
+    for (final b in builtIn)
+      if (!b.available && (online[b.id]?.available ?? false))
+        online[b.id]!
+      else
+        b,
+    for (final b in remote)
+      if (!ids.contains(b.id)) b,
+  ];
+}
+
+/// 书目（读这个不会联网：在线书目用上次存在手机上的，书库页打开时才去刷新）
+final libraryCatalogProvider = FutureProvider<List<LibraryBook>>((ref) async {
+  final builtIn = await ref.watch(builtInLibraryProvider.future);
+  final remote = ref.watch(remoteLibraryProvider).value ?? const [];
+  return mergeLibrary(builtIn, remote);
+});
 
 /// 内置 EPUB 的文件指纹（和导入时算的一样，用来认出书架上是不是已经有这本书）
 final _libraryFingerprintProvider = FutureProvider.family<String, String>((
@@ -97,14 +165,17 @@ final _libraryFingerprintProvider = FutureProvider.family<String, String>((
   );
 });
 
-/// 这本书在书架上的编号；不在书架上（或还没上架）为 null
+/// 这本书在书架上的编号；不在书架上（或还没上架）为 null。
+/// 自带的书看内置文件的指纹；在线的书看下载时记下的指纹。
 final libraryShelfIdProvider = Provider.family<String?, LibraryBook>((
   ref,
   book,
 ) {
+  if (!book.available) return null;
   final asset = book.fileAsset;
-  if (asset == null) return null;
-  final fp = ref.watch(_libraryFingerprintProvider(asset)).value;
+  final fp = asset != null
+      ? ref.watch(_libraryFingerprintProvider(asset)).value
+      : ref.watch(libraryDownloadedProvider).value?[book.id];
   final shelf = ref.watch(shelfProvider).value;
   if (fp == null || shelf == null) return null;
   for (final i in shelf) {
@@ -122,7 +193,7 @@ Future<String> addLibraryBook(
   AssetBundle? bundle,
 }) async {
   final asset = book.fileAsset;
-  if (asset == null) throw StateError('${book.id} 还没上架');
+  if (asset == null) throw StateError('${book.id} 不是自带的书');
   final data = await (bundle ?? rootBundle).load(asset);
   final dir = Directory(p.join(paths.base, 'import_tmp'))
     ..createSync(recursive: true);
@@ -142,7 +213,7 @@ Future<String> addLibraryBook(
   }
 }
 
-/// 用 App 的书架、文件夹放进书架
+/// 用 App 的书架、文件夹放进书架（自带的书）
 final libraryAdderProvider = Provider<Future<String> Function(LibraryBook)>(
   (ref) =>
       (book) => addLibraryBook(
