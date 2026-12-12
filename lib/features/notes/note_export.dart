@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -93,6 +94,19 @@ Future<void> exportNotes(
   );
   final file = File(p.join(Directory.systemTemp.path, '$name.zip'));
   await file.writeAsBytes(zip);
+  if (SharePlatform.shareSheetOnly) {
+    // iOS：没有"下载"文件夹，直接弹分享面板（存储到文件、隔空投送、微信……），关掉后再删临时文件
+    try {
+      await SharePlatform.share(
+        file.path,
+        mime: 'application/zip',
+        title: S.mdShare,
+      );
+    } finally {
+      unawaited(file.delete().then((_) {}, onError: (_) {}));
+    }
+    return;
+  }
   final uri = await SharePlatform.save(
     file.path,
     '$name.zip',
@@ -492,20 +506,37 @@ class _CardSheetState extends ConsumerState<_CardSheet> {
         await WidgetsBinding.instance.endOfFrame;
       }
       final f = await _render();
-      final uri = await SharePlatform.save(
-        f.path,
-        p.basename(f.path),
-        mime: 'image/png',
-        image: true,
-      );
+      final ios = SharePlatform.shareSheetOnly;
+      if (ios && share) {
+        // iOS：分享直接用这张图弹分享面板，不先存进相册（面板里也有"存储图像"）
+        await SharePlatform.share(
+          f.path,
+          mime: 'image/png',
+          title: S.cardShare,
+        );
+        return;
+      }
+      final String? uri;
+      try {
+        uri = await SharePlatform.save(
+          f.path,
+          p.basename(f.path),
+          mime: 'image/png',
+          image: true,
+        );
+      } on PlatformException {
+        // iOS：没有允许添加照片
+        unawaited(toast.show(S.cardPhotosDenied));
+        return;
+      }
       if (uri == null) {
-        unawaited(toast.show(S.shareUnsupported));
+        unawaited(toast.show(ios ? S.cardSaveFailed : S.shareUnsupported));
         return;
       }
       if (share) {
         await SharePlatform.share(uri, mime: 'image/png', title: S.cardShare);
       } else {
-        unawaited(toast.show(S.cardSaved));
+        unawaited(toast.show(ios ? S.cardSavedPhotos : S.cardSaved));
       }
     } finally {
       if (mounted) setState(() => _busy = false);

@@ -2,14 +2,25 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
-/// 保存和分享（安卓侧见 ShareChannel.kt）：图片存进相册，文件存进"下载"，再用系统分享发给微信等。
-/// 安卓 10 以前的系统和 iOS 暂不支持（TODO(iOS)：iOS 用分享面板）。
+/// 保存和分享（安卓侧见 ShareChannel.kt，iOS 见 ios/Runner/AppDelegate.swift）：
+/// 图片存进相册，文件存进"下载"，再用系统分享发给微信等。安卓 10 以前的系统不能保存。
+///
+/// iOS 没有安卓那样的"下载"文件夹（[shareSheetOnly]）：图片照样存进相册，
+/// 导出、备份的文件不保存，直接弹系统分享面板，由用户选"存储到文件"、微信、隔空投送等。
 abstract final class SharePlatform {
   static const _ch = MethodChannel('dabeidushu/share');
 
-  static bool get supported => Platform.isAndroid;
+  /// 保存、分享、打开网址：安卓和 iOS 都有
+  static bool get supported => Platform.isAndroid || Platform.isIOS;
 
-  /// 存一个文件；返回 content:// 地址，存不了返回 null
+  /// 文件只能用分享面板交出去（iOS）：[save] 只存图片，文件要直接 [share] 本地路径
+  static bool get shareSheetOnly => Platform.isIOS;
+
+  /// 翻译：安卓交给翻译应用，iOS 用系统自带的翻译面板（iOS 17.4 起；更早的系统 [translate] 返回 false）
+  static bool get translateSupported => supported;
+
+  /// 存一个文件；返回 content:// 地址（iOS 存进相册的图片返回原路径），存不了返回 null。
+  /// iOS 上只存图片（[image]），文件返回 null；用户不允许添加照片时抛 [PlatformException]（code 为 denied）。
   static Future<String?> save(
     String path,
     String name, {
@@ -25,10 +36,11 @@ abstract final class SharePlatform {
     });
   }
 
-  /// 交给手机里的翻译应用：系统"处理文字"（小米、有道、谷歌翻译等都支持）或"翻译"。
-  /// 不联网、不接任何 SDK，只是把选中的这段字交给用户自己选的应用。没有能翻译的应用时返回 false。
+  /// 交给手机里的翻译应用：系统"处理文字"（小米、有道、谷歌翻译等都支持）或"翻译"；
+  /// iOS 是系统自带的翻译面板。不接任何 SDK，只是把选中的这段字交给系统或用户自己选的应用。
+  /// 没有能翻译的应用（iOS 17.4 以前）时返回 false。
   static Future<bool> translate(String text, {required String title}) async {
-    if (!supported) return false;
+    if (!translateSupported) return false;
     return await _ch.invokeMethod<bool>('translate', {
           'text': text,
           'title': title,
@@ -36,13 +48,15 @@ abstract final class SharePlatform {
         false;
   }
 
-  /// 用浏览器打开一个 https 地址（下载新版本的安装包）；打不开时返回 false
+  /// 用浏览器（或接管这个链接的 App）打开一个 https 地址：下载新版本的安装包、"我的"页的官网和反馈入口。
+  /// 打不开时返回 false
   static Future<bool> openUrl(String url) async {
     if (!supported || !url.startsWith('https://')) return false;
     return await _ch.invokeMethod<bool>('openUrl', {'url': url}) ?? false;
   }
 
-  /// 系统分享面板（微信、QQ、邮件……）
+  /// 系统分享面板（微信、QQ、邮件……）：[uri] 是 [save] 给的地址，iOS 上是本地文件路径。
+  /// iOS 上面板关掉后才返回，这时可以删掉临时文件。
   static Future<void> share(
     String uri, {
     required String mime,

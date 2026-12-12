@@ -263,6 +263,9 @@ class StringsZhHans {
       'vivo / iQOO：设置 → 快捷与辅助 → 无障碍 → 文字转语音输出，选择系统自带的语音引擎\n'
       '其他手机：在系统设置里搜索"文字转语音"，选一个支持中文的引擎并下载中文语音';
   String get noChineseHint => '不同系统版本位置可能略有不同，找不到时在设置里搜索"文字转语音"。';
+  String get noChineseStepsIos =>
+      '打开 设置 → 辅助功能 → 朗读内容 → 声音 → 中文，选一个声音（比如"婷婷"）并下载，下载好后回来再点"听书"。';
+  String get noChineseHintIos => '找不到时在设置里搜索"朗读内容"。';
   String get openTtsSettings => '打开语音设置';
   String get backgroundTitle => '锁屏后继续听书';
   String get backgroundBody =>
@@ -555,6 +558,14 @@ class StringsZhHans {
     '欢迎在"我的"页面加 QQ 群或在小红书上找到我们，也可以在 GitHub 上提 Issue。请不要发送受版权保护的书籍文件。',
   ];
 
+  /// 常见问题里 iOS 上换掉的两条回答（换手机、听书没声音），问题不变
+  String get faqDataIos =>
+      '用同一个开发者签名覆盖安装新版本不会丢数据，不要先删掉 App。换手机前在"我的 → 数据与存储"里备份，'
+      '在分享面板里选"存储到文件"或发到电脑，到新手机上再恢复；也可以用"多端同步"在几台设备之间同步。';
+  String get faqTtsIos =>
+      '听书用的是 iPhone 自带的朗读声音。请在 设置 → 辅助功能 → 朗读内容 → 声音 里看看有没有下载中文声音；'
+      '声音太小时，在听书时按音量键调大。';
+
   // ---------------- 版本和检查更新 ----------------
   String aboutVersionValue(String v) => '测试版 v$v';
   String updateTitle(String v) => '发现新版本 v$v';
@@ -585,9 +596,11 @@ class StringsZhHans {
   String get dataTotal => '合计';
   String get dataExportNotes => '导出全部笔记';
   String get dataExportNotesSub => 'Obsidian 能打开的文件夹，存到"下载/大备读书"';
+  String get dataExportNotesSubIos => 'Obsidian 能打开的文件夹，用分享面板存到"文件"或发到电脑';
   String get dataNoNotes => '还没有笔记';
   String get dataBackup => '备份全部数据';
   String get dataBackupSub => '笔记、划线、进度、书单、设置和录音，存到"下载/大备读书"；不含书的文件';
+  String get dataBackupSubIos => '笔记、划线、进度、书单、设置和录音，用分享面板存到"文件"；不含书的文件';
   String get dataRestore => '从备份恢复';
   String get dataRestoreSub => '选一个备份文件，换回备份时的数据';
   String get dataNoSpace => '手机存储空间不够，清理一些空间后再试';
@@ -802,6 +815,9 @@ class StringsZhHans {
   String get cardFontGo => '去下载';
   String get cardShare => '分享';
   String get cardSaved => '已存到相册（图片/大备读书）';
+  String get cardSavedPhotos => '已存到相册';
+  String get cardSaveFailed => '没能存进相册，请再试一次';
+  String get cardPhotosDenied => '没有权限存进相册：请在"设置 → 大备读书 → 照片"里允许添加照片';
   String get shareUnsupported => '这台手机的系统版本太低，暂时不能保存（需要安卓 10 及以上）';
   String get mdExport => '导出';
   String get exportTitle => '导出笔记';
@@ -1176,8 +1192,12 @@ class StringsZhHans {
     '有的路由器开了"AP 隔离""无线隔离"（公司、酒店、商场的 Wi-Fi 和很多路由器的访客网络默认开着），同一网络里的设备互相访问不了。'
         '用手机热点能打开、用同一个 Wi-Fi 打不开，就是这个原因：可以在路由器的管理页面里关掉，或者打开手机热点，让电脑连上手机热点，再回到这一页（地址会变）。',
     '手机开着 VPN、加速器或代理时，先关掉再试。',
-    '小米、红米手机：在 手机管家 → 流量管理 → 联网控制 里，确认大备读书的 WLAN 是允许的。',
   ];
+  String get wifiHelpXiaomi =>
+      '小米、红米手机：在 手机管家 → 流量管理 → 联网控制 里，确认大备读书的 WLAN 是允许的。';
+  String get wifiHelpIos =>
+      'iPhone：第一次开 Wi-Fi 传书时，系统会问能不能"查找并连接到本地网络上的设备"，要点允许；'
+      '点了不允许的话，到 设置 → 隐私与安全性 → 本地网络 里打开大备读书。';
   String get wifiKeepOpen => '传书时请停在这一页，屏幕会保持常亮。离开这一页或 10 分钟没有传书会自动关闭';
   String get wifiStopped => '已经 10 分钟没有传书，Wi-Fi 传书已关闭';
   String get wifiRestart => '重新开启';

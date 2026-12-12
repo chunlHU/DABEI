@@ -218,7 +218,10 @@ class _WifiHelp extends StatelessWidget {
             label: Text(S.wifiHelpTitle),
           ),
           if (open)
-            for (final (i, tip) in S.wifiHelp.indexed)
+            for (final (i, tip) in [
+              ...S.wifiHelp,
+              Platform.isIOS ? S.wifiHelpIos : S.wifiHelpXiaomi,
+            ].indexed)
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Text(

@@ -103,13 +103,17 @@ class _DataStoragePageState extends ConsumerState<DataStoragePage> {
               _Row(
                 icon: Icons.ios_share_rounded,
                 title: S.dataExportNotes,
-                subtitle: S.dataExportNotesSub,
+                subtitle: SharePlatform.shareSheetOnly
+                    ? S.dataExportNotesSubIos
+                    : S.dataExportNotesSub,
                 onTap: _exportNotes,
               ),
               _Row(
                 icon: Icons.backup_outlined,
                 title: S.dataBackup,
-                subtitle: S.dataBackupSub,
+                subtitle: SharePlatform.shareSheetOnly
+                    ? S.dataBackupSubIos
+                    : S.dataBackupSub,
                 onTap: _backup,
               ),
               _Row(
@@ -151,7 +155,7 @@ class _DataStoragePageState extends ConsumerState<DataStoragePage> {
       db: ref.read(appDatabaseProvider),
       paths: paths,
     );
-    // 临时文件 + 存进"下载"的一份，大约要两倍的空间
+    // 临时文件 + 存进"下载"（iOS：存到"文件"里）的一份，大约要两倍的空间
     if (!await _enoughSpace(paths, await service.estimateSize() * 2)) {
       unawaited(toast.show(S.dataNoSpace));
       return;
@@ -159,21 +163,39 @@ class _DataStoragePageState extends ConsumerState<DataStoragePage> {
     final now = DateTime.now();
     final name = '${S.backupFilePrefix}-${_stamp(now)}.zip';
     final file = File(p.join(Directory.systemTemp.path, name));
+    Future<void> create() => service.create(
+      file.path,
+      appVersion: appVersion,
+      now: now,
+      readme: (i) => S.backupReadme(
+        _dateText(i.createdAt),
+        i.books,
+        i.notes,
+        i.voices,
+        vaultRoot,
+      ),
+    );
+    if (SharePlatform.shareSheetOnly) {
+      // iOS：没有"下载"文件夹，做好后直接弹分享面板，由用户选"存储到文件"（本机或 iCloud 云盘）、
+      // 隔空投送到电脑等；面板关掉后再删临时文件
+      try {
+        await _withBusy(S.backupWorking, create);
+        await SharePlatform.share(
+          file.path,
+          mime: 'application/zip',
+          title: S.backupSend,
+        );
+      } catch (_) {
+        unawaited(toast.show(S.backupFailed));
+      } finally {
+        _delete(file);
+      }
+      return;
+    }
     String? uri;
     try {
       uri = await _withBusy(S.backupWorking, () async {
-        await service.create(
-          file.path,
-          appVersion: appVersion,
-          now: now,
-          readme: (i) => S.backupReadme(
-            _dateText(i.createdAt),
-            i.books,
-            i.notes,
-            i.voices,
-            vaultRoot,
-          ),
-        );
+        await create();
         return SharePlatform.save(file.path, name, mime: 'application/zip');
       });
     } catch (_) {
@@ -218,8 +240,7 @@ class _DataStoragePageState extends ConsumerState<DataStoragePage> {
   Future<void> _restore() async {
     final toast = Toaster.of(context);
     final restart = AppRestart.maybeOf(context);
-    if (!Platform.isAndroid || restart == null) {
-      // TODO(iOS)：iOS 用文件选择器选备份
+    if (!ImportChannel.supported || restart == null) {
       unawaited(toast.show(S.restoreUnsupported));
       return;
     }
@@ -241,6 +262,8 @@ class _DataStoragePageState extends ConsumerState<DataStoragePage> {
       _delete(zip);
       unawaited(toast.show(_errorText(e)));
       return;
+    } finally {
+      ImportChannel.discardPicked(uri);
     }
     if (!mounted) return _delete(zip);
     final ok = await showDialog<bool>(

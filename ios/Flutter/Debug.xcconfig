@@ -1,1 +1,4 @@
+#include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"
 #include "Generated.xcconfig"
+// 本机的签名设置（开发者团队编号），不提交到仓库；没有这个文件时跳过。说明见 Signing.xcconfig.example
+#include? "Signing.xcconfig"

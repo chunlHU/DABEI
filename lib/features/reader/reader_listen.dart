@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -167,6 +168,8 @@ mixin ReaderListen<T extends ConsumerStatefulWidget> on ReaderHost<T> {
   }
 
   Future<void> _backgroundGuideOnce() async {
+    // iOS 有后台播放权限（Info.plist 的 audio），锁屏后照样朗读，不用像安卓那样去设置里放行
+    if (Platform.isIOS) return;
     const key = 'tts.backgroundGuide';
     final repo = ref.read(bookRepositoryProvider);
     if (await repo.getSetting(key) != null || !mounted) return;

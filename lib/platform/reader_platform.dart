@@ -4,8 +4,8 @@ import 'package:flutter/services.dart';
 
 /// 阅读页用到的平台功能（安卓实现见 android/.../ReaderChannel.kt）。
 ///
-/// iOS 实现了屏幕常亮和电量（ios/Runner/AppDelegate.swift）；iOS 不允许拦截音量键翻页，
-/// 设置里在 iOS 上隐藏这一项（[supported] 只在安卓为 true）。
+/// iOS 实现了屏幕常亮、电量和打开本 App 的系统设置（ios/Runner/AppDelegate.swift）；
+/// iOS 不允许拦截音量键翻页，设置里在 iOS 上隐藏这一项（[supported] 只在安卓为 true）。
 abstract final class ReaderPlatform {
   static const _channel = MethodChannel('dabeidushu/reader');
   static void Function(int dir)? _onVolumeKey;
@@ -13,7 +13,7 @@ abstract final class ReaderPlatform {
   /// 音量键翻页、打开系统设置等只有安卓有
   static bool get supported => Platform.isAndroid;
 
-  /// 屏幕常亮、电量：安卓和 iOS 都有
+  /// 屏幕常亮、电量、打开本 App 的系统设置：安卓和 iOS 都有
   static bool get _basic => Platform.isAndroid || Platform.isIOS;
 
   /// 阅读时屏幕常亮。离开阅读页时传 false。
@@ -62,15 +62,15 @@ abstract final class ReaderPlatform {
   }
 
   /// 打开本应用的系统设置页（听书后台保活：省电策略、自启动）。打不开返回 false。
-  ///
-  /// TODO(iOS): iOS 用 UIApplication.openSettingsURLString。
-  static Future<bool> openAppSettings() => _open('openAppSettings');
+  static Future<bool> openAppSettings() =>
+      _open('openAppSettings', basic: true);
 
   /// 打开系统的"文字转语音"设置（没有中文语音时引导）。打不开返回 false。
+  /// 只有安卓：iOS 没有公开的办法直接打开"朗读内容"设置。
   static Future<bool> openTtsSettings() => _open('openTtsSettings');
 
-  static Future<bool> _open(String method) async {
-    if (!supported) return false;
+  static Future<bool> _open(String method, {bool basic = false}) async {
+    if (!(basic ? _basic : supported)) return false;
     try {
       return await _channel.invokeMethod<bool>(method) ?? false;
     } on PlatformException {

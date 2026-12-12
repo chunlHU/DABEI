@@ -135,4 +135,19 @@ void main() {
     );
     expect(rankLanAddresses(const [], [('rmnet0', '10.2.3.4')]), isEmpty);
   });
+
+  test('iOS 的网卡：Wi-Fi（en0）在前、个人热点（bridge）其次；不列流量、VPN、隔空投送和 USB 的网卡', () {
+    expect(
+      rankLanAddresses(const [], [
+        ('pdp_ip0', '10.45.6.7'),
+        ('utun3', '10.8.0.2'),
+        ('bridge100', '172.20.10.1'),
+        ('awdl0', '169.254.1.2'),
+        ('llw0', '192.168.2.3'),
+        ('anpi0', '192.168.5.6'),
+        ('en0', '192.168.1.23'),
+      ]),
+      ['192.168.1.23', '172.20.10.1'],
+    );
+  });
 }

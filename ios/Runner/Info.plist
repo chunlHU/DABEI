@@ -8,6 +8,10 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>语音笔记需要用麦克风录音。录音只保存在这台手机上，不会上传。</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Wi-Fi 传书时让电脑连上这台手机，以及连接你自己设置的局域网网盘或 AI 服务时需要。不会扫描或查找局域网里的其他设备。</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>把笔记卡片存进相册时需要。只添加图片，不读取你相册里的照片。</string>
 	<key>CFBundleDisplayName</key>
 	<string>大备读书</string>
 	<key>CFBundleExecutable</key>

@@ -262,6 +262,8 @@ abstract final class S {
   static String get noChineseBody => _t.noChineseBody;
   static String get noChineseSteps => _t.noChineseSteps;
   static String get noChineseHint => _t.noChineseHint;
+  static String get noChineseStepsIos => _t.noChineseStepsIos;
+  static String get noChineseHintIos => _t.noChineseHintIos;
   static String get openTtsSettings => _t.openTtsSettings;
   static String get backgroundTitle => _t.backgroundTitle;
   static String get backgroundBody => _t.backgroundBody;
@@ -499,6 +501,8 @@ abstract final class S {
   static String get aboutOpenFailed => _t.aboutOpenFailed;
   static List<String> get faqQuestions => _t.faqQuestions;
   static List<String> get faqAnswers => _t.faqAnswers;
+  static String get faqDataIos => _t.faqDataIos;
+  static String get faqTtsIos => _t.faqTtsIos;
   static String aboutVersionValue(String v) => _t.aboutVersionValue(v);
   static String updateTitle(String v) => _t.updateTitle(v);
   static String updateSize(String size) => _t.updateSize(size);
@@ -526,9 +530,11 @@ abstract final class S {
   static String get dataTotal => _t.dataTotal;
   static String get dataExportNotes => _t.dataExportNotes;
   static String get dataExportNotesSub => _t.dataExportNotesSub;
+  static String get dataExportNotesSubIos => _t.dataExportNotesSubIos;
   static String get dataNoNotes => _t.dataNoNotes;
   static String get dataBackup => _t.dataBackup;
   static String get dataBackupSub => _t.dataBackupSub;
+  static String get dataBackupSubIos => _t.dataBackupSubIos;
   static String get dataRestore => _t.dataRestore;
   static String get dataRestoreSub => _t.dataRestoreSub;
   static String get dataNoSpace => _t.dataNoSpace;
@@ -674,6 +680,9 @@ abstract final class S {
   static String get cardFontGo => _t.cardFontGo;
   static String get cardShare => _t.cardShare;
   static String get cardSaved => _t.cardSaved;
+  static String get cardSavedPhotos => _t.cardSavedPhotos;
+  static String get cardSaveFailed => _t.cardSaveFailed;
+  static String get cardPhotosDenied => _t.cardPhotosDenied;
   static String get shareUnsupported => _t.shareUnsupported;
   static String get mdExport => _t.mdExport;
   static String get exportTitle => _t.exportTitle;
@@ -1018,6 +1027,8 @@ abstract final class S {
   static String get wifiOthers => _t.wifiOthers;
   static String get wifiHelpTitle => _t.wifiHelpTitle;
   static List<String> get wifiHelp => _t.wifiHelp;
+  static String get wifiHelpXiaomi => _t.wifiHelpXiaomi;
+  static String get wifiHelpIos => _t.wifiHelpIos;
   static String get wifiKeepOpen => _t.wifiKeepOpen;
   static String get wifiStopped => _t.wifiStopped;
   static String get wifiRestart => _t.wifiRestart;
