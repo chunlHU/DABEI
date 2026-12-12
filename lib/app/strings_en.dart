@@ -2345,7 +2345,138 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get statsEachBook => 'Each book';
 
   @override
-  String get statsFinishedTitle => 'Finished books';
+  String get statsFinishedTitle => 'My library';
+
+  @override
+  String get statsShelfLead => 'On your shelf:';
+
+  @override
+  String get statsShelfUnit => 'books';
+
+  @override
+  String get statsShelfCharsLead => 'about';
+
+  @override
+  String get statsShelfCharsUnit => 'characters';
+
+  @override
+  String get statsHabits => 'Reading habits';
+
+  @override
+  String get reportTitle => 'Year in reading';
+
+  @override
+  List<String> get reportStyleNames => const ['Dark wall', 'Calendar shelf'];
+
+  @override
+  String reportYear(int y) => '$y';
+
+  @override
+  String get reportSave => 'Save to Photos';
+
+  @override
+  String get reportShare => 'Share';
+
+  @override
+  String get reportSaved => 'Saved to Photos (Pictures/大备读书)';
+
+  @override
+  String reportFileName(int y) => 'Dabei-$y-year-in-reading';
+
+  @override
+  String get reportKicker => 'DABEI READING  ·  YEAR IN READING';
+
+  @override
+  String get reportWallTitle => 'Worlds I read';
+
+  @override
+  String get reportCalendarTitle => 'Reading list';
+
+  @override
+  String get reportTime => 'Reading time';
+
+  @override
+  String get reportFinished => 'Finished';
+
+  @override
+  String get reportDays => 'Days read';
+
+  @override
+  String get reportChars => 'Characters';
+
+  @override
+  String get reportHours => 'h';
+
+  @override
+  String get reportMinutes => 'min';
+
+  @override
+  String get reportBooksUnit => 'books';
+
+  @override
+  String get reportDaysUnit => 'days';
+
+  @override
+  String get reportCharsUnit => '';
+
+  @override
+  String get reportNoFinished =>
+      'No finished books this year yet.\nFinish one and it will appear on this wall.';
+
+  @override
+  String reportMore(int n) => '+$n\nmore';
+
+  @override
+  String reportFavorite(String period) =>
+      'Read most often in the ${period.toLowerCase()}';
+
+  @override
+  String reportStreak(int n) => 'Longest streak: $n days';
+
+  @override
+  String reportBestMonth(int m) => 'Most reading in ${_monthNames[m - 1]}';
+
+  @override
+  String reportMonthShort(int m) => _monthNames[m - 1];
+
+  @override
+  String get reportPersonaLabel => 'Reader type';
+
+  @override
+  List<String> get reportPersonas => const [
+    'Keeper of the midnight lamp',
+    'Early-morning reader',
+    'Afternoon wanderer',
+    'Evening lamplight reader',
+  ];
+
+  @override
+  String get reportPersonaNone => 'Waiting for the first page';
+
+  @override
+  String get reportSignature => 'A world in every book';
+
+  @override
+  List<String> get periodNames => const [
+    'Late night',
+    'Morning',
+    'Afternoon',
+    'Evening',
+  ];
+
+  @override
+  List<String> get periodRanges => const ['0–6', '6–12', '12–18', '18–24'];
+
+  @override
+  String get habitMost => 'most often';
+
+  @override
+  String habitLine(String period) =>
+      'You read most often in the ${period.toLowerCase()}.';
+
+  @override
+  String get habitEmpty =>
+      'No reading yet. Read for a while and this will show when you usually read.';
 
   @override
   String get statsActivity => 'Activity';
@@ -2447,7 +2578,12 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get statsFinishedUnit => 'books';
 
   @override
-  List<String> get finishedViewNames => const ['Spines', 'Stack', 'Wall'];
+  List<String> get finishedViewNames => const [
+    'Spines',
+    'Stack',
+    'Wall',
+    'Cards',
+  ];
   @override
   String finishedStackHeight(String h) => 'Stacked up, about $h tall';
   @override
@@ -3636,3 +3772,18 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get aiCloseDock => 'Close the panel';
 }
+
+const _monthNames = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];

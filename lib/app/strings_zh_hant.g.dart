@@ -2208,7 +2208,113 @@ class StringsZhHant extends StringsZhHans {
   String get statsEachBook => '每本書';
 
   @override
-  String get statsFinishedTitle => '讀完的書';
+  String get statsFinishedTitle => '我的藏書';
+
+  @override
+  String get statsShelfLead => '書架上共有';
+
+  @override
+  String get statsShelfUnit => '本書';
+
+  @override
+  String get statsShelfCharsLead => '約';
+
+  @override
+  String get statsHabits => '閱讀習慣';
+
+  @override
+  String get reportTitle => '年度閱讀報告';
+
+  @override
+  List<String> get reportStyleNames => const ['深色書牆', '月曆書架'];
+
+  @override
+  String get reportSave => '存到相簿';
+
+  @override
+  String get reportSaved => '已存到相簿（圖片/大備讀書）';
+
+  @override
+  String reportFileName(int y) => '大備讀書-$y年度閱讀報告';
+
+  @override
+  String get reportKicker => '大備讀書　·　年度閱讀報告';
+
+  @override
+  String get reportWallTitle => '讀過的世界';
+
+  @override
+  String get reportCalendarTitle => '閱讀書單';
+
+  @override
+  String get reportTime => '閱讀時長';
+
+  @override
+  String get reportFinished => '讀完';
+
+  @override
+  String get reportDays => '閱讀天數';
+
+  @override
+  String get reportChars => '閱讀字數';
+
+  @override
+  String get reportHours => '小時';
+
+  @override
+  String get reportMinutes => '分鐘';
+
+  @override
+  String get reportNoFinished => '這一年還沒有讀完的書。\n讀完一本，它就會出現在這面牆上。';
+
+  @override
+  String reportMore(int n) => '還有\n$n 本';
+
+  @override
+  String reportFavorite(String period) => '最常在$period讀書';
+
+  @override
+  String reportStreak(int n) => '最長連讀 $n 天';
+
+  @override
+  String reportBestMonth(int m) => '$m 月讀得最多';
+
+  @override
+  String get reportPersonaLabel => '閱讀性格';
+
+  @override
+  List<String> get reportPersonas => const [
+    '夜深人靜的守燈人',
+    '清晨開卷的早讀者',
+    '午後閒讀的散步者',
+    '燈下夜讀的歸人',
+  ];
+
+  @override
+  String get reportPersonaNone => '還在等第一頁';
+
+  @override
+  String get reportSignature => '書中自有天地';
+
+  @override
+  List<String> get periodNames => const ['凌晨', '上午', '下午', '晚間'];
+
+  @override
+  List<String> get periodRanges => const [
+    '0–6 點',
+    '6–12 點',
+    '12–18 點',
+    '18–24 點',
+  ];
+
+  @override
+  String get habitMost => '讀得最多';
+
+  @override
+  String habitLine(String period) => '你最常在$period讀書。';
+
+  @override
+  String get habitEmpty => '還沒有閱讀記錄。讀一會兒書，這裡就會畫出你常在什麼時候讀。';
 
   @override
   String get statsActivity => '活動';
@@ -2259,7 +2365,7 @@ class StringsZhHant extends StringsZhHans {
   String get statsFinishedUnit => '本書';
 
   @override
-  List<String> get finishedViewNames => const ['書脊', '書堆', '書牆'];
+  List<String> get finishedViewNames => const ['書脊', '書堆', '書牆', '卡片'];
 
   @override
   String finishedStackHeight(String h) => '疊起來約 $h 高';

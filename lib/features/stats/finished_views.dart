@@ -11,9 +11,9 @@ import '../../data/providers.dart';
 import '../bookshelf/title_keywords.dart';
 import '../bookshelf/widgets/book_cover.dart';
 
-/// 阅读统计里"读完的书"的三种看法：书脊立在书架上、横着叠成一摞、按月份排的封面墙。
-/// 在大备里读完的和自己录入的纸质书用同一种（一个切换入口）。
-enum FinishedView { spines, stack, wall }
+/// 阅读统计里"读完的书"的四种看法：书脊立在书架上、横着叠成一摞、按月份排的封面墙、
+/// 封面卡片错开叠成一排（像摊开的一叠卡片）。在大备里读完的和自己录入的纸质书用同一种（一个切换入口）。
+enum FinishedView { spines, stack, wall, cards }
 
 /// 选的看法（本地设置，不同步）
 class FinishedViewController extends Notifier<FinishedView> {
@@ -89,6 +89,7 @@ class FinishedViewSwitch extends ConsumerWidget {
     Icons.view_week_outlined,
     Icons.layers_outlined,
     Icons.grid_view_rounded,
+    Icons.style_outlined,
   ];
 
   @override
@@ -586,6 +587,115 @@ class FinishedWall extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+// ---------------- 卡片堆叠 ----------------
+
+/// 卡片堆叠：封面像一叠卡片错开摊成一排，后读完的压在上面、在右边，每张轻轻歪一点；
+/// 书多了左右滑，一打开在最右边（最近读完的）。点一张打开那本书（纸质书是修改）。
+class FinishedCards extends StatefulWidget {
+  const FinishedCards({super.key, required this.books, required this.empty});
+
+  /// 按读完的先后排（最早的在前）
+  final List<FinishedBook> books;
+  final String empty;
+
+  static const coverWidth = 78.0;
+  static const coverHeight = coverWidth * 3 / 2;
+
+  /// 相邻两张错开多少（露出前一张的这么宽）
+  static const step = 30.0;
+
+  /// 第 [i] 张歪多少（弧度）：几种角度轮着来，看着像随手摊开的，但每次打开都一样
+  static double tilt(int i) => const [-0.05, 0.02, -0.015, 0.045, -0.03][i % 5];
+
+  @override
+  State<FinishedCards> createState() => _FinishedCardsState();
+}
+
+class _FinishedCardsState extends State<FinishedCards> {
+  final _scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _toEnd();
+  }
+
+  @override
+  void didUpdateWidget(FinishedCards old) {
+    super.didUpdateWidget(old);
+    if (old.books.length != widget.books.length) _toEnd();
+  }
+
+  void _toEnd() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted && _scroll.hasClients) {
+      _scroll.jumpTo(_scroll.position.maxScrollExtent);
+    }
+  });
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final books = widget.books;
+    if (books.isEmpty) return _Empty(widget.empty);
+    const w = FinishedCards.coverWidth, h = FinishedCards.coverHeight;
+    const pad = 12.0;
+    final width = FinishedCards.step * (books.length - 1) + w + pad * 2;
+    return SizedBox(
+      height: h + pad * 2,
+      child: SingleChildScrollView(
+        controller: _scroll,
+        scrollDirection: Axis.horizontal,
+        child: SizedBox(
+          width: width,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              for (final (i, b) in books.indexed)
+                Positioned(
+                  left: pad + i * FinishedCards.step,
+                  top: pad,
+                  width: w,
+                  height: h,
+                  child: Transform.rotate(
+                    angle: FinishedCards.tilt(i),
+                    child: Semantics(
+                      button: b.onTap != null,
+                      label: b.title,
+                      child: GestureDetector(
+                        onTap: b.onTap,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(3),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x33000000),
+                                blurRadius: 6,
+                                offset: Offset(-2, 2),
+                              ),
+                            ],
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(3),
+                            child: b.cover,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

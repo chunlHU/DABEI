@@ -60,5 +60,7 @@ flutter:
     - assets/library/covers/
     # 笔记卡片 AI 定制的示例效果：左半边原照片、右半边重画的水彩（作者自己拍摄和生成，约 160 KB）
     - assets/cards/
+    # 年度阅读报告上的"大备"印章（和书库书里的印章是同一张，tools/library/make_cover.py 生成）
+    - assets/report/
     # 书架语录内置的四张背景插画（Pixabay，Pixabay Content License，共约 400 KB）
     - assets/motto/
