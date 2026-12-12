@@ -1,12 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../features/settings/first_install.dart';
 import 'app_paths.dart';
 import 'book_repository.dart';
 import 'database.dart';
 
 /// 全局唯一的数据库实例。测试时用 `overrideWithValue` 换成内存数据库。
 final appDatabaseProvider = Provider<AppDatabase>((ref) {
-  final db = AppDatabase.open();
+  final db = AppDatabase.open(firstInstall: firstInstallSettings());
   ref.onDispose(db.closeOnce);
   return db;
 });

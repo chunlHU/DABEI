@@ -29,7 +29,11 @@ part 'database.g.dart';
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase(super.executor);
+  AppDatabase(super.executor, {this.firstInstall = const {}});
+
+  /// 新装 App、第一次建数据库时写进设置表的默认设置（键 → 值）。
+  /// 只在建库时写：老用户升级不会走到这里，没改过的设置照旧按代码里的默认值，不会突然变样。
+  final Map<String, String> firstInstall;
 
   /// 数据库文件名（在 App 私有目录里；从备份恢复时替换它）
   static const fileName = 'dabeidushu.sqlite';
@@ -41,14 +45,16 @@ class AppDatabase extends _$AppDatabase {
 
   /// 打开 App 私有目录下的数据库（Android: /data/data/<包名>/files，
   /// iOS: Library/Application Support，不会出现在"文件"App 里）。
-  factory AppDatabase.open() => AppDatabase(
-    driftDatabase(
-      name: 'dabeidushu',
-      native: const DriftNativeOptions(
-        databaseDirectory: getApplicationSupportDirectory,
-      ),
-    ),
-  );
+  factory AppDatabase.open({Map<String, String> firstInstall = const {}}) =>
+      AppDatabase(
+        driftDatabase(
+          name: 'dabeidushu',
+          native: const DriftNativeOptions(
+            databaseDirectory: getApplicationSupportDirectory,
+          ),
+        ),
+        firstInstall: firstInstall,
+      );
 
   /// 2：书的标签、书单、笔记的类别和颜色标签、书架摆放、阅读记录
   /// 3：阅读记录加上读过的进度（算阅读字数）；书脊视图去掉了，书架摆放表删掉
@@ -65,7 +71,15 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (m) => m.createAll(),
+    onCreate: (m) async {
+      await m.createAll();
+      await batch(
+        (b) => b.insertAll(settings, [
+          for (final MapEntry(:key, :value) in firstInstall.entries)
+            SettingsCompanion.insert(key: key, value: value),
+        ]),
+      );
+    },
     // 已经装过的手机：只加新列、新表，书、进度、笔记都保留
     onUpgrade: (m, from, to) async {
       if (from < 2) {
