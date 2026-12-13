@@ -997,9 +997,29 @@ class PageTurnViewState extends State<PageTurnView>
             ),
           ),
         ),
+        // 上下滚动时页面一页页滑过，书签条像页眉一样固定在右上角：当前这一页有书签就显示
+        if (widget.bookmark?.call(cur) case final c?)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(painter: _RibbonPainter(c)),
+            ),
+          ),
       ],
     );
   }
+}
+
+class _RibbonPainter extends CustomPainter {
+  const _RibbonPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) =>
+      paintBookmarkRibbon(canvas, size, color);
+
+  @override
+  bool shouldRepaint(_RibbonPainter old) => old.color != color;
 }
 
 /// 覆盖翻页时，移动的那一页右边缘的阴影（渐变条，比真阴影省）。
