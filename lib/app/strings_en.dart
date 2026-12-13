@@ -2439,6 +2439,12 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String reportMore(int n) => '+$n\nmore';
 
   @override
+  String get reportLastFinished => 'LAST BOOK OF THE YEAR';
+
+  @override
+  String reportFinishedIn(int m) => 'Finished in ${_monthNames[m - 1]}';
+
+  @override
   String reportFavorite(String period) =>
       'Read most often in the ${period.toLowerCase()}';
 
@@ -2447,9 +2453,6 @@ Contents: reading progress, booklists and settings for $books books; $notes note
 
   @override
   String reportBestMonth(int m) => 'Most reading in ${_monthNames[m - 1]}';
-
-  @override
-  String reportMonthShort(int m) => _monthNames[m - 1];
 
   @override
   String get reportPersonaLabel => 'Reader type';

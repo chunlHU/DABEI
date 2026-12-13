@@ -859,10 +859,11 @@ abstract final class S {
   static String get reportCharsUnit => _t.reportCharsUnit;
   static String get reportNoFinished => _t.reportNoFinished;
   static String reportMore(int n) => _t.reportMore(n);
+  static String get reportLastFinished => _t.reportLastFinished;
+  static String reportFinishedIn(int m) => _t.reportFinishedIn(m);
   static String reportFavorite(String period) => _t.reportFavorite(period);
   static String reportStreak(int n) => _t.reportStreak(n);
   static String reportBestMonth(int m) => _t.reportBestMonth(m);
-  static String reportMonthShort(int m) => _t.reportMonthShort(m);
   static String get reportPersonaLabel => _t.reportPersonaLabel;
   static List<String> get reportPersonas => _t.reportPersonas;
   static String get reportPersonaNone => _t.reportPersonaNone;

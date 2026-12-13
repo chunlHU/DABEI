@@ -1002,10 +1002,11 @@ class StringsZhHans {
   String get reportCharsUnit => '字';
   String get reportNoFinished => '这一年还没有读完的书。\n读完一本，它就会出现在这面墙上。';
   String reportMore(int n) => '还有\n$n 本';
+  String get reportLastFinished => '这一年最后读完的书';
+  String reportFinishedIn(int m) => '$m 月读完';
   String reportFavorite(String period) => '最常在$period读书';
   String reportStreak(int n) => '最长连读 $n 天';
   String reportBestMonth(int m) => '$m 月读得最多';
-  String reportMonthShort(int m) => '$m 月';
   String get reportPersonaLabel => '阅读性格';
   List<String> get reportPersonas => const [
     '夜深人静的守灯人',

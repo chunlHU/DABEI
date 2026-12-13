@@ -91,7 +91,7 @@ void main() {
     // 一个月一行：十二个月从上到下排
     final months = [
       for (var m = 1; m <= 12; m++)
-        tester.getTopLeft(find.text(S.reportMonthShort(m))),
+        tester.getTopLeft(find.byKey(ValueKey('report-month-$m'))),
     ];
     for (var m = 1; m < 12; m++) {
       expect(months[m].dy, greaterThan(months[m - 1].dy));

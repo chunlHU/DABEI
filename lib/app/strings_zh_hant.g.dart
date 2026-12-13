@@ -2293,6 +2293,12 @@ class StringsZhHant extends StringsZhHans {
   String reportMore(int n) => '還有\n$n 本';
 
   @override
+  String get reportLastFinished => '這一年最後讀完的書';
+
+  @override
+  String reportFinishedIn(int m) => '$m 月讀完';
+
+  @override
   String reportFavorite(String period) => '最常在$period讀書';
 
   @override
