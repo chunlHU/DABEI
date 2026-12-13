@@ -2265,9 +2265,6 @@ class StringsZhHant extends StringsZhHans {
   String get statsShelfUnit => '本書';
 
   @override
-  String get statsShelfCharsLead => '約';
-
-  @override
   String get statsHabits => '閱讀習慣';
 
   @override
@@ -2345,15 +2342,19 @@ class StringsZhHant extends StringsZhHans {
   String get reportSignature => '書中自有天地';
 
   @override
-  List<String> get periodNames => const ['凌晨', '上午', '下午', '晚間'];
+  String reportFontHint(String size) => '下載思源宋體（約 $size），報告按紙書的字排版；不下載用系統字型';
 
   @override
-  List<String> get periodRanges => const [
-    '0–6 點',
-    '6–12 點',
-    '12–18 點',
-    '18–24 點',
-  ];
+  String reportFontLoading(int pct) => '正在下載思源宋體 $pct%';
+
+  @override
+  String get reportFontFailed => '字型沒下載成功，先用系統字型';
+
+  @override
+  String get reportFontRetry => '重試';
+
+  @override
+  List<String> get periodNames => const ['凌晨', '上午', '下午', '晚間'];
 
   @override
   String get habitMost => '讀得最多';

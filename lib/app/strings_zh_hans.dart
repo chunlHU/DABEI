@@ -989,8 +989,6 @@ class StringsZhHans {
   String get statsFinishedTitle => '我的藏书';
   String get statsShelfLead => '书架上共有';
   String get statsShelfUnit => '本书';
-  String get statsShelfCharsLead => '约';
-  String get statsShelfCharsUnit => '字';
   String get statsHabits => '阅读习惯';
   String get reportTitle => '年度阅读报告';
   List<String> get reportStyleNames => const ['深色书墙', '月历书架'];
@@ -1026,13 +1024,11 @@ class StringsZhHans {
   ];
   String get reportPersonaNone => '还在等第一页';
   String get reportSignature => '书中自有天地';
+  String reportFontHint(String size) => '下载思源宋体（约 $size），报告按纸书的字排版；不下载用系统字体';
+  String reportFontLoading(int pct) => '正在下载思源宋体 $pct%';
+  String get reportFontFailed => '字体没下载成功，先用系统字体';
+  String get reportFontRetry => '重试';
   List<String> get periodNames => const ['凌晨', '上午', '下午', '晚间'];
-  List<String> get periodRanges => const [
-    '0–6 点',
-    '6–12 点',
-    '12–18 点',
-    '18–24 点',
-  ];
   String get habitMost => '读得最多';
   String habitLine(String period) => '你最常在$period读书。';
   String get habitEmpty => '还没有阅读记录。读一会儿书，这里就会画出你常在什么时候读。';

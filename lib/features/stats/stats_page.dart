@@ -371,10 +371,9 @@ class _FinishedShelfState extends ConsumerState<_FinishedShelf> {
     );
   }
 
-  /// 我的藏书：书架上一共几本、大约多少字（纸质书不算，它们在下面单独一排）
+  /// 我的藏书：书架上一共几本（纸质书不算，它们在下面单独一排）
   Widget _collection(BuildContext context, List<ShelfItem> all) {
     final p = context.palette;
-    final chars = all.fold(0, (n, i) => n + estimateChars(i.book));
     final big = TextStyle(
       fontFamily: context.titleFont,
       fontSize: 26,
@@ -389,15 +388,6 @@ class _FinishedShelfState extends ConsumerState<_FinishedShelf> {
           TextSpan(text: S.statsShelfLead, style: small),
           TextSpan(text: ' ${all.length} ', style: big),
           TextSpan(text: S.statsShelfUnit, style: small),
-          if (chars > 0) ...[
-            TextSpan(
-              text: '   ·   ',
-              style: TextStyle(color: p.inkFaint),
-            ),
-            TextSpan(text: S.statsShelfCharsLead, style: small),
-            TextSpan(text: ' ${formatWan(chars)} ', style: big),
-            TextSpan(text: S.statsShelfCharsUnit, style: small),
-          ],
         ],
       ),
     );

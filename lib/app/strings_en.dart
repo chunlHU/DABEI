@@ -2392,12 +2392,6 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get statsShelfUnit => 'books';
 
   @override
-  String get statsShelfCharsLead => 'about';
-
-  @override
-  String get statsShelfCharsUnit => 'characters';
-
-  @override
   String get statsHabits => 'Reading habits';
 
   @override
@@ -2495,15 +2489,26 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get reportSignature => 'A world in every book';
 
   @override
+  String reportFontHint(String size) =>
+      'Download Source Han Serif (about $size) to set the report like a printed book; otherwise the system font is used';
+
+  @override
+  String reportFontLoading(int pct) => 'Downloading Source Han Serif $pct%';
+
+  @override
+  String get reportFontFailed =>
+      'The font did not download; using the system font for now';
+
+  @override
+  String get reportFontRetry => 'Retry';
+
+  @override
   List<String> get periodNames => const [
     'Late night',
     'Morning',
     'Afternoon',
     'Evening',
   ];
-
-  @override
-  List<String> get periodRanges => const ['0–6', '6–12', '12–18', '18–24'];
 
   @override
   String get habitMost => 'most often';

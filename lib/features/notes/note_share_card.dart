@@ -1138,48 +1138,46 @@ class _Seal extends StatelessWidget {
         ? [chars[2], chars[0], chars[3], chars[1]]
         : const ['读'];
     final fg = Color.lerp(paper, Colors.white, 0.4)!;
-    return Transform.rotate(
-      angle: -4 * pi / 180,
-      child: Container(
-        width: size,
-        height: size,
-        padding: EdgeInsets.all(size * 4 / 46),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.9),
-          borderRadius: BorderRadius.circular(4),
-        ),
-        child: grid.length == 1
-            ? Center(
-                child: Text(
-                  grid.single,
-                  style: TextStyle(fontSize: size * 22 / 46, color: fg),
-                ),
-              )
-            : Column(
-                children: [
-                  for (final row in [grid.sublist(0, 2), grid.sublist(2)])
-                    Expanded(
-                      child: Row(
-                        children: [
-                          for (final c in row)
-                            Expanded(
-                              child: Center(
-                                child: Text(
-                                  c,
-                                  style: TextStyle(
-                                    fontSize: size * 15 / 46,
-                                    height: 1,
-                                    color: fg,
-                                  ),
+    // 端正地盖，不歪（和年度报告上的印章一致）
+    return Container(
+      width: size,
+      height: size,
+      padding: EdgeInsets.all(size * 4 / 46),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: grid.length == 1
+          ? Center(
+              child: Text(
+                grid.single,
+                style: TextStyle(fontSize: size * 22 / 46, color: fg),
+              ),
+            )
+          : Column(
+              children: [
+                for (final row in [grid.sublist(0, 2), grid.sublist(2)])
+                  Expanded(
+                    child: Row(
+                      children: [
+                        for (final c in row)
+                          Expanded(
+                            child: Center(
+                              child: Text(
+                                c,
+                                style: TextStyle(
+                                  fontSize: size * 15 / 46,
+                                  height: 1,
+                                  color: fg,
                                 ),
                               ),
                             ),
-                        ],
-                      ),
+                          ),
+                      ],
                     ),
-                ],
-              ),
-      ),
+                  ),
+              ],
+            ),
     );
   }
 }

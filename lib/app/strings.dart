@@ -844,8 +844,6 @@ abstract final class S {
   static String get statsFinishedTitle => _t.statsFinishedTitle;
   static String get statsShelfLead => _t.statsShelfLead;
   static String get statsShelfUnit => _t.statsShelfUnit;
-  static String get statsShelfCharsLead => _t.statsShelfCharsLead;
-  static String get statsShelfCharsUnit => _t.statsShelfCharsUnit;
   static String get statsHabits => _t.statsHabits;
   static String get reportTitle => _t.reportTitle;
   static List<String> get reportStyleNames => _t.reportStyleNames;
@@ -876,8 +874,11 @@ abstract final class S {
   static List<String> get reportPersonas => _t.reportPersonas;
   static String get reportPersonaNone => _t.reportPersonaNone;
   static String get reportSignature => _t.reportSignature;
+  static String reportFontHint(String size) => _t.reportFontHint(size);
+  static String reportFontLoading(int pct) => _t.reportFontLoading(pct);
+  static String get reportFontFailed => _t.reportFontFailed;
+  static String get reportFontRetry => _t.reportFontRetry;
   static List<String> get periodNames => _t.periodNames;
-  static List<String> get periodRanges => _t.periodRanges;
   static String get habitMost => _t.habitMost;
   static String habitLine(String period) => _t.habitLine(period);
   static String get habitEmpty => _t.habitEmpty;
