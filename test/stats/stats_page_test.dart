@@ -41,6 +41,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(S.statsFinishedTitle), findsOneWidget);
+    expect(
+      find.textContaining(S.statsShelfLead),
+      findsNothing,
+      reason: '我的藏书默认折叠',
+    );
+    await tester.tap(find.text(S.statsFinishedTitle));
+    await tester.pumpAndSettle();
     expect(find.textContaining(S.statsShelfLead), findsOneWidget);
     expect(find.textContaining('万'), findsNothing, reason: '我的藏书只写本数，不写总字数');
     await tester.tap(find.byTooltip(S.finishedViewNames.last));

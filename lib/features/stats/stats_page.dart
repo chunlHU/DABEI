@@ -42,8 +42,11 @@ class StatsPage extends ConsumerStatefulWidget {
 }
 
 class _StatsPageState extends ConsumerState<StatsPage> {
-  /// 折叠起来的类（按图标记，换界面语言不受影响；每本书默认折叠，其他默认展开）
-  final _closed = <IconData>{Icons.menu_book_outlined};
+  /// 折叠起来的类（按图标记，换界面语言不受影响；我的藏书、每本书默认折叠，其他默认展开）
+  final _closed = <IconData>{
+    Icons.menu_book_outlined,
+    Icons.auto_stories_outlined,
+  };
 
   @override
   Widget build(BuildContext context) => TabletAiFab(child: _page(context));

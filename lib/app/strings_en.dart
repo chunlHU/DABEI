@@ -980,9 +980,6 @@ class StringsEn extends StringsZhHans {
   @override
   String get tocToBottom => 'Bottom';
   @override
-  String get tocPagesApprox =>
-      'Page numbers are estimated for the current font and layout';
-  @override
   String get bookmarkAdded => 'Bookmark added';
   @override
   String get bookmarkRemoved => 'Bookmark removed';

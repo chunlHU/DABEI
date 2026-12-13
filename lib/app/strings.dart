@@ -339,7 +339,6 @@ abstract final class S {
   static String get tocToTop => _t.tocToTop;
   static String get tocToCurrent => _t.tocToCurrent;
   static String get tocToBottom => _t.tocToBottom;
-  static String get tocPagesApprox => _t.tocPagesApprox;
   static String get bookmarkAdded => _t.bookmarkAdded;
   static String get bookmarkRemoved => _t.bookmarkRemoved;
   static String get readerTocFailed => _t.readerTocFailed;

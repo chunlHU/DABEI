@@ -357,7 +357,6 @@ class _EpubReaderViewState extends ConsumerState<EpubReaderView>
         items: items,
         current: current,
         height: height,
-        pagesApprox: est != null,
         bookmarks: marks(bookmarks),
         here: cur == null || items.isEmpty
             ? null

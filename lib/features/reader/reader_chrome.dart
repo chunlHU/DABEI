@@ -531,7 +531,6 @@ class TocList<T> extends StatefulWidget {
     this.bookmarks = const [],
     this.here,
     this.onDeleteBookmark,
-    this.pagesApprox = false,
   });
 
   final List<TocItem<T>> items;
@@ -546,9 +545,6 @@ class TocList<T> extends StatefulWidget {
 
   /// 左滑删掉一个书签
   final Future<void> Function(TocBookmark b)? onDeleteBookmark;
-
-  /// 页码是估算的（TXT、EPUB）：标题下面小字说明
-  final bool pagesApprox;
 
   @override
   State<TocList<T>> createState() => _TocListState<T>();
@@ -775,17 +771,6 @@ class _TocListState<T> extends State<TocList<T>> {
                 '${S.readerToc}（${items.where((e) => e.level >= 2).length}）',
                 style: Theme.of(context).textTheme.titleMedium,
               ),
-              if (widget.pagesApprox) ...[
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    S.tocPagesApprox,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11.5, color: p.inkFaint),
-                  ),
-                ),
-              ],
             ],
           ),
         ),
@@ -1059,11 +1044,7 @@ class _TocHereBarState extends State<TocHereBar> {
                         : '${here.title} · ${S.tocPageOf(here.page!)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: p.accent,
-                      fontWeight: AppWeights.semibold,
-                    ),
+                    style: TextStyle(fontSize: 11.5, color: p.accent),
                   ),
                 ],
               ),

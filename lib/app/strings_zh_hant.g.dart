@@ -871,9 +871,6 @@ class StringsZhHant extends StringsZhHans {
   String get tocToCurrent => '當前';
 
   @override
-  String get tocPagesApprox => '頁碼按當前字號、版式估算';
-
-  @override
   String get bookmarkAdded => '已新增書籤';
 
   @override

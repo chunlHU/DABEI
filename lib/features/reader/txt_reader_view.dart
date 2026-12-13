@@ -504,7 +504,6 @@ class _TxtReaderViewState extends ConsumerState<TxtReaderView>
       items: items,
       current: current,
       height: height,
-      pagesApprox: est != null,
       bookmarks: marks(bookmarks),
       here: cur == null || items.isEmpty
           ? null
