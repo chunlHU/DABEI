@@ -315,14 +315,8 @@ abstract final class S {
   static String get builtinInlineHint => _t.builtinInlineHint;
   static String get readerChapterBroken => _t.readerChapterBroken;
   static String get readerBack => _t.readerBack;
-  static String get layoutBookOnly => _t.layoutBookOnly;
-  static String get layoutBookOnlyChanged => _t.layoutBookOnlyChanged;
-  static String get layoutFollowSettings => _t.layoutFollowSettings;
-  static String get layoutApplyAll => _t.layoutApplyAll;
-  static String get layoutApplyAllTitle => _t.layoutApplyAllTitle;
-  static String layoutApplyAllBody(int others) => _t.layoutApplyAllBody(others);
-  static String get layoutApplyAllOk => _t.layoutApplyAllOk;
-  static String get layoutApplied => _t.layoutApplied;
+  static String get layoutThisBookOnly => _t.layoutThisBookOnly;
+  static String get layoutAllBooksShort => _t.layoutAllBooksShort;
   static String get layoutAllBooks => _t.layoutAllBooks;
   static String get readerEncodingShort => _t.readerEncodingShort;
   static String get readerBlockBroken => _t.readerBlockBroken;

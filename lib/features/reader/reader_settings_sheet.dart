@@ -8,7 +8,6 @@ import '../../app/sheet_parts.dart';
 import '../../app/strings.dart';
 import '../../app/tablet.dart';
 import '../../app/theme.dart';
-import '../../app/toast.dart';
 import '../settings/app_color_mode.dart';
 import '../settings/app_font.dart';
 import '../settings/reader_fonts.dart';
@@ -61,41 +60,21 @@ class _QuickSettingsState extends ConsumerState<_QuickSettings> {
     ref.read(bookSettingsProvider(widget.bookId).notifier).change(edit),
   );
 
-  /// 这本书的排版设为全局排版，所有书都用它（先确认，写明会影响几本单独调过的书）
-  Future<void> _applyToAll() async {
-    final ctl = ref.read(bookSettingsProvider(widget.bookId).notifier);
-    final others = await ctl.othersWithOwnLayout();
-    if (!mounted) return;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(S.layoutApplyAllTitle),
-        content: Text(S.layoutApplyAllBody(others)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(S.layoutApplyAllOk),
-          ),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
-    await ctl.applyToAll();
-    if (mounted) unawaited(Toaster.of(context).show(S.layoutApplied));
+  /// 打开、关上"仅应用到当前书籍"
+  Future<void> _setBookOnly(bool on) async {
+    await ref
+        .read(bookSettingsProvider(widget.bookId).notifier)
+        .setBookOnly(on);
+    if (mounted) setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(bookSettingsProvider(widget.bookId)).value;
     if (s == null) return const SizedBox.shrink();
-    final own = ref
+    final bookOnly = ref
         .read(bookSettingsProvider(widget.bookId).notifier)
-        .own
-        .isNotEmpty;
+        .bookOnly;
     final p = context.palette;
     final size = _dragSize ?? s.fontSize;
     // 夜晚时选的是夜间阅读主题，白天时选的是平时的主题
@@ -126,6 +105,28 @@ class _QuickSettingsState extends ConsumerState<_QuickSettings> {
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
+              ),
+              // 右上角："仅应用到当前书籍"开关；关着时写"应用到所有书籍"
+              Row(
+                children: [
+                  const Spacer(),
+                  Flexible(
+                    child: Text(
+                      bookOnly ? S.layoutThisBookOnly : S.layoutAllBooksShort,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12.5, color: p.inkSoft),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Transform.scale(
+                    scale: 0.8,
+                    child: Switch.adaptive(
+                      value: bookOnly,
+                      onChanged: (v) => unawaited(_setBookOnly(v)),
+                    ),
+                  ),
+                ],
               ),
               SheetRow(
                 label: S.setFontSize,
@@ -308,46 +309,9 @@ class _QuickSettingsState extends ConsumerState<_QuickSettings> {
                     ],
                   ),
                 ),
-              if (own)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    S.layoutBookOnlyChanged,
-                    style: TextStyle(fontSize: 11.5, color: p.inkFaint),
-                  ),
-                ),
               Row(
+                mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  if (own) ...[
-                    TextButton(
-                      onPressed: () => unawaited(
-                        ref
-                            .read(bookSettingsProvider(widget.bookId).notifier)
-                            .reset(),
-                      ),
-                      style: TextButton.styleFrom(
-                        foregroundColor: p.inkSoft,
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      child: Text(S.layoutFollowSettings),
-                    ),
-                    TextButton(
-                      onPressed: () => unawaited(_applyToAll()),
-                      style: TextButton.styleFrom(
-                        foregroundColor: p.accent,
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      child: Text(S.layoutApplyAll),
-                    ),
-                    const Spacer(),
-                  ] else
-                    Expanded(
-                      child: Text(
-                        S.layoutBookOnly,
-                        maxLines: 2,
-                        style: TextStyle(fontSize: 11.5, color: p.inkFaint),
-                      ),
-                    ),
                   TextButton(
                     onPressed: () => unawaited(
                       Navigator.of(context).push(

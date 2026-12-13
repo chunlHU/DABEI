@@ -325,16 +325,8 @@ class StringsZhHans {
   String get builtinInlineHint => '长段落里夹着的"（最新章节请访问 www.××.com）"，只删这一截';
   String get readerChapterBroken => '这一章无法显示（文件缺失或损坏）';
   String get readerBack => '返回';
-  String get layoutBookOnly => '字号、字体、间距只用于这本书';
-  String get layoutBookOnlyChanged => '这本书的排版单独调过，不跟着"设置"走';
-  String get layoutFollowSettings => '跟随设置';
-  String get layoutApplyAll => '应用到所有书';
-  String get layoutApplyAllTitle => '应用到所有书？';
-  String layoutApplyAllBody(int others) =>
-      '把这本书的字号、字体、间距等排版设为"设置"里的排版，所有书都用这一套。'
-      '${others > 0 ? '\n\n另外 $others 本单独调过排版的书也会改成跟随设置。' : ''}';
-  String get layoutApplyAllOk => '应用';
-  String get layoutApplied => '已应用到所有书';
+  String get layoutThisBookOnly => '仅应用到当前书籍';
+  String get layoutAllBooksShort => '应用到所有书籍';
   String get layoutAllBooks => '这里的排版对全部书籍生效；在书里单独调过排版的书，以书里的为准。';
   String get readerEncodingShort => '编码';
   String get readerBlockBroken => '（这一段显示不出来，已跳过）';

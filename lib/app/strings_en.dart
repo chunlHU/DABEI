@@ -919,27 +919,10 @@ class StringsEn extends StringsZhHans {
   String get readerBack => 'Back';
 
   @override
-  String get layoutBookOnly =>
-      'Font size, font and spacing apply to this book only';
+  String get layoutThisBookOnly => 'This book only';
 
   @override
-  String get layoutBookOnlyChanged =>
-      'This book has its own layout and doesn’t follow Settings';
-
-  @override
-  String get layoutFollowSettings => 'Follow Settings';
-  @override
-  String get layoutApplyAll => 'Apply to all books';
-  @override
-  String get layoutApplyAllTitle => 'Apply to all books?';
-  @override
-  String layoutApplyAllBody(int others) =>
-      'This book\'s font, size and spacing become the layout in Settings, used by every book.'
-      '${others > 0 ? '\n\n$others other ${others == 1 ? 'book' : 'books'} with their own layout will follow Settings too.' : ''}';
-  @override
-  String get layoutApplyAllOk => 'Apply';
-  @override
-  String get layoutApplied => 'Applied to all books';
+  String get layoutAllBooksShort => 'All books';
 
   @override
   String get layoutAllBooks =>

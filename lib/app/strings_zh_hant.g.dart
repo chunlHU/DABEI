@@ -807,30 +807,10 @@ class StringsZhHant extends StringsZhHans {
   String get readerChapterBroken => '這一章無法顯示（檔案缺失或損壞）';
 
   @override
-  String get layoutBookOnly => '字號、字型、間距只用於這本書';
+  String get layoutThisBookOnly => '僅應用到當前書籍';
 
   @override
-  String get layoutBookOnlyChanged => '這本書的排版單獨調過，不跟著"設定"走';
-
-  @override
-  String get layoutFollowSettings => '跟隨設定';
-
-  @override
-  String get layoutApplyAll => '應用到所有書';
-
-  @override
-  String get layoutApplyAllTitle => '應用到所有書？';
-
-  @override
-  String layoutApplyAllBody(int others) =>
-      '把這本書的字號、字型、間距等排版設為"設定"裡的排版，所有書都用這一套。'
-      '${others > 0 ? '\n\n另外 $others 本單獨調過排版的書也會改成跟隨設定。' : ''}';
-
-  @override
-  String get layoutApplyAllOk => '應用';
-
-  @override
-  String get layoutApplied => '已應用到所有書';
+  String get layoutAllBooksShort => '應用到所有書籍';
 
   @override
   String get layoutAllBooks => '這裡的排版對全部書籍生效；在書裡單獨調過排版的書，以書裡的為準。';
