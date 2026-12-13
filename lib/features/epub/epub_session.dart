@@ -11,6 +11,7 @@ import '../../app/strings.dart';
 import '../reader/render/chapter_end_rule.dart';
 import '../reader/render/content.dart';
 import '../reader/render/page_images.dart';
+import '../txt/chapter_rules.dart';
 import '../txt/codec/decoders.dart';
 import '../txt/codec/txt_encoding.dart';
 import 'css.dart';
@@ -137,9 +138,96 @@ class EpubSession implements SectionSource {
 
   final _endWanted = <int, bool>{};
 
-  /// 这一章结尾画不画章末（封面、扉页、目录页、插图页不画，见 [wantsChapterEnd]）
+  /// 这一章结尾画不画章末（封面、扉页、目录页、插图页不画，见 [wantsChapterEnd]；
+  /// 正文开始之前的简介、出版说明、前言也不画，见 [storySpine]）
   bool _wantsEnd(int spine, ConvertedChapter ch) => _endWanted[spine] ??=
+      spine >= storySpine &&
       wantsChapterEnd(ch.blocks, tocTitles: book.toc.map((e) => e.title));
+
+  /// 故事正文从第几章（spine）开始：目录里第一个"第一卷""第一章""楔子""引子""序章"这样的条目。
+  /// 它在目录很靠后的地方（前面一大串都是没序号的章名）时不算，免得整本书都不画章末
+  late final int storySpine = () {
+    final toc = book.toc;
+    final k = toc.indexWhere((e) => isStoryStartTitle(e.title));
+    if (k < 0 || k > max(20, toc.length * 0.3)) return 0;
+    return toc[k].spine;
+  }();
+
+  /// 第 [section] 节对应的解压后字节数（一个文件切成几部分时平分；估算页码用）
+  int sectionBytes(int section) {
+    final sec = _sections[section];
+    return max(1, book.spine[sec.spine].size ~/ sec.parts);
+  }
+
+  /// 第 [section] 节里字符偏移 [offset] 在这一章文件里大约第几个字节（估算页码用）
+  double bytesInto(int section, int offset) {
+    final s = _sections[section].spine;
+    return percentOf(section, offset) * _totalBytes - _spineStartBytes[s];
+  }
+
+  List<EpubTocEntry>? _fullToc;
+
+  /// 目录，加上书自带目录里漏掉的章：没有目录项指向的正文文件，第一个标题像章名
+  /// （"第十二章 名称""卷三""Chapter 7"）的，按它在书里的顺序补进来。
+  /// 一个文件接着上一个文件（一章拆成几个文件）时没有标题，不补。只在打开目录时读一次。
+  List<EpubTocEntry> fullToc() => _fullToc ??= () {
+    final toc = book.toc;
+    if (toc.isEmpty) return toc;
+    final covered = {for (final e in toc) e.spine};
+    final first = toc.map((e) => e.spine).reduce(min);
+    final added = <EpubTocEntry>[];
+    var checked = 0;
+    for (var s = first + 1; s < book.spine.length && checked < 400; s++) {
+      if (covered.contains(s)) continue;
+      checked++;
+      final bytes = zip.read(book.spine[s].path);
+      if (bytes == null) continue;
+      final head = _firstHeading(decodeXhtml(bytes));
+      if (head == null) continue;
+      final m = matchTitle(head);
+      if (m == null ||
+          (m.kind != TitleKind.chapter && m.kind != TitleKind.volume)) {
+        continue;
+      }
+      // 层级跟前面最近的一项（卷就跟前面最近的卷）
+      final before = toc.lastWhere((e) => e.spine < s, orElse: () => toc.first);
+      final level = m.kind == TitleKind.volume
+          ? toc.map((e) => e.level).reduce(min)
+          : before.level;
+      added.add(EpubTocEntry(head, level, s, null));
+    }
+    if (added.isEmpty) return toc;
+    final out = [...toc];
+    for (final e in added) {
+      // 插在第一个指向更后面的章的目录项前面
+      final at = out.indexWhere((x) => x.spine > e.spine);
+      out.insert(at < 0 ? out.length : at, e);
+    }
+    return out;
+  }();
+
+  static final _heading = RegExp(
+    r'<h([1-3])\b[^>]*>([\s\S]*?)</h\1>',
+    caseSensitive: false,
+  );
+  static final _tag = RegExp(r'<[^>]+>');
+
+  /// XHTML 里第一个 h1–h3 的文字（去掉标签、实体、多余空白）；没有或太长时返回 null
+  static String? _firstHeading(String source) {
+    final body = source.length > 64 * 1024
+        ? source.substring(0, 64 * 1024)
+        : source;
+    final m = _heading.firstMatch(body);
+    if (m == null) return null;
+    final text = m[2]!
+        .replaceAll(_tag, ' ')
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll('&amp;', '&')
+        .replaceAll(RegExp(r'&#?\w+;'), '')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    return text.isEmpty || text.length > maxTitleChars ? null : text;
+  }
 
   /// 第 [spine] 章转换后的内容（缓存最近几章）。
   Future<ConvertedChapter> chapter(int spine) {

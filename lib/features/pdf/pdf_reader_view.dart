@@ -108,6 +108,10 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
 
   StreamSubscription<List<Note>>? _notesSub;
   StreamSubscription<List<TextMark>>? _marksSub;
+
+  /// 这本 PDF 的书签（目录里列出来，当前页有书签时右上角盖一条书签）
+  List<TextMark> _bookmarks = const [];
+  StreamSubscription<List<TextMark>>? _bookmarksSub;
   List<Note> _notes = const [];
   bool _repaired = false;
   late String? _pendingNote = widget.noteId;
@@ -256,6 +260,12 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
           .read(markRepositoryProvider)
           .watchBook(_bookId)
           .listen((_) => unawaited(_reloadInk()));
+      _bookmarksSub = ref
+          .read(markRepositoryProvider)
+          .watchBookmarks(_bookId)
+          .listen((list) {
+            if (mounted) setState(() => _bookmarks = list);
+          });
     } on PdfOpenError catch (e) {
       if (!mounted) return;
       setState(
@@ -297,6 +307,7 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
     _system.exit();
     unawaited(_notesSub?.cancel());
     unawaited(_marksSub?.cancel());
+    unawaited(_bookmarksSub?.cancel());
     // 没存的涂鸦存好了再关 PDF（存的时候要渲染截图）
     final engine = _engine;
     unawaited(_flushInk().whenComplete(() => engine?.close()));
@@ -428,30 +439,98 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
 
   // ---------------- 目录 ----------------
 
+  /// 第 [page] 页上的书签
+  List<TextMark> _bookmarksAt(int page) => [
+    for (final m in _bookmarks)
+      if (m.anchor?.pdf?.page == page) m,
+  ];
+
+  /// 当前这一页加书签；已经有了就移除
+  Future<void> _toggleBookmark() async {
+    final repo = ref.read(markRepositoryProvider);
+    final here = _bookmarksAt(_page);
+    final toaster = Toaster.of(context);
+    if (here.isNotEmpty) {
+      await repo.delete([for (final m in here) m.id]);
+      unawaited(toaster.show(S.bookmarkRemoved));
+      return;
+    }
+    await repo.addBookmark(
+      _bookId,
+      NoteAnchor.pdfRegion(
+        _page,
+        const Rect.fromLTRB(0, 0, 1, 1),
+        chapter: _chapterOf(_page)?.title,
+        percent: _percent,
+      ),
+      avoidColor: _bookmarks.isEmpty ? null : _bookmarks.last.color,
+    );
+    unawaited(toaster.show(S.bookmarkAdded));
+  }
+
+  List<TocBookmark> _tocBookmarks(List<TextMark> list) => [
+    for (final m in list)
+      if (m.anchor?.pdf case final pdf?)
+        TocBookmark(
+          id: m.id,
+          label: [?m.anchor?.chapter, S.tocPageOf(pdf.page + 1)].join(' · '),
+          color: bookmarkColorOf(m),
+          under: _toc.lastIndexWhere((e) => e.page <= pdf.page),
+          anchor: pdf.page,
+          page: pdf.page + 1,
+        ),
+  ];
+
+  TocHere _here() {
+    final repo = ref.read(markRepositoryProvider);
+    return TocHere(
+      title: _chapterOf(_page)?.title ?? widget.book.title,
+      page: _page + 1,
+      marked: _bookmarksAt(_page).isNotEmpty,
+      onToggle: () async {
+        await _toggleBookmark();
+        return _tocBookmarks(await repo.watchBookmarks(_bookId).first);
+      },
+    );
+  }
+
   Future<void> _showToc() async {
     _setMenu(false);
     final engine = _engine;
     if (engine == null) return;
-    final level = await loadTocLevel(_repo, _bookId);
-    if (!mounted) return;
-    if (_toc.isEmpty) {
+    final repo = ref.read(markRepositoryProvider);
+    void onPicked(Object? p) {
+      if (!mounted) return;
+      if (p is int) _jump(p);
+      if (p is TocBookmark && p.anchor is int) _jump(p.anchor as int);
+    }
+
+    if (_toc.isEmpty && _bookmarks.isEmpty) {
+      // 没有目录的 PDF：顶上"当前读到"，下面一页页的缩略图
       unawaited(
-        showTocSheet<int>(
+        showTocSheet<Object>(
           context,
-          (ctx, height) => _PageGrid(
-            engine: engine,
-            current: _page,
-            onPick: (p) => Navigator.pop(ctx, p),
+          (ctx, height) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 12),
+              TocHereBar(here: _here()),
+              Expanded(
+                child: _PageGrid(
+                  engine: engine,
+                  current: _page,
+                  onPick: (p) => Navigator.pop(ctx, p),
+                ),
+              ),
+            ],
           ),
-        ).then((p) {
-          if (p != null && mounted) _jump(p);
-        }),
+        ).then(onPicked),
       );
       return;
     }
     final current = _toc.lastIndexWhere((e) => e.page <= _page);
     unawaited(
-      showTocSheet<int>(
+      showTocSheet<Object>(
         context,
         // 左边一窄条页面缩略图（快速翻到某一页），右边是分级目录
         (ctx, height) => Row(
@@ -474,19 +553,19 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
             Expanded(
               child: TocList<int>(
                 items: [
-                  for (final e in _toc) TocItem(e.title, e.level, e.page),
+                  for (final e in _toc)
+                    TocItem(e.title, e.level, e.page, page: e.page + 1),
                 ],
                 current: max(0, current),
                 height: height,
-                savedLevel: level,
-                onLevel: (n) => unawaited(saveTocLevel(_repo, _bookId, n)),
+                bookmarks: _tocBookmarks(_bookmarks),
+                here: _here(),
+                onDeleteBookmark: (b) => repo.delete([b.id]),
               ),
             ),
           ],
         ),
-      ).then((p) {
-        if (p != null && mounted) _jump(p);
-      }),
+      ).then(onPicked),
     );
   }
 
@@ -1126,6 +1205,16 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
                 ),
               ),
             ),
+          // 当前页有书签：右上角盖一条书签
+          if (engine != null)
+            if (_bookmarksAt(_page).firstOrNull case final m?)
+              Positioned(
+                right: pad.right,
+                top: 0,
+                child: IgnorePointer(
+                  child: BookmarkRibbon(color: bookmarkColorOf(m)),
+                ),
+              ),
           if (_menu || _error != null)
             Positioned(
               left: 8,

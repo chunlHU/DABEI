@@ -349,6 +349,17 @@ class StringsZhHans {
   String tocLevel(int n) => '$n 级';
   String get tocExpand => '展开';
   String get tocCollapse => '折叠';
+  String get tocReadingAt => '当前读到';
+  String tocPageOf(int n) => '第 $n 页';
+  String get tocAddBookmark => '添加书签';
+  String get tocRemoveBookmark => '移除书签';
+  String get tocDeleteBookmark => '删除书签';
+  String get tocToTop => '顶部';
+  String get tocToCurrent => '当前';
+  String get tocToBottom => '底部';
+  String get tocPagesApprox => '页码按当前字号、版式估算';
+  String get bookmarkAdded => '已添加书签';
+  String get bookmarkRemoved => '已移除书签';
   String get readerTocFailed => '目录生成失败，可以先按进度条阅读';
   String get readerPrevChapter => '上一章';
   String get readerNextChapter => '下一章';

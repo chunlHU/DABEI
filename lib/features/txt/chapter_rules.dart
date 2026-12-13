@@ -196,6 +196,21 @@ bool isStoryStartTitle(String title) {
 /// 前言、后记、附录这类不属于正文序列的特殊章节（EPUB 补序号时跳过）
 bool isSpecialTitle(String title) => _special.hasMatch(title.trim());
 
+final _frontMatter = RegExp(
+  r'^(封面|封底|书名页|扉页|版权|版權|目录|目錄|内容简介|內容簡介|内容提要|簡介|简介|文案|出版说明|出版說明|'
+  r'编者|編者|编辑|作者|译者|譯者|献词|獻詞|致谢|致謝|鸣谢|序|前言|导读|導讀|引言|凡例|总序|總序|'
+  r'后记|後記|跋|附录|附錄|参考文献|參考文獻|索引|注释|注釋|尾注|插图|插圖|图片|圖片|'
+  r'Cover|COVER|Title Page|Copyright|COPYRIGHT|Contents|CONTENTS|Table of Contents|Dedication|'
+  r'Acknowledg|Preface|Foreword|Introduction|Prologue|Epilogue|Afterword|Appendix|Index|Notes|'
+  r'About the Author|Also by)',
+);
+
+/// 正文以外的部分（封面、版权页、目录、简介、序、后记、附录……）：EPUB 补序号时不算
+bool isFrontMatterTitle(String title) {
+  final t = title.trim();
+  return _frontMatter.hasMatch(t) || _special.hasMatch(t);
+}
+
 const _digits = {
   '零': 0, '〇': 0, '一': 1, '二': 2, '两': 2, '三': 3, '四': 4, //
   '五': 5, '六': 6, '七': 7, '八': 8, '九': 9,

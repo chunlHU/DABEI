@@ -590,6 +590,104 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   List<TextMark> _textMarks = const [];
   Map<(int?, int), List<TextMark>> _marksByPara = const {};
 
+  // ---------------- 书签 ----------------
+
+  /// 这本书的书签（按加的先后）
+  List<TextMark> _bookmarks = const [];
+  List<TextMark> get bookmarks => _bookmarks;
+
+  /// 每一页的书签颜色（按页缓存；书签变了清空）
+  final _bookmarkCache = <String, Color?>{};
+
+  /// 书签 [a] 在不在这一页上：同一章、页首位置落在这一页的几行里
+  bool bookmarkOnPage(NoteAnchor a, PageRef ref) {
+    if (a.spine != noteSpineOf(ref)) return false;
+    final l = ref.layout;
+    final pos = a.start;
+    if (pos.offset < l.content.start || pos.offset >= l.content.end) {
+      // TXT 的一节里段落位置是字节偏移，节的范围就是 [start, end)；EPUB 是本章的字符偏移
+      return false;
+    }
+    if (locateLine(l.paragraphs, pos.offset, pos.char, pos.len) == null) {
+      return false;
+    }
+    return l.pageOf(pos.offset, pos.char, pos.len) == ref.index;
+  }
+
+  /// 这一页有书签时书签的颜色（有几个时取最早加的那个）
+  Color? bookmarkColorOn(PageRef ref) {
+    if (_bookmarks.isEmpty) return null;
+    if (_bookmarkCache.length > 64) _bookmarkCache.clear();
+    return _bookmarkCache.putIfAbsent(ref.key, () {
+      for (final m in _bookmarks) {
+        final a = m.anchor;
+        if (a != null && bookmarkOnPage(a, ref)) return bookmarkColorOf(m);
+      }
+      return null;
+    });
+  }
+
+  /// 这一页上的书签
+  List<TextMark> bookmarksOn(PageRef ref) => [
+    for (final m in _bookmarks)
+      if (m.anchor case final a? when bookmarkOnPage(a, ref)) m,
+  ];
+
+  /// 这一页开头的位置（加书签用）：页首那段的位置、第几个字，带上这一页开头的一句和章节名
+  NoteAnchor? pageStartAnchor(PageRef ref) {
+    final l = ref.layout;
+    final page = ref.page;
+    final paras = l.paragraphs;
+    final k = paras.indexWhere(
+      (p) => !p.generated && p.offset == page.startOffset,
+    );
+    final len = k < 0 ? 0 : paras[k].text.length;
+    final pos = ParaPosition(page.startOffset, page.startChar, len);
+    // 这一页开头的一句（不够长时接上后面几段）
+    final words = StringBuffer();
+    if (k >= 0) {
+      words.write(paras[k].text.substring(page.startChar.clamp(0, len)));
+      for (var j = k + 1; j < paras.length && words.length < 30; j++) {
+        if (!paras[j].generated) words.write(' ${paras[j].text}');
+      }
+    }
+    var label = words.toString().replaceAll(RegExp(r'[\s　￼]+'), ' ').trim();
+    if (label.length > NoteAnchor.contextChars) {
+      label = label.substring(0, NoteAnchor.contextChars);
+    }
+    final spine = noteSpineOf(ref);
+    return NoteAnchor(
+      start: pos,
+      end: pos,
+      spine: spine,
+      suffix: label.isEmpty ? null : label,
+      chapter: l.content.title,
+      percent: percentAt(ref.section, page.startOffset),
+    );
+  }
+
+  /// 当前这一页加书签；已经有了就移除。返回现在这一页有没有书签
+  Future<bool> toggleBookmarkHere() async {
+    final ref = pager?.current;
+    if (ref == null) return false;
+    final repo = this.ref.read(markRepositoryProvider);
+    final here = bookmarksOn(ref);
+    if (here.isNotEmpty) {
+      await repo.delete([for (final m in here) m.id]);
+      showReaderToast(S.bookmarkRemoved);
+      return false;
+    }
+    final a = pageStartAnchor(ref);
+    if (a == null) return false;
+    await repo.addBookmark(
+      bookId,
+      a,
+      avoidColor: _bookmarks.isEmpty ? null : _bookmarks.last.color,
+    );
+    showReaderToast(S.bookmarkAdded);
+    return true;
+  }
+
   /// 每一页的装饰（按页缓存；选中的字、划线变了清空）
   final _decoCache = <String, List<PageDecoration>>{};
 
@@ -1621,6 +1719,12 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     if (!identical(notes, _notes)) {
       _notes = notes;
       _noteMarkCache.clear();
+    }
+    final bookmarks =
+        ref.watch(bookBookmarksProvider(bookId)).value ?? const [];
+    if (!identical(bookmarks, _bookmarks)) {
+      _bookmarks = bookmarks;
+      _bookmarkCache.clear();
     }
     final marks = ref.watch(bookMarksProvider(bookId)).value ?? const [];
     if (!identical(marks, _textMarks)) {

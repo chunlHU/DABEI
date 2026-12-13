@@ -121,6 +121,9 @@ class BookPager extends ChangeNotifier {
 
   int get section => _section;
 
+  /// 已经排好版的几节（当前章和前后各一章）：目录估算页码时拿来量"一页多少字"
+  Iterable<SectionLayout> get laidOut => _layouts.values;
+
   /// 当前页的页首位置（记住阅读进度用）。
   ParaPosition? get position {
     final ref = current;

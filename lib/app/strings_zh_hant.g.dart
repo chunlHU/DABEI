@@ -870,6 +870,36 @@ class StringsZhHant extends StringsZhHans {
   String get tocCollapse => '摺疊';
 
   @override
+  String get tocReadingAt => '當前讀到';
+
+  @override
+  String tocPageOf(int n) => '第 $n 頁';
+
+  @override
+  String get tocAddBookmark => '新增書籤';
+
+  @override
+  String get tocRemoveBookmark => '移除書籤';
+
+  @override
+  String get tocDeleteBookmark => '刪除書籤';
+
+  @override
+  String get tocToTop => '頂部';
+
+  @override
+  String get tocToCurrent => '當前';
+
+  @override
+  String get tocPagesApprox => '頁碼按當前字號、版式估算';
+
+  @override
+  String get bookmarkAdded => '已新增書籤';
+
+  @override
+  String get bookmarkRemoved => '已移除書籤';
+
+  @override
   String get readerTocFailed => '目錄生成失敗，可以先按進度條閱讀';
 
   @override

@@ -628,7 +628,13 @@ class SyncStore {
     final book = await _bookByFingerprint(c.data['bookFingerprint']);
     if (book == null) return false;
     final style = _str(c, 'style');
-    if (!const {'line', 'wave', 'highlight', 'ink'}.contains(style)) {
+    if (!const {
+      'line',
+      'wave',
+      'highlight',
+      'ink',
+      'bookmark',
+    }.contains(style)) {
       throw const _BadData();
     }
     await db

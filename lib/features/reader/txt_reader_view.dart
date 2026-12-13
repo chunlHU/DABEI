@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,12 +10,14 @@ import '../../data/app_paths.dart';
 import '../../data/book_repository.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
+import '../notes/marks.dart';
 import '../notes/note_repository.dart';
 import '../purify/purified_source.dart';
 import '../purify/purify_repository.dart';
 import '../settings/reader_settings.dart';
 import '../tts/listen_controller.dart';
 import '../txt/chapter_indexer.dart';
+import '../txt/chapter_rules.dart';
 import '../txt/codec/txt_encoding.dart';
 import '../txt/txt_index_store.dart';
 import '../txt/txt_session.dart';
@@ -27,6 +30,7 @@ import 'reader_listen.dart';
 import 'reader_settings_sheet.dart';
 import 'render/content.dart';
 import 'render/pager.dart';
+import 'toc_pages.dart';
 
 /// TXT 阅读页：Flutter 原生排版。翻页交给 [PageTurnView]。
 class TxtReaderView extends ConsumerStatefulWidget {
@@ -417,23 +421,104 @@ class _TxtReaderViewState extends ConsumerState<TxtReaderView>
     unawaited(_ensureIndexed());
     final s = _session, p = _pager;
     if (s == null || p == null) return;
-    final current = p.section;
-    final level = await loadTocLevel(_repo, _bookId);
-    if (!mounted) return;
-    final picked = await showTocSheet<int>(
+    final picked = await showTocSheet<Object>(
       context,
       (ctx, height) => _TxtToc(
         session: s,
-        currentSection: current,
         height: height,
-        savedLevel: level,
-        onLevel: (n) => unawaited(saveTocLevel(_repo, _bookId, n)),
+        list: (all) => _tocList(all, height),
       ),
     );
-    if (picked != null) {
-      setMenu(false);
+    if (picked == null || !mounted) return;
+    setMenu(false);
+    if (picked is int) {
       await _pager?.open(picked);
+    } else if (picked is TocBookmark && picked.anchor is NoteAnchor) {
+      await _jumpTo((picked.anchor as NoteAnchor).start);
     }
+  }
+
+  /// 目录列表：卷、章、小节（不显示超长章节切出来的分块），右边估算的页码，挂在章节下面的书签
+  Widget _tocList(List<TxtChapter> all, double height) {
+    final p = _pager!;
+    final section = p.section;
+    final perPage = unitsPerPage(
+      p.laidOut,
+      (l) => l.content.end - l.content.start,
+    );
+    final est = perPage == null
+        ? null
+        : PageEstimate([for (final c in all) c.end - c.start], perPage);
+    final items = <TocItem<int>>[
+      for (var i = 0; i < all.length; i++)
+        if (!all[i].isBlock)
+          TocItem(
+            tocDisplayTitle(all[i].title, all[i].level),
+            all[i].level,
+            i,
+            page: est?.firstPage(i),
+          ),
+    ];
+    // 第 i 节在目录里挂在哪一项下面（超长章节的分块算它那一章）
+    int itemOf(int sec) {
+      var k = -1;
+      for (var j = 0; j < items.length && items[j].target <= sec; j++) {
+        k = j;
+      }
+      return k;
+    }
+
+    int sectionOf(int offset) {
+      var lo = 0, hi = all.length - 1;
+      while (lo < hi) {
+        final mid = (lo + hi + 1) >> 1;
+        if (all[mid].start <= offset) {
+          lo = mid;
+        } else {
+          hi = mid - 1;
+        }
+      }
+      return lo;
+    }
+
+    List<TocBookmark> marks(List<TextMark> list) => [
+      for (final m in list)
+        if (m.anchor case final a?)
+          () {
+            final sec = sectionOf(a.start.offset);
+            return TocBookmark(
+              id: m.id,
+              label: a.suffix ?? a.chapter ?? '',
+              color: bookmarkColorOf(m),
+              under: itemOf(sec),
+              anchor: a,
+              page: est?.pageAt(sec, a.start.offset - all[sec].start),
+            );
+          }(),
+    ];
+
+    final cur = p.current;
+    final current = max(0, itemOf(section));
+    final repo = ref.read(markRepositoryProvider);
+    return TocList<int>(
+      items: items,
+      current: current,
+      height: height,
+      pagesApprox: est != null,
+      bookmarks: marks(bookmarks),
+      here: cur == null || items.isEmpty
+          ? null
+          : TocHere(
+              title: items[current].title,
+              page: est == null ? null : est.firstPage(section) + cur.index,
+              marked: bookmarksOn(cur).isNotEmpty,
+              onToggle: () async {
+                await toggleBookmarkHere();
+                return marks(await repo.watchBookmarks(_bookId).first);
+              },
+            ),
+      onDeleteBookmark: (b) => repo.delete([b.id]),
+    );
   }
 
   void _toast(String text) =>
@@ -471,6 +556,7 @@ class _TxtReaderViewState extends ConsumerState<TxtReaderView>
               marks: noteMarks,
               highlights: listenHighlights,
               decorations: pageDecorations,
+              bookmark: bookmarkColorOn,
               chapterEndNote: (r) =>
                   chapterEndNote(_session?.percentOf(r.page.startOffset) ?? 0),
             ),
@@ -571,21 +657,19 @@ class _TxtReaderViewState extends ConsumerState<TxtReaderView>
   }
 }
 
-/// TXT 目录：生成中显示进度，生成完显示列表（不显示超长章节切出来的分块）。
+/// TXT 目录：生成中显示进度，生成完显示列表。
 class _TxtToc extends StatelessWidget {
   const _TxtToc({
     required this.session,
-    required this.currentSection,
     required this.height,
-    this.savedLevel,
-    this.onLevel,
+    required this.list,
   });
 
   final TxtSession session;
-  final int currentSection;
   final double height;
-  final int? savedLevel;
-  final ValueChanged<int>? onLevel;
+
+  /// 目录读出来以后的列表
+  final Widget Function(List<TxtChapter> all) list;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<IndexStatus>(
@@ -613,21 +697,7 @@ class _TxtToc extends StatelessWidget {
           if (all == null) {
             return const Center(child: CircularProgressIndicator());
           }
-          final items = <TocItem<int>>[
-            for (var i = 0; i < all.length; i++)
-              if (!all[i].isBlock) TocItem(all[i].title, all[i].level, i),
-          ];
-          var current = 0;
-          for (var k = 0; k < items.length; k++) {
-            if (items[k].target <= currentSection) current = k;
-          }
-          return TocList(
-            items: items,
-            current: current,
-            height: height,
-            savedLevel: savedLevel,
-            onLevel: onLevel,
-          );
+          return list(all);
         },
       );
     },

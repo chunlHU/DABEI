@@ -41,59 +41,61 @@ void main() {
     expect(t.guides(folded)[folded.indexOf(4)], {0: true});
   });
 
-  testWidgets('记住的级别：下次打开目录还是显示到那一级', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: TocList<int>(
-            items: [
-              for (var i = 0; i < levels.length; i++)
-                TocItem(titles[i], levels[i], i),
-            ],
-            current: 0,
-            height: 600,
-            savedLevel: 1,
-          ),
-        ),
-      ),
-    );
-    expect(find.text('第一部'), findsOneWidget);
-    expect(find.text('第一章'), findsNothing);
+  test('只展开读到的那一支', () {
+    final t = TocTree(levels);
+    // 读到"二"：第一部、第一章展开，第二部折起
+    expect(t.visible(t.onlyBranchOf(3)), [0, 1, 2, 3, 4, 5]);
+    // 读到第三章：第一部折起
+    expect(t.visible(t.onlyBranchOf(6)), [0, 5, 6]);
+    // 读到第一部本身：它展开，但下面的第一章不展开
+    expect(t.visible(t.onlyBranchOf(0)), [0, 1, 4, 5]);
   });
 
-  testWidgets('点"1 级"只剩第一层；当前章节折起来时高亮它的上一级；点箭头展开；点一项返回它', (tester) async {
-    int? picked;
-    final chosen = <int>[];
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: Center(
-              child: TextButton(
-                onPressed: () async {
-                  picked = await showTocSheet<int>(
-                    context,
-                    (ctx, h) => TocList<int>(
-                      items: [
-                        for (var i = 0; i < levels.length; i++)
-                          TocItem(titles[i], levels[i], i),
-                      ],
-                      current: 3,
-                      height: h,
-                      onLevel: chosen.add,
-                    ),
-                  );
-                },
-                child: const Text('open'),
-              ),
-            ),
+  Widget sheet({
+    required int current,
+    List<TocBookmark> bookmarks = const [],
+    TocHere? here,
+    void Function(Object?)? onPicked,
+    List<TocBookmark>? deleted,
+  }) => MaterialApp(
+    home: Builder(
+      builder: (context) => Scaffold(
+        body: Center(
+          child: TextButton(
+            onPressed: () async {
+              final p = await showTocSheet<Object>(
+                context,
+                (ctx, h) => TocList<int>(
+                  items: [
+                    for (var i = 0; i < levels.length; i++)
+                      TocItem(titles[i], levels[i], i, page: i * 10 + 1),
+                  ],
+                  current: current,
+                  height: h,
+                  bookmarks: bookmarks,
+                  here: here,
+                  onDeleteBookmark: deleted == null
+                      ? null
+                      : (b) async => deleted.add(b),
+                ),
+              );
+              onPicked?.call(p);
+            },
+            child: const Text('open'),
           ),
         ),
       ),
-    );
+    ),
+  );
+
+  testWidgets('打开时只展开读到的那一支；右边是页码；点"1 级"、箭头展开、点一项返回它', (tester) async {
+    Object? picked;
+    await tester.pumpWidget(sheet(current: 3, onPicked: (p) => picked = p));
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     expect(find.text('二'), findsOneWidget);
+    expect(find.text('第三章'), findsNothing, reason: '第二部不在读到的这一支，折起来');
+    expect(find.text('31'), findsOneWidget, reason: '"二"在第 31 页');
 
     await tester.tap(find.text(S.tocLevel(1)));
     await tester.pumpAndSettle();
@@ -107,7 +109,6 @@ void main() {
       findsOneWidget,
       reason: '读到的"二"折起来了，高亮第一部',
     );
-    expect(chosen, [1]);
 
     await tester.tap(find.byTooltip(S.tocExpand).first);
     await tester.pumpAndSettle();
@@ -119,5 +120,113 @@ void main() {
     await tester.tap(find.text('二'));
     await tester.pumpAndSettle();
     expect(picked, 3);
+  });
+
+  testWidgets('书签挂在章节下面，跟着章节折叠；点书签返回它；左滑删除', (tester) async {
+    Object? picked;
+    final deleted = <TocBookmark>[];
+    const mark = TocBookmark(
+      id: 'b1',
+      label: '书签一',
+      color: Color(0xFFC2483A),
+      under: 6,
+      anchor: 60,
+      page: 63,
+    );
+    await tester.pumpWidget(
+      sheet(
+        current: 6,
+        bookmarks: const [mark],
+        deleted: deleted,
+        onPicked: (p) => picked = p,
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('书签一'), findsOneWidget, reason: '读到的第三章展开着，书签默认看得见');
+
+    await tester.tap(find.text(S.tocLevel(1)));
+    await tester.pumpAndSettle();
+    expect(find.text('书签一'), findsNothing, reason: '第二部折起来，书签也收起来');
+
+    await tester.tap(find.text(S.tocAllLevels));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('书签一'));
+    await tester.pumpAndSettle();
+    expect(picked, same(mark));
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.text('书签一'), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('书签一'), findsNothing);
+    expect(deleted.single.id, 'b1');
+  });
+
+  testWidgets('"当前读到"：点添加书签，书签出现在读到的那一章下面', (tester) async {
+    var marked = false;
+    await tester.pumpWidget(
+      sheet(
+        current: 4,
+        here: TocHere(
+          title: '第二章',
+          page: 42,
+          marked: false,
+          onToggle: () async {
+            marked = !marked;
+            return [
+              if (marked)
+                const TocBookmark(
+                  id: 'new',
+                  label: '新书签',
+                  color: Color(0xFF3E8A6E),
+                  under: 4,
+                  anchor: 41,
+                  page: 42,
+                ),
+            ];
+          },
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text(S.tocReadingAt), findsOneWidget);
+    expect(find.text('第二章 · ${S.tocPageOf(42)}'), findsOneWidget);
+    await tester.tap(find.text(S.tocAddBookmark));
+    await tester.pumpAndSettle();
+    expect(find.text('新书签'), findsOneWidget);
+    expect(find.text(S.tocRemoveBookmark), findsOneWidget);
+    await tester.tap(find.text(S.tocRemoveBookmark));
+    await tester.pumpAndSettle();
+    expect(find.text('新书签'), findsNothing);
+  });
+
+  testWidgets('滚到中间才浮出"顶部 · 当前 · 底部"', (tester) async {
+    final many = [for (var i = 0; i < 80; i++) TocItem('第${i + 1}章', 2, i)];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TocList<int>(items: many, current: 0, height: 600),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    double opacity() => tester
+        .widget<AnimatedOpacity>(
+          find.ancestor(
+            of: find.text(S.tocToTop),
+            matching: find.byType(AnimatedOpacity),
+          ),
+        )
+        .opacity;
+    expect(opacity(), 0, reason: '在最上面不显示');
+    await tester.drag(find.text('第3章'), const Offset(0, -900));
+    await tester.pumpAndSettle();
+    expect(opacity(), 1);
+    await tester.tap(find.text(S.tocToTop));
+    await tester.pumpAndSettle();
+    expect(find.text('第1章'), findsOneWidget);
+    expect(opacity(), 0);
   });
 }

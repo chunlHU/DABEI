@@ -337,6 +337,17 @@ abstract final class S {
   static String tocLevel(int n) => _t.tocLevel(n);
   static String get tocExpand => _t.tocExpand;
   static String get tocCollapse => _t.tocCollapse;
+  static String get tocReadingAt => _t.tocReadingAt;
+  static String tocPageOf(int n) => _t.tocPageOf(n);
+  static String get tocAddBookmark => _t.tocAddBookmark;
+  static String get tocRemoveBookmark => _t.tocRemoveBookmark;
+  static String get tocDeleteBookmark => _t.tocDeleteBookmark;
+  static String get tocToTop => _t.tocToTop;
+  static String get tocToCurrent => _t.tocToCurrent;
+  static String get tocToBottom => _t.tocToBottom;
+  static String get tocPagesApprox => _t.tocPagesApprox;
+  static String get bookmarkAdded => _t.bookmarkAdded;
+  static String get bookmarkRemoved => _t.bookmarkRemoved;
   static String get readerTocFailed => _t.readerTocFailed;
   static String get readerPrevChapter => _t.readerPrevChapter;
   static String get readerNextChapter => _t.readerNextChapter;

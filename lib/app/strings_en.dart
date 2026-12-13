@@ -981,6 +981,29 @@ class StringsEn extends StringsZhHans {
   @override
   String get tocCollapse => 'Collapse';
   @override
+  String get tocReadingAt => 'Reading';
+  @override
+  String tocPageOf(int n) => 'p. $n';
+  @override
+  String get tocAddBookmark => 'Add bookmark';
+  @override
+  String get tocRemoveBookmark => 'Remove bookmark';
+  @override
+  String get tocDeleteBookmark => 'Delete bookmark';
+  @override
+  String get tocToTop => 'Top';
+  @override
+  String get tocToCurrent => 'Current';
+  @override
+  String get tocToBottom => 'Bottom';
+  @override
+  String get tocPagesApprox =>
+      'Page numbers are estimated for the current font and layout';
+  @override
+  String get bookmarkAdded => 'Bookmark added';
+  @override
+  String get bookmarkRemoved => 'Bookmark removed';
+  @override
   String get readerTocFailed =>
       'Couldn’t build the contents; you can use the progress bar for now';
 
