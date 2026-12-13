@@ -1082,10 +1082,28 @@ SectionLayout _paginate(
     frags.add(PageFragment(k, fragStart, p.lineCount - 1, fragY));
     gap = p.spacingAfter;
   }
-  // 章末：最后一页正文下面放得下才画（不为了它多出一页）；记的是它的顶边
+  // 章末：画在最后一页正文下面；记的是它的顶边。
+  // 最后一页写满了、放不下时，单独放到下一页的上部——不然下一页就是新的一章，读者看不出这一章已经完了。
   if (t.chapterEnd != ChapterEnd.none && content.endsChapter && y > 0) {
     final at = y + max(gap, t.fontSize * chapterEndGapEm);
-    if (at + t.fontSize * chapterEndHeightEm <= bodyH) endMark = at;
+    if (at + t.fontSize * chapterEndHeightEm <= bodyH) {
+      endMark = at;
+      flush();
+    } else {
+      final last = frags.isEmpty ? null : frags.last;
+      flush();
+      // 这一页没有正文：位置记成上一页最后一行（存进度、跳转都回到正文那一页）
+      final p = last == null ? null : paras[last.para];
+      pages.add(
+        LayoutPage(
+          index: pages.length,
+          fragments: const [],
+          startOffset: p?.offset ?? content.start,
+          startChar: p == null ? 0 : p.charOfLine(last!.lastLine),
+          endMark: t.fontSize * chapterEndGapEm,
+        ),
+      );
+    }
   }
   flush();
   if (pages.isEmpty) {

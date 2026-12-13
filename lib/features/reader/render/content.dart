@@ -51,6 +51,7 @@ class SectionContent {
 
   /// 由 TXT 段落构成的章节：[titles] 是按标题显示的段落下标，
   /// [heading] 是原文里没有标题行时补的标题（不对应原文位置）。
+  /// [volume]：这一节是卷首（"第一卷 名称"）：卷名单独占一页、上下居中，卷首语从下一页开始。
   factory SectionContent.txt({
     required int index,
     required int start,
@@ -60,6 +61,7 @@ class SectionContent {
     String? heading,
     String? title,
     bool endsChapter = true,
+    bool volume = false,
   }) => SectionContent(
     index: index,
     start: start,
@@ -78,7 +80,11 @@ class SectionContent {
         TextBlock(
           offset: paragraphs[i].offset,
           text: paragraphs[i].text,
-          style: titles.contains(i) ? BlockStyle.title : BlockStyle.body,
+          style: titles.contains(i)
+              ? (volume ? BlockStyle.volumeTitle : BlockStyle.title)
+              : volume && (i == 0 || titles.contains(i - 1))
+              ? BlockStyle.afterVolume
+              : BlockStyle.body,
         ),
     ],
   );
@@ -213,6 +219,23 @@ class BlockStyle {
     after: 0.5,
   );
   static const rule = BlockStyle(before: 0.5, after: 0.5);
+
+  /// TXT 的卷名：居中的大字，整页上下居中；不套章节标题的竖线 / 印章样式
+  static const volumeTitle = BlockStyle(
+    role: BlockRole.title,
+    align: TextAlign.center,
+    indent: 0,
+    fontScale: 1.7,
+    after: 0.6,
+    bold: true,
+    tone: TextTone.accent,
+    tracking: 0.12,
+    fixed: true,
+    centerPage: true,
+  );
+
+  /// 卷名后面的卷首语：从新的一页开始
+  static const afterVolume = BlockStyle(breakBefore: true);
 
   final BlockRole role;
   final TextAlign? align;

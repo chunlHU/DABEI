@@ -1,0 +1,120 @@
+{
+  "file": "bare_numbers.txt",
+  "description": "章节标题只有数字（001、002……9、10），外面套着“卷一”“卷二”",
+  "encoding": "utf-8",
+  "detect": "utf-8",
+  "newline": "LF",
+  "size": 22985,
+  "fallback": false,
+  "chapters": [
+    {
+      "title": "卷一",
+      "level": 1,
+      "line": 1,
+      "offset": 0
+    },
+    {
+      "title": "001",
+      "level": 2,
+      "line": 3,
+      "offset": 8
+    },
+    {
+      "title": "002",
+      "level": 2,
+      "line": 18,
+      "offset": 1199
+    },
+    {
+      "title": "003",
+      "level": 2,
+      "line": 39,
+      "offset": 2807
+    },
+    {
+      "title": "004",
+      "level": 2,
+      "line": 52,
+      "offset": 3924
+    },
+    {
+      "title": "005",
+      "level": 2,
+      "line": 67,
+      "offset": 5115
+    },
+    {
+      "title": "006",
+      "level": 2,
+      "line": 88,
+      "offset": 7098
+    },
+    {
+      "title": "007",
+      "level": 2,
+      "line": 103,
+      "offset": 8394
+    },
+    {
+      "title": "008",
+      "level": 2,
+      "line": 120,
+      "offset": 9941
+    },
+    {
+      "title": "卷二",
+      "level": 1,
+      "line": 135,
+      "offset": 11117
+    },
+    {
+      "title": "9",
+      "level": 2,
+      "line": 137,
+      "offset": 11125
+    },
+    {
+      "title": "10",
+      "level": 2,
+      "line": 158,
+      "offset": 12845
+    },
+    {
+      "title": "11",
+      "level": 2,
+      "line": 175,
+      "offset": 14580
+    },
+    {
+      "title": "12",
+      "level": 2,
+      "line": 198,
+      "offset": 16504
+    },
+    {
+      "title": "13",
+      "level": 2,
+      "line": 217,
+      "offset": 18271
+    },
+    {
+      "title": "14",
+      "level": 2,
+      "line": 234,
+      "offset": 19508
+    },
+    {
+      "title": "15",
+      "level": 2,
+      "line": 251,
+      "offset": 20952
+    },
+    {
+      "title": "16",
+      "level": 2,
+      "line": 262,
+      "offset": 21829
+    }
+  ],
+  "preamble_lines": 0
+}

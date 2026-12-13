@@ -1,0 +1,158 @@
+{
+  "file": "prologue_volumes.txt",
+  "description": "“引子 名称”紧跟第1章时当作卷；“卷一 名称”；尾声下面一行光秃秃的“第N章”合并；番外章里的（一）（二）（三）是小节；“番外不定期更新”“番外完”不是标题",
+  "encoding": "gbk",
+  "detect": "gb18030",
+  "newline": "CRLF",
+  "size": 16855,
+  "fallback": false,
+  "chapters": [
+    {
+      "title": "引子 雾散",
+      "level": 1,
+      "line": 7,
+      "offset": 54
+    },
+    {
+      "title": "第1章 雾散",
+      "level": 2,
+      "line": 8,
+      "offset": 65
+    },
+    {
+      "title": "第2章 归途",
+      "level": 2,
+      "line": 18,
+      "offset": 1137
+    },
+    {
+      "title": "第3章 远行",
+      "level": 2,
+      "line": 24,
+      "offset": 1887
+    },
+    {
+      "title": "第4章 山门远行",
+      "level": 2,
+      "line": 33,
+      "offset": 2669
+    },
+    {
+      "title": "卷一 暗流",
+      "level": 1,
+      "line": 43,
+      "offset": 3811
+    },
+    {
+      "title": "第5章 雾散",
+      "level": 2,
+      "line": 45,
+      "offset": 3824
+    },
+    {
+      "title": "第6章 余温",
+      "level": 2,
+      "line": 55,
+      "offset": 5128
+    },
+    {
+      "title": "第7章 风起",
+      "level": 2,
+      "line": 65,
+      "offset": 6146
+    },
+    {
+      "title": "第8章 长夜（中）",
+      "level": 2,
+      "line": 74,
+      "offset": 7098
+    },
+    {
+      "title": "第9章 风起",
+      "level": 2,
+      "line": 84,
+      "offset": 8142
+    },
+    {
+      "title": "卷二 长夜（上）",
+      "level": 1,
+      "line": 90,
+      "offset": 8752
+    },
+    {
+      "title": "第10章 残局（下）",
+      "level": 2,
+      "line": 92,
+      "offset": 8771
+    },
+    {
+      "title": "第11章 惊变（上）",
+      "level": 2,
+      "line": 101,
+      "offset": 9838
+    },
+    {
+      "title": "第12章 余温（上）",
+      "level": 2,
+      "line": 111,
+      "offset": 10893
+    },
+    {
+      "title": "第13章 药铺重逢",
+      "level": 2,
+      "line": 118,
+      "offset": 11778
+    },
+    {
+      "title": "第14章 夜雨",
+      "level": 2,
+      "line": 125,
+      "offset": 12757
+    },
+    {
+      "title": "尾声 归途",
+      "level": 2,
+      "line": 135,
+      "offset": 13721
+    },
+    {
+      "title": "第16章 新番外一 初雪",
+      "level": 2,
+      "line": 143,
+      "offset": 14476
+    },
+    {
+      "title": "（一）",
+      "level": 3,
+      "line": 144,
+      "offset": 14498
+    },
+    {
+      "title": "（二）",
+      "level": 3,
+      "line": 152,
+      "offset": 15470
+    },
+    {
+      "title": "（三）",
+      "level": 3,
+      "line": 158,
+      "offset": 16212
+    }
+  ],
+  "preamble_lines": 3,
+  "distractors": [
+    {
+      "line": 134,
+      "text": "番外不定期更新=w="
+    },
+    {
+      "line": 136,
+      "text": "第15章"
+    },
+    {
+      "line": 165,
+      "text": "番外完=w=下一篇文见"
+    }
+  ]
+}

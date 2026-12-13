@@ -69,6 +69,37 @@ void main() {
     );
   });
 
+  test('卷名单独一页；开头的书名简介、卷首页不画章末；章里的小节读完了才画章末', () async {
+    final s = await open('prologue_volumes');
+    addTearDown(s.dispose);
+    await s.buildIndex();
+    final n = s.sectionCount;
+    final chapters = [for (var i = 0; i < n; i++) await s.chapter(i)];
+    // 开头：书名、作者、简介
+    expect(chapters.first.title, '开头');
+    expect((await s.sectionContent(0)).endsChapter, isFalse);
+    for (var i = 0; i < n; i++) {
+      final c = chapters[i];
+      final content = await s.sectionContent(i);
+      if (c.level == 1) {
+        final title = content.textBlocks.first;
+        expect(title.style, BlockStyle.volumeTitle, reason: c.title);
+        expect(title.style.centerPage, isTrue);
+        expect(content.endsChapter, isFalse, reason: c.title);
+      }
+      final next = i + 1 < n ? chapters[i + 1] : null;
+      if (c.level == 2 && next?.level == 3) {
+        expect(content.endsChapter, isFalse, reason: '${c.title} 后面还有小节');
+      }
+      if (c.level == 3 && (next == null || next.level <= 2)) {
+        expect(content.endsChapter, isTrue, reason: '${c.title} 是这一章最后一节');
+      }
+    }
+    // 引子带着前几章：是卷，第 1 章紧跟着
+    expect(chapters[1].level, 1);
+    expect(chapters[2].title, startsWith('第1章'));
+  });
+
   test('再次打开：直接是正式目录，只查当前章节', () async {
     final first = await open('volumes_continuous');
     await first.buildIndex();

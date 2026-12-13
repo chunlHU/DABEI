@@ -208,10 +208,32 @@ void main() {
       );
       expect(lay(ChapterEnd.none).pages.last.endMark, isNull);
       expect(lay(ChapterEnd.seal, ends: false).pages.last.endMark, isNull);
-      // 正文排满了最后一页：放不下就不画（不为它多出一页）
-      final full = lay(ChapterEnd.seal, body: 200);
-      final pages = lay(ChapterEnd.none, body: 200).pages.length;
-      expect(full.pages.length, pages);
+      // 正文排满了最后一页：章末样式单独放到下一页上部（不省掉，免得翻过去就是下一章、看不出这章完了）
+      const em = ReaderTypography();
+      var checked = 0;
+      for (var body = 150; body < 260 && checked < 3; body++) {
+        final plain = lay(ChapterEnd.none, body: body);
+        final lastFrag = plain.pages.last.fragments.last;
+        final bottom =
+            lastFrag.y + plain.paragraphs[lastFrag.para].lineBottoms.last;
+        final room =
+            bottom +
+                em.fontSize * chapterEndGapEm +
+                em.fontSize * chapterEndHeightEm <=
+            _g.body.height;
+        if (room) continue;
+        checked++;
+        final full = lay(ChapterEnd.seal, body: body);
+        expect(full.pages.length, plain.pages.length + 1, reason: '$body 段');
+        expect(full.pages.last.fragments, isEmpty);
+        expect(full.pages.last.endMark, isNotNull);
+        // 这一页的位置记成上一页最后一行：存进度、重新打开都回到有字的那一页
+        expect(
+          full.pageOf(full.pages.last.startOffset),
+          lessThan(full.pages.length - 1),
+        );
+      }
+      expect(checked, greaterThan(0));
     });
   });
 

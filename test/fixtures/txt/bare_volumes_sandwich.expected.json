@@ -1,0 +1,162 @@
+{
+  "file": "bare_volumes_sandwich.txt",
+  "description": "单独一行的“卷一”“卷二”；两章之间的“番外二”是上一章的小节",
+  "encoding": "utf-8-bom",
+  "detect": "utf-8",
+  "newline": "CRLF",
+  "size": 30770,
+  "fallback": false,
+  "chapters": [
+    {
+      "title": "第1章 序章",
+      "level": 2,
+      "line": 9,
+      "offset": 82
+    },
+    {
+      "title": "卷一",
+      "level": 1,
+      "line": 27,
+      "offset": 1605
+    },
+    {
+      "title": "第2章 入局",
+      "level": 2,
+      "line": 31,
+      "offset": 1619
+    },
+    {
+      "title": "第3章 惊变（中）",
+      "level": 2,
+      "line": 48,
+      "offset": 3200
+    },
+    {
+      "title": "第4章 重逢（上）",
+      "level": 2,
+      "line": 65,
+      "offset": 4670
+    },
+    {
+      "title": "第5章 心事（下）",
+      "level": 2,
+      "line": 78,
+      "offset": 5913
+    },
+    {
+      "title": "第6章 残局",
+      "level": 2,
+      "line": 89,
+      "offset": 6921
+    },
+    {
+      "title": "第7章 长夜",
+      "level": 2,
+      "line": 104,
+      "offset": 7985
+    },
+    {
+      "title": "卷二",
+      "level": 1,
+      "line": 115,
+      "offset": 8930
+    },
+    {
+      "title": "第8章 雾散",
+      "level": 2,
+      "line": 119,
+      "offset": 8944
+    },
+    {
+      "title": "第9章 重逢",
+      "level": 2,
+      "line": 132,
+      "offset": 10328
+    },
+    {
+      "title": "第10章 重逢（上）",
+      "level": 2,
+      "line": 151,
+      "offset": 12030
+    },
+    {
+      "title": "第11章 回声",
+      "level": 2,
+      "line": 170,
+      "offset": 13820
+    },
+    {
+      "title": "第12章 余温",
+      "level": 2,
+      "line": 183,
+      "offset": 15235
+    },
+    {
+      "title": "第13章 渡口回声",
+      "level": 2,
+      "line": 196,
+      "offset": 16518
+    },
+    {
+      "title": "卷三",
+      "level": 1,
+      "line": 209,
+      "offset": 18044
+    },
+    {
+      "title": "第14章 归途",
+      "level": 2,
+      "line": 213,
+      "offset": 18058
+    },
+    {
+      "title": "第15章 残局",
+      "level": 2,
+      "line": 232,
+      "offset": 19878
+    },
+    {
+      "title": "第16章 初雪",
+      "level": 2,
+      "line": 243,
+      "offset": 20872
+    },
+    {
+      "title": "第17章 残局（下）",
+      "level": 2,
+      "line": 260,
+      "offset": 22355
+    },
+    {
+      "title": "第18章 离别（中）",
+      "level": 2,
+      "line": 279,
+      "offset": 24172
+    },
+    {
+      "title": "第19章 暗流",
+      "level": 2,
+      "line": 292,
+      "offset": 25278
+    },
+    {
+      "title": "第20章 番外一+番外二",
+      "level": 2,
+      "line": 305,
+      "offset": 26465
+    },
+    {
+      "title": "番外二",
+      "level": 3,
+      "line": 325,
+      "offset": 28180
+    },
+    {
+      "title": "第21章 番外三",
+      "level": 2,
+      "line": 337,
+      "offset": 29524
+    }
+  ],
+  "preamble_lines": 3
+}

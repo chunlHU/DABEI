@@ -1,0 +1,230 @@
+{
+  "file": "volumes_side_named.txt",
+  "description": "“上卷·名称”“下卷·名称”两卷；章名以句号、后引号结尾；番外一章里单独一行的 1、2、3 是小节，紧挨着的编号列表不是",
+  "encoding": "utf-8",
+  "detect": "utf-8",
+  "newline": "LF",
+  "size": 43791,
+  "fallback": false,
+  "chapters": [
+    {
+      "title": "上卷·入局",
+      "level": 1,
+      "line": 9,
+      "offset": 105
+    },
+    {
+      "title": "第1章 旧信。",
+      "level": 2,
+      "line": 14,
+      "offset": 124
+    },
+    {
+      "title": "第2章 “故人，故人。”",
+      "level": 2,
+      "line": 31,
+      "offset": 1550
+    },
+    {
+      "title": "第3章 暗流",
+      "level": 2,
+      "line": 52,
+      "offset": 3520
+    },
+    {
+      "title": "第4章 山门故人。",
+      "level": 2,
+      "line": 65,
+      "offset": 4561
+    },
+    {
+      "title": "第5章 “北境夜雨，北境夜雨。”",
+      "level": 2,
+      "line": 84,
+      "offset": 6376
+    },
+    {
+      "title": "第6章 入局",
+      "level": 2,
+      "line": 101,
+      "offset": 8300
+    },
+    {
+      "title": "第7章 雾散（下）。",
+      "level": 2,
+      "line": 112,
+      "offset": 9258
+    },
+    {
+      "title": "第8章 “夜雨，夜雨。”",
+      "level": 2,
+      "line": 127,
+      "offset": 10346
+    },
+    {
+      "title": "第9章 离别",
+      "level": 2,
+      "line": 144,
+      "offset": 11973
+    },
+    {
+      "title": "第10章 惊变（下）。",
+      "level": 2,
+      "line": 159,
+      "offset": 13391
+    },
+    {
+      "title": "第11章 “余温，余温。”",
+      "level": 2,
+      "line": 174,
+      "offset": 14615
+    },
+    {
+      "title": "第12章 落霞城风起",
+      "level": 2,
+      "line": 189,
+      "offset": 16148
+    },
+    {
+      "title": "第13章 离别。",
+      "level": 2,
+      "line": 212,
+      "offset": 18064
+    },
+    {
+      "title": "第14章 “雾散，雾散。”",
+      "level": 2,
+      "line": 229,
+      "offset": 19356
+    },
+    {
+      "title": "下卷·落霞城风起",
+      "level": 1,
+      "line": 246,
+      "offset": 21077
+    },
+    {
+      "title": "第15章 夜雨（上）",
+      "level": 2,
+      "line": 251,
+      "offset": 21105
+    },
+    {
+      "title": "第16章 重逢（上）。",
+      "level": 2,
+      "line": 264,
+      "offset": 22354
+    },
+    {
+      "title": "第17章 “残局，残局。”",
+      "level": 2,
+      "line": 283,
+      "offset": 24257
+    },
+    {
+      "title": "第18章 云岚山长夜",
+      "level": 2,
+      "line": 296,
+      "offset": 25410
+    },
+    {
+      "title": "第19章 入局。",
+      "level": 2,
+      "line": 311,
+      "offset": 26886
+    },
+    {
+      "title": "第20章 “残局，残局。”",
+      "level": 2,
+      "line": 322,
+      "offset": 27935
+    },
+    {
+      "title": "第21章 初雪",
+      "level": 2,
+      "line": 337,
+      "offset": 29198
+    },
+    {
+      "title": "第22章 客栈回声。",
+      "level": 2,
+      "line": 354,
+      "offset": 30979
+    },
+    {
+      "title": "第23章 “夜雨（上），夜雨（上）。”",
+      "level": 2,
+      "line": 367,
+      "offset": 31982
+    },
+    {
+      "title": "第24章 长夜（中）",
+      "level": 2,
+      "line": 384,
+      "offset": 33253
+    },
+    {
+      "title": "第25章 重逢（下）。",
+      "level": 2,
+      "line": 403,
+      "offset": 34886
+    },
+    {
+      "title": "第26章 “渡口故人，渡口故人。”",
+      "level": 2,
+      "line": 420,
+      "offset": 36418
+    },
+    {
+      "title": "第27章 惊变",
+      "level": 2,
+      "line": 433,
+      "offset": 37622
+    },
+    {
+      "title": "第28章 重逢（下）。",
+      "level": 2,
+      "line": 450,
+      "offset": 39133
+    },
+    {
+      "title": "第29章 番外 新年1-3",
+      "level": 2,
+      "line": 459,
+      "offset": 40063
+    },
+    {
+      "title": "1",
+      "level": 3,
+      "line": 461,
+      "offset": 40090
+    },
+    {
+      "title": "2",
+      "level": 3,
+      "line": 469,
+      "offset": 40801
+    },
+    {
+      "title": "3",
+      "level": 3,
+      "line": 483,
+      "offset": 41968
+    }
+  ],
+  "preamble_lines": 4,
+  "distractors": [
+    {
+      "line": 496,
+      "text": "1 米"
+    },
+    {
+      "line": 497,
+      "text": "2 面"
+    },
+    {
+      "line": 498,
+      "text": "3 灯油"
+    }
+  ]
+}
