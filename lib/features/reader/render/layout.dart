@@ -1390,8 +1390,12 @@ LaidOutParagraph _layoutText(
       ..layout(minWidth: fill ? maxWidth : 0, maxWidth: maxWidth);
     for (var pass = 0; pass < 3 && extra.isNotEmpty; pass++) {
       final edges = _lineEdgeChars(painter, prefixLength, text.length);
+      // 调用方指定要留的空（[extraAfter]）照留：标题靠它把名称挤到下一行
       final more = edges.where(
-        (i) => extra.containsKey(i) && !skip.contains(i),
+        (i) =>
+            extra.containsKey(i) &&
+            !skip.contains(i) &&
+            !extraAfter.containsKey(i),
       );
       if (more.isEmpty) break;
       skip.addAll(more);
@@ -1707,22 +1711,54 @@ LaidOutParagraph _layoutTitle(
     extraAfter: extraAfter,
   );
   final laid = lay();
-  // 序号和名称挨着（"第192章磨铁实体番"）：没有分隔可以换成换行，两个在同一行。
-  // 印章比字框宽一圈，会盖到名称上：在序号最后一个字后面留出印章的边再空一点（字数不变）
+  // 序号和名称挨着（"第192章磨铁实体番"）：没有分隔可以换成换行（换了字数就变了，阅读位置、划线会错位），
+  // 就在序号最后一个字后面留空，正好占满这一行剩下的宽度，名称自己折到下一行，和有分隔的标题一样分两行
   final parts = h.parts;
-  if (seal &&
-      h.kind == _HeadKind.both &&
+  if (h.kind == _HeadKind.both &&
       parts != null &&
       parts.nameStart == parts.numEnd &&
       parts.numEnd > 0) {
-    final gap = _sealOverlap(laid, parts.numEnd, em);
-
-    if (gap > 0) {
-      laid.dispose();
-      return lay({parts.numEnd - 1: gap});
+    final rest = _restOfNumberLine(laid, parts.numEnd, g.body.width - left);
+    if (rest > 0) {
+      final split = lay({parts.numEnd - 1: rest});
+      if (_nameOnNextLine(split, parts.numEnd)) {
+        laid.dispose();
+        return split;
+      }
+      split.dispose();
     }
   }
   return laid;
+}
+
+/// 序号所在的这一行（[width] 宽），序号后面还剩多宽（留 1 像素余量，免得序号最后一个字也被挤下去）
+double _restOfNumberLine(LaidOutParagraph p, int numEnd, double width) {
+  final painter = p.painter;
+  if (painter == null) return 0;
+  final at = p.prefixLength;
+  final boxes = painter.getBoxesForSelection(
+    TextSelection(baseOffset: at, extentOffset: at + numEnd),
+  );
+  if (boxes.isEmpty) return 0;
+  final right = boxes.map((b) => b.right).reduce(max);
+  return width - right - 1;
+}
+
+/// 序号整个在第一行、名称从下一行开头
+bool _nameOnNextLine(LaidOutParagraph p, int numEnd) {
+  final painter = p.painter;
+  if (painter == null || numEnd >= p.text.length) return false;
+  final at = p.prefixLength;
+  final number = painter.getBoxesForSelection(
+    TextSelection(baseOffset: at, extentOffset: at + numEnd),
+  );
+  final name = painter.getBoxesForSelection(
+    TextSelection(baseOffset: at + numEnd, extentOffset: at + numEnd + 1),
+  );
+  if (number.isEmpty || name.isEmpty) return false;
+  final top = number.first.top;
+  return number.every((b) => (b.top - top).abs() < 0.5) &&
+      name.first.top >= number.first.bottom - 0.5;
 }
 
 /// 印章样式：序号盖在印章里时，印章的框（字框四周留出印泥的边）。画页面时也用它。
@@ -1734,22 +1770,6 @@ Rect sealRectAround(Rect glyph) {
     glyph.right + padX,
     glyph.bottom + padY,
   );
-}
-
-/// 序号后面紧跟名称时，名称第一个字离印章右边还差多少（含半个字的空）；不挨着时是 0
-double _sealOverlap(LaidOutParagraph p, int numEnd, double em) {
-  final painter = p.painter;
-  final r = sealGlyphRect(p);
-  if (painter == null || r == null || numEnd >= p.text.length) return 0;
-  final at = p.prefixLength + numEnd;
-  final name = painter.getBoxesForSelection(
-    TextSelection(baseOffset: at, extentOffset: at + 1),
-  );
-  if (name.isEmpty) return 0;
-  final n = name.first.toRect();
-  // 名称折到下一行了：不挨着
-  if (n.top >= r.bottom - 0.5) return 0;
-  return max(0.0, sealRectAround(r).right + em * 0.5 - n.left);
 }
 
 /// 首行缩进的占位（画页面时跳过）

@@ -73,10 +73,10 @@ class _ReportFont extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// 书的实物感：封面 + 右边一溜书页的厚度 + 光泽 + 投影
+// 书的实物感：长方形的封面 + 光泽 + 投影
 
-/// 一本立着的书（照片里的实物）：封面右边露出书页的厚度，封面上一层斜着的光泽，
-/// 身后一层软影子、脚下一道贴地的影子。[light] 是光从哪边来（影子投向另一边）。
+/// 一本立着的书（照片里的实物）：封面上一层斜着的光泽，身后一层软影子、贴着书一圈淡影子。
+/// [light] 是光从哪边来（影子投向另一边）。
 class _BookObject extends StatelessWidget {
   const _BookObject({
     required this.cover,
@@ -92,123 +92,58 @@ class _BookObject extends StatelessWidget {
   /// 光的方向（-1, -1 = 左上方来的光）
   final Offset light;
 
-  /// 书页的厚度占封面宽度的多少
-  static const thickness = 0.06;
-
-  static double totalWidth(double w) => w * (1 + thickness);
-
   @override
   Widget build(BuildContext context) {
     final w = width, h = width * 1.5;
-    final t = w * thickness;
     final shadow = Offset(-light.dx, -light.dy);
-    return SizedBox(
-      width: w + t,
+    return Container(
+      width: w,
       height: h,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          // 身后的软影子（主光投下的）和贴着书的一圈环境影子
-          Positioned(
-            left: 0,
-            top: 0,
-            width: w + t,
-            height: h,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(2),
-                boxShadow: [
-                  BoxShadow(
-                    color: Color(dark ? 0x99000000 : 0x40402A10),
-                    blurRadius: w * 0.22,
-                    spreadRadius: -w * 0.02,
-                    offset: shadow * (w * 0.09),
-                  ),
-                  BoxShadow(
-                    color: Color(dark ? 0x80000000 : 0x2E402A10),
-                    blurRadius: w * 0.05,
-                    offset: shadow * (w * 0.02),
-                  ),
-                ],
-              ),
-            ),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(1.5),
+        boxShadow: [
+          // 主光投下的软影子
+          BoxShadow(
+            color: Color(dark ? 0x99000000 : 0x40402A10),
+            blurRadius: w * 0.2,
+            spreadRadius: -w * 0.03,
+            offset: shadow * (w * 0.07),
           ),
-          // 书页：封面右边一溜米白的页边，上下比封面缩进一点
-          Positioned(
-            left: w - 1,
-            top: t * 0.7,
-            width: t + 1,
-            height: h - t * 1.4,
-            child: const CustomPaint(painter: _PageEdgePainter()),
-          ),
-          // 封面
-          Positioned(
-            left: 0,
-            top: 0,
-            width: w,
-            height: h,
-            child: ClipRRect(
-              borderRadius: const BorderRadius.only(
-                topRight: Radius.circular(1.5),
-                bottomRight: Radius.circular(1.5),
-                topLeft: Radius.circular(1),
-                bottomLeft: Radius.circular(1),
-              ),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  cover,
-                  // 光泽：迎着光的一角亮一点，另一角暗一点，像拍下来的纸面
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment(light.dx, light.dy),
-                        end: Alignment(-light.dx, -light.dy),
-                        colors: const [
-                          Color(0x2EFFFFFF),
-                          Color(0x00FFFFFF),
-                          Color(0x00000000),
-                          Color(0x24000000),
-                        ],
-                        stops: const [0, 0.38, 0.6, 1],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          // 贴着书的一圈环境影子
+          BoxShadow(
+            color: Color(dark ? 0x80000000 : 0x2E402A10),
+            blurRadius: w * 0.05,
+            offset: shadow * (w * 0.02),
           ),
         ],
       ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(1.5),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            cover,
+            // 光泽：迎着光的一角亮一点，另一角暗一点，像拍下来的纸面
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment(light.dx, light.dy),
+                  end: Alignment(-light.dx, -light.dy),
+                  colors: const [
+                    Color(0x2EFFFFFF),
+                    Color(0x00FFFFFF),
+                    Color(0x00000000),
+                    Color(0x24000000),
+                  ],
+                  stops: const [0, 0.38, 0.6, 1],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
-}
-
-/// 书页的边：米白，一道道细线是一页页纸
-class _PageEdgePainter extends CustomPainter {
-  const _PageEdgePainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final r = Offset.zero & size;
-    canvas.drawRect(
-      r,
-      Paint()
-        ..shader = const LinearGradient(
-          colors: [Color(0xFFCFC6B3), Color(0xFFF2ECDF), Color(0xFFDCD3C0)],
-          stops: [0, 0.45, 1],
-        ).createShader(r),
-    );
-    final line = Paint()
-      ..color = const Color(0x1F5A4A30)
-      ..strokeWidth = 0.35;
-    for (var x = 0.8; x < size.width; x += 0.9) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), line);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_PageEdgePainter old) => false;
 }
 
 /// 胶片颗粒：一层细细的亮点、暗点（按年份固定，每次画出来一样）
@@ -345,6 +280,10 @@ class ReportWall extends StatelessWidget {
 
   static const _pad = 28.0;
 
+  /// 书和书之间的缝、书离木架两头多远
+  static const _gap = 4.0;
+  static const _shelfInset = 6.0;
+
   @override
   Widget build(BuildContext context) {
     final r = report;
@@ -399,41 +338,39 @@ class ReportWall extends StatelessWidget {
     Widget vLine() => Container(width: 0.6, height: 54, color: rule);
     Widget hLine() => Container(height: 0.6, color: rule);
 
-    // 书墙：一层五本，下面一道木架
+    // 书墙：一层五本，书和书之间只留一道窄缝，下面一道木架
     const wallW = reportWidth - _pad * 2;
-    const coverW = (wallW / perShelf - 9) / (1 + _BookObject.thickness);
+    const coverW = (wallW - _shelfInset * 2 - _gap * (perShelf - 1)) / perShelf;
     final shelves = <Widget>[];
     for (var i = 0; i < shown.length; i += perShelf) {
       final row = shown.sublist(i, min(i + perShelf, shown.length));
+      final last = i + perShelf >= shown.length;
       shelves.add(
         Padding(
           padding: const EdgeInsets.only(bottom: 26),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  for (var k = 0; k < perShelf; k++)
-                    Expanded(
-                      child: Center(
-                        child: k < row.length
-                            ? _BookObject(
-                                cover: reportCover(row[k]),
-                                width: coverW,
-                                dark: true,
-                              )
-                            : (k == row.length &&
-                                  more > 0 &&
-                                  i + perShelf >= shown.length)
-                            ? _MoreTag(
-                                text: S.reportMore(more),
-                                color: _gold,
-                                width: coverW,
-                              )
-                            : const SizedBox.shrink(),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: _shelfInset),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  spacing: _gap,
+                  children: [
+                    for (final b in row)
+                      _BookObject(
+                        cover: reportCover(b),
+                        width: coverW,
+                        dark: true,
                       ),
-                    ),
-                ],
+                    if (last && more > 0)
+                      _MoreTag(
+                        text: S.reportMore(more),
+                        color: _gold,
+                        width: coverW,
+                      ),
+                  ],
+                ),
               ),
               const _Ledge(),
             ],
@@ -607,46 +544,12 @@ class ReportWall extends StatelessWidget {
                       ),
                     ),
                   const SizedBox(height: 24),
-                  hLine(),
-                  const SizedBox(height: 16),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      const Image(image: reportSeal, width: 30, height: 30),
-                      const SizedBox(width: 10),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            S.appName,
-                            style: TextStyle(
-                              fontFamily: font,
-                              fontSize: 13,
-                              letterSpacing: 3,
-                              color: _cream,
-                            ),
-                          ),
-                          Text(
-                            'DABEI READING',
-                            style: TextStyle(
-                              fontSize: 7.5,
-                              letterSpacing: 2.5,
-                              color: faint,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const Spacer(),
-                      Text(
-                        S.reportSignature,
-                        style: TextStyle(
-                          fontFamily: font,
-                          fontSize: 10,
-                          letterSpacing: 3,
-                          color: _gold.withValues(alpha: 0.8),
-                        ),
-                      ),
-                    ],
+                  _Footer(
+                    font: font,
+                    ink: _cream,
+                    faint: faint,
+                    signature: _gold.withValues(alpha: 0.8),
+                    rule: rule,
                   ),
                 ],
               ),
@@ -656,6 +559,70 @@ class ReportWall extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 报告最下面的底栏：一道细线，左边印章和"大备读书"，右边一句落款
+class _Footer extends StatelessWidget {
+  const _Footer({
+    required this.font,
+    required this.ink,
+    required this.faint,
+    required this.signature,
+    required this.rule,
+  });
+
+  final String? font;
+  final Color ink;
+  final Color faint;
+  final Color signature;
+  final Color rule;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Container(height: 0.6, color: rule),
+      const SizedBox(height: 16),
+      Row(
+        children: [
+          const Image(image: reportSeal, width: 30, height: 30),
+          const SizedBox(width: 10),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                S.appName,
+                style: TextStyle(
+                  fontFamily: font,
+                  fontSize: 13,
+                  letterSpacing: 3,
+                  color: ink,
+                ),
+              ),
+              Text(
+                'DABEI READING',
+                style: TextStyle(
+                  fontSize: 7.5,
+                  letterSpacing: 2.5,
+                  color: faint,
+                ),
+              ),
+            ],
+          ),
+          const Spacer(),
+          Text(
+            S.reportSignature,
+            style: TextStyle(
+              fontFamily: font,
+              fontSize: 10,
+              letterSpacing: 3,
+              color: signature,
+            ),
+          ),
+        ],
+      ),
+    ],
+  );
 }
 
 /// 最后读完的那本：单独打一束光，地面上一道倒影，下面一行题签
@@ -710,7 +677,7 @@ class _Hero extends StatelessWidget {
               // 倒影：翻过来、越往下越淡
               Positioned(
                 top: _w * 1.5 + 4,
-                width: _BookObject.totalWidth(_w),
+                width: _w,
                 height: reflection,
                 child: ClipRect(
                   child: ShaderMask(
@@ -878,6 +845,22 @@ class ReportCalendar extends StatelessWidget {
 
   static const _pad = 26.0;
 
+  /// 月份写成大写英文缩写（版式的一部分，中英文界面都这样写）
+  static const _months = [
+    'JAN',
+    'FEB',
+    'MAR',
+    'APR',
+    'MAY',
+    'JUN',
+    'JUL',
+    'AUG',
+    'SEP',
+    'OCT',
+    'NOV',
+    'DEC',
+  ];
+
   /// 窗在右上方：光从右上来，书的影子投向左下
   static const _light = Offset(1, -1);
 
@@ -892,7 +875,7 @@ class ReportCalendar extends StatelessWidget {
     final colors = periodColors(Brightness.light);
     final time = _hours(r.totalMs);
     const monthCol = 54.0;
-    const coverW = 36.0;
+    const coverW = 40.0;
 
     Widget month(int m) {
       final books = r.finishedIn(m);
@@ -904,13 +887,18 @@ class ReportCalendar extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            m.toString().padLeft(2, '0'),
-            style: TextStyle(
-              fontFamily: font,
-              fontSize: 24,
-              height: 1,
-              color: books.isEmpty && ms == 0 ? faint : _ink,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              _months[m - 1],
+              style: TextStyle(
+                fontFamily: font,
+                fontSize: 19,
+                height: 1,
+                letterSpacing: 1,
+                color: books.isEmpty && ms == 0 ? faint : _ink,
+              ),
             ),
           ),
           const SizedBox(height: 3),
@@ -966,9 +954,9 @@ class ReportCalendar extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        for (final b in shown)
+                        for (final (k, b) in shown.indexed)
                           Padding(
-                            padding: const EdgeInsets.only(right: 9),
+                            padding: EdgeInsets.only(left: k == 0 ? 0 : 3),
                             child: _BookObject(
                               cover: reportCover(b),
                               width: coverW,
@@ -978,7 +966,7 @@ class ReportCalendar extends StatelessWidget {
                           ),
                         if (over)
                           Padding(
-                            padding: const EdgeInsets.only(left: 2, bottom: 4),
+                            padding: const EdgeInsets.only(left: 8, bottom: 4),
                             child: Text(
                               '+${books.length - shown.length}',
                               style: TextStyle(
@@ -1218,43 +1206,13 @@ class ReportCalendar extends StatelessWidget {
                       f,
                       style: TextStyle(fontSize: 11, height: 1.8, color: soft),
                     ),
-                  const SizedBox(height: 20),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        S.appName,
-                        style: TextStyle(
-                          fontFamily: font,
-                          fontSize: 13,
-                          letterSpacing: 3,
-                          color: _ink,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'DABEI READING · ${r.year}',
-                          maxLines: 1,
-                          overflow: TextOverflow.clip,
-                          style: TextStyle(
-                            fontSize: 7.5,
-                            letterSpacing: 2,
-                            color: faint,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        S.reportSignature,
-                        style: TextStyle(
-                          fontFamily: font,
-                          fontSize: 10,
-                          letterSpacing: 3,
-                          color: _red.withValues(alpha: 0.85),
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: 22),
+                  _Footer(
+                    font: font,
+                    ink: _ink,
+                    faint: faint,
+                    signature: _red.withValues(alpha: 0.85),
+                    rule: line,
                   ),
                 ],
               ),

@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../helpers/test_app.dart';
 
-/// 阅读页设置面板右上角的"仅应用到当前书籍"开关
+/// 阅读页设置面板左下角的"仅应用到当前书籍"开关
 void main() {
   late TestApp app;
   setUp(() => app = TestApp());
