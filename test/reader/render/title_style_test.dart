@@ -69,6 +69,32 @@ void main() {
   });
 
   group('标题样式', () {
+    test('印章样式：序号和名称挨着（第192章磨铁实体番）时名称让开印章，字数不变', () {
+      final l = layoutSection(
+        _chapter(['第192章磨铁实体番']),
+        const ReaderTypography(titleStyle: TitleStyle.seal),
+        _g,
+      );
+      addTearDown(l.dispose);
+      final p = l.paragraphs.first;
+      expect(p.decor?.numberEnd, 5);
+      expect(p.text, '第192章磨铁实体番');
+      final at = p.prefixLength;
+      final r = sealGlyphRect(p)!;
+      final name = p.painter!
+          .getBoxesForSelection(
+            TextSelection(baseOffset: at + 5, extentOffset: at + 6),
+          )
+          .first
+          .toRect();
+      expect(r.width, lessThan(name.left - r.left), reason: '印章只包住序号');
+      expect(
+        name.left,
+        greaterThanOrEqualTo(sealRectAround(r).right),
+        reason: '名称的第一个字在印章外面',
+      );
+    });
+
     test('默认样式不改标题；其他样式把序号、名称分两行，字数和阅读位置不变', () {
       final plain = layoutSection(
         _chapter(['第十四章 红岸之三']),

@@ -343,26 +343,9 @@ class PagePainter extends CustomPainter {
           final painter = p.painter;
           if (n == null || painter == null || f.firstLine != 0) break;
           final origin = Offset(x, y - p.lineTops[f.firstLine]);
-          final boxes = painter.getBoxesForSelection(
-            TextSelection(
-              baseOffset: p.prefixLength,
-              extentOffset: p.prefixLength + n,
-            ),
-          );
-          if (boxes.isEmpty) break;
-          var r = boxes.first.toRect();
-          for (final b in boxes.skip(1)) {
-            r = r.expandToInclude(b.toRect());
-          }
-          // 字框的上下按字号收一点（行框比字高），四周留出印泥的边
-          final glyph = r.shift(origin);
-          final padX = glyph.height * 0.32, padY = glyph.height * 0.16;
-          final seal = Rect.fromLTRB(
-            glyph.left - padX,
-            glyph.top - padY,
-            glyph.right + padX,
-            glyph.bottom + padY,
-          );
+          final glyph = sealGlyphRect(p);
+          if (glyph == null) break;
+          final seal = sealRectAround(glyph.shift(origin));
           if (under) {
             paintSealBase(
               canvas,
