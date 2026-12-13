@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:dabeidushu/app/format.dart';
 import 'package:dabeidushu/app/strings.dart';
@@ -72,6 +73,20 @@ void main() {
     expect(_books.where((b) => librarySearchMatches(b, '  ')), hasLength(3));
   });
 
+  test('推荐随机排，第一本避开上次推荐的；只有一本时就是它', () {
+    final ids = ['a', 'b', 'c', 'd'];
+    final firsts = <String>{};
+    for (var seed = 0; seed < 40; seed++) {
+      final order = featuredOrder(ids, avoid: 'a', random: Random(seed));
+      expect(order.toSet(), ids.toSet());
+      expect(order.first, isNot('a'));
+      firsts.add(order.first);
+    }
+    expect(firsts, {'b', 'c', 'd'}, reason: '随机的，不是每次同一本');
+    expect(featuredOrder(['a'], avoid: 'a'), ['a']);
+    expect(featuredOrder(ids, first: 'c', avoid: 'c').first, 'c');
+  });
+
   group('书库页', () {
     late TestApp app;
 
@@ -98,6 +113,15 @@ void main() {
       await pump(tester);
       expect(find.text(S.librarySubtitle), findsOneWidget);
       expect(find.text(S.libraryFeatured), findsOneWidget);
+      expect(
+        await tester.runAsync(
+          () async => (await app.db.select(app.db.settings).get())
+              .firstWhere((r) => r.key == featuredSettingKey)
+              .value,
+        ),
+        'lunyu',
+        reason: '记住这次推荐的，下次避开',
+      );
       await tester.tap(find.byTooltip(S.librarySearch));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'rabbit');

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,11 +13,12 @@ import '../../app/strings.dart';
 import '../../app/tablet.dart';
 import '../../app/theme.dart';
 import '../../app/toast.dart';
+import '../../data/providers.dart';
 import 'library_catalog.dart';
 import 'library_remote.dart';
 import 'library_view.dart';
 
-/// 书库：大备读书精排的公版书。第一本是推荐（大卡片），下面是全部书目（封面网格或列表）；
+/// 书库：大备读书精排的公版书。最上面是推荐（大卡片，每次打开随机一本，不和上次一样），下面是全部书目（封面网格或列表）；
 /// 点开看简介，"加入书架"后直接打开。还没上架的书显示"即将上架"。
 /// 除了安装包自带的书，还有官网上的在线书库（library_remote.dart）：打开这一页时到时间了才刷新书目，
 /// 下拉可以马上刷新；在线的书点"下载"才下。
@@ -32,10 +34,57 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
   var _searching = false;
   var _query = '';
 
+  /// 上次推荐的那本（存在本机设置里，不同步）；读出来之前先不排推荐，免得刚显示就换一本
+  String? _lastFeatured;
+  var _lastLoaded = false;
+
+  /// 这次打开书库的推荐顺序（第一本是手机上的大卡片；平板上一排都按这个顺序）
+  List<String>? _featuredOrder;
+
   @override
   void initState() {
     super.initState();
     unawaited(ref.read(remoteLibraryProvider.notifier).refreshIfStale());
+    unawaited(_loadLast());
+  }
+
+  Future<void> _loadLast() async {
+    final last = await ref
+        .read(bookRepositoryProvider)
+        .getSetting(featuredSettingKey);
+    if (!mounted) return;
+    setState(() {
+      _lastFeatured = last;
+      _lastLoaded = true;
+    });
+  }
+
+  /// 推荐的几本：第一次（或可推荐的书变了）随机排一次，第一本避开上次推荐的；这次打开期间不再变
+  List<LibraryBook> _featured(List<LibraryBook> all) {
+    if (!_lastLoaded || all.isEmpty) return const [];
+    final ids = {for (final b in all) b.id};
+    var order = _featuredOrder;
+    if (order == null ||
+        order.length != ids.length ||
+        !order.every(ids.contains)) {
+      final before = order?.firstOrNull;
+      order = featuredOrder(
+        [for (final b in all) b.id],
+        // 在线书目刷新后多了书：大卡片还是原来那本，不跳
+        first: before != null && ids.contains(before) ? before : null,
+        avoid: _lastFeatured,
+      );
+      _featuredOrder = order;
+      if (order.first != _lastFeatured) {
+        unawaited(
+          ref
+              .read(bookRepositoryProvider)
+              .setSetting(featuredSettingKey, order.first),
+        );
+      }
+    }
+    final byId = {for (final b in all) b.id: b};
+    return [for (final id in order) byId[id]!];
   }
 
   Future<void> _refresh() async {
@@ -61,7 +110,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     // 精排推荐：手机上一本大卡片；平板上一排几张卡片，多了左右滑
     final featuredAll = narrowed
         ? const <LibraryBook>[]
-        : books.where((b) => b.available).toList();
+        : _featured(books.where((b) => b.available).toList());
     final featured = featuredAll.firstOrNull;
     final pal = context.palette;
     return PopScope(
@@ -427,7 +476,7 @@ class _SectionLabel extends StatelessWidget {
   );
 }
 
-/// 书的封面：圆一点的角、左边看得出书脊（暗边、高光、折痕）、淡淡的投影
+/// 书的封面：圆一点的角、淡淡的投影。图片封面原样显示；还没有封面、印上书名的那种左边画出书脊（暗边、高光、折痕）
 class LibraryCover extends StatelessWidget {
   const LibraryCover({super.key, required this.book, this.width});
 
@@ -496,23 +545,24 @@ class LibraryCover extends StatelessWidget {
             children: [
               _coverImage(context),
               // 书脊：最左边一道暗边，接着一道亮光，再是压出来的折痕（暗）和折痕旁的反光，
-              // 像精装书封面和书脊之间的那道沟
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Color(0x47000000),
-                      Color(0x33FFFFFF),
-                      Color(0x0AFFFFFF),
-                      Color(0x4D000000),
-                      Color(0x00000000),
-                      Color(0x1FFFFFFF),
-                      Color(0x00FFFFFF),
-                    ],
-                    stops: [0, 0.018, 0.05, 0.072, 0.088, 0.1, 0.16],
+              // 像精装书封面和书脊之间的那道沟。图片封面（扫描、设计好的封面）自己就是完整的，不再压
+              if (book.coverAsset == null && book.localCover == null)
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        Color(0x47000000),
+                        Color(0x33FFFFFF),
+                        Color(0x0AFFFFFF),
+                        Color(0x4D000000),
+                        Color(0x00000000),
+                        Color(0x1FFFFFFF),
+                        Color(0x00FFFFFF),
+                      ],
+                      stops: [0, 0.018, 0.05, 0.072, 0.088, 0.1, 0.16],
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
         ),
@@ -970,4 +1020,22 @@ class _LibraryBookButtonState extends ConsumerState<LibraryBookButton> {
           : Text(S.libraryAdd),
     );
   }
+}
+
+/// 本机设置里记着上次推荐的书
+const featuredSettingKey = 'library.featured.last';
+
+/// 推荐的顺序：随机打乱；[first] 不为空时排第一，否则第一本避开 [avoid]（只有一本时没得避）
+List<String> featuredOrder(
+  List<String> ids, {
+  String? first,
+  String? avoid,
+  Random? random,
+}) {
+  final rnd = random ?? Random();
+  final order = [...ids]..shuffle(rnd);
+  final lead =
+      first ?? (order.length > 1 && order.first == avoid ? order[1] : null);
+  if (lead != null && order.remove(lead)) order.insert(0, lead);
+  return order;
 }

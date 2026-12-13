@@ -149,8 +149,9 @@ class BookCover extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             cover,
-            // 书脊的折痕：左边一条压出来的槽（一道暗线紧跟一道高光），深色、浅色封面上都看得出来
-            const CustomPaint(painter: _SpineCrease()),
+            // 书脊的折痕：左边一条压出来的槽（一道暗线紧跟一道高光），深色、浅色封面上都看得出来。
+            // 只画在内置的默认封面上；图片封面（导入的书自带的、自己换的、下载的）本身就是完整的封面，不再压一道
+            if (coverFile == null) const CustomPaint(painter: _SpineCrease()),
           ],
         ),
       ),
