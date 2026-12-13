@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -60,14 +61,71 @@ class MarkRepository {
 
   int _now() => DateTime.now().millisecondsSinceEpoch;
 
-  Stream<List<TextMark>> watchBook(String bookId) => (db.select(
-    db.marks,
-  )..where((m) => m.bookId.equals(bookId) & m.deletedAt.isNull())).watch();
+  /// 这本书的划线、波浪线、高亮（PDF 还有涂鸦）；书签另外取（[watchBookmarks]）
+  Stream<List<TextMark>> watchBook(String bookId) =>
+      (db.select(db.marks)..where(
+            (m) =>
+                m.bookId.equals(bookId) &
+                m.deletedAt.isNull() &
+                m.style.equals(bookmarkStyle).not(),
+          ))
+          .watch();
 
   /// 这本书现在的划线（在事务里读，拿到刚写进去的）
-  Future<List<TextMark>> listBook(String bookId) => (db.select(
-    db.marks,
-  )..where((m) => m.bookId.equals(bookId) & m.deletedAt.isNull())).get();
+  Future<List<TextMark>> listBook(String bookId) =>
+      (db.select(db.marks)..where(
+            (m) =>
+                m.bookId.equals(bookId) &
+                m.deletedAt.isNull() &
+                m.style.equals(bookmarkStyle).not(),
+          ))
+          .get();
+
+  /// 这本书的书签（按加的先后）
+  Stream<List<TextMark>> watchBookmarks(String bookId) =>
+      (db.select(db.marks)
+            ..where(
+              (m) =>
+                  m.bookId.equals(bookId) &
+                  m.deletedAt.isNull() &
+                  m.style.equals(bookmarkStyle),
+            )
+            ..orderBy([
+              (m) => OrderingTerm(expression: m.createdAt),
+              (m) => OrderingTerm(expression: m.rowId),
+            ]))
+          .watch();
+
+  /// 加一个书签：[anchor] 是这一页第一个字的位置（带这一页开头的一句、章节名），
+  /// 颜色从 [bookmarkColors] 里随机挑一个，和上一个书签不同
+  Future<String> addBookmark(
+    String bookId,
+    NoteAnchor anchor, {
+    String? avoidColor,
+    Random? random,
+  }) async {
+    final names = [
+      for (final k in bookmarkColors.keys)
+        if (k != avoidColor) k,
+    ];
+    final color = names[(random ?? Random()).nextInt(names.length)];
+    final now = _now();
+    final id = const Uuid().v4();
+    await db
+        .into(db.marks)
+        .insert(
+          MarksCompanion.insert(
+            id: id,
+            bookId: bookId,
+            locator: jsonEncode(anchor.toJson()),
+            style: bookmarkStyle,
+            color: color,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    return id;
+  }
 
   /// 加几条（每一截一条），返回 id。[noteId]：这次划线对应的"划线"笔记
   Future<List<String>> add(
@@ -200,6 +258,23 @@ List<(int, int)> subtractRanges((int, int) r, Iterable<(int, int)> cuts) {
   return out;
 }
 
+/// 书签存在划线表里，样式是 `bookmark`（不用改表结构；跟着备份、同步走；
+/// 旧版 App 同步时不认识这种样式，会跳过这条，不影响别的）
+const bookmarkStyle = 'bookmark';
+
+/// 书签的颜色（加书签时随机挑一个）：几种沉稳的颜色，浅色、深色纸上都看得清
+const bookmarkColors = <String, Color>{
+  'cinnabar': Color(0xFFC2483A),
+  'amber': Color(0xFFD08A2E),
+  'jade': Color(0xFF3E8A6E),
+  'indigo': Color(0xFF3F5A9A),
+  'plum': Color(0xFF8A4A7E),
+  'ochre': Color(0xFF9A6B3A),
+};
+
+Color bookmarkColorOf(TextMark m) =>
+    bookmarkColors[m.color] ?? bookmarkColors.values.first;
+
 final markRepositoryProvider = Provider<MarkRepository>(
   (ref) => MarkRepository(ref.watch(appDatabaseProvider)),
 );
@@ -207,4 +282,9 @@ final markRepositoryProvider = Provider<MarkRepository>(
 /// 一本书的划线（实时更新，阅读页画出来）
 final bookMarksProvider = StreamProvider.family<List<TextMark>, String>(
   (ref, bookId) => ref.watch(markRepositoryProvider).watchBook(bookId),
+);
+
+/// 一本书的书签（实时更新：目录里列出来，有书签的页右上角画一条书签）
+final bookBookmarksProvider = StreamProvider.family<List<TextMark>, String>(
+  (ref, bookId) => ref.watch(markRepositoryProvider).watchBookmarks(bookId),
 );

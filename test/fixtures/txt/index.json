@@ -147,6 +147,34 @@
     "description": "标题格式混用：第001章、全角数字第１２章、冒号、无空格、全角空格、以！？结尾（不能被当成正文过滤掉）、只有“第X章”没有标题名"
   },
   {
+    "file": "volumes_side_named.txt",
+    "encoding": "utf-8",
+    "chapters": 34,
+    "fallback": false,
+    "description": "“上卷·名称”“下卷·名称”两卷；章名以句号、后引号结尾；番外一章里单独一行的 1、2、3 是小节，紧挨着的编号列表不是"
+  },
+  {
+    "file": "prologue_volumes.txt",
+    "encoding": "gbk",
+    "chapters": 22,
+    "fallback": false,
+    "description": "“引子 名称”紧跟第1章时当作卷；“卷一 名称”；尾声下面一行光秃秃的“第N章”合并；番外章里的（一）（二）（三）是小节；“番外不定期更新”“番外完”不是标题"
+  },
+  {
+    "file": "bare_volumes_sandwich.txt",
+    "encoding": "utf-8-bom",
+    "chapters": 25,
+    "fallback": false,
+    "description": "单独一行的“卷一”“卷二”；两章之间的“番外二”是上一章的小节"
+  },
+  {
+    "file": "bare_numbers.txt",
+    "encoding": "utf-8",
+    "chapters": 18,
+    "fallback": false,
+    "description": "章节标题只有数字（001、002……9、10），外面套着“卷一”“卷二”"
+  },
+  {
     "file": "numbers_large.txt",
     "encoding": "gbk",
     "chapters": 26,

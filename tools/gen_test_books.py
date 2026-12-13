@@ -637,6 +637,128 @@ def _(b, r):
             "以！？结尾（不能被当成正文过滤掉）、只有“第X章”没有标题名"), {}
 
 
+@fixture("volumes_side_named", "utf-8", "\n")
+def _(b, r):
+    gen = TextGen(r, SIMP)
+    b.header(SIMP)
+    b.add("　　内容标签：古代 架空")
+    b.blank(3)
+    n = 0
+    for side in ("上", "下"):
+        b.add(f"{side}卷·{gen.chapter_title()}", chapter=1)
+        b.blank(4)
+        for _ in range(14):
+            n += 1
+            t = gen.chapter_title()
+            # 句号结尾、对白式（后引号结尾）的章名：序号后面有空格，照样是标题
+            title = [f"第{n}章 {t}", f"第{n}章 {t}。", f"第{n}章 “{t}，{t}。”"][n % 3]
+            b.add(title, chapter=2)
+            b.blank()
+            b.body(gen, r.randint(250, 600), blank_between=True)
+            b.blank()
+    n += 1
+    b.add(f"第{n}章 番外 新年1-3", chapter=2)
+    b.blank()
+    for k in range(1, 4):
+        b.add(str(k), chapter=3)  # 番外里单独一行的 1、2、3：这一章的小节
+        b.blank()
+        b.body(gen, r.randint(200, 400), blank_between=True)
+    b.add("　　他把要买的东西写在纸上：")
+    for k, w in enumerate(["米", "面", "灯油"], 1):
+        b.add(f"{k} {w}", distractor=True)  # 一行挨一行的编号列表，不是小节
+    b.body(gen, 200)
+    return ("“上卷·名称”“下卷·名称”两卷；章名以句号、后引号结尾；"
+            "番外一章里单独一行的 1、2、3 是小节，紧挨着的编号列表不是"), {}
+
+
+@fixture("prologue_volumes", "gbk")
+def _(b, r):
+    gen = TextGen(r, SIMP)
+    b.header(SIMP)
+    b.blank(2)
+    # 引子下一行紧跟“第1章 名称”：引子是前几章的总题，当作卷
+    b.add(f"引子 {gen.chapter_title()}", chapter=1)
+    n = 0
+
+    def chapters(k: int) -> None:
+        nonlocal n
+        for _ in range(k):
+            n += 1
+            b.add(f"第{n}章 {gen.chapter_title()}", chapter=2)
+            b.body(gen, r.randint(250, 600))
+            b.blank()
+
+    chapters(4)
+    for v in range(1, 3):
+        b.add(f"卷{cn_num(v)} {gen.chapter_title()}", chapter=1)
+        b.blank()
+        chapters(5)
+    b.add("　　番外不定期更新=w=", distractor=True)
+    # “尾声 名称”下一行是光秃秃的“第N章”：合成一章，标题取尾声
+    b.add(f"尾声 {gen.chapter_title()}", chapter=2)
+    n += 1
+    b.add(f"第{n}章", distractor=True)
+    b.body(gen, r.randint(250, 600))
+    b.blank()
+    n += 1
+    b.add(f"第{n}章 新番外一 {gen.chapter_title()}", chapter=2)
+    for k in range(1, 4):
+        b.add(f"（{cn_num(k)}）", chapter=3)
+        b.body(gen, r.randint(200, 400))
+    b.add("番外完=w=下一篇文见", distractor=True)
+    b.blank()
+    return ("“引子 名称”紧跟第1章时当作卷；“卷一 名称”；尾声下面一行光秃秃的“第N章”合并；"
+            "番外章里的（一）（二）（三）是小节；“番外不定期更新”“番外完”不是标题"), {}
+
+
+@fixture("bare_volumes_sandwich", "utf-8-bom")
+def _(b, r):
+    gen = TextGen(r, SIMP)
+    b.header(SIMP)
+    b.blank(4)
+    b.add("第1章 序章", chapter=2)
+    b.blank()
+    b.body(gen, r.randint(250, 600), blank_between=True)
+    n = 1
+    for v in range(1, 4):
+        b.add(f"卷{cn_num(v)}", chapter=1)  # 单独一行的“卷一”
+        b.blank(3)
+        for _ in range(6):
+            n += 1
+            b.add(f"第{n}章 {gen.chapter_title()}", chapter=2)
+            b.blank()
+            b.body(gen, r.randint(250, 600), blank_between=True)
+            b.blank()
+    n += 1
+    b.add(f"第{n}章 番外一+番外二", chapter=2)
+    b.blank()
+    b.body(gen, r.randint(300, 500), blank_between=True)
+    b.add("番外二", chapter=3)  # 夹在第 N 章和第 N+1 章中间：是这一章里的一节
+    b.blank()
+    b.body(gen, r.randint(300, 500), blank_between=True)
+    n += 1
+    b.add(f"第{n}章 番外三", chapter=2)
+    b.blank()
+    b.body(gen, r.randint(300, 500), blank_between=True)
+    return "单独一行的“卷一”“卷二”；两章之间的“番外二”是上一章的小节", {}
+
+
+@fixture("bare_numbers", "utf-8", "\n")
+def _(b, r):
+    gen = TextGen(r, SIMP)
+    n = 0
+    for v in range(1, 3):
+        b.add(f"卷{cn_num(v)}", chapter=1)
+        b.blank()
+        for _ in range(8):
+            n += 1
+            b.add(f"{n:03d}" if v == 1 else str(n), chapter=2)  # 只有数字的章节标题
+            b.blank()
+            b.body(gen, r.randint(250, 600), blank_between=True)
+            b.blank()
+    return "章节标题只有数字（001、002……9、10），外面套着“卷一”“卷二”", {}
+
+
 @fixture("numbers_large", "gbk")
 def _(b, r):
     gen = TextGen(r, SIMP)

@@ -15,12 +15,14 @@ class TxtChapter {
 
   final String title;
 
-  /// 1 = 卷 / 部 / 集，2 = 章，3 = 超长章节切出来的后续分块（目录里不显示）
+  /// 1 = 卷 / 部 / 集，2 = 章，3 = 章里的小节（"（一）""1"），
+  /// [blockLevel] = 超长章节切出来的后续分块（目录里不显示）
   final int level;
 
   bool get isBlock => level == blockLevel;
 
-  static const blockLevel = 3;
+  /// 第 3 级留给小节，分块用一个不会和目录层级撞上的数（规则版本 5 起；旧目录会重建）
+  static const blockLevel = 9;
   final int start;
   int end;
 
@@ -312,14 +314,23 @@ class _RepeatSampler {
 }
 
 class _Cand {
-  const _Cand(this.title, this.match, this.start);
+  _Cand(this.title, this.match, this.start) : level = match.level;
 
   final String title;
   final TitleMatch match;
   final int start;
 
-  int get level => match.level;
+  /// 目录里的层级：一般就是 [TitleMatch.level]；"引子"带着后面几章时升成卷，
+  /// 夹在两章中间的"番外二"、章里的"（一）"降成小节
+  int level;
+
   int? get number => match.number;
+  bool get isSpecial => match.kind == TitleKind.special;
+
+  /// 带序号、序号后面还有名称的章（"第1章 边陲"，不是光秃秃的"第128章"）
+  bool get namedChapter =>
+      match.kind == TitleKind.chapter &&
+      tocDisplayTitle(title, 2).contains(' ');
 }
 
 /// 超过这个大小的章节切成几块分别排版（超长章节保护）。
@@ -337,8 +348,9 @@ TxtIndex _postProcess(
   int gapLimit(_Cand c) => (50 + c.title.length) * bytesPerChar;
 
   List<_Cand> clean(List<_Cand> cands) {
-    // 1. 目录页：连续 3 个以上标题彼此相隔不到 50 字，是开头的目录列表，只保留最后一个
-    //   （列表后面紧接着的正文第一章也在这一串里，所以保留最后一个）
+    // 1. 目录页：连续 3 个以上标题彼此相隔不到 50 字、里面至少 3 个是章，是开头的目录列表，只保留最后一个
+    //   （列表后面紧接着的正文第一章也在这一串里，所以保留最后一个）。
+    //   "卷一""楔子""第一章"挨着是正常结构，里面只有两个章，不算目录页。
     final noToc = <_Cand>[];
     var i = 0;
     while (i < cands.length) {
@@ -347,14 +359,26 @@ TxtIndex _postProcess(
           cands[j + 1].start - cands[j].start < gapLimit(cands[j])) {
         j++;
       }
-      if (j - i + 1 >= 3) {
+      final run = cands.sublist(i, j + 1);
+      if (run.where((c) => c.level == 2).length >= 3) {
         noToc.add(cands[j]);
       } else {
-        noToc.addAll(cands.sublist(i, j + 1));
+        noToc.addAll(run);
       }
       i = j + 1;
     }
-    // 2. 相邻两个同级标题相隔不到 50 字（重复的标题行）：保留前一个。
+    // 2. "引子 狂风起于青萍之末"下一行紧跟"第1章 边陲"：引子是后面几章的总题，当作卷
+    //   （不然两个挨着的同级标题会被当成重复标题合并，第 1 章就没了）
+    for (var k = 0; k + 1 < noToc.length; k++) {
+      final c = noToc[k], next = noToc[k + 1];
+      if (c.isSpecial &&
+          c.level == 2 &&
+          next.namedChapter &&
+          next.start - c.start < gapLimit(c)) {
+        c.level = 1;
+      }
+    }
+    // 3. 相邻两个同级标题相隔不到 50 字（重复的标题行；"尾声"下面紧跟一行"第128章"）：保留前一个。
     //    "第一卷"后面紧跟"第一章"是正常结构，不合并。
     final merged = <_Cand>[];
     for (final c in noToc) {
@@ -365,28 +389,40 @@ TxtIndex _postProcess(
       }
       merged.add(c);
     }
-    // 3. 序号连续性：前后两章序号相连、中间这个却对不上（正文里单独一行的"第三章"），去掉
+    // 4. 序号连续性：前后两章序号相连、中间这个却对不上（正文里单独一行的"第三章"），去掉
     return _checkContinuity(merged);
   }
 
+  final numberedAll = [
+    for (final c in all)
+      if (c.match.kind == TitleKind.numbered) c,
+  ];
   var chosen = clean([
     for (final c in all)
       if (c.match.kind != TitleKind.numbered) c,
   ]);
   if (chosen.where((c) => c.level == 2).length < 3) {
-    // 主规则找不到章节：再试纯数字标题（"1、标题"），要求序号基本连续
-    final numbered = clean([
-      for (final c in all)
-        if (c.match.kind == TitleKind.numbered) c,
-    ]);
+    // 主规则找不到章节：再试纯数字标题（"1""1、标题""一、标题"），要求序号基本连续；
+    // 已经认出来的卷（"卷一"下面是"1""2""3"）留着
+    final numbered = clean(
+      [
+        for (final c in chosen)
+          if (c.level == 1) c,
+        ...numberedAll,
+      ]..sort((a, b) => a.start.compareTo(b.start)),
+    );
     if (_mostlySequential(numbered)) chosen = numbered;
+  } else {
+    _demoteSandwiched(chosen);
+    chosen = _withSubsections(chosen, numberedAll, 80 * bytesPerChar);
   }
 
   final bodyBytes = src.length - src.bomLength;
-  final avgChars = chosen.isEmpty
+  final topLevel = chosen.where((c) => c.level <= 2).length;
+  final avgChars = topLevel == 0
       ? double.infinity
-      : bodyBytes / bytesPerChar / chosen.length;
-  if (chosen.length < 3 || avgChars > 50000) {
+      : bodyBytes / bytesPerChar / topLevel;
+  if (topLevel < 3 || avgChars > 50000) {
     // 兜底：按约 1 万字切分
     final starts = [src.bomLength, ...marks];
     final sections = [
@@ -399,8 +435,10 @@ TxtIndex _postProcess(
   final chapters = [
     for (final c in chosen) TxtChapter(c.title, c.level, c.start),
   ];
-  // 第一章之前有不少内容（书名、简介、目录页）时，单独作为一章
-  if (chapters.first.start - src.bomLength > 100) {
+  // 第一章之前有不少内容（书名、简介、目录页）时，单独作为一章；
+  // 第一个是卷时，前面有几行字也单独放（卷名要单独一页，不能和书名、作者挤在一起）
+  final before = chapters.first.start - src.bomLength;
+  if (before > 100 || (chapters.first.level == 1 && before > 16)) {
     chapters.insert(0, TxtChapter(labels.preamble, 2, src.bomLength));
   } else {
     // 否则让第一章从文件开头算起
@@ -411,6 +449,75 @@ TxtIndex _postProcess(
   return TxtIndex(_splitLongChapters(chapters, marks), fallback: false);
 }
 
+/// 夹在两个序号相连的章中间、没有序号的特殊标题（"第181章 番外一+番外二"里的"番外二"，下一章是第 182 章）：
+/// 是那一章里的一节，降成小节。在全书最后的"番外""后记"后面没有接着的章，照旧是章。
+void _demoteSandwiched(List<_Cand> list) {
+  int? prevNumber;
+  for (var k = 0; k < list.length; k++) {
+    final c = list[k];
+    if (c.level == 1) {
+      prevNumber = null;
+      continue;
+    }
+    if (c.level != 2) continue;
+    if (!c.isSpecial) {
+      prevNumber = c.number;
+      continue;
+    }
+    if (prevNumber == null) continue;
+    final next = list.skip(k + 1).where((e) => e.level <= 2).firstOrNull;
+    if (next != null &&
+        next.level == 2 &&
+        !next.isSpecial &&
+        next.number == prevNumber + 1) {
+      c.level = 3;
+    }
+  }
+}
+
+/// 章里从 1 开始、一个接一个数下去的"（一）（二）""1""2"：是这一章的小节（第 3 级）。
+/// 序号必须连续（可以重新从 1 开始数），彼此相隔至少 [minGap] 字节——正文里的编号列表一行挨一行，不算。
+List<_Cand> _withSubsections(List<_Cand> chosen, List<_Cand> subs, int minGap) {
+  if (subs.isEmpty) return chosen;
+  final out = <_Cand>[];
+  var s = 0;
+  for (var k = 0; k < chosen.length; k++) {
+    final c = chosen[k];
+    out.add(c);
+    if (c.level != 2) continue;
+    final end = k + 1 < chosen.length ? chosen[k + 1].start : 1 << 62;
+    while (s < subs.length && subs[s].start <= c.start) {
+      s++;
+    }
+    final inside = <_Cand>[];
+    while (s < subs.length && subs[s].start < end) {
+      inside.add(subs[s++]);
+    }
+    // 切成一段段从 1 开始的连续序号
+    final runs = <List<_Cand>>[];
+    for (final e in inside) {
+      if (e.number == 1) {
+        runs.add([e]);
+      } else if (runs.isNotEmpty && e.number == runs.last.last.number! + 1) {
+        runs.last.add(e);
+      }
+    }
+    for (final run in runs) {
+      if (run.length < 2) continue;
+      var ok = true;
+      for (var r = 1; r < run.length && ok; r++) {
+        if (run[r].start - run[r - 1].start < minGap) ok = false;
+      }
+      if (!ok) continue;
+      for (final e in run) {
+        out.add(e..level = 3);
+      }
+    }
+    out.sort((a, b) => a.start.compareTo(b.start));
+  }
+  return out;
+}
+
 List<_Cand> _checkContinuity(List<_Cand> list) {
   final keep = List.filled(list.length, true);
   var segStart = 0;
@@ -419,7 +526,7 @@ List<_Cand> _checkContinuity(List<_Cand> list) {
     if (s < list.length && list[s].level != 1) continue;
     final idx = [
       for (var k = segStart; k < s; k++)
-        if (list[k].number != null) k,
+        if (list[k].number != null && list[k].level == 2) k,
     ];
     int num(int a) => list[idx[a]].number!;
     for (var a = 0; a < idx.length; a++) {
@@ -446,14 +553,19 @@ List<_Cand> _checkContinuity(List<_Cand> list) {
   ];
 }
 
+/// 纯数字标题的序号基本连续（每卷可以重新从 1 数起；卷本身不算）
 bool _mostlySequential(List<_Cand> list) {
-  if (list.length < 3) return false;
+  final chapters = [
+    for (final c in list)
+      if (c.level == 2) c,
+  ];
+  if (chapters.length < 3) return false;
   var ok = 0;
-  for (var i = 1; i < list.length; i++) {
-    final a = list[i - 1].number, b = list[i].number;
-    if (a != null && b != null && b == a + 1) ok++;
+  for (var i = 1; i < chapters.length; i++) {
+    final a = chapters[i - 1].number, b = chapters[i].number;
+    if (a != null && b != null && (b == a + 1 || b == 1)) ok++;
   }
-  return ok >= (list.length - 1) * 0.6;
+  return ok >= (chapters.length - 1) * 0.6;
 }
 
 /// 超长章节按段落边界切成约 64 KB 的分块，避免一次排版太多内容。

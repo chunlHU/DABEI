@@ -919,27 +919,10 @@ class StringsEn extends StringsZhHans {
   String get readerBack => 'Back';
 
   @override
-  String get layoutBookOnly =>
-      'Font size, font and spacing apply to this book only';
+  String get layoutThisBookOnly => 'This book only';
 
   @override
-  String get layoutBookOnlyChanged =>
-      'This book has its own layout and doesn’t follow Settings';
-
-  @override
-  String get layoutFollowSettings => 'Follow Settings';
-  @override
-  String get layoutApplyAll => 'Apply to all books';
-  @override
-  String get layoutApplyAllTitle => 'Apply to all books?';
-  @override
-  String layoutApplyAllBody(int others) =>
-      'This book\'s font, size and spacing become the layout in Settings, used by every book.'
-      '${others > 0 ? '\n\n$others other ${others == 1 ? 'book' : 'books'} with their own layout will follow Settings too.' : ''}';
-  @override
-  String get layoutApplyAllOk => 'Apply';
-  @override
-  String get layoutApplied => 'Applied to all books';
+  String get layoutAllBooksShort => 'All books';
 
   @override
   String get layoutAllBooks =>
@@ -980,6 +963,26 @@ class StringsEn extends StringsZhHans {
   String get tocExpand => 'Expand';
   @override
   String get tocCollapse => 'Collapse';
+  @override
+  String get tocReadingAt => 'Reading';
+  @override
+  String tocPageOf(int n) => 'p. $n';
+  @override
+  String get tocAddBookmark => 'Add bookmark';
+  @override
+  String get tocRemoveBookmark => 'Remove bookmark';
+  @override
+  String get tocDeleteBookmark => 'Delete bookmark';
+  @override
+  String get tocToTop => 'Top';
+  @override
+  String get tocToCurrent => 'Current';
+  @override
+  String get tocToBottom => 'Bottom';
+  @override
+  String get bookmarkAdded => 'Bookmark added';
+  @override
+  String get bookmarkRemoved => 'Bookmark removed';
   @override
   String get readerTocFailed =>
       'Couldn’t build the contents; you can use the progress bar for now';
@@ -2369,12 +2372,6 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get statsShelfUnit => 'books';
 
   @override
-  String get statsShelfCharsLead => 'about';
-
-  @override
-  String get statsShelfCharsUnit => 'characters';
-
-  @override
   String get statsHabits => 'Reading habits';
 
   @override
@@ -2442,6 +2439,12 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String reportMore(int n) => '+$n\nmore';
 
   @override
+  String get reportLastFinished => 'LAST BOOK OF THE YEAR';
+
+  @override
+  String reportFinishedIn(int m) => 'Finished in ${_monthNames[m - 1]}';
+
+  @override
   String reportFavorite(String period) =>
       'Read most often in the ${period.toLowerCase()}';
 
@@ -2450,9 +2453,6 @@ Contents: reading progress, booklists and settings for $books books; $notes note
 
   @override
   String reportBestMonth(int m) => 'Most reading in ${_monthNames[m - 1]}';
-
-  @override
-  String reportMonthShort(int m) => _monthNames[m - 1];
 
   @override
   String get reportPersonaLabel => 'Reader type';
@@ -2472,15 +2472,26 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get reportSignature => 'A world in every book';
 
   @override
+  String reportFontHint(String size) =>
+      'Download Source Han Serif (about $size) to set the report like a printed book; otherwise the system font is used';
+
+  @override
+  String reportFontLoading(int pct) => 'Downloading Source Han Serif $pct%';
+
+  @override
+  String get reportFontFailed =>
+      'The font did not download; using the system font for now';
+
+  @override
+  String get reportFontRetry => 'Retry';
+
+  @override
   List<String> get periodNames => const [
     'Late night',
     'Morning',
     'Afternoon',
     'Evening',
   ];
-
-  @override
-  List<String> get periodRanges => const ['0–6', '6–12', '12–18', '18–24'];
 
   @override
   String get habitMost => 'most often';

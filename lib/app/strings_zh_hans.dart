@@ -325,16 +325,8 @@ class StringsZhHans {
   String get builtinInlineHint => '长段落里夹着的"（最新章节请访问 www.××.com）"，只删这一截';
   String get readerChapterBroken => '这一章无法显示（文件缺失或损坏）';
   String get readerBack => '返回';
-  String get layoutBookOnly => '字号、字体、间距只用于这本书';
-  String get layoutBookOnlyChanged => '这本书的排版单独调过，不跟着"设置"走';
-  String get layoutFollowSettings => '跟随设置';
-  String get layoutApplyAll => '应用到所有书';
-  String get layoutApplyAllTitle => '应用到所有书？';
-  String layoutApplyAllBody(int others) =>
-      '把这本书的字号、字体、间距等排版设为"设置"里的排版，所有书都用这一套。'
-      '${others > 0 ? '\n\n另外 $others 本单独调过排版的书也会改成跟随设置。' : ''}';
-  String get layoutApplyAllOk => '应用';
-  String get layoutApplied => '已应用到所有书';
+  String get layoutThisBookOnly => '仅应用到当前书籍';
+  String get layoutAllBooksShort => '应用到所有书籍';
   String get layoutAllBooks => '这里的排版对全部书籍生效；在书里单独调过排版的书，以书里的为准。';
   String get readerEncodingShort => '编码';
   String get readerBlockBroken => '（这一段显示不出来，已跳过）';
@@ -349,6 +341,16 @@ class StringsZhHans {
   String tocLevel(int n) => '$n 级';
   String get tocExpand => '展开';
   String get tocCollapse => '折叠';
+  String get tocReadingAt => '当前读到';
+  String tocPageOf(int n) => '第 $n 页';
+  String get tocAddBookmark => '添加书签';
+  String get tocRemoveBookmark => '移除书签';
+  String get tocDeleteBookmark => '删除书签';
+  String get tocToTop => '顶部';
+  String get tocToCurrent => '当前';
+  String get tocToBottom => '底部';
+  String get bookmarkAdded => '已添加书签';
+  String get bookmarkRemoved => '已移除书签';
   String get readerTocFailed => '目录生成失败，可以先按进度条阅读';
   String get readerPrevChapter => '上一章';
   String get readerNextChapter => '下一章';
@@ -978,8 +980,6 @@ class StringsZhHans {
   String get statsFinishedTitle => '我的藏书';
   String get statsShelfLead => '书架上共有';
   String get statsShelfUnit => '本书';
-  String get statsShelfCharsLead => '约';
-  String get statsShelfCharsUnit => '字';
   String get statsHabits => '阅读习惯';
   String get reportTitle => '年度阅读报告';
   List<String> get reportStyleNames => const ['深色书墙', '月历书架'];
@@ -1002,10 +1002,11 @@ class StringsZhHans {
   String get reportCharsUnit => '字';
   String get reportNoFinished => '这一年还没有读完的书。\n读完一本，它就会出现在这面墙上。';
   String reportMore(int n) => '还有\n$n 本';
+  String get reportLastFinished => '这一年最后读完的书';
+  String reportFinishedIn(int m) => '$m 月读完';
   String reportFavorite(String period) => '最常在$period读书';
   String reportStreak(int n) => '最长连读 $n 天';
   String reportBestMonth(int m) => '$m 月读得最多';
-  String reportMonthShort(int m) => '$m 月';
   String get reportPersonaLabel => '阅读性格';
   List<String> get reportPersonas => const [
     '夜深人静的守灯人',
@@ -1015,13 +1016,11 @@ class StringsZhHans {
   ];
   String get reportPersonaNone => '还在等第一页';
   String get reportSignature => '书中自有天地';
+  String reportFontHint(String size) => '下载思源宋体（约 $size），报告按纸书的字排版；不下载用系统字体';
+  String reportFontLoading(int pct) => '正在下载思源宋体 $pct%';
+  String get reportFontFailed => '字体没下载成功，先用系统字体';
+  String get reportFontRetry => '重试';
   List<String> get periodNames => const ['凌晨', '上午', '下午', '晚间'];
-  List<String> get periodRanges => const [
-    '0–6 点',
-    '6–12 点',
-    '12–18 点',
-    '18–24 点',
-  ];
   String get habitMost => '读得最多';
   String habitLine(String period) => '你最常在$period读书。';
   String get habitEmpty => '还没有阅读记录。读一会儿书，这里就会画出你常在什么时候读。';

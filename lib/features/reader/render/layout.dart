@@ -1082,10 +1082,28 @@ SectionLayout _paginate(
     frags.add(PageFragment(k, fragStart, p.lineCount - 1, fragY));
     gap = p.spacingAfter;
   }
-  // 章末：最后一页正文下面放得下才画（不为了它多出一页）；记的是它的顶边
+  // 章末：画在最后一页正文下面；记的是它的顶边。
+  // 最后一页写满了、放不下时，单独放到下一页的上部——不然下一页就是新的一章，读者看不出这一章已经完了。
   if (t.chapterEnd != ChapterEnd.none && content.endsChapter && y > 0) {
     final at = y + max(gap, t.fontSize * chapterEndGapEm);
-    if (at + t.fontSize * chapterEndHeightEm <= bodyH) endMark = at;
+    if (at + t.fontSize * chapterEndHeightEm <= bodyH) {
+      endMark = at;
+      flush();
+    } else {
+      final last = frags.isEmpty ? null : frags.last;
+      flush();
+      // 这一页没有正文：位置记成上一页最后一行（存进度、跳转都回到正文那一页）
+      final p = last == null ? null : paras[last.para];
+      pages.add(
+        LayoutPage(
+          index: pages.length,
+          fragments: const [],
+          startOffset: p?.offset ?? content.start,
+          startChar: p == null ? 0 : p.charOfLine(last!.lastLine),
+          endMark: t.fontSize * chapterEndGapEm,
+        ),
+      );
+    }
   }
   flush();
   if (pages.isEmpty) {
@@ -1187,6 +1205,7 @@ LaidOutParagraph _layoutText(
   double after, {
   String? display,
   TitleDecor? decor,
+  Map<int, double> extraAfter = const {},
 }) {
   final s = b.style;
   final isTitle = s.role != BlockRole.body;
@@ -1206,7 +1225,13 @@ LaidOutParagraph _layoutText(
   final spacing = western
       ? (after: const <int, double>{}, indentExtra: 0.0)
       : cjkSpacing(text, em: em, widthOf: (c) => widths[c] ?? em);
-  final extra = spacing.after;
+  final extra = extraAfter.isEmpty
+      ? spacing.after
+      : {
+          ...spacing.after,
+          for (final e in extraAfter.entries)
+            e.key: (spacing.after[e.key] ?? 0) + e.value,
+        };
   // 换了英文字体、调了英文字号：英文字母、数字（和夹在它们中间的空格、西文标点）单独一种样式
   final latin = t.splitsLatin ? latinMask(text) : null;
 
@@ -1271,10 +1296,8 @@ LaidOutParagraph _layoutText(
   // 行高统一：中文、英文、数字常常来自不同的字体，各自的上下留白不一样，
   // 混排的行会比纯中文的行高一点，一页里行距忽大忽小。用 strut 把每一行固定成同样的高度；
   // 有行内图片、放大缩小的字时只把它当最小行高（强制的话会和上下行叠在一起）。
-  final strut = t.strutFor(
-    style,
-    force: dims.length == prefixLength && !scaled,
-  );
+  final forceStrut = dims.length == prefixLength && !scaled;
+  final strut = t.strutFor(style, force: forceStrut);
 
   /// 排一遍；[skip]：这些字不加额外的空
   TextPainter build(Set<int> skip) {
@@ -1367,8 +1390,12 @@ LaidOutParagraph _layoutText(
       ..layout(minWidth: fill ? maxWidth : 0, maxWidth: maxWidth);
     for (var pass = 0; pass < 3 && extra.isNotEmpty; pass++) {
       final edges = _lineEdgeChars(painter, prefixLength, text.length);
+      // 调用方指定要留的空（[extraAfter]）照留：标题靠它把名称挤到下一行
       final more = edges.where(
-        (i) => extra.containsKey(i) && !skip.contains(i),
+        (i) =>
+            extra.containsKey(i) &&
+            !skip.contains(i) &&
+            !extraAfter.containsKey(i),
       );
       if (more.isEmpty) break;
       skip.addAll(more);
@@ -1408,9 +1435,21 @@ LaidOutParagraph _layoutText(
   final shownLength = prefixLength + text.length;
   final metrics = painter.computeLineMetrics();
   final tops = <double>[], bottoms = <double>[], starts = <int>[];
-  for (final m in metrics) {
-    tops.add(m.baseline - m.ascent);
-    bottoms.add(m.baseline + m.descent);
+  if (forceStrut && metrics.isNotEmpty) {
+    // 强制 strut 时每一行都按 strut 的高度排，但每行报上来的上下高度是这一行实际用到的字体的
+    // （英文字号调小了的一行报得矮、调大了的报得高）。按报上来的算，分页时段落的高度就和画出来的对不上，
+    // 下一段会压到这一段上（或者隔得太开）。所以行框按基线和 strut 的行高算：每行一样高，首尾接上。
+    final ascent = metrics.first.baseline;
+    final lineH = painter.height / metrics.length;
+    for (final m in metrics) {
+      tops.add(m.baseline - ascent);
+      bottoms.add(m.baseline - ascent + lineH);
+    }
+  } else {
+    for (final m in metrics) {
+      tops.add(m.baseline - m.ascent);
+      bottoms.add(m.baseline + m.descent);
+    }
   }
   var at = 0;
   while (at < shownLength && starts.length < metrics.length) {
@@ -1466,12 +1505,33 @@ class TitleDecor {
     this.first = false,
     this.last = false,
     this.numberEnd,
+    this.numberGap = 0,
   });
 
   final TitleStyle style;
   final bool first;
   final bool last;
   final int? numberEnd;
+
+  /// 序号和名称挨着时，序号最后一个字后面多留的空（像素）：量印章时要去掉，不然印章跟着变宽
+  final double numberGap;
+}
+
+/// 印章样式：序号的字框（段落里的坐标，不含后面多留的空）；不是印章样式或没有序号时为 null
+Rect? sealGlyphRect(LaidOutParagraph p) {
+  final d = p.decor;
+  final n = d?.numberEnd;
+  final painter = p.painter;
+  if (d == null || n == null || painter == null) return null;
+  final boxes = painter.getBoxesForSelection(
+    TextSelection(baseOffset: p.prefixLength, extentOffset: p.prefixLength + n),
+  );
+  if (boxes.isEmpty) return null;
+  var r = boxes.first.toRect();
+  for (final b in boxes.skip(1)) {
+    r = r.expandToInclude(b.toRect());
+  }
+  return Rect.fromLTRB(r.left, r.top, r.right - d.numberGap, r.bottom);
 }
 
 /// 章节开头标题里的一段：只有序号、只有名称、或者序号加名称
@@ -1633,7 +1693,7 @@ LaidOutParagraph _layoutTitle(
   final s = block.style;
   final (before, afterPx) = t.blockSpacing(s);
   final left = min(s.left * em, g.body.width / 3);
-  return _layoutText(
+  LaidOutParagraph lay([Map<int, double> extraAfter = const {}]) => _layoutText(
     block,
     t,
     left,
@@ -1646,7 +1706,69 @@ LaidOutParagraph _layoutTitle(
       first: h.first,
       last: h.last,
       numberEnd: seal && h.parts != null ? h.parts!.numEnd : null,
+      numberGap: extraAfter.values.fold(0.0, (a, b) => a + b),
     ),
+    extraAfter: extraAfter,
+  );
+  final laid = lay();
+  // 序号和名称挨着（"第192章磨铁实体番"）：没有分隔可以换成换行（换了字数就变了，阅读位置、划线会错位），
+  // 就在序号最后一个字后面留空，正好占满这一行剩下的宽度，名称自己折到下一行，和有分隔的标题一样分两行
+  final parts = h.parts;
+  if (h.kind == _HeadKind.both &&
+      parts != null &&
+      parts.nameStart == parts.numEnd &&
+      parts.numEnd > 0) {
+    final rest = _restOfNumberLine(laid, parts.numEnd, g.body.width - left);
+    if (rest > 0) {
+      final split = lay({parts.numEnd - 1: rest});
+      if (_nameOnNextLine(split, parts.numEnd)) {
+        laid.dispose();
+        return split;
+      }
+      split.dispose();
+    }
+  }
+  return laid;
+}
+
+/// 序号所在的这一行（[width] 宽），序号后面还剩多宽（留 1 像素余量，免得序号最后一个字也被挤下去）
+double _restOfNumberLine(LaidOutParagraph p, int numEnd, double width) {
+  final painter = p.painter;
+  if (painter == null) return 0;
+  final at = p.prefixLength;
+  final boxes = painter.getBoxesForSelection(
+    TextSelection(baseOffset: at, extentOffset: at + numEnd),
+  );
+  if (boxes.isEmpty) return 0;
+  final right = boxes.map((b) => b.right).reduce(max);
+  return width - right - 1;
+}
+
+/// 序号整个在第一行、名称从下一行开头
+bool _nameOnNextLine(LaidOutParagraph p, int numEnd) {
+  final painter = p.painter;
+  if (painter == null || numEnd >= p.text.length) return false;
+  final at = p.prefixLength;
+  final number = painter.getBoxesForSelection(
+    TextSelection(baseOffset: at, extentOffset: at + numEnd),
+  );
+  final name = painter.getBoxesForSelection(
+    TextSelection(baseOffset: at + numEnd, extentOffset: at + numEnd + 1),
+  );
+  if (number.isEmpty || name.isEmpty) return false;
+  final top = number.first.top;
+  return number.every((b) => (b.top - top).abs() < 0.5) &&
+      name.first.top >= number.first.bottom - 0.5;
+}
+
+/// 印章样式：序号盖在印章里时，印章的框（字框四周留出印泥的边）。画页面时也用它。
+Rect sealRectAround(Rect glyph) {
+  final padX = glyph.height * 0.32, padY = glyph.height * 0.16;
+  return Rect.fromLTRB(
+    glyph.left - padX,
+    glyph.top - padY,
+    glyph.right + padX,
+    glyph.bottom + padY,
   );
 }
 

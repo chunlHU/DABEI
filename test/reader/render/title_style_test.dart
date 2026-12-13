@@ -69,6 +69,47 @@ void main() {
   });
 
   group('标题样式', () {
+    test('序号和名称挨着（第192章磨铁实体番）时也分两行：名称在印章下面，字数不变', () {
+      for (final style in TitleStyle.values.skip(1)) {
+        final l = layoutSection(
+          _chapter(['第192章磨铁实体番']),
+          ReaderTypography(titleStyle: style),
+          _g,
+        );
+        addTearDown(l.dispose);
+        final p = l.paragraphs.first;
+        expect(p.text, '第192章磨铁实体番', reason: '段落里记的还是原文');
+        expect(p.lineCount, 2, reason: '$style');
+        expect(p.lineStarts, [0, 5], reason: '$style');
+        if (style != TitleStyle.seal) continue;
+        expect(p.decor?.numberEnd, 5);
+        final at = p.prefixLength;
+        final r = sealGlyphRect(p)!;
+        final name = p.painter!
+            .getBoxesForSelection(
+              TextSelection(baseOffset: at + 5, extentOffset: at + 6),
+            )
+            .first
+            .toRect();
+        final four = p.painter!
+            .getBoxesForSelection(
+              TextSelection(baseOffset: at, extentOffset: at + 4),
+            )
+            .map((b) => b.toRect())
+            .reduce((a, b) => a.expandToInclude(b));
+        expect(
+          r.width,
+          lessThan(four.width * 1.6),
+          reason: '印章只包住序号，不跟着后面留的空变宽',
+        );
+        expect(
+          name.top,
+          greaterThanOrEqualTo(sealRectAround(r).bottom),
+          reason: '名称在印章下面一行',
+        );
+      }
+    });
+
     test('默认样式不改标题；其他样式把序号、名称分两行，字数和阅读位置不变', () {
       final plain = layoutSection(
         _chapter(['第十四章 红岸之三']),
@@ -208,10 +249,32 @@ void main() {
       );
       expect(lay(ChapterEnd.none).pages.last.endMark, isNull);
       expect(lay(ChapterEnd.seal, ends: false).pages.last.endMark, isNull);
-      // 正文排满了最后一页：放不下就不画（不为它多出一页）
-      final full = lay(ChapterEnd.seal, body: 200);
-      final pages = lay(ChapterEnd.none, body: 200).pages.length;
-      expect(full.pages.length, pages);
+      // 正文排满了最后一页：章末样式单独放到下一页上部（不省掉，免得翻过去就是下一章、看不出这章完了）
+      const em = ReaderTypography();
+      var checked = 0;
+      for (var body = 150; body < 260 && checked < 3; body++) {
+        final plain = lay(ChapterEnd.none, body: body);
+        final lastFrag = plain.pages.last.fragments.last;
+        final bottom =
+            lastFrag.y + plain.paragraphs[lastFrag.para].lineBottoms.last;
+        final room =
+            bottom +
+                em.fontSize * chapterEndGapEm +
+                em.fontSize * chapterEndHeightEm <=
+            _g.body.height;
+        if (room) continue;
+        checked++;
+        final full = lay(ChapterEnd.seal, body: body);
+        expect(full.pages.length, plain.pages.length + 1, reason: '$body 段');
+        expect(full.pages.last.fragments, isEmpty);
+        expect(full.pages.last.endMark, isNotNull);
+        // 这一页的位置记成上一页最后一行：存进度、重新打开都回到有字的那一页
+        expect(
+          full.pageOf(full.pages.last.startOffset),
+          lessThan(full.pages.length - 1),
+        );
+      }
+      expect(checked, greaterThan(0));
     });
   });
 

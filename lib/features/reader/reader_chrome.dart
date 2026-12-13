@@ -1,12 +1,13 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/strings.dart';
 import '../../app/theme.dart';
-import '../../data/book_repository.dart';
 import '../ai/ai_entries.dart' show AiMark;
 import '../tts/headphones_icon.dart';
+import 'render/page_painter.dart' show paintBookmarkRibbon;
 
 // 阅读页的菜单（左上角返回键、底部面板）、目录、计时标签（TXT 和 EPUB 共用）。
 
@@ -43,6 +44,99 @@ class ReaderBackButton extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 呼出菜单时的顶栏：左边返回，中间一张浮起的圆角卡片写着书名和作者（作者用浅一号的灰字）。
+/// 卡片半透明、细描边，和底部菜单面板同一套颜色；书名太长时省略，不挡返回按钮。
+class ReaderTopBar extends StatelessWidget {
+  const ReaderTopBar({
+    super.key,
+    required this.title,
+    this.author,
+    required this.dark,
+  });
+
+  final String title;
+  final String? author;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final by = author?.trim() ?? '';
+    final card = DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.surface.withValues(alpha: dark ? 0.82 : 0.92),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: p.hairline, width: hairlineWidth),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x14000000),
+            blurRadius: 14,
+            offset: Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 7, 18, 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14.5,
+                height: 1.3,
+                fontWeight: AppWeights.semibold,
+                color: p.ink,
+              ),
+            ),
+            if (by.isNotEmpty)
+              Text(
+                by,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, height: 1.3, color: p.inkFaint),
+              ),
+          ],
+        ),
+      ),
+    );
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOutCubic,
+      builder: (context, t, child) => Opacity(
+        opacity: t,
+        child: Transform.translate(
+          offset: Offset(0, (t - 1) * 8),
+          child: child,
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          ReaderBackButton(dark: dark),
+          Expanded(
+            child: Center(
+              child: Semantics(
+                header: true,
+                label: by.isEmpty ? title : '$title，$by',
+                excludeSemantics: true,
+                child: card,
+              ),
+            ),
+          ),
+          // 和左边的返回按钮一样宽，卡片在屏幕正中
+          const SizedBox(width: 48),
+        ],
       ),
     );
   }
@@ -365,7 +459,7 @@ class ReaderToolButton extends StatelessWidget {
 
 /// 目录里的一项。
 class TocItem<T> {
-  const TocItem(this.title, this.level, this.target);
+  const TocItem(this.title, this.level, this.target, {this.page});
 
   final String title;
 
@@ -374,19 +468,69 @@ class TocItem<T> {
 
   /// 点击后跳转的目标（由阅读页解释）
   final T target;
+
+  /// 页码（从 1 开始；TXT、EPUB 是按当前排版估算的，PDF 是真实页码）；null 时不显示
+  final int? page;
 }
 
-/// 目录列表：分级显示（每项前一个小圆点，下一级挂在一条细竖线上），有下一级的项可以折叠 / 展开，
-/// 顶上可以一键"显示到第几级"；高亮当前章节（它被折起来时高亮露在外面的上一级）、打开时滚到当前章节。
-/// 点击后返回该项的 [TocItem.target]。
+/// 目录里的一个书签：挂在它所在的那一项下面，点击返回它自己（阅读页按 [anchor] 跳过去）。
+class TocBookmark {
+  const TocBookmark({
+    required this.id,
+    required this.label,
+    required this.color,
+    required this.under,
+    required this.anchor,
+    this.page,
+  });
+
+  final String id;
+
+  /// 这一页开头的一句
+  final String label;
+  final Color color;
+
+  /// 挂在第几项下面（[TocList.items] 的下标）；-1 是第一项之前（书名页、简介里的书签）
+  final int under;
+
+  /// 书签的位置（阅读页自己解释，一般是 NoteAnchor）
+  final Object anchor;
+  final int? page;
+}
+
+/// 目录顶上"当前读到"那一行：读到哪一章、第几页，旁边加 / 移除书签。
+class TocHere {
+  const TocHere({
+    required this.title,
+    required this.marked,
+    required this.onToggle,
+    this.page,
+  });
+
+  final String title;
+  final int? page;
+
+  /// 这一页已经有书签了（按钮是"移除书签"）
+  final bool marked;
+
+  /// 加上或移除这一页的书签；返回改完后全部书签（null 是没改成）
+  final Future<List<TocBookmark>?> Function() onToggle;
+}
+
+/// 目录列表：分级显示（每项前一个小圆点，下一级挂在一条细竖线上），有下一级的项可以折叠 / 展开。
+/// 打开时只展开当前所在的那一支，其他都折着；顶上可以一键"显示到第几级"（不记住，下次打开还是只展开当前这一支）。
+/// 高亮当前章节（它被折起来时高亮露在外面的上一级）、打开时滚到当前章节；右边是页码。
+/// 书签挂在所在章节下面，随章节折叠；滚动到中间时右下角浮出"顶部 · 当前 · 底部"。
+/// 点一项返回它的 [TocItem.target]，点书签返回那个 [TocBookmark]。
 class TocList<T> extends StatefulWidget {
   const TocList({
     super.key,
     required this.items,
     required this.current,
     required this.height,
-    this.savedLevel,
-    this.onLevel,
+    this.bookmarks = const [],
+    this.here,
+    this.onDeleteBookmark,
   });
 
   final List<TocItem<T>> items;
@@ -394,25 +538,17 @@ class TocList<T> extends StatefulWidget {
   /// 当前所在的那一项（下标）
   final int current;
   final double height;
+  final List<TocBookmark> bookmarks;
 
-  /// 上次一键选的"显示到第几级"（0 是全部；null 是没选过，按目录长短给默认）
-  final int? savedLevel;
+  /// 顶上"当前读到"那一行；null 时不显示（没有书签功能的地方）
+  final TocHere? here;
 
-  /// 一键选了显示到第几级（0 是全部）：阅读页记下来，下次打开目录还是这样
-  final ValueChanged<int>? onLevel;
+  /// 左滑删掉一个书签
+  final Future<void> Function(TocBookmark b)? onDeleteBookmark;
 
   @override
   State<TocList<T>> createState() => _TocListState<T>();
 }
-
-/// 这本书的目录上次显示到第几级（0 是全部；没选过是 null）
-Future<int?> loadTocLevel(BookRepository repo, String bookId) async =>
-    int.tryParse(await repo.getSetting(_tocLevelKey(bookId)) ?? '');
-
-Future<void> saveTocLevel(BookRepository repo, String bookId, int level) =>
-    repo.setSetting(_tocLevelKey(bookId), '$level');
-
-String _tocLevelKey(String bookId) => 'toc.level.$bookId';
 
 /// 目录的层级结构：每项的上一级、有没有下一级、是第几层（按出现过的层级排，从 0 开始）
 class TocTree {
@@ -457,6 +593,20 @@ class TocTree {
       if (hasChildren[i] && depth[i] >= n - 1) i,
   };
 
+  /// 只展开 [current] 所在的那一支：有下一级的项除了它的各个上一级（和它自己）都折起来
+  Set<int> onlyBranchOf(int current) {
+    final open = {
+      if (current >= 0 && current < depth.length) ...[
+        current,
+        ...ancestors(current),
+      ],
+    };
+    return {
+      for (var i = 0; i < depth.length; i++)
+        if (hasChildren[i] && !open.contains(i)) i,
+    };
+  }
+
   /// 折起 [collapsed] 里的项后还看得见的项
   List<int> visible(Set<int> collapsed) => [
     for (var i = 0; i < depth.length; i++)
@@ -479,6 +629,9 @@ class TocTree {
   }
 }
 
+/// 目录里的一行：一项（[item] 是下标），或者挂在某一项下面的一个书签
+typedef _TocRow = ({int item, TocBookmark? bookmark});
+
 class _TocListState<T> extends State<TocList<T>> {
   late final _tree = TocTree([for (final e in widget.items) e.level]);
   late Set<int> _collapsed = {};
@@ -486,31 +639,60 @@ class _TocListState<T> extends State<TocList<T>> {
   /// 一键选的层级（null：自己展开折叠过，或者"全部"）
   int? _shown;
 
+  late List<TocBookmark> _bookmarks = widget.bookmarks;
+
+  late final ScrollController _scroll;
+
+  /// 滚到了中间（不在最上也不在最下）：浮出"顶部 · 当前 · 底部"
+  bool _midway = false;
+
   static const _itemExtent = 46.0;
 
   /// 每深一层缩进多少；第 d 层的小圆点在 [_dotX]
   static const _indent = 18.0;
   static double _dotX(int depth) => 22.0 + _indent * min(depth, 4);
 
+  int get _current => widget.items.isEmpty
+      ? -1
+      : widget.current.clamp(0, widget.items.length - 1);
+
   @override
   void initState() {
     super.initState();
-    final saved = widget.savedLevel;
-    if (saved != null) {
-      if (saved > 0 && saved < _tree.depths) _showTo(saved);
-    } else if (_tree.depths >= 3 && widget.items.length > 200) {
-      // 目录很长、层级多时（三层以上、两百项以上），一开始只展开当前章节所在的那一支
-      _showTo(2);
-    }
+    _collapsed = _tree.onlyBranchOf(_current);
+    final rows = _rows(_tree.visible(_collapsed));
+    final at = max(
+      0,
+      rows.indexWhere((r) => r.bookmark == null && r.item == _current),
+    );
+    _scroll = ScrollController(
+      initialScrollOffset: max(0, at * _itemExtent - widget.height * 0.3),
+    )..addListener(_onScroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onScroll());
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!mounted || !_scroll.hasClients) return;
+    final pos = _scroll.position;
+    final mid =
+        pos.maxScrollExtent > _itemExtent * 2 &&
+        pos.pixels > 4 &&
+        pos.pixels < pos.maxScrollExtent - 4;
+    if (mid != _midway) setState(() => _midway = mid);
   }
 
   void _showTo(int? n) {
     _shown = n;
     _collapsed = n == null ? {} : _tree.collapsedAt(n);
     // 当前章节所在的那一支展开（不然找不到自己读到哪了）
-    if (widget.items.isNotEmpty && n != null) {
-      final c = widget.current.clamp(0, widget.items.length - 1);
-      for (final a in _tree.ancestors(c)) {
+    if (_current >= 0 && n != null) {
+      for (final a in _tree.ancestors(_current)) {
         if (_tree.depth[a] < n - 1) _collapsed.remove(a);
       }
     }
@@ -521,32 +703,78 @@ class _TocListState<T> extends State<TocList<T>> {
     if (!_collapsed.remove(i)) _collapsed.add(i);
   });
 
+  /// 看得见的项和挂在它们下面的书签（项折起来时它的书签也收起来）
+  List<_TocRow> _rows(List<int> visible) {
+    final under = <int, List<TocBookmark>>{};
+    for (final b in _bookmarks) {
+      (under[b.under.clamp(-1, widget.items.length - 1)] ??= []).add(b);
+    }
+    return [
+      for (final b in under[-1] ?? const <TocBookmark>[])
+        (item: -1, bookmark: b),
+      for (final i in visible) ...[
+        (item: i, bookmark: null),
+        if (!_collapsed.contains(i))
+          for (final b in under[i] ?? const <TocBookmark>[])
+            (item: i, bookmark: b),
+      ],
+    ];
+  }
+
+  /// 当前这一页加了 / 移除了书签：换成新的书签列表；刚加的要看得见，当前这一项展开
+  void _bookmarksChanged(List<TocBookmark> list, bool marked) => setState(() {
+    _bookmarks = list;
+    if (marked && _current >= 0) _collapsed.remove(_current);
+  });
+
+  void _jump(double to) {
+    if (!_scroll.hasClients) return;
+    final pos = _scroll.position;
+    _scroll.animateTo(
+      to.clamp(0.0, pos.maxScrollExtent),
+      duration: const Duration(milliseconds: 360),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final items = widget.items;
     final visible = _tree.visible(_collapsed);
     final guides = _tree.guides(visible);
+    final guideOf = {for (var k = 0; k < visible.length; k++) visible[k]: k};
+    final rows = _rows(visible);
     // 当前章节被折起来了：高亮露在外面的那一级
-    var current = items.isEmpty
-        ? -1
-        : widget.current.clamp(0, items.length - 1);
-    if (current >= 0 && !visible.contains(current)) {
+    var current = _current;
+    if (current >= 0 && !guideOf.containsKey(current)) {
       current = _tree
           .ancestors(current)
-          .firstWhere(visible.contains, orElse: () => -1);
+          .firstWhere(guideOf.containsKey, orElse: () => -1);
     }
-    final at = max(0, visible.indexOf(current));
+    final currentRow = max(
+      0,
+      rows.indexWhere((r) => r.bookmark == null && r.item == current),
+    );
     final p = context.palette;
+    final here = widget.here;
+    final hasBookmarks = {for (final b in _bookmarks) b.under};
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: Text(
-            '${S.readerToc}（${items.where((e) => e.level >= 2).length}）',
-            style: Theme.of(context).textTheme.titleMedium,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                '${S.readerToc}（${items.where((e) => e.level >= 2).length}）',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ],
           ),
         ),
+        if (here != null) TocHereBar(here: here, onChanged: _bookmarksChanged),
         if (_tree.depths > 1)
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -568,89 +796,350 @@ class _TocListState<T> extends State<TocList<T>> {
                       selected:
                           _shown == n && (n != null || _collapsed.isEmpty),
                       visualDensity: VisualDensity.compact,
-                      onSelected: (_) {
-                        setState(() => _showTo(n));
-                        widget.onLevel?.call(n ?? 0);
-                      },
+                      onSelected: (_) => setState(() => _showTo(n)),
                     ),
                   ),
               ],
             ),
           ),
         Expanded(
-          child: ListView.builder(
-            itemCount: visible.length,
-            itemExtent: _itemExtent,
-            controller: ScrollController(
-              initialScrollOffset: max(
-                0,
-                at * _itemExtent - widget.height * 0.3,
-              ),
-            ),
-            itemBuilder: (context, k) {
-              final i = visible[k];
-              final item = items[i];
-              final depth = _tree.depth[i];
-              final top = depth == 0 && _tree.depths > 1;
-              final folded = _collapsed.contains(i);
-              final here = i == current;
-              final open = _tree.hasChildren[i] && !folded;
-              return Semantics(
-                selected: here,
-                child: InkWell(
-                  onTap: () => Navigator.pop(context, item.target),
-                  child: CustomPaint(
-                    painter: _TocGuides(
-                      dotX: _dotX(depth),
-                      lineXs: {
-                        for (final e in guides[k].entries)
-                          _dotX(e.key): e.value,
-                      },
-                      // 展开着、下一级露在下面：从圆点往下接上竖线
-                      down: open,
-                      dot: here ? p.accent : p.inkSoft,
-                      line: p.hairline,
-                      wash: here ? p.accentWash : null,
-                    ),
-                    child: Padding(
-                      padding: EdgeInsets.only(left: _dotX(depth) + 14),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              item.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: top ? 15 : 14,
-                                fontWeight: top ? AppWeights.semibold : null,
-                                color: here ? p.accent : p.ink,
+          child: Stack(
+            children: [
+              ListView.builder(
+                itemCount: rows.length,
+                itemExtent: _itemExtent,
+                controller: _scroll,
+                itemBuilder: (context, k) {
+                  final row = rows[k];
+                  final b = row.bookmark;
+                  if (b != null) return _bookmarkRow(b, row.item, p);
+                  final i = row.item;
+                  final item = items[i];
+                  final depth = _tree.depth[i];
+                  final top = depth == 0 && _tree.depths > 1;
+                  final folded = _collapsed.contains(i);
+                  final foldable =
+                      _tree.hasChildren[i] || hasBookmarks.contains(i);
+                  final hereRow = i == current;
+                  final open = foldable && !folded;
+                  final g = guides[guideOf[i]!];
+                  return Semantics(
+                    selected: hereRow,
+                    child: InkWell(
+                      onTap: () => Navigator.pop(context, item.target),
+                      child: CustomPaint(
+                        painter: _TocGuides(
+                          dotX: _dotX(depth),
+                          lineXs: {
+                            for (final e in g.entries) _dotX(e.key): e.value,
+                          },
+                          // 展开着、下一级露在下面：从圆点往下接上竖线
+                          down: open,
+                          dot: hereRow ? p.accent : p.inkSoft,
+                          line: p.hairline,
+                          wash: hereRow ? p.accentWash : null,
+                        ),
+                        child: Padding(
+                          padding: EdgeInsets.only(left: _dotX(depth) + 14),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  item.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: top ? 15 : 14,
+                                    fontWeight: top
+                                        ? AppWeights.semibold
+                                        : null,
+                                    color: hereRow ? p.accent : p.ink,
+                                  ),
+                                ),
                               ),
-                            ),
+                              _pageText(item.page, p, here: hereRow),
+                              if (foldable)
+                                IconButton(
+                                  tooltip: folded ? S.tocExpand : S.tocCollapse,
+                                  icon: Icon(
+                                    folded
+                                        ? Icons.chevron_right_rounded
+                                        : Icons.expand_more_rounded,
+                                    color: p.inkSoft,
+                                  ),
+                                  onPressed: () => _toggle(i),
+                                )
+                              else
+                                const SizedBox(width: 48),
+                            ],
                           ),
-                          if (_tree.hasChildren[i])
-                            IconButton(
-                              tooltip: folded ? S.tocExpand : S.tocCollapse,
-                              icon: Icon(
-                                folded
-                                    ? Icons.chevron_right_rounded
-                                    : Icons.expand_more_rounded,
-                                color: p.inkSoft,
-                              ),
-                              onPressed: () => _toggle(i),
-                            )
-                          else
-                            const SizedBox(width: 48),
-                        ],
+                        ),
                       ),
+                    ),
+                  );
+                },
+              ),
+              Positioned(
+                right: 14,
+                bottom: 14,
+                child: IgnorePointer(
+                  ignoring: !_midway,
+                  child: AnimatedOpacity(
+                    opacity: _midway ? 1 : 0,
+                    duration: const Duration(milliseconds: 180),
+                    child: _JumpPill(
+                      onTop: () => _jump(0),
+                      onCurrent: () =>
+                          _jump(currentRow * _itemExtent - widget.height * 0.3),
+                      onBottom: () => _jump(double.infinity),
                     ),
                   ),
                 ),
-              );
-            },
+              ),
+            ],
           ),
         ),
       ],
+    );
+  }
+
+  Widget _pageText(int? page, Palette p, {bool here = false}) => SizedBox(
+    width: 44,
+    child: page == null
+        ? null
+        : Text(
+            '$page',
+            textAlign: TextAlign.right,
+            style: TextStyle(
+              fontSize: 12.5,
+              color: here ? p.accent : p.inkFaint,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+  );
+
+  Widget _bookmarkRow(TocBookmark b, int item, Palette p) {
+    final depth = item < 0 ? 0 : _tree.depth[item] + 1;
+    final x = _dotX(depth);
+    final row = InkWell(
+      onTap: () => Navigator.pop(context, b),
+      child: CustomPaint(
+        painter: _TocGuides(
+          dotX: x,
+          lineXs: item < 0
+              ? const {}
+              : {
+                  for (final a in [item, ..._tree.ancestors(item)])
+                    _dotX(_tree.depth[a]): false,
+                },
+          down: false,
+          dot: const Color(0x00000000),
+          line: p.hairline,
+        ),
+        child: Padding(
+          padding: EdgeInsets.only(left: x - 7),
+          child: Row(
+            children: [
+              Icon(Icons.bookmark_rounded, size: 16, color: b.color),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  b.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13, color: p.inkSoft),
+                ),
+              ),
+              _pageText(b.page, p),
+              const SizedBox(width: 48),
+            ],
+          ),
+        ),
+      ),
+    );
+    final delete = widget.onDeleteBookmark;
+    if (delete == null) return row;
+    return Dismissible(
+      key: ValueKey('bookmark-${b.id}'),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        color: const Color(0x1FC2483A),
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 20),
+        child: Text(
+          S.tocDeleteBookmark,
+          style: const TextStyle(color: Color(0xFFC2483A)),
+        ),
+      ),
+      onDismissed: (_) {
+        setState(() {
+          _bookmarks = [
+            for (final e in _bookmarks)
+              if (e.id != b.id) e,
+          ];
+        });
+        unawaited(delete(b));
+      },
+      child: row,
+    );
+  }
+}
+
+/// 目录顶上"当前读到"那一行：读到哪一章、第几页，右边"添加书签 / 移除书签"。
+class TocHereBar extends StatefulWidget {
+  const TocHereBar({super.key, required this.here, this.onChanged});
+
+  final TocHere here;
+
+  /// 加了 / 移除了书签：改完后的全部书签、这一页现在有没有书签
+  final void Function(List<TocBookmark> bookmarks, bool marked)? onChanged;
+
+  @override
+  State<TocHereBar> createState() => _TocHereBarState();
+}
+
+class _TocHereBarState extends State<TocHereBar> {
+  late bool _marked = widget.here.marked;
+  bool _busy = false;
+
+  Future<void> _toggle() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final list = await widget.here.onToggle();
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (list != null) _marked = !_marked;
+    });
+    if (list != null) widget.onChanged?.call(list, _marked);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final here = widget.here;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 8, 6, 8),
+        decoration: BoxDecoration(
+          color: p.accentWash,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    S.tocReadingAt,
+                    style: TextStyle(fontSize: 11.5, color: p.inkSoft),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    here.page == null
+                        ? here.title
+                        : '${here.title} · ${S.tocPageOf(here.page!)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11.5, color: p.accent),
+                  ),
+                ],
+              ),
+            ),
+            TextButton.icon(
+              onPressed: _busy ? null : _toggle,
+              icon: Icon(
+                _marked
+                    ? Icons.bookmark_remove_outlined
+                    : Icons.bookmark_add_outlined,
+                size: 19,
+              ),
+              label: Text(_marked ? S.tocRemoveBookmark : S.tocAddBookmark),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 页面右上角那条书签（PDF 页面上盖一层用；TXT、EPUB 的画在页面里，见 [paintBookmarkRibbon]）
+class BookmarkRibbon extends StatelessWidget {
+  const BookmarkRibbon({super.key, required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(size: const Size(36, 40), painter: _RibbonPainter(color));
+}
+
+class _RibbonPainter extends CustomPainter {
+  const _RibbonPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) =>
+      paintBookmarkRibbon(canvas, size, color);
+
+  @override
+  bool shouldRepaint(_RibbonPainter old) => old.color != color;
+}
+
+/// 目录滚到中间时右下角的小胶囊：顶部 · 当前 · 底部
+class _JumpPill extends StatelessWidget {
+  const _JumpPill({
+    required this.onTop,
+    required this.onCurrent,
+    required this.onBottom,
+  });
+
+  final VoidCallback onTop;
+  final VoidCallback onCurrent;
+  final VoidCallback onBottom;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    Widget button(String label, IconData icon, VoidCallback onTap) => InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 15, color: p.inkSoft),
+            const SizedBox(width: 3),
+            Text(label, style: TextStyle(fontSize: 12.5, color: p.ink)),
+          ],
+        ),
+      ),
+    );
+    return Material(
+      color: p.surface,
+      elevation: 3,
+      shadowColor: const Color(0x33000000),
+      shape: StadiumBorder(side: BorderSide(color: p.hairline, width: 0.6)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            button(S.tocToTop, Icons.vertical_align_top_rounded, onTop),
+            button(S.tocToCurrent, Icons.my_location_rounded, onCurrent),
+            button(
+              S.tocToBottom,
+              Icons.vertical_align_bottom_rounded,
+              onBottom,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

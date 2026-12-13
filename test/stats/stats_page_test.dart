@@ -41,7 +41,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(S.statsFinishedTitle), findsOneWidget);
+    expect(
+      find.textContaining(S.statsShelfLead),
+      findsNothing,
+      reason: '我的藏书默认折叠',
+    );
+    await tester.tap(find.text(S.statsFinishedTitle));
+    await tester.pumpAndSettle();
     expect(find.textContaining(S.statsShelfLead), findsOneWidget);
+    expect(find.textContaining('万'), findsNothing, reason: '我的藏书只写本数，不写总字数');
     await tester.tap(find.byTooltip(S.finishedViewNames.last));
     await tester.pumpAndSettle();
     expect(find.byType(FinishedCards), findsOneWidget);
@@ -51,14 +59,44 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text(S.habitLine(S.periodNames[3])), findsOneWidget);
+    expect(find.text(S.periodNames[0]), findsOneWidget);
+    expect(find.textContaining('0–6'), findsNothing, reason: '时段不写钟点');
 
     await tester.tap(find.byTooltip(S.reportTitle));
     await tester.pumpAndSettle();
     expect(find.byType(ReportWall), findsOneWidget);
+    // 思源宋体没下载：顶上提示下载，报告先用系统字体
+    expect(
+      find.textContaining(S.reportFontHint('').split('（').first),
+      findsOneWidget,
+    );
+    expect(
+      find
+          .descendant(
+            of: find.byType(ReportWall),
+            matching: find.byType(Transform),
+          )
+          .evaluate()
+          .where((e) {
+            final t = (e.widget as Transform).transform;
+            return t.getRotation().entry(0, 1) != 0;
+          }),
+      isEmpty,
+      reason: '印章端正，不歪',
+    );
     await tester.tap(find.text(S.reportStyleNames[1]));
     await tester.pumpAndSettle();
     expect(find.byType(ReportCalendar), findsOneWidget);
     expect(find.text(S.reportPersonas[3]), findsOneWidget);
+    // 一个月一行：十二个月从上到下排
+    final months = [
+      for (var m = 1; m <= 12; m++)
+        tester.getTopLeft(find.byKey(ValueKey('report-month-$m'))),
+    ];
+    for (var m = 1; m < 12; m++) {
+      expect(months[m].dy, greaterThan(months[m - 1].dy));
+      expect(months[m].dx, months[0].dx);
+    }
     await app.unmount(tester);
   });
 }

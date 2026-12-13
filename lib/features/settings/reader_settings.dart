@@ -711,8 +711,9 @@ const bookLayoutKeys = {
 
 /// 一本书实际用的阅读设置：全局设置，再盖上这本书单独调过的排版。
 ///
-/// 在阅读页里改排版只记在这本书上（只记和全局不一样的项）；改主题、翻页方式等其他设置还是改全局。
-/// "我的 → 设置"里改的是全局，单独调过的书以书里的为准。
+/// 阅读页设置面板上有"仅应用到当前书籍"开关（[bookOnly]）：打开时在阅读页里改排版只记在这本书上
+/// （只记和全局不一样的项）；关着时改的就是全局排版，所有书都跟着变（单独调过的别的书除外）。
+/// 改主题、翻页方式等其他设置总是改全局。"我的 → 设置"里改的是全局，单独调过的书以书里的为准。
 class BookSettingsController extends AsyncNotifier<ReaderSettings> {
   BookSettingsController(this.bookId);
 
@@ -724,6 +725,13 @@ class BookSettingsController extends AsyncNotifier<ReaderSettings> {
   Map<String, dynamic> _own = const {};
   Map<String, dynamic> get own => _own;
 
+  /// "仅应用到当前书籍"开着：在阅读页里改排版只改这本书。以前单独调过排版的书也算开着
+  bool _only = false;
+  bool get bookOnly => _only;
+
+  /// 存在这本书的设置里的开关（不是排版项，合并设置时不用它）
+  static const _onlyKey = 'bookOnly';
+
   @override
   Future<ReaderSettings> build() async {
     final global = await ref.watch(readerSettingsProvider.future);
@@ -731,9 +739,11 @@ class BookSettingsController extends AsyncNotifier<ReaderSettings> {
         .read(bookRepositoryProvider)
         .getSetting(keyOf(bookId));
     _own = const {};
+    _only = false;
     if (raw != null) {
       try {
         final m = jsonDecode(raw) as Map<String, dynamic>;
+        _only = m[_onlyKey] == true;
         _own = {
           for (final e in m.entries)
             if (bookLayoutKeys.contains(e.key)) e.key: e.value,
@@ -746,6 +756,7 @@ class BookSettingsController extends AsyncNotifier<ReaderSettings> {
         // 损坏就当没调过
       }
     }
+    if (_own.isNotEmpty) _only = true;
     return merge(global, _own);
   }
 
@@ -756,11 +767,25 @@ class BookSettingsController extends AsyncNotifier<ReaderSettings> {
       ? global
       : ReaderSettings.fromJson({...global.toJson(), ...own});
 
-  /// 在阅读页里改设置：排版项只改这本书，其他项改全局
+  /// 在阅读页里改设置：开着"仅应用到当前书籍"时排版项只改这本书，其他项改全局；关着时都改全局
   Future<void> change(ReaderSettings Function(ReaderSettings s) edit) async {
     final current = state.value ?? await future;
     final next = edit(current);
     if (next == current) return;
+    if (!_only) {
+      final nextJson = next.toJson(), curJson = current.toJson();
+      state = AsyncData(next);
+      await ref
+          .read(readerSettingsProvider.notifier)
+          .change(
+            (g) => ReaderSettings.fromJson({
+              ...g.toJson(),
+              for (final k in nextJson.keys)
+                if (nextJson[k] != curJson[k]) k: nextJson[k],
+            }),
+          );
+      return;
+    }
     final global =
         ref.read(readerSettingsProvider).value ?? const ReaderSettings();
     final nextJson = next.toJson(), curJson = current.toJson();
@@ -789,8 +814,20 @@ class BookSettingsController extends AsyncNotifier<ReaderSettings> {
     }
   }
 
-  /// 这本书的排版恢复成跟着"设置"走
+  /// 打开、关上"仅应用到当前书籍"。关上时这本书单独调过的排版清掉，跟着全局排版走
+  Future<void> setBookOnly(bool on) async {
+    if (on == _only) return;
+    if (on) {
+      _only = true;
+      await _saveOwn();
+    } else {
+      await reset();
+    }
+  }
+
+  /// 这本书的排版恢复成跟着"设置"走（"仅应用到当前书籍"也关上）
   Future<void> reset() async {
+    _only = false;
     _own = const {};
     final global =
         ref.read(readerSettingsProvider).value ?? const ReaderSettings();
@@ -798,52 +835,14 @@ class BookSettingsController extends AsyncNotifier<ReaderSettings> {
     await _saveOwn();
   }
 
-  /// 除了这本书，还有几本书单独调过排版
-  Future<int> othersWithOwnLayout() async {
-    final all = await ref
-        .read(bookRepositoryProvider)
-        .settingsWithPrefix(_prefix);
-    return all.entries
-        .where((e) => e.key != keyOf(bookId) && _hasOwn(e.value))
-        .length;
-  }
-
-  /// 把这本书的排版设为"设置"里的全局排版，所有书都跟着走：
-  /// 各本书单独调过的排版一起清掉（包括这本书自己，它现在和全局一样了）。
-  Future<void> applyToAll() async {
-    final current = state.value ?? await future;
-    final repo = ref.read(bookRepositoryProvider);
-    final all = await repo.settingsWithPrefix(_prefix);
-    for (final e in all.entries) {
-      if (_hasOwn(e.value)) await repo.setSetting(e.key, '{}');
-    }
-    _own = const {};
-    final cur = current.toJson();
-    await ref
-        .read(readerSettingsProvider.notifier)
-        .change(
-          (g) => ReaderSettings.fromJson({
-            ...g.toJson(),
-            for (final k in bookLayoutKeys) k: cur[k],
-          }),
-        );
-    state = AsyncData(current);
-  }
-
   static const _prefix = 'reader.book.';
-
-  static bool _hasOwn(String raw) {
-    try {
-      final m = jsonDecode(raw);
-      return m is Map && m.keys.any(bookLayoutKeys.contains);
-    } on FormatException {
-      return false;
-    }
-  }
 
   Future<void> _saveOwn() => ref
       .read(bookRepositoryProvider)
-      .setSetting(keyOf(bookId), jsonEncode(_own));
+      .setSetting(
+        keyOf(bookId),
+        jsonEncode({..._own, if (_only) _onlyKey: true}),
+      );
 }
 
 final bookSettingsProvider =

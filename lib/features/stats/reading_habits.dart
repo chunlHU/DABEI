@@ -127,26 +127,13 @@ class ReadingHabits extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            // 名字一行、钟点一行：窄屏上也不折断
                             Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    S.periodNames[d.index],
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      color: p.inkSoft,
-                                    ),
-                                  ),
-                                  Text(
-                                    S.periodRanges[d.index],
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      color: p.inkFaint,
-                                    ),
-                                  ),
-                                ],
+                              child: Text(
+                                S.periodNames[d.index],
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: p.inkSoft,
+                                ),
                               ),
                             ),
                             Text(

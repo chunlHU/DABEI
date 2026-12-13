@@ -33,6 +33,7 @@ class PagePainter extends CustomPainter {
     this.highlights = const [],
     this.decorations = const [],
     this.chapterEndNote = '',
+    this.bookmark,
   });
 
   final SectionLayout layout;
@@ -68,6 +69,9 @@ class PagePainter extends CustomPainter {
 
   /// 章末印章旁边的一行字（这本书读了百分之几、用了多久、几张笔记）；这一页没有章末时用不到
   final String chapterEndNote;
+
+  /// 这一页有书签：右上角画一条书签（燕尾）的颜色
+  final Color? bookmark;
 
   /// 笔记标记的颜色
   static const markColor = Color(0xFF7E9479);
@@ -259,6 +263,7 @@ class PagePainter extends CustomPainter {
         footerLeft,
         noteIcon: noteIcon,
       );
+      if (bookmark case final c?) paintBookmarkRibbon(canvas, size, c);
     }
 
     // 选文字时整页蒙一层（像截图），选中的字、拖动的框里不蒙
@@ -338,26 +343,9 @@ class PagePainter extends CustomPainter {
           final painter = p.painter;
           if (n == null || painter == null || f.firstLine != 0) break;
           final origin = Offset(x, y - p.lineTops[f.firstLine]);
-          final boxes = painter.getBoxesForSelection(
-            TextSelection(
-              baseOffset: p.prefixLength,
-              extentOffset: p.prefixLength + n,
-            ),
-          );
-          if (boxes.isEmpty) break;
-          var r = boxes.first.toRect();
-          for (final b in boxes.skip(1)) {
-            r = r.expandToInclude(b.toRect());
-          }
-          // 字框的上下按字号收一点（行框比字高），四周留出印泥的边
-          final glyph = r.shift(origin);
-          final padX = glyph.height * 0.32, padY = glyph.height * 0.16;
-          final seal = Rect.fromLTRB(
-            glyph.left - padX,
-            glyph.top - padY,
-            glyph.right + padX,
-            glyph.bottom + padY,
-          );
+          final glyph = sealGlyphRect(p);
+          if (glyph == null) break;
+          final seal = sealRectAround(glyph.shift(origin));
           if (under) {
             paintSealBase(
               canvas,
@@ -567,7 +555,31 @@ class PagePainter extends CustomPainter {
       !listEquals(old.marks, marks) ||
       !listEquals(old.highlights, highlights) ||
       !listEquals(old.decorations, decorations) ||
-      old.chapterEndNote != chapterEndNote;
+      old.chapterEndNote != chapterEndNote ||
+      old.bookmark != bookmark;
+}
+
+/// 页面右上角的书签：从页面顶边垂下来的一条丝带，下端剪成燕尾，带一点阴影
+void paintBookmarkRibbon(Canvas canvas, Size page, Color color) {
+  const w = 14.0, h = 38.0, notch = 6.0, right = 22.0;
+  final x = page.width - right - w;
+  final path = Path()
+    ..moveTo(x, 0)
+    ..lineTo(x + w, 0)
+    ..lineTo(x + w, h)
+    ..lineTo(x + w / 2, h - notch)
+    ..lineTo(x, h)
+    ..close();
+  canvas.drawShadow(path, const Color(0x66000000), 2, false);
+  canvas.drawPath(path, Paint()..color = color);
+  // 丝带上一道浅色的压线，看起来不是一块平涂的色块
+  canvas.drawLine(
+    Offset(x + 2.5, 0),
+    Offset(x + 2.5, h - notch * 0.6),
+    Paint()
+      ..color = const Color(0x33FFFFFF)
+      ..strokeWidth = 1,
+  );
 }
 
 /// 页眉（章节名）和页脚（左边时间电量，右边页码进度），画在正文区域 [body] 的上下方。

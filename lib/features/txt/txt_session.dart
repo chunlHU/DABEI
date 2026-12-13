@@ -162,11 +162,15 @@ class TxtSession implements SectionSource {
       // 第一段就是标题行：按标题显示；原文没有标题行（兜底分出来的"第 N 节"）：补一个标题
       final firstIsTitle =
           !c.isBlock && paras.isNotEmpty && paras.first.text == c.title;
-      // 超长的一章拆成了几块：后面还有接着的块时，这一块不是章末
-      final lastBlock = i + 1 >= _count || !(await chapter(i + 1)).isBlock;
-      // 书名、作者、简介这类开头几行不是一章正文，不画章末
+      final volume = !c.isBlock && c.level == 1;
+      // 这一节后面还有同一章的内容（超长章节拆开的下一块、这一章里的小节）时，还不是章末
+      final next = i + 1 < _count ? await chapter(i + 1) : null;
+      final closes = next == null || (!next.isBlock && next.level <= 2);
+      // 卷首页、正文开始之前的作者简介、文案、内容提要只有标题样式，不画章末
       final endsChapter =
-          lastBlock &&
+          closes &&
+          !volume &&
+          await _inStory(i) &&
           wantsChapterEnd([
             for (final p in paras) TextBlock(offset: 0, text: p.text),
           ]);
@@ -181,11 +185,35 @@ class TxtSession implements SectionSource {
             : null,
         title: c.title,
         endsChapter: endsChapter,
+        volume: volume,
       );
     } catch (e) {
       _content.remove(i)?.ignore();
       rethrow;
     }
+  }
+
+  /// 故事正文从第几节开始（第一卷 / 第一章 / 楔子 / 引子 / 序章）；前 [_storyScan] 节里都没有这样的标题时，
+  /// 除了开头那一节（书名、简介）都算正文
+  int? _storyStart;
+  static const _storyScan = 60;
+
+  Future<bool> _inStory(int i) async {
+    final known = _storyStart;
+    if (known != null) return i >= known;
+    var start = -1;
+    final n = _count < _storyScan ? _count : _storyScan;
+    for (var j = 0; j < n; j++) {
+      if (isStoryStartTitle((await chapter(j)).title)) {
+        start = j;
+        break;
+      }
+    }
+    if (start < 0) {
+      start = _count > 0 && (await chapter(0)).title == labels.preamble ? 1 : 0;
+    }
+    _storyStart = start;
+    return i >= start;
   }
 
   Future<TxtChapter> chapter(int i) async {
@@ -221,6 +249,7 @@ class TxtSession implements SectionSource {
           onRepeatedLines?.call(e.index.repeatedLines);
           _full = e.index.chapters;
           _count = e.index.chapters.length;
+          _storyStart = null;
           if (!_disposed) status.value = IndexStatus.ready(_count);
         case IndexFailed():
           status.value = IndexStatus.failed(e.error);

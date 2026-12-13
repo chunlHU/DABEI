@@ -163,7 +163,7 @@ void main() {
     expect(ReaderSettings.fromJson({}).selectMode, SelectMode.tap);
   });
 
-  test('单本书的排版"应用到所有书"：写进全局排版，单独调过的书都改成跟随；主题等不动', () async {
+  test('"仅应用到当前书籍"：开着只改这本书；关着改全局、所有书跟着变；关上时这本书回到全局排版', () async {
     final db = createTestDatabase();
     addTearDown(db.close);
     final c = ProviderContainer(
@@ -174,30 +174,38 @@ void main() {
     );
     addTearDown(c.dispose);
     // Riverpod 3 不会给没人听的 provider 更新状态：先听着
-    for (final id in ['a', 'b', 'c']) {
+    for (final id in ['a', 'b']) {
       c.listen(bookSettingsProvider(id), (_, _) {});
     }
-    await c
-        .read(readerSettingsProvider.notifier)
-        .change((s) => s.copyWith(theme: ReaderTheme.green));
     final a = c.read(bookSettingsProvider('a').notifier);
-    final b = c.read(bookSettingsProvider('b').notifier);
     await c.read(bookSettingsProvider('a').future);
     await c.read(bookSettingsProvider('b').future);
-    await a.change((s) => s.copyWith(fontSize: 26, lineHeight: 2.0));
-    await b.change((s) => s.copyWith(fontSize: 15));
-    expect(await a.othersWithOwnLayout(), 1);
+    expect(a.bookOnly, isFalse, reason: '没单独调过的书默认关着');
 
-    await a.applyToAll();
+    // 关着：改的是全局，别的书也变
+    await a.change((s) => s.copyWith(fontSize: 22));
+    expect((await c.read(readerSettingsProvider.future)).fontSize, 22);
+    expect((await c.read(bookSettingsProvider('b').future)).fontSize, 22);
+    expect(a.own, isEmpty);
+
+    // 开着：只改这本书
+    await a.setBookOnly(true);
+    expect(a.bookOnly, isTrue);
+    await a.change((s) => s.copyWith(fontSize: 26, theme: ReaderTheme.green));
+    expect((await c.read(bookSettingsProvider('a').future)).fontSize, 26);
+    expect((await c.read(bookSettingsProvider('b').future)).fontSize, 22);
     final g = await c.read(readerSettingsProvider.future);
-    expect(g.fontSize, 26);
-    expect(g.lineHeight, 2.0);
-    expect(g.theme, ReaderTheme.green);
-    for (final id in ['a', 'b', 'c']) {
-      final s = await c.read(bookSettingsProvider(id).future);
-      expect(s.fontSize, 26, reason: id);
-      expect(c.read(bookSettingsProvider(id).notifier).own, isEmpty);
-    }
-    expect(await a.othersWithOwnLayout(), 0);
+    expect(g.fontSize, 22);
+    expect(g.theme, ReaderTheme.green, reason: '主题这类不是排版的照样改全局');
+
+    // 下次打开还是开着
+    c.invalidate(bookSettingsProvider('a'));
+    await c.read(bookSettingsProvider('a').future);
+    expect(c.read(bookSettingsProvider('a').notifier).bookOnly, isTrue);
+
+    // 关上：这本书回到全局排版
+    await c.read(bookSettingsProvider('a').notifier).setBookOnly(false);
+    expect((await c.read(bookSettingsProvider('a').future)).fontSize, 22);
+    expect(c.read(bookSettingsProvider('a').notifier).own, isEmpty);
   });
 }

@@ -807,30 +807,10 @@ class StringsZhHant extends StringsZhHans {
   String get readerChapterBroken => '這一章無法顯示（檔案缺失或損壞）';
 
   @override
-  String get layoutBookOnly => '字號、字型、間距只用於這本書';
+  String get layoutThisBookOnly => '僅應用到當前書籍';
 
   @override
-  String get layoutBookOnlyChanged => '這本書的排版單獨調過，不跟著"設定"走';
-
-  @override
-  String get layoutFollowSettings => '跟隨設定';
-
-  @override
-  String get layoutApplyAll => '應用到所有書';
-
-  @override
-  String get layoutApplyAllTitle => '應用到所有書？';
-
-  @override
-  String layoutApplyAllBody(int others) =>
-      '把這本書的字號、字型、間距等排版設為"設定"裡的排版，所有書都用這一套。'
-      '${others > 0 ? '\n\n另外 $others 本單獨調過排版的書也會改成跟隨設定。' : ''}';
-
-  @override
-  String get layoutApplyAllOk => '應用';
-
-  @override
-  String get layoutApplied => '已應用到所有書';
+  String get layoutAllBooksShort => '應用到所有書籍';
 
   @override
   String get layoutAllBooks => '這裡的排版對全部書籍生效；在書裡單獨調過排版的書，以書裡的為準。';
@@ -868,6 +848,33 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get tocCollapse => '摺疊';
+
+  @override
+  String get tocReadingAt => '當前讀到';
+
+  @override
+  String tocPageOf(int n) => '第 $n 頁';
+
+  @override
+  String get tocAddBookmark => '新增書籤';
+
+  @override
+  String get tocRemoveBookmark => '移除書籤';
+
+  @override
+  String get tocDeleteBookmark => '刪除書籤';
+
+  @override
+  String get tocToTop => '頂部';
+
+  @override
+  String get tocToCurrent => '當前';
+
+  @override
+  String get bookmarkAdded => '已新增書籤';
+
+  @override
+  String get bookmarkRemoved => '已移除書籤';
 
   @override
   String get readerTocFailed => '目錄生成失敗，可以先按進度條閱讀';
@@ -2235,9 +2242,6 @@ class StringsZhHant extends StringsZhHans {
   String get statsShelfUnit => '本書';
 
   @override
-  String get statsShelfCharsLead => '約';
-
-  @override
   String get statsHabits => '閱讀習慣';
 
   @override
@@ -2289,6 +2293,12 @@ class StringsZhHant extends StringsZhHans {
   String reportMore(int n) => '還有\n$n 本';
 
   @override
+  String get reportLastFinished => '這一年最後讀完的書';
+
+  @override
+  String reportFinishedIn(int m) => '$m 月讀完';
+
+  @override
   String reportFavorite(String period) => '最常在$period讀書';
 
   @override
@@ -2315,15 +2325,19 @@ class StringsZhHant extends StringsZhHans {
   String get reportSignature => '書中自有天地';
 
   @override
-  List<String> get periodNames => const ['凌晨', '上午', '下午', '晚間'];
+  String reportFontHint(String size) => '下載思源宋體（約 $size），報告按紙書的字排版；不下載用系統字型';
 
   @override
-  List<String> get periodRanges => const [
-    '0–6 點',
-    '6–12 點',
-    '12–18 點',
-    '18–24 點',
-  ];
+  String reportFontLoading(int pct) => '正在下載思源宋體 $pct%';
+
+  @override
+  String get reportFontFailed => '字型沒下載成功，先用系統字型';
+
+  @override
+  String get reportFontRetry => '重試';
+
+  @override
+  List<String> get periodNames => const ['凌晨', '上午', '下午', '晚間'];
 
   @override
   String get habitMost => '讀得最多';

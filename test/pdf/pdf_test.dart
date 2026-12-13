@@ -20,6 +20,7 @@ import 'package:dabeidushu/features/pdf/pdf_reader_view.dart';
 import 'package:dabeidushu/features/pdf/pdf_settings_sheet.dart';
 import 'package:dabeidushu/features/pdf/pdf_side_notes.dart';
 import 'package:dabeidushu/features/pdf/pdf_surface.dart';
+import 'package:dabeidushu/features/reader/reader_chrome.dart';
 import 'package:dabeidushu/features/settings/reader_settings.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -186,10 +187,55 @@ void main() {
       expect(find.textContaining('第 2 / 3 页'), findsOneWidget);
       expect(find.byType(Slider), findsOneWidget);
       expect(find.text(S.listen), findsNothing, reason: 'PDF 没有听书');
+      expect(
+        find.descendant(
+          of: find.byType(ReaderTopBar),
+          matching: find.text('说明书'),
+        ),
+        findsOneWidget,
+        reason: '菜单呼出时顶上写着书名',
+      );
 
       await app.unmount(tester);
       await settle(tester);
       expect(engine.closed, isTrue);
+    });
+
+    testWidgets('目录里"当前读到"加书签：页面右上角出现书签，目录里挂在章节下面；再点移除', (tester) async {
+      final engine = FakePdfEngine(
+        pages: 6,
+        toc: const [PdfTocEntry('第一章 起步', 1, 0), PdfTocEntry('第二章 深入', 1, 3)],
+      );
+      await open(tester, engine);
+      expect(find.byType(BookmarkRibbon), findsNothing);
+      await openMenu(tester);
+      await tester.tap(find.text(S.readerToc).first);
+      await tester.pumpAndSettle();
+      expect(find.text(S.tocReadingAt), findsOneWidget);
+      await tester.tap(find.text(S.tocAddBookmark));
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expect(find.text(S.tocRemoveBookmark), findsOneWidget);
+      expect(
+        find.text('第一章 起步 · ${S.tocPageOf(1)}'),
+        findsNWidgets(2),
+        reason: '"当前读到"一行、挂在第一章下面的书签一行',
+      );
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pumpAndSettle();
+      expect(find.byType(BookmarkRibbon), findsOneWidget);
+
+      await openMenu(tester);
+      await tester.tap(find.text(S.readerToc).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(S.tocRemoveBookmark));
+      await settle(tester);
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pumpAndSettle();
+      expect(find.byType(BookmarkRibbon), findsNothing);
+      await app.unmount(tester);
+      await settle(tester);
     });
 
     testWidgets('有目录：菜单里显示章节名，目录点一项跳过去', (tester) async {
@@ -202,12 +248,16 @@ void main() {
       expect(find.textContaining('第一章 起步'), findsOneWidget);
       await tester.tap(find.text(S.readerToc).first);
       await tester.pumpAndSettle();
-      // 左边有页面缩略图
-      Finder thumb(int n) => find.descendant(
-        of: find.byType(BottomSheet),
-        matching: find.text('$n'),
-      );
+      // 左边有页面缩略图（排在前面），右边目录每项写着页码
+      Finder thumb(int n) => find
+          .descendant(of: find.byType(BottomSheet), matching: find.text('$n'))
+          .first;
       expect(thumb(1), findsOneWidget);
+      expect(
+        find.descendant(of: find.byType(BottomSheet), matching: find.text('4')),
+        findsNWidgets(2),
+        reason: '第二章在第 4 页：缩略图一个、目录页码一个',
+      );
       await tester.tap(find.text('第二章 深入'));
       await tester.pumpAndSettle();
       await settle(tester);

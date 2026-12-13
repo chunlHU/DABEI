@@ -62,6 +62,7 @@ class PageTurnView extends StatefulWidget {
     this.highlights,
     this.decorations,
     this.chapterEndNote,
+    this.bookmark,
     this.autoRead,
     this.spotlight = false,
   });
@@ -120,6 +121,9 @@ class PageTurnView extends StatefulWidget {
 
   /// 章末印章旁边那行字（只对有章末的那一页调）
   final String Function(PageRef ref)? chapterEndNote;
+
+  /// 这一页有书签时书签的颜色（右上角画一条书签）；没有时返回 null
+  final Color? Function(PageRef ref)? bookmark;
 
   @override
   State<PageTurnView> createState() => PageTurnViewState();
@@ -798,6 +802,7 @@ class PageTurnViewState extends State<PageTurnView>
     chapterEndNote: ref.page.endMark == null
         ? ''
         : widget.chapterEndNote?.call(ref) ?? '',
+    bookmark: widget.bookmark?.call(ref),
   );
 
   /// 平移 / 覆盖：三个页面槽位。图层按页面区分（key），翻页后挪位置、不重画。
@@ -992,9 +997,29 @@ class PageTurnViewState extends State<PageTurnView>
             ),
           ),
         ),
+        // 上下滚动时页面一页页滑过，书签条像页眉一样固定在右上角：当前这一页有书签就显示
+        if (widget.bookmark?.call(cur) case final c?)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(painter: _RibbonPainter(c)),
+            ),
+          ),
       ],
     );
   }
+}
+
+class _RibbonPainter extends CustomPainter {
+  const _RibbonPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) =>
+      paintBookmarkRibbon(canvas, size, color);
+
+  @override
+  bool shouldRepaint(_RibbonPainter old) => old.color != color;
 }
 
 /// 覆盖翻页时，移动的那一页右边缘的阴影（渐变条，比真阴影省）。
@@ -1045,6 +1070,7 @@ class _PageSlot extends StatefulWidget {
     this.highlights = const [],
     this.decorations = const [],
     this.chapterEndNote = '',
+    this.bookmark,
   });
 
   final PageRef pageRef;
@@ -1059,6 +1085,7 @@ class _PageSlot extends StatefulWidget {
   final List<Rect> highlights;
   final List<PageDecoration> decorations;
   final String chapterEndNote;
+  final Color? bookmark;
 
   @override
   State<_PageSlot> createState() => _PageSlotState();
@@ -1118,6 +1145,7 @@ class _PageSlotState extends State<_PageSlot> {
           highlights: widget.highlights,
           decorations: widget.decorations,
           chapterEndNote: widget.chapterEndNote,
+          bookmark: widget.bookmark,
         ),
       ),
     );

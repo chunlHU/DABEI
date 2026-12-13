@@ -42,8 +42,11 @@ class StatsPage extends ConsumerStatefulWidget {
 }
 
 class _StatsPageState extends ConsumerState<StatsPage> {
-  /// 折叠起来的类（按图标记，换界面语言不受影响；每本书默认折叠，其他默认展开）
-  final _closed = <IconData>{Icons.menu_book_outlined};
+  /// 折叠起来的类（按图标记，换界面语言不受影响；我的藏书、每本书默认折叠，其他默认展开）
+  final _closed = <IconData>{
+    Icons.menu_book_outlined,
+    Icons.auto_stories_outlined,
+  };
 
   @override
   Widget build(BuildContext context) => TabletAiFab(child: _page(context));
@@ -371,10 +374,9 @@ class _FinishedShelfState extends ConsumerState<_FinishedShelf> {
     );
   }
 
-  /// 我的藏书：书架上一共几本、大约多少字（纸质书不算，它们在下面单独一排）
+  /// 我的藏书：书架上一共几本（纸质书不算，它们在下面单独一排）
   Widget _collection(BuildContext context, List<ShelfItem> all) {
     final p = context.palette;
-    final chars = all.fold(0, (n, i) => n + estimateChars(i.book));
     final big = TextStyle(
       fontFamily: context.titleFont,
       fontSize: 26,
@@ -389,15 +391,6 @@ class _FinishedShelfState extends ConsumerState<_FinishedShelf> {
           TextSpan(text: S.statsShelfLead, style: small),
           TextSpan(text: ' ${all.length} ', style: big),
           TextSpan(text: S.statsShelfUnit, style: small),
-          if (chars > 0) ...[
-            TextSpan(
-              text: '   ·   ',
-              style: TextStyle(color: p.inkFaint),
-            ),
-            TextSpan(text: S.statsShelfCharsLead, style: small),
-            TextSpan(text: ' ${formatWan(chars)} ', style: big),
-            TextSpan(text: S.statsShelfCharsUnit, style: small),
-          ],
         ],
       ),
     );

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,7 +11,9 @@ import '../../data/book_repository.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../epub/epub_session.dart';
+import '../epub/toc_tidy.dart';
 import '../epub/xhtml_converter.dart';
+import '../notes/marks.dart';
 import '../notes/note_repository.dart';
 import '../purify/purified_source.dart';
 import '../settings/reader_settings.dart';
@@ -24,6 +27,7 @@ import 'reader_listen.dart';
 import 'reader_settings_sheet.dart';
 import 'render/content.dart';
 import 'render/pager.dart';
+import 'toc_pages.dart';
 
 /// EPUB 阅读页：和 TXT 一样用 Flutter 原生排版，翻页交给 [PageTurnView]。
 class EpubReaderView extends ConsumerStatefulWidget {
@@ -293,42 +297,92 @@ class _EpubReaderViewState extends ConsumerState<EpubReaderView>
     final s = _session, p = _pager;
     if (s == null || p == null) return;
     final spine = s.spineOf(p.section);
-    // 没有目录的书：按章节文件列出
-    // 目录有多层时第一层是"卷 / 部"，只有一层时都是"章"
-    final nested = s.book.toc.any((e) => e.level > 1);
-    final items = s.book.toc.isNotEmpty
+    // 书自带的目录（补上漏掉的章，卷 / 章分好级、写全序号）；没有目录的书按章节文件列出
+    final toc = s.fullToc();
+    final tidy = tidyEpubToc(toc);
+    final perPage = unitsPerPage(
+      p.laidOut,
+      (l) => s.sectionBytes(l.content.index),
+    );
+    final est = perPage == null
+        ? null
+        : PageEstimate([for (final e in s.book.spine) e.size], perPage);
+    final items = toc.isNotEmpty
         ? [
-            for (var i = 0; i < s.book.toc.length; i++)
-              TocItem(s.book.toc[i].title, nested ? s.book.toc[i].level : 2, i),
+            for (var i = 0; i < toc.length; i++)
+              TocItem(
+                tidy[i].title,
+                tidy[i].level,
+                i,
+                page: est?.firstPage(toc[i].spine),
+              ),
           ]
         : [
             for (var i = 0; i < s.book.spine.length; i++)
-              TocItem(S.txtSection(i + 1), 2, -1 - i),
+              TocItem(S.txtSection(i + 1), 2, -1 - i, page: est?.firstPage(i)),
           ];
-    var current = 0;
-    for (var k = 0; k < items.length; k++) {
-      final t = items[k].target;
-      final itemSpine = t >= 0 ? s.book.toc[t].spine : -1 - t;
-      if (itemSpine <= spine) current = k;
+    int spineOfItem(TocItem<int> e) =>
+        e.target >= 0 ? toc[e.target].spine : -1 - e.target;
+    int itemOf(int sp) {
+      var k = -1;
+      for (var j = 0; j < items.length; j++) {
+        if (spineOfItem(items[j]) <= sp) k = j;
+      }
+      return k;
     }
-    final level = await loadTocLevel(_repo, _bookId);
+
+    List<TocBookmark> marks(List<TextMark> list) => [
+      for (final m in list)
+        if (m.anchor case final a? when a.spine != null)
+          TocBookmark(
+            id: m.id,
+            label: a.suffix ?? a.chapter ?? '',
+            color: bookmarkColorOf(m),
+            under: itemOf(a.spine!),
+            anchor: a,
+            page: est?.pageAt(
+              a.spine!,
+              s.bytesInto(s.firstSectionOf(a.spine!), a.start.offset),
+            ),
+          ),
+    ];
+
+    final current = max(0, itemOf(spine));
+    final cur = p.current;
+    final repo = ref.read(markRepositoryProvider);
     if (!mounted) return;
-    final picked = await showTocSheet<int>(
+    final picked = await showTocSheet<Object>(
       context,
-      (ctx, height) => TocList(
+      (ctx, height) => TocList<int>(
         items: items,
         current: current,
         height: height,
-        savedLevel: level,
-        onLevel: (n) => unawaited(saveTocLevel(_repo, _bookId, n)),
+        bookmarks: marks(bookmarks),
+        here: cur == null || items.isEmpty
+            ? null
+            : TocHere(
+                title: items[current].title,
+                page: est?.pageAt(
+                  spine,
+                  s.bytesInto(cur.section, cur.page.startOffset),
+                ),
+                marked: bookmarksOn(cur).isNotEmpty,
+                onToggle: () async {
+                  await toggleBookmarkHere();
+                  return marks(await repo.watchBookmarks(_bookId).first);
+                },
+              ),
+        onDeleteBookmark: (b) => repo.delete([b.id]),
       ),
     );
     if (picked == null || !mounted) return;
     setMenu(false);
-    if (picked >= 0) {
-      final (section, pos) = await s.resolve(s.book.toc[picked]);
+    if (picked is TocBookmark && picked.anchor is NoteAnchor) {
+      await jumpToNote(picked.anchor as NoteAnchor);
+    } else if (picked is int && picked >= 0) {
+      final (section, pos) = await s.resolve(toc[picked]);
       await _pager?.open(section, pos);
-    } else {
+    } else if (picked is int) {
       await _pager?.open(s.firstSectionOf(-1 - picked));
     }
   }
@@ -376,6 +430,7 @@ class _EpubReaderViewState extends ConsumerState<EpubReaderView>
               marks: noteMarks,
               highlights: listenHighlights,
               decorations: pageDecorations,
+              bookmark: bookmarkColorOn,
               chapterEndNote: (r) =>
                   chapterEndNote(s.percentOf(r.section, r.page.startOffset)),
             ),
@@ -388,8 +443,13 @@ class _EpubReaderViewState extends ConsumerState<EpubReaderView>
       if (menu && s != null) ...[
         Positioned(
           left: 8,
+          right: 8,
           top: 8 + MediaQuery.paddingOf(context).top,
-          child: ReaderBackButton(dark: theme.dark),
+          child: ReaderTopBar(
+            title: widget.book.title,
+            author: widget.book.author,
+            dark: theme.dark,
+          ),
         ),
         Positioned(left: 0, right: 0, bottom: 0, child: _bottomBar(s, theme)),
       ],
