@@ -1215,7 +1215,18 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
                   child: BookmarkRibbon(color: bookmarkColorOf(m)),
                 ),
               ),
-          if (_menu || _error != null)
+          if (_menu && _error == null)
+            Positioned(
+              left: 8 + pad.left,
+              right: 8 + pad.right,
+              top: 8 + pad.top,
+              child: ReaderTopBar(
+                title: widget.book.title,
+                author: widget.book.author,
+                dark: theme.dark,
+              ),
+            )
+          else if (_error != null)
             Positioned(
               left: 8,
               top: 8 + pad.top,

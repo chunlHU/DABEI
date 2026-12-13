@@ -49,6 +49,99 @@ class ReaderBackButton extends StatelessWidget {
   }
 }
 
+/// 呼出菜单时的顶栏：左边返回，中间一张浮起的圆角卡片写着书名和作者（作者用浅一号的灰字）。
+/// 卡片半透明、细描边，和底部菜单面板同一套颜色；书名太长时省略，不挡返回按钮。
+class ReaderTopBar extends StatelessWidget {
+  const ReaderTopBar({
+    super.key,
+    required this.title,
+    this.author,
+    required this.dark,
+  });
+
+  final String title;
+  final String? author;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final by = author?.trim() ?? '';
+    final card = DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.surface.withValues(alpha: dark ? 0.82 : 0.92),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: p.hairline, width: hairlineWidth),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x14000000),
+            blurRadius: 14,
+            offset: Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 7, 18, 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14.5,
+                height: 1.3,
+                fontWeight: AppWeights.semibold,
+                color: p.ink,
+              ),
+            ),
+            if (by.isNotEmpty)
+              Text(
+                by,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, height: 1.3, color: p.inkFaint),
+              ),
+          ],
+        ),
+      ),
+    );
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOutCubic,
+      builder: (context, t, child) => Opacity(
+        opacity: t,
+        child: Transform.translate(
+          offset: Offset(0, (t - 1) * 8),
+          child: child,
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          ReaderBackButton(dark: dark),
+          Expanded(
+            child: Center(
+              child: Semantics(
+                header: true,
+                label: by.isEmpty ? title : '$title，$by',
+                excludeSemantics: true,
+                child: card,
+              ),
+            ),
+          ),
+          // 和左边的返回按钮一样宽，卡片在屏幕正中
+          const SizedBox(width: 48),
+        ],
+      ),
+    );
+  }
+}
+
 /// 底部菜单：和编辑笔记时一样，从底部拉出一张圆角面板——
 /// 当前章节和进度、进度条，上一章 / 目录 / 笔记 / 听书 / 设置 / 下一章。
 class ReaderBottomBar extends StatefulWidget {

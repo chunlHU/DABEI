@@ -187,6 +187,14 @@ void main() {
       expect(find.textContaining('第 2 / 3 页'), findsOneWidget);
       expect(find.byType(Slider), findsOneWidget);
       expect(find.text(S.listen), findsNothing, reason: 'PDF 没有听书');
+      expect(
+        find.descendant(
+          of: find.byType(ReaderTopBar),
+          matching: find.text('说明书'),
+        ),
+        findsOneWidget,
+        reason: '菜单呼出时顶上写着书名',
+      );
 
       await app.unmount(tester);
       await settle(tester);

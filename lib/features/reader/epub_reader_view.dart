@@ -444,8 +444,13 @@ class _EpubReaderViewState extends ConsumerState<EpubReaderView>
       if (menu && s != null) ...[
         Positioned(
           left: 8,
+          right: 8,
           top: 8 + MediaQuery.paddingOf(context).top,
-          child: ReaderBackButton(dark: theme.dark),
+          child: ReaderTopBar(
+            title: widget.book.title,
+            author: widget.book.author,
+            dark: theme.dark,
+          ),
         ),
         Positioned(left: 0, right: 0, bottom: 0, child: _bottomBar(s, theme)),
       ],
