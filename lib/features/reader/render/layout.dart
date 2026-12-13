@@ -1289,10 +1289,8 @@ LaidOutParagraph _layoutText(
   // 行高统一：中文、英文、数字常常来自不同的字体，各自的上下留白不一样，
   // 混排的行会比纯中文的行高一点，一页里行距忽大忽小。用 strut 把每一行固定成同样的高度；
   // 有行内图片、放大缩小的字时只把它当最小行高（强制的话会和上下行叠在一起）。
-  final strut = t.strutFor(
-    style,
-    force: dims.length == prefixLength && !scaled,
-  );
+  final forceStrut = dims.length == prefixLength && !scaled;
+  final strut = t.strutFor(style, force: forceStrut);
 
   /// 排一遍；[skip]：这些字不加额外的空
   TextPainter build(Set<int> skip) {
@@ -1426,9 +1424,21 @@ LaidOutParagraph _layoutText(
   final shownLength = prefixLength + text.length;
   final metrics = painter.computeLineMetrics();
   final tops = <double>[], bottoms = <double>[], starts = <int>[];
-  for (final m in metrics) {
-    tops.add(m.baseline - m.ascent);
-    bottoms.add(m.baseline + m.descent);
+  if (forceStrut && metrics.isNotEmpty) {
+    // 强制 strut 时每一行都按 strut 的高度排，但每行报上来的上下高度是这一行实际用到的字体的
+    // （英文字号调小了的一行报得矮、调大了的报得高）。按报上来的算，分页时段落的高度就和画出来的对不上，
+    // 下一段会压到这一段上（或者隔得太开）。所以行框按基线和 strut 的行高算：每行一样高，首尾接上。
+    final ascent = metrics.first.baseline;
+    final lineH = painter.height / metrics.length;
+    for (final m in metrics) {
+      tops.add(m.baseline - ascent);
+      bottoms.add(m.baseline - ascent + lineH);
+    }
+  } else {
+    for (final m in metrics) {
+      tops.add(m.baseline - m.ascent);
+      bottoms.add(m.baseline + m.descent);
+    }
   }
   var at = 0;
   while (at < shownLength && starts.length < metrics.length) {
