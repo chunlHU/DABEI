@@ -248,6 +248,9 @@ Uint8List buildMobi6({
 /// 例：骨架 `<html><body>{{0}}</body></html>`，片段 0 是 `<p>正文</p>`。
 /// [css] 是第 1 个文本流（`kindle:flow:0001?mime=text/css`）。
 /// [toc]：（标题、片段编号、片段内偏移）
+/// [rawNcx]：直接写目录索引的标签（标签 3 的标题偏移自动填）：1 绝对位置、4 层级、6 片段编号和偏移、
+/// 21 上级、22 / 23 第一个 / 最后一个下级。给了它就不用 [toc]。
+/// 绝对位置可以用 [kf8Position] 算。
 Uint8List buildKf8({
   required List<String> skeletons,
   required List<String> fragments,
@@ -257,6 +260,7 @@ Uint8List buildKf8({
   List<Uint8List> images = const [],
   int? coverIndex,
   List<(String, int, int)> toc = const [],
+  List<(String, Map<int, List<int>>)>? rawNcx,
 }) {
   // 正文流：骨架 0、它的片段、骨架 1、它的片段……
   final flow0 = BytesBuilder();
@@ -319,8 +323,33 @@ Uint8List buildKf8({
   ], fragEntries);
   final fragAt = next;
   next += fragIdx.length;
-  final labels = [for (final t in toc) t.$1];
-  final ncxIdx = toc.isEmpty
+  final labels = rawNcx != null
+      ? [for (final r in rawNcx) r.$1]
+      : [for (final t in toc) t.$1];
+  final ncxIdx = rawNcx != null
+      ? indexRecords(
+          [
+            (1, 1, 0x01),
+            (3, 1, 0x02),
+            (4, 1, 0x04),
+            (6, 2, 0x08),
+            (21, 1, 0x10),
+            (22, 1, 0x20),
+            (23, 1, 0x40),
+          ],
+          [
+            for (final (i, (_, tags)) in rawNcx.indexed)
+              (
+                i.toString().padLeft(4, '0'),
+                {
+                  ...tags,
+                  3: [cncxOffset(labels, i)],
+                },
+              ),
+          ],
+          cncx: labels,
+        )
+      : toc.isEmpty
       ? <List<int>>[]
       : indexRecords(
           [(3, 1, 0x01), (4, 1, 0x02), (6, 2, 0x04)],
@@ -337,7 +366,7 @@ Uint8List buildKf8({
           ],
           cncx: labels,
         );
-  final ncxAt = toc.isEmpty ? 0xFFFFFFFF : next;
+  final ncxAt = ncxIdx.isEmpty ? 0xFFFFFFFF : next;
   next += ncxIdx.length;
   final fdstAt = next;
   final fdst = [
@@ -375,4 +404,26 @@ Uint8List buildKf8({
     fdst,
     ...images,
   ]);
+}
+
+/// [buildKf8] 的书里，第 [skeleton] 个文件拼好后 [needle] 所在的绝对位置（目录项的标签 1）：
+/// 每个文件在正文流里占一段（骨架 + 它的片段），拼好后还是这一段
+int kf8Position(
+  List<String> skeletons,
+  List<String> fragments,
+  int skeleton,
+  String needle,
+) {
+  String assembled(int s) => skeletons[s].replaceAllMapped(
+    RegExp(r'\{\{(\d+)\}\}'),
+    (m) => fragments[int.parse(m[1]!)],
+  );
+  var start = 0;
+  for (var s = 0; s < skeleton; s++) {
+    start += utf8.encode(assembled(s)).length;
+  }
+  final text = assembled(skeleton);
+  final at = text.indexOf(needle);
+  if (at < 0) throw ArgumentError(needle);
+  return start + utf8.encode(text.substring(0, at)).length;
 }

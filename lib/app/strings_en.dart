@@ -974,6 +974,27 @@ class StringsEn extends StringsZhHans {
   @override
   String get tocDeleteBookmark => 'Delete bookmark';
   @override
+  String get tocEdit => 'Edit contents';
+  @override
+  String get tocEditHint =>
+      'Tap a title to rename; arrows change the level; the eye hides or shows an entry';
+  @override
+  String get tocEditRestore => 'Restore';
+  @override
+  String get tocEditSave => 'Save';
+  @override
+  String get tocEditRename => 'Rename';
+  @override
+  String get tocEditLevelUp => 'Up a level';
+  @override
+  String get tocEditLevelDown => 'Down a level';
+  @override
+  String get tocEditHide => 'Hide';
+  @override
+  String get tocEditShow => 'Show';
+  @override
+  String get tocEditSaved => 'Contents saved';
+  @override
   String get tocToTop => 'Top';
   @override
   String get tocToCurrent => 'Current';
@@ -2115,6 +2136,8 @@ Contents: reading progress, booklists and settings for $books books; $notes note
 
   @override
   String get setLanguage => 'Language';
+  @override
+  String get setLanguageSystem => 'System';
 
   @override
   String get setLanguageHint =>

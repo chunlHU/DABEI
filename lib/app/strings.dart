@@ -336,6 +336,16 @@ abstract final class S {
   static String get tocAddBookmark => _t.tocAddBookmark;
   static String get tocRemoveBookmark => _t.tocRemoveBookmark;
   static String get tocDeleteBookmark => _t.tocDeleteBookmark;
+  static String get tocEdit => _t.tocEdit;
+  static String get tocEditHint => _t.tocEditHint;
+  static String get tocEditRestore => _t.tocEditRestore;
+  static String get tocEditSave => _t.tocEditSave;
+  static String get tocEditRename => _t.tocEditRename;
+  static String get tocEditLevelUp => _t.tocEditLevelUp;
+  static String get tocEditLevelDown => _t.tocEditLevelDown;
+  static String get tocEditHide => _t.tocEditHide;
+  static String get tocEditShow => _t.tocEditShow;
+  static String get tocEditSaved => _t.tocEditSaved;
   static String get tocToTop => _t.tocToTop;
   static String get tocToCurrent => _t.tocToCurrent;
   static String get tocToBottom => _t.tocToBottom;
@@ -718,6 +728,7 @@ abstract final class S {
   static String get catVisual => _t.catVisual;
   static String get catVisualSummary => _t.catVisualSummary;
   static String get setLanguage => _t.setLanguage;
+  static String get setLanguageSystem => _t.setLanguageSystem;
   static String get setLanguageHint => _t.setLanguageHint;
   static String get catLayout => _t.catLayout;
   static String get catLayoutSummary => _t.catLayoutSummary;

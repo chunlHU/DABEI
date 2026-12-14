@@ -165,6 +165,40 @@ class EpubSession implements SectionSource {
     return percentOf(section, offset) * _totalBytes - _spineStartBytes[s];
   }
 
+  /// 每章文件里锚点（id / name）的字节位置，打开目录时用到哪章读哪章
+  final _anchorBytes = <int, Map<String, int>>{};
+
+  static final _anchorAttr = RegExp(
+    r'''\s(?:id|name)\s*=\s*["']([^"']+)["']''',
+  );
+
+  /// 目录项在它那一章文件里大约第几个字节（单位和 [bytesInto] 一样；估算页码、判断读到哪一项用）。
+  ///
+  /// 有的书整本放在一个文件里，各章只是文件里的锚点；只按文件算的话每章都是这个文件的第一页。
+  /// [loaded] 是这一章转换好的内容（正在读的那章）：按转换后的位置算，和 [bytesInto] 同一把尺子；
+  /// 其他章不为了页码去转换，直接在原文件里找 `id="锚点"`。
+  double tocBytesInto(EpubTocEntry e, {ConvertedChapter? loaded}) {
+    final frag = e.fragment;
+    if (frag == null) return 0;
+    final size = max(1, book.spine[e.spine].size);
+    if (loaded != null && loaded.length > 0) {
+      final at = loaded.anchors[frag];
+      if (at != null) return (at / loaded.length).clamp(0.0, 1.0) * size;
+    }
+    final map = _anchorBytes[e.spine] ??= () {
+      final bytes = zip.read(book.spine[e.spine].path);
+      if (bytes == null) return const <String, int>{};
+      // 按字节找：latin1 一个字节对一个字符，位置就是字节数
+      final text = latin1.decode(bytes);
+      return {
+        for (final m in _anchorAttr.allMatches(text).toList().reversed)
+          m[1]!: m.start,
+      };
+    }();
+    final at = map[frag];
+    return at == null ? 0 : min(at, size).toDouble();
+  }
+
   List<EpubTocEntry>? _fullToc;
 
   /// 目录，加上书自带目录里漏掉的章：没有目录项指向的正文文件，第一个标题像章名

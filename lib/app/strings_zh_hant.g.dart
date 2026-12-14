@@ -865,6 +865,33 @@ class StringsZhHant extends StringsZhHans {
   String get tocDeleteBookmark => '刪除書籤';
 
   @override
+  String get tocEdit => '編輯目錄';
+
+  @override
+  String get tocEditHint => '點標題改名；左右箭頭調層級；眼睛圖示隱藏或顯示這一項';
+
+  @override
+  String get tocEditRestore => '恢復原始';
+
+  @override
+  String get tocEditSave => '儲存';
+
+  @override
+  String get tocEditLevelUp => '上一級';
+
+  @override
+  String get tocEditLevelDown => '下一級';
+
+  @override
+  String get tocEditHide => '隱藏';
+
+  @override
+  String get tocEditShow => '顯示';
+
+  @override
+  String get tocEditSaved => '目錄已儲存';
+
+  @override
   String get tocToTop => '頂部';
 
   @override
@@ -1931,6 +1958,9 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get setLanguage => '語言';
+
+  @override
+  String get setLanguageSystem => '跟隨系統';
 
   @override
   String get setLanguageHint => '介面上的文字；書的正文不翻譯';
