@@ -133,6 +133,29 @@ void main() {
       }
     }
 
+    // 存笔记要真的写文件、写库，耗时看机器：CI 的机器慢时固定等几轮不够，
+    // 所以一直等到 [done] 成立（最多 10 秒真实时间），没等到就照常往下走让断言报错。
+    Future<void> settleUntil(
+      WidgetTester tester,
+      FutureOr<bool> Function() done,
+    ) async {
+      final clock = Stopwatch()..start();
+      while (clock.elapsed < const Duration(seconds: 10)) {
+        await settle(tester, 1);
+        if (await tester.runAsync(() async => await done()) ?? false) break;
+      }
+      await tester.pumpAndSettle();
+    }
+
+    // 笔记先进库，截图随后才写出文件：等的时候两样都要看
+    bool hasImage(Note n) =>
+        File(app.paths.abs(NoteRepository.imagePathFor(n.id))).existsSync();
+
+    Future<List<Note>> liveNotes() async =>
+        (await app.db.select(app.db.notes).get())
+            .where((n) => n.deletedAt == null)
+            .toList();
+
     Future<void> open(
       WidgetTester tester,
       FakePdfEngine engine, {
@@ -684,7 +707,11 @@ void main() {
       expect(prefs().notesMode, PdfNotesMode.open);
       // 停笔一会儿自动存
       await tester.pump(PdfBoard.saveDelay);
-      await settle(tester, 10);
+      await settleUntil(
+        tester,
+        () async =>
+            (await liveNotes()).any((n) => n.anchor!.board && hasImage(n)),
+      );
 
       var notes = (await app.db.select(app.db.notes).get())
           .where((n) => n.deletedAt == null)
@@ -759,7 +786,10 @@ void main() {
       await tester.pumpAndSettle();
       // 停笔一会儿自动存
       await tester.pump(PdfBoard.saveDelay);
-      await settle(tester, 10);
+      await settleUntil(
+        tester,
+        () async => !(await liveNotes()).any((n) => n.anchor!.board),
+      );
       notes = (await app.db.select(app.db.notes).get())
           .where((n) => n.deletedAt == null)
           .toList();
@@ -880,15 +910,17 @@ void main() {
       await g.up();
       await tester.pumpAndSettle();
       await tester.tap(find.text(S.pdfExcerpt));
-      await settle(tester, 10);
-      await tester.pumpAndSettle();
+      await settleUntil(
+        tester,
+        () => find.text(S.noteExtractText).evaluate().isNotEmpty,
+      );
 
       expect(find.text(S.noteTranscript), findsOneWidget);
       await tester.tap(find.text(S.noteExtractText));
       await settle(tester);
       expect(find.text(line), findsOneWidget);
       await tester.tap(find.text(S.noteSave));
-      await settle(tester, 10);
+      await settleUntil(tester, () async => (await liveNotes()).any(hasImage));
 
       final note = (await app.db.select(app.db.notes).get()).single;
       final a = NoteAnchor.parse(note.locator)!;
@@ -939,14 +971,16 @@ void main() {
       await g.up();
       await tester.pumpAndSettle();
       await tester.tap(find.text(S.pdfExcerpt));
-      await settle(tester, 10);
-      await tester.pumpAndSettle();
+      await settleUntil(
+        tester,
+        () => find.text(S.noteExtractText).evaluate().isNotEmpty,
+      );
 
       await tester.tap(find.text(S.noteExtractText));
       await settle(tester);
       expect(find.text('框住的'), findsOneWidget);
       await tester.tap(find.text(S.noteSave));
-      await settle(tester, 10);
+      await settleUntil(tester, () async => (await liveNotes()).any(hasImage));
 
       final note = (await app.db.select(app.db.notes).get()).single;
       final a = NoteAnchor.parse(note.locator)!;
@@ -1003,7 +1037,7 @@ void main() {
       }
       await g.up();
       await tester.pump(const Duration(seconds: 1));
-      await settle(tester, 10);
+      await settleUntil(tester, () async => (await liveNotes()).any(hasImage));
 
       var notes = await app.db.select(app.db.notes).get();
       expect(notes.single.tags, contains('涂鸦'));
@@ -1021,7 +1055,7 @@ void main() {
       await e.moveTo(r.center + const Offset(42, 17));
       await e.up();
       await tester.pump(const Duration(seconds: 1));
-      await settle(tester, 10);
+      await settleUntil(tester, () async => (await liveNotes()).isEmpty);
       notes = await app.db.select(app.db.notes).get();
       expect(notes.where((n) => n.deletedAt == null), isEmpty);
       await app.unmount(tester);
