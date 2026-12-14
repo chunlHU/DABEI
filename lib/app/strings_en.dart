@@ -3186,6 +3186,20 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String transcribeFailed(String error) => 'Transcription failed: $error';
 
   @override
+  String get aiChatConsentTitle => 'Send this to the AI?';
+
+  @override
+  String aiChatConsentBook(String provider) =>
+      'To answer questions about this book, its title, author, table of contents and passages of its text (up to about 20,000 characters) are sent to $provider, which you configured, together with your question and the last few messages. Nothing is sent until you ask. How $provider stores and uses this is governed by its own privacy policy. Once you agree, you will not be asked again for this provider.';
+
+  @override
+  String aiChatConsentShelf(String provider) =>
+      'To answer, the study assistant sends the titles, authors, tags, reading progress and time, and reading lists on your shelf, plus your notes (turn off "Include full notes" in Settings → AI assistant to leave them out), to $provider, which you configured, together with your question and the last few messages. Nothing is sent until you ask. How $provider stores and uses this is governed by its own privacy policy. Once you agree, you will not be asked again for this provider.';
+
+  @override
+  String get aiChatConsentOk => 'Agree and send';
+
+  @override
   String get transcribeUploadTitle => 'Send this image to AI?';
 
   @override

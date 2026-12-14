@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:dabeidushu/app/strings.dart';
 import 'package:dabeidushu/app/tablet.dart';
 import 'package:dabeidushu/data/app_paths.dart';
+import 'package:dabeidushu/data/book_repository.dart';
 import 'package:dabeidushu/data/providers.dart';
 import 'package:dabeidushu/data/resource_kind.dart';
 import 'package:dabeidushu/features/ai/ai_chat_sheet.dart';
@@ -30,9 +31,14 @@ void main() {
   late TestApp app;
   late FakeAiLog log;
 
-  setUp(() {
+  // 发送前的同意（见下面单独的测试）：其他测试默认已经同意过这两家
+  const agreedBoth = 'api.deepseek.com\napi.moonshot.cn';
+  setUp(() async {
     app = TestApp();
     log = FakeAiLog();
+    final repo = BookRepository(app.db, app.paths);
+    await repo.setSetting(aiChatConsentBookKey, agreedBoth);
+    await repo.setSetting(aiChatConsentShelfKey, agreedBoth);
   });
   tearDown(() async {
     AiChatPanel.debugClient = null;
@@ -285,6 +291,99 @@ void main() {
     expect(u.estimated, isTrue);
     expect(u.input, greaterThan(0));
     expect(u.output, greaterThan(0));
+  });
+
+  testWidgets('第一次发给某个服务商前先问：不同意什么都不发、问题和引用留着；同意后记住，换服务商再问；书和书房分开问', (
+    tester,
+  ) async {
+    final repo = BookRepository(app.db, app.paths);
+    await repo.deleteSetting(aiChatConsentBookKey);
+    await repo.deleteSetting(aiChatConsentShelfKey);
+    const kimi = AiConfig(
+      id: 'm2',
+      preset: 'kimi',
+      baseUrl: 'https://api.moonshot.cn/v1',
+      model: 'moonshot-v1-32k',
+      apiKey: 'sk-kimi',
+    );
+    configure(const AiSettings(models: [fakeAiConfig, kimi], defaultId: 'm1'));
+    AiChatPanel.debugClient = (c) => FakeAiClient(c, log);
+    await pumpChat(tester, request(), quote: '一段引用');
+
+    Future<void> ask(String q) async {
+      await tester.enterText(find.byType(TextField), q);
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pumpAndSettle();
+    }
+
+    // 不同意：没发，问题和引用都还在
+    await ask('第一个问题');
+    expect(find.text(S.aiChatConsentTitle), findsOneWidget);
+    expect(
+      find.textContaining('api.deepseek.com'),
+      findsOneWidget,
+      reason: '说清楚发给谁',
+    );
+    expect(find.textContaining(S.aiIncludeNotes), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(log.systems, isEmpty);
+    expect(find.text('第一个问题'), findsOneWidget);
+    expect(find.text('一段引用'), findsOneWidget);
+    expect(AiChatStore(app.paths).load(AiChatStore.shelfScope), isEmpty);
+
+    // 同意：发出去，记下这家
+    await ask('第一个问题');
+    await tester.tap(find.text(S.aiChatConsentOk));
+    await tester.pumpAndSettle();
+    expect(log.messages.single.last.content, '「一段引用」\n第一个问题');
+    expect(await repo.getSetting(aiChatConsentShelfKey), 'api.deepseek.com');
+
+    // 同一家不再问
+    await ask('第二个问题');
+    expect(find.text(S.aiChatConsentTitle), findsNothing);
+    expect(log.messages, hasLength(2));
+
+    // 换了服务商再问；同意后两家都记着
+    await tester.tap(find.text('deepseek-chat'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('moonshot-v1-32k').last);
+    await tester.pumpAndSettle();
+    await ask('第三个问题');
+    expect(find.textContaining('api.moonshot.cn'), findsOneWidget);
+    await tester.tap(find.text(S.aiChatConsentOk));
+    await tester.pumpAndSettle();
+    expect(log.messages, hasLength(3));
+    expect(
+      await repo.getSetting(aiChatConsentShelfKey),
+      'api.deepseek.com\napi.moonshot.cn',
+    );
+    // 书的问答还没同意过：书房助手的同意不算数
+    expect(await repo.getSetting(aiChatConsentBookKey), isNull);
+  });
+
+  testWidgets('书的问答单独问一次，说明里写的是书的内容', (tester) async {
+    await BookRepository(app.db, app.paths).deleteSetting(aiChatConsentBookKey);
+    configure();
+    AiChatPanel.debugClient = (c) => FakeAiClient(c, log);
+    await pumpChat(
+      tester,
+      AiChatRequest(
+        scope: AiChatStore.bookScope('b1'),
+        title: '问这本书',
+        emptyHint: '',
+        quick: const ['讲了什么'],
+        quickPrompts: const ['这本书讲了什么'],
+        system: (q) async => '书：$q',
+        bookId: 'b1',
+      ),
+    );
+    await tester.tap(find.text('讲了什么'));
+    await tester.pumpAndSettle();
+    expect(find.text(S.aiChatConsentBook('api.deepseek.com')), findsOneWidget);
+    await tester.tap(find.text(S.aiChatConsentOk));
+    await tester.pumpAndSettle();
+    expect(log.systems.single, '书：这本书讲了什么');
   });
 
   testWidgets('选中文字问 AI：引用放在输入框上面，随下一个问题一起发出，发完清掉；可以不带', (tester) async {

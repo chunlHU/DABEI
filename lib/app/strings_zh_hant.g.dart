@@ -2747,6 +2747,20 @@ class StringsZhHant extends StringsZhHans {
       'AI 謄寫會把摘錄的圖片發給你配置的 $provider，由它識別文字。只在你點按鈕時傳送，同意一次以後不再詢問。';
 
   @override
+  String get aiChatConsentTitle => '把內容發給 AI？';
+
+  @override
+  String aiChatConsentBook(String provider) =>
+      '問這本書時，會把書名、作者、目錄和這本書的正文片段（最多約兩萬字），連同你的問題和最近幾輪對話，發給你配置的 $provider，由它回答。只在你提問時傳送；它怎樣儲存和使用這些內容，以它自己的隱私政策為準。同意一次以後，向它提問不再詢問。';
+
+  @override
+  String aiChatConsentShelf(String provider) =>
+      '書房助手會把書架上的書名、作者、標籤、閱讀進度和時長、書單，以及你的筆記（可以在 設定 → AI 助手 裡關掉"問答時附帶筆記全文"），連同你的問題和最近幾輪對話，發給你配置的 $provider，由它回答。只在你提問時傳送；它怎樣儲存和使用這些內容，以它自己的隱私政策為準。同意一次以後，向它提問不再詢問。';
+
+  @override
+  String get aiChatConsentOk => '同意並且傳送';
+
+  @override
   String get citeTitle => '文獻資訊';
 
   @override

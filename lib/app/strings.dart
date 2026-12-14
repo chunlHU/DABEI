@@ -1057,6 +1057,12 @@ abstract final class S {
   static String get transcribeUploadTitle => _t.transcribeUploadTitle;
   static String transcribeUploadBody(String provider) =>
       _t.transcribeUploadBody(provider);
+  static String get aiChatConsentTitle => _t.aiChatConsentTitle;
+  static String aiChatConsentBook(String provider) =>
+      _t.aiChatConsentBook(provider);
+  static String aiChatConsentShelf(String provider) =>
+      _t.aiChatConsentShelf(provider);
+  static String get aiChatConsentOk => _t.aiChatConsentOk;
   static String get citeTitle => _t.citeTitle;
   static String get citeAdd => _t.citeAdd;
   static String get citeEdit => _t.citeEdit;

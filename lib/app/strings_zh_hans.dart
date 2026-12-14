@@ -1216,6 +1216,12 @@ class StringsZhHans {
   String get transcribeUploadTitle => '把这张图片发给 AI？';
   String transcribeUploadBody(String provider) =>
       'AI 誊写会把摘录的图片发给你配置的 $provider，由它识别文字。只在你点按钮时发送，同意一次以后不再询问。';
+  String get aiChatConsentTitle => '把内容发给 AI？';
+  String aiChatConsentBook(String provider) =>
+      '问这本书时，会把书名、作者、目录和这本书的正文片段（最多约两万字），连同你的问题和最近几轮对话，发给你配置的 $provider，由它回答。只在你提问时发送；它怎样保存和使用这些内容，以它自己的隐私政策为准。同意一次以后，向它提问不再询问。';
+  String aiChatConsentShelf(String provider) =>
+      '书房助手会把书架上的书名、作者、标签、阅读进度和时长、书单，以及你的笔记（可以在 设置 → AI 助手 里关掉"问答时附带笔记全文"），连同你的问题和最近几轮对话，发给你配置的 $provider，由它回答。只在你提问时发送；它怎样保存和使用这些内容，以它自己的隐私政策为准。同意一次以后，向它提问不再询问。';
+  String get aiChatConsentOk => '同意并且发送';
   String get citeTitle => '文献信息';
   String get citeAdd => '添加文献信息';
   String get citeEdit => '文献信息';

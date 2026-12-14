@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:dabeidushu/app/logo.dart';
@@ -17,7 +18,7 @@ import 'package:material_ui/material_ui.dart';
 /// - `mipmap-*/ic_launcher_monochrome.png`：安卓 13 主题图标（系统按壁纸上色）
 /// - `drawable-nodpi/splash_logo.png`：安卓 12 以前启动页中间的标志
 ///
-/// iOS：`AppIcon.appiconset` 全部尺寸（不透明，系统自己切圆角）、启动页标志 `LaunchImage`。
+/// iOS：`AppIcon.appiconset` 全部尺寸（不透明、不带透明通道，系统自己切圆角）、启动页标志 `LaunchImage`。
 ///
 /// 另外在 `build/brand/` 输出几张大图（标志、应用图标、深色底、官网用的小图标），给官网和宣传用。
 const _res = 'android/app/src/main/res';
@@ -31,15 +32,70 @@ const _densities = {
   'xxxhdpi': 4.0,
 };
 
-Future<void> _png(String path, int px, CustomPainter painter) async {
+Future<void> _png(
+  String path,
+  int px,
+  CustomPainter painter, {
+  bool opaque = false,
+}) async {
   final rec = ui.PictureRecorder();
   final c = Canvas(rec);
   painter.paint(c, Size.square(px.toDouble()));
   final img = await rec.endRecording().toImage(px, px);
-  final data = await img.toByteData(format: ui.ImageByteFormat.png);
+  final Uint8List bytes;
+  if (opaque) {
+    final raw = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
+    bytes = _rgbPng(raw!.buffer.asUint8List(), px, px);
+  } else {
+    final data = await img.toByteData(format: ui.ImageByteFormat.png);
+    bytes = data!.buffer.asUint8List();
+  }
   File(path)
     ..parent.createSync(recursive: true)
-    ..writeAsBytesSync(data!.buffer.asUint8List());
+    ..writeAsBytesSync(bytes);
+}
+
+/// 不带透明通道的 PNG（RGB）。Flutter 编出来的 PNG 总是 RGBA，
+/// 而 App Store 拒收带透明通道的 1024 图标（哪怕每个像素都不透明），所以 iOS 图标自己编码。
+Uint8List _rgbPng(Uint8List rgba, int width, int height) {
+  final rows = BytesBuilder();
+  for (var y = 0; y < height; y++) {
+    rows.addByte(0); // 每行的过滤方式：不过滤
+    for (var x = 0; x < width; x++) {
+      final i = (y * width + x) * 4;
+      rows.add([rgba[i], rgba[i + 1], rgba[i + 2]]);
+    }
+  }
+  final header = ByteData(13)
+    ..setUint32(0, width)
+    ..setUint32(4, height)
+    ..setUint8(8, 8) // 每个通道 8 位
+    ..setUint8(9, 2); // 颜色类型 2：RGB
+  final out = BytesBuilder()
+    ..add([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+  void chunk(String type, List<int> data) {
+    final body = [...type.codeUnits, ...data];
+    out
+      ..add((ByteData(4)..setUint32(0, data.length)).buffer.asUint8List())
+      ..add(body)
+      ..add((ByteData(4)..setUint32(0, _crc32(body))).buffer.asUint8List());
+  }
+
+  chunk('IHDR', header.buffer.asUint8List());
+  chunk('IDAT', ZLibCodec(level: 9).encode(rows.takeBytes()));
+  chunk('IEND', const []);
+  return out.takeBytes();
+}
+
+int _crc32(List<int> data) {
+  var crc = 0xFFFFFFFF;
+  for (final b in data) {
+    crc ^= b;
+    for (var k = 0; k < 8; k++) {
+      crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB88320 : crc >> 1;
+    }
+  }
+  return crc ^ 0xFFFFFFFF;
 }
 
 /// 圆角方块图标（四周留 [inset] 比例的透明边）：安卓老图标、预览图
@@ -127,7 +183,12 @@ void main() {
       'Icon-App-1024x1024@1x.png': 1024,
     };
     for (final MapEntry(key: name, value: px) in iosIcons.entries) {
-      await _png('$_ios/AppIcon.appiconset/$name', px, const _Square());
+      await _png(
+        '$_ios/AppIcon.appiconset/$name',
+        px,
+        const _Square(),
+        opaque: true,
+      );
     }
     // 启动页中间的标志：96pt
     for (final (suffix, k) in [('', 1), ('@2x', 2), ('@3x', 3)]) {
