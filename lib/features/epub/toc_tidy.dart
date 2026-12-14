@@ -10,14 +10,14 @@ typedef TidyTocEntry = ({String title, int level, bool hidden});
 /// - 书名那一层：第一层里只有一项下面挂着章节、而且它就是书名（[bookTitle]）时，这一层不显示，
 ///   下面的章节往上提一级——"白鹿原 > 第一章…第三十四章"直接列章。
 /// - 层级：目录有好几层、而且第一层是卷（第一层写着"第一卷""上卷"，或者第二层是"第一章"这样的章）时，
-///   第一层是卷、第二层是章；至少两项下面的章各自从 1 开始编号（合集里的一本本书）时也是这样；
-///   否则第一层就是章，更深的是小节。
+///   第一层是卷、第二层是章；否则第一层就是章，更深的是小节。
 ///   整本目录只有一层、但里面有"第一卷"这样的条目时，按卷 / 章重新分级。
 /// - 序号：正文里（封面、版权、简介、序、后记、附录这些不算）的章没有序号时，按顺序补上"第N章"；
 ///   已经有序号的按 TXT 的规则写全（"卷一 名称" → "第一卷 名称"）。
 ///   正文里大部分条目本来就有序号时不补（混着补会和原来的序号对不上）。
-///   卷不补序号：没有序号的第一层多半是合集里的一本本书（"三体Ⅱ 黑暗森林""达尔文传"），
-///   补成"第一卷"反而错；每一卷的章都从 1 开始编号时（合集），补章号也每卷从头数。
+///   卷不补序号：没有序号的第一层多半是合集里的一本本书（"三体Ⅱ 黑暗森林""达尔文传"），补成"第一卷"反而错。
+/// - 合集（至少两项下面的章各自从 1 开始编号，第一层又不是"第一卷""上部"这样的卷）：
+///   第一层是书名、第二层是章，标题全部照原样，不写全也不补序号（"1.疯狂年代"不改成"第1章 疯狂年代"）。
 List<TidyTocEntry> tidyEpubToc(List<EpubTocEntry> toc, {String? bookTitle}) {
   if (toc.isEmpty) return const [];
   final tidy = _tidy(toc);
@@ -114,9 +114,15 @@ List<TidyTocEntry> _tidy(List<EpubTocEntry> toc) {
         if (matchTitle(e.title)?.number == 1) restarts++;
       }
     }
+    // 第一层是一本本书（不是"第一卷""上部"）：标题照原样，不写全序号、不补序号
+    if (restarts >= 2 && !top.any((e) => isVolume(e.title))) {
+      return [
+        for (final e in toc)
+          (title: e.title.trim(), level: e.level - minLevel + 1, hidden: false),
+      ];
+    }
     final volumes =
         top.any((e) => isVolume(e.title)) ||
-        restarts >= 2 ||
         second.where((e) => isChapter(e.title)).length * 2 >= second.length &&
             second.isNotEmpty;
     for (final e in toc) {
@@ -138,7 +144,7 @@ List<TidyTocEntry> _tidy(List<EpubTocEntry> toc) {
   ];
   final bare = chapters.where((t) => !titleHasNumber(t)).length;
   final needs = chapters.isNotEmpty && bare * 10 >= chapters.length * 6;
-  // 合集：至少两卷里第一个带序号的章是 1（每本书各自编号），补章号时每卷从头数
+  // 每卷的章各自从 1 编号（"第一部 / 第一章…""第二部 / 第一章…"）：补章号时每卷从头数
   var restarts = 0;
   var inVolume = false, seen = false;
   for (var i = 0; i < toc.length; i++) {
@@ -171,7 +177,7 @@ List<TidyTocEntry> _tidy(List<EpubTocEntry> toc) {
         title = '第${_cn(n)}章 $raw';
       }
     }
-    // 新的一卷：章的计数不清零（大多数书跨卷连续编号），合集除外
+    // 新的一卷：章的计数不清零（大多数书跨卷连续编号），每卷各自编号的除外
     out.add((title: title, level: lv, hidden: false));
   }
   return out;

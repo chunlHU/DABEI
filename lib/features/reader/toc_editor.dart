@@ -1,11 +1,11 @@
 import 'dart:convert';
-import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../bookshelf/shelf_sheets.dart' show askName;
+import 'reader_chrome.dart';
 
 /// 目录里一项改过以后的样子：显示的标题、层级（1 起）、藏不藏。
 @immutable
@@ -99,6 +99,7 @@ class TocEdit {
 }
 
 /// 目录编辑：在目录面板里原地换成这一页（同样高）。改名、调层级、隐藏 / 显示；"恢复原始"回到自动整理的样子。
+/// 和目录列表一样画分级的竖线、小圆点，顶上也能"显示到第几级"。
 /// 不能增删、挪动条目，跳转位置不变。点"保存"才算数。
 class TocEditor extends StatefulWidget {
   const TocEditor({
@@ -125,8 +126,10 @@ class TocEditor extends StatefulWidget {
 class _TocEditorState extends State<TocEditor> {
   late List<TocEditRow> _rows = List.of(widget.rows);
 
+  /// "显示到第几级"（null：全部展开）。层级改了以后按新的层级重新折
+  int? _shown;
+
   static const _itemExtent = 46.0;
-  static const _indent = 18.0;
 
   bool get _dirty => !_same(_rows, widget.rows);
 
@@ -155,12 +158,16 @@ class _TocEditorState extends State<TocEditor> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final minLevel = _rows.isEmpty ? 1 : _rows.map((r) => r.level).reduce(min);
+    // 和目录列表一样的分级、竖线和小圆点；藏起来的项也在里面（灰着、划掉），方便再显示出来
+    final tree = TocTree([for (final r in _rows) r.level]);
+    final collapsed = _shown == null ? <int>{} : tree.collapsedAt(_shown!);
+    final visible = tree.visible(collapsed);
+    final guides = tree.guides(visible);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 8, 0),
+          padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
           child: Row(
             children: [
               Expanded(
@@ -190,66 +197,86 @@ class _TocEditorState extends State<TocEditor> {
             style: TextStyle(fontSize: 12, color: p.inkSoft),
           ),
         ),
+        if (tree.depths > 1)
+          TocLevelChips(
+            depths: tree.depths,
+            selected: (n) => _shown == n,
+            onSelected: (n) => setState(() => _shown = n),
+          ),
         Expanded(
           child: ListView.builder(
-            itemCount: _rows.length,
+            itemCount: visible.length,
             itemExtent: _itemExtent,
-            itemBuilder: (context, i) {
+            itemBuilder: (context, k) {
+              final i = visible[k];
               final r = _rows[i];
-              final depth = min(r.level - minLevel, 4);
-              return Row(
-                children: [
-                  SizedBox(width: 16 + _indent * depth),
-                  Expanded(
-                    child: InkWell(
-                      onTap: () => _rename(i),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          r.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: r.hidden ? p.inkFaint : p.ink,
-                            decoration: r.hidden
-                                ? TextDecoration.lineThrough
-                                : null,
+              final depth = tree.depth[i];
+              return CustomPaint(
+                painter: TocGuides(
+                  dotX: tocDotX(depth),
+                  lineXs: {
+                    for (final e in guides[k].entries) tocDotX(e.key): e.value,
+                  },
+                  down: tree.hasChildren[i] && !collapsed.contains(i),
+                  dot: r.hidden ? p.hairline : p.inkSoft,
+                  line: p.hairline,
+                ),
+                child: Padding(
+                  padding: EdgeInsets.only(left: tocDotX(depth) + 14),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: InkWell(
+                          onTap: () => _rename(i),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              r.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: r.hidden ? p.inkFaint : p.ink,
+                                decoration: r.hidden
+                                    ? TextDecoration.lineThrough
+                                    : null,
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                      IconButton(
+                        tooltip: S.tocEditLevelUp,
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.chevron_left_rounded),
+                        onPressed: r.level <= 1
+                            ? null
+                            : () => _set(i, r.copyWith(level: r.level - 1)),
+                      ),
+                      IconButton(
+                        tooltip: S.tocEditLevelDown,
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.chevron_right_rounded),
+                        onPressed: r.level >= TocEdit.maxLevel
+                            ? null
+                            : () => _set(i, r.copyWith(level: r.level + 1)),
+                      ),
+                      IconButton(
+                        tooltip: r.hidden ? S.tocEditShow : S.tocEditHide,
+                        visualDensity: VisualDensity.compact,
+                        icon: Icon(
+                          r.hidden
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                          size: 20,
+                          color: r.hidden ? p.inkFaint : p.inkSoft,
+                        ),
+                        onPressed: () => _set(i, r.copyWith(hidden: !r.hidden)),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
                   ),
-                  IconButton(
-                    tooltip: S.tocEditLevelUp,
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.chevron_left_rounded),
-                    onPressed: r.level <= 1
-                        ? null
-                        : () => _set(i, r.copyWith(level: r.level - 1)),
-                  ),
-                  IconButton(
-                    tooltip: S.tocEditLevelDown,
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.chevron_right_rounded),
-                    onPressed: r.level >= TocEdit.maxLevel
-                        ? null
-                        : () => _set(i, r.copyWith(level: r.level + 1)),
-                  ),
-                  IconButton(
-                    tooltip: r.hidden ? S.tocEditShow : S.tocEditHide,
-                    visualDensity: VisualDensity.compact,
-                    icon: Icon(
-                      r.hidden
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
-                      size: 20,
-                      color: r.hidden ? p.inkFaint : p.inkSoft,
-                    ),
-                    onPressed: () => _set(i, r.copyWith(hidden: !r.hidden)),
-                  ),
-                  const SizedBox(width: 6),
-                ],
+                ),
               );
             },
           ),

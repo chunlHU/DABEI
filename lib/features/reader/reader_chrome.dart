@@ -667,9 +667,7 @@ class _TocListState<T> extends State<TocList<T>> {
     return y;
   }
 
-  /// 每深一层缩进多少；第 d 层的小圆点在 [_dotX]
-  static const _indent = 18.0;
-  static double _dotX(int depth) => 22.0 + _indent * min(depth, 4);
+  static double _dotX(int depth) => tocDotX(depth);
 
   int get _current => widget.items.isEmpty
       ? -1
@@ -781,78 +779,33 @@ class _TocListState<T> extends State<TocList<T>> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          // 有编辑按钮时按钮自己有留白，上下边距收一点，这一行和原来一样高
+          padding: widget.onEdit == null
+              ? const EdgeInsets.fromLTRB(16, 16, 16, 8)
+              : const EdgeInsets.fromLTRB(16, 8, 8, 0),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
             children: [
-              Text(
-                '${S.readerToc}（${items.where((e) => e.level >= 2).length}）',
-                style: Theme.of(context).textTheme.titleMedium,
+              Expanded(
+                child: Text(
+                  '${S.readerToc}（${items.where((e) => e.level >= 2).length}）',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
               ),
+              if (widget.onEdit case final edit?)
+                IconButton(
+                  tooltip: S.tocEdit,
+                  icon: Icon(Icons.edit_outlined, size: 20, color: p.inkSoft),
+                  onPressed: edit,
+                ),
             ],
           ),
         ),
         if (here != null) TocHereBar(here: here, onChanged: _bookmarksChanged),
-        if (_tree.depths > 1 || widget.onEdit != null)
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _tree.depths > 1
-                      ? SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
-                          child: Row(
-                            children: [
-                              Text(
-                                S.tocShowTo,
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  color: p.inkSoft,
-                                ),
-                              ),
-                              for (final n in [
-                                for (var d = 1; d < _tree.depths; d++) d,
-                                null,
-                              ])
-                                Padding(
-                                  padding: const EdgeInsets.only(left: 6),
-                                  child: ChoiceChip(
-                                    label: Text(
-                                      n == null
-                                          ? S.tocAllLevels
-                                          : S.tocLevel(n),
-                                    ),
-                                    selected:
-                                        _shown == n &&
-                                        (n != null || _collapsed.isEmpty),
-                                    visualDensity: VisualDensity.compact,
-                                    onSelected: (_) =>
-                                        setState(() => _showTo(n)),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        )
-                      : const SizedBox.shrink(),
-                ),
-                if (widget.onEdit case final edit?)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: IconButton(
-                      tooltip: S.tocEdit,
-                      icon: Icon(
-                        Icons.edit_outlined,
-                        size: 20,
-                        color: p.inkSoft,
-                      ),
-                      onPressed: edit,
-                    ),
-                  ),
-              ],
-            ),
+        if (_tree.depths > 1)
+          TocLevelChips(
+            depths: _tree.depths,
+            selected: (n) => _shown == n && (n != null || _collapsed.isEmpty),
+            onSelected: (n) => setState(() => _showTo(n)),
           ),
         Expanded(
           child: Stack(
@@ -880,7 +833,7 @@ class _TocListState<T> extends State<TocList<T>> {
                     child: InkWell(
                       onTap: () => Navigator.pop(context, item.target),
                       child: CustomPaint(
-                        painter: _TocGuides(
+                        painter: TocGuides(
                           dotX: _dotX(depth),
                           lineXs: {
                             for (final e in g.entries) _dotX(e.key): e.value,
@@ -980,7 +933,7 @@ class _TocListState<T> extends State<TocList<T>> {
       child: InkWell(
         onTap: () => Navigator.pop(context, b),
         child: CustomPaint(
-          painter: _TocGuides(
+          painter: TocGuides(
             dotX: x,
             lineXs: item < 0
                 ? const {}
@@ -1202,8 +1155,51 @@ class _JumpPill extends StatelessWidget {
 }
 
 /// 目录一行前面的小圆点和竖线：[lineXs] 是各个上一级的竖线位置（值为 true 时这一支到这一行为止，只画上半截多一点）
-class _TocGuides extends CustomPainter {
-  _TocGuides({
+/// 目录里第 [depth] 层的小圆点离左边多远（每深一层缩进 18，最多缩 4 层）；目录列表和编辑页共用
+double tocDotX(int depth) => 22.0 + 18.0 * min(depth, 4);
+
+/// "显示到 1 级 · 2 级 · … · 全部"那一行；目录列表和编辑页共用。[selected] 的 null 是"全部"。
+class TocLevelChips extends StatelessWidget {
+  const TocLevelChips({
+    super.key,
+    required this.depths,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  /// 目录一共几层（至少 2 层才有这一行）
+  final int depths;
+  final bool Function(int? n) selected;
+  final void Function(int? n) onSelected;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+    child: Row(
+      children: [
+        Text(
+          S.tocShowTo,
+          style: TextStyle(fontSize: 12.5, color: context.palette.inkSoft),
+        ),
+        for (final n in [for (var d = 1; d < depths; d++) d, null])
+          Padding(
+            padding: const EdgeInsets.only(left: 6),
+            child: ChoiceChip(
+              label: Text(n == null ? S.tocAllLevels : S.tocLevel(n)),
+              selected: selected(n),
+              visualDensity: VisualDensity.compact,
+              onSelected: (_) => onSelected(n),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+/// 目录一行左边的小圆点和竖线（上一级的竖线、展开时从圆点往下接的线）、当前项的底色。
+class TocGuides extends CustomPainter {
+  TocGuides({
     required this.dotX,
     required this.lineXs,
     required this.down,
@@ -1254,7 +1250,7 @@ class _TocGuides extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_TocGuides old) =>
+  bool shouldRepaint(TocGuides old) =>
       old.dotX != dotX ||
       old.down != down ||
       old.dot != dot ||

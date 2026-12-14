@@ -1,4 +1,5 @@
 import 'package:dabeidushu/app/strings.dart';
+import 'package:dabeidushu/features/reader/reader_chrome.dart';
 import 'package:dabeidushu/features/reader/toc_editor.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -89,5 +90,21 @@ void main() {
     await tester.tap(find.text(S.cancel));
     expect(cancelled, isTrue);
     expect(saved, isNull);
+  });
+
+  testWidgets('编辑页也有"显示到"和分级竖线：点"1 级"折起小节，层级改了跟着重新折', (tester) async {
+    await tester.pumpWidget(editor(onSave: (_) {}));
+    expect(find.text(S.tocShowTo), findsOneWidget);
+    expect(
+      find.byWidgetPredicate((w) => w is CustomPaint && w.painter is TocGuides),
+      findsNWidgets(3),
+    );
+    await tester.tap(find.text(S.tocLevel(1)));
+    await tester.pumpAndSettle();
+    expect(find.text('一'), findsNothing);
+    expect(find.text('第一章'), findsOneWidget);
+    await tester.tap(find.text(S.tocAllLevels));
+    await tester.pumpAndSettle();
+    expect(find.text('一'), findsOneWidget);
   });
 }

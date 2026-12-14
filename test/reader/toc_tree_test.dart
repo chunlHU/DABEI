@@ -266,7 +266,7 @@ void main() {
     expect(paint.evaluate().any((e) => (e.size?.height ?? 0) == 36), isTrue);
   });
 
-  testWidgets('有编辑按钮时"显示到"那一行右边是它，点了回调', (tester) async {
+  testWidgets('编辑按钮在"目录"那一行右边；只有一层时不为它多占一行', (tester) async {
     var edits = 0;
     await tester.pumpWidget(
       MaterialApp(
