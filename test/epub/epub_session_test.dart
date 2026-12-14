@@ -10,6 +10,7 @@ import 'package:dabeidushu/features/epub/zip_reader.dart';
 import 'package:dabeidushu/features/reader/render/content.dart';
 import 'package:dabeidushu/features/reader/render/layout.dart';
 import 'package:dabeidushu/features/reader/render/pager.dart';
+import 'package:dabeidushu/features/reader/toc_pages.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -352,5 +353,50 @@ void main() {
       expect(plain.paragraphs.where((p) => p.decor != null), isEmpty);
       expect(plain.pages.length, layout.pages.length);
     });
+  });
+
+  test('整本书放在一个文件里：目录项按锚点在文件里的位置估页码，不都停在文件第一页', () async {
+    final para = '<p>${'白鹿原上的麦子黄了。' * 40}</p>' * 30;
+    final s = await _openBytes(
+      buildEpub(
+        chapters: {
+          'cover.xhtml': '<p>封面</p>',
+          'all.xhtml':
+              '<h2 id="b1">第一章</h2>$para'
+              '<h2 id="b2">第二章</h2>$para'
+              '<h2 id="b3">第三章</h2>$para',
+        },
+        toc: [
+          ('封面', 'text/cover.xhtml'),
+          ('第一章', 'text/all.xhtml#b1'),
+          ('第二章', 'text/all.xhtml#b2'),
+          ('第三章', 'text/all.xhtml#b3'),
+        ],
+      ),
+    );
+    final toc = s.book.toc;
+    final raw = [for (final e in toc) s.tocBytesInto(e)];
+    expect(raw[0], 0, reason: '没有锚点：文件开头');
+    expect(raw[1], lessThan(raw[2]));
+    expect(raw[2], lessThan(raw[3]));
+    final size = s.book.spine[1].size;
+    expect(raw[2] / size, closeTo(1 / 3, 0.05));
+    expect(raw[3] / size, closeTo(2 / 3, 0.05));
+
+    // 正在读的这章已经转换好：按转换后的位置算（和阅读位置用同一把尺子），和原文件里的差不多
+    final loaded = await s.chapter(1);
+    for (var i = 1; i < toc.length; i++) {
+      expect(
+        s.tocBytesInto(toc[i], loaded: loaded) / size,
+        closeTo(raw[i] / size, 0.05),
+      );
+    }
+
+    final est = PageEstimate([for (final e in s.book.spine) e.size], 2000);
+    final pages = [
+      for (var i = 0; i < toc.length; i++) est.pageAt(toc[i].spine, raw[i]),
+    ];
+    expect(pages[1], lessThan(pages[2]));
+    expect(pages[2], lessThan(pages[3]));
   });
 }

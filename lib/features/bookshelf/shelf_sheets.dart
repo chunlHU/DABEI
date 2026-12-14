@@ -455,7 +455,7 @@ class _BooklistSheet extends ConsumerWidget {
   }
 }
 
-/// 问一个名字（新建 / 改名书单、自定义类别）。
+/// 问一个名字（新建 / 改名书单、自定义类别、改目录里的标题）。
 ///
 /// 输入框的控制器由对话框自己管：对话框关上的动画还在用它，不能在 showDialog 返回后马上释放
 /// （之前这样做，新建书单时会报"TextEditingController was used after being disposed"）。
@@ -464,6 +464,7 @@ Future<String?> askName(
   String title, {
   String initial = '',
   String? hint,
+  int maxLength = 30,
 }) async {
   final name = await showDialog<String>(
     context: context,
@@ -471,6 +472,7 @@ Future<String?> askName(
       title: title,
       initial: initial,
       hint: hint ?? S.booklistName,
+      maxLength: maxLength,
     ),
   );
   final t = name?.trim();
@@ -482,11 +484,13 @@ class _NameDialog extends StatefulWidget {
     required this.title,
     required this.initial,
     required this.hint,
+    required this.maxLength,
   });
 
   final String title;
   final String initial;
   final String hint;
+  final int maxLength;
 
   @override
   State<_NameDialog> createState() => _NameDialogState();
@@ -507,7 +511,7 @@ class _NameDialogState extends State<_NameDialog> {
     content: TextField(
       controller: _c,
       autofocus: true,
-      maxLength: 30,
+      maxLength: widget.maxLength,
       decoration: InputDecoration(hintText: widget.hint),
       onSubmitted: (v) => Navigator.pop(context, v),
     ),

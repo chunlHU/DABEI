@@ -346,6 +346,16 @@ class StringsZhHans {
   String get tocAddBookmark => '添加书签';
   String get tocRemoveBookmark => '移除书签';
   String get tocDeleteBookmark => '删除书签';
+  String get tocEdit => '编辑目录';
+  String get tocEditHint => '点标题改名；左右箭头调层级；眼睛图标隐藏或显示这一项';
+  String get tocEditRestore => '恢复原始';
+  String get tocEditSave => '保存';
+  String get tocEditRename => '改名';
+  String get tocEditLevelUp => '上一级';
+  String get tocEditLevelDown => '下一级';
+  String get tocEditHide => '隐藏';
+  String get tocEditShow => '显示';
+  String get tocEditSaved => '目录已保存';
   String get tocToTop => '顶部';
   String get tocToCurrent => '当前';
   String get tocToBottom => '底部';

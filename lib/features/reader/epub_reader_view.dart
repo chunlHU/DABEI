@@ -27,6 +27,7 @@ import 'reader_listen.dart';
 import 'reader_settings_sheet.dart';
 import 'render/content.dart';
 import 'render/pager.dart';
+import 'toc_editor.dart';
 import 'toc_pages.dart';
 
 /// EPUB 阅读页：和 TXT 一样用 Flutter 原生排版，翻页交给 [PageTurnView]。
@@ -299,7 +300,15 @@ class _EpubReaderViewState extends ConsumerState<EpubReaderView>
     final spine = s.spineOf(p.section);
     // 书自带的目录（补上漏掉的章，卷 / 章分好级、写全序号）；没有目录的书按章节文件列出
     final toc = s.fullToc();
-    final tidy = tidyEpubToc(toc);
+    final tidy = tidyEpubToc(toc, bookTitle: s.book.title ?? widget.book.title);
+    final auto = [
+      for (final e in tidy) TocEditRow(e.title, e.level, hidden: e.hidden),
+    ];
+    final sourceTitles = [for (final e in toc) e.title];
+    final editKey = TocEdit.keyOf(_bookId);
+    var rows =
+        TocEdit.decode(await _repo.getSetting(editKey), sourceTitles)?.rows ??
+        auto;
     final perPage = unitsPerPage(
       p.laidOut,
       (l) => s.sectionBytes(l.content.index),
@@ -307,26 +316,35 @@ class _EpubReaderViewState extends ConsumerState<EpubReaderView>
     final est = perPage == null
         ? null
         : PageEstimate([for (final e in s.book.spine) e.size], perPage);
-    final items = toc.isNotEmpty
+    // 每个目录项在它那章文件里的位置：整本书放在一个文件里时，各章靠锚点区分
+    final loaded = await s.chapter(spine);
+    final at = [
+      for (final e in toc)
+        s.tocBytesInto(e, loaded: e.spine == spine ? loaded : null),
+    ];
+    List<TocItem<int>> itemsOf(List<TocEditRow> rows) => toc.isNotEmpty
         ? [
             for (var i = 0; i < toc.length; i++)
-              TocItem(
-                tidy[i].title,
-                tidy[i].level,
-                i,
-                page: est?.firstPage(toc[i].spine),
-              ),
+              if (!rows[i].hidden)
+                TocItem(
+                  rows[i].title,
+                  rows[i].level,
+                  i,
+                  page: est?.pageAt(toc[i].spine, at[i]),
+                ),
           ]
         : [
             for (var i = 0; i < s.book.spine.length; i++)
               TocItem(S.txtSection(i + 1), 2, -1 - i, page: est?.firstPage(i)),
           ];
-    int spineOfItem(TocItem<int> e) =>
-        e.target >= 0 ? toc[e.target].spine : -1 - e.target;
-    int itemOf(int sp) {
+    var items = itemsOf(rows);
+    // 第 sp 章文件里第 bytes 个字节落在哪一项（最后一个不在它后面的项）
+    int itemOf(int sp, double bytes) {
       var k = -1;
       for (var j = 0; j < items.length; j++) {
-        if (spineOfItem(items[j]) <= sp) k = j;
+        final t = items[j].target;
+        final (ts, tb) = t >= 0 ? (toc[t].spine, at[t]) : (-1 - t, 0.0);
+        if (ts < sp || ts == sp && tb <= bytes + 1) k = j;
       }
       return k;
     }
@@ -334,45 +352,97 @@ class _EpubReaderViewState extends ConsumerState<EpubReaderView>
     List<TocBookmark> marks(List<TextMark> list) => [
       for (final m in list)
         if (m.anchor case final a? when a.spine != null)
-          TocBookmark(
-            id: m.id,
-            label: a.suffix ?? a.chapter ?? '',
-            color: bookmarkColorOf(m),
-            under: itemOf(a.spine!),
-            anchor: a,
-            page: est?.pageAt(
-              a.spine!,
-              s.bytesInto(s.firstSectionOf(a.spine!), a.start.offset),
-            ),
-          ),
+          () {
+            final into = s.bytesInto(
+              s.firstSectionOf(a.spine!),
+              a.start.offset,
+            );
+            return TocBookmark(
+              id: m.id,
+              label: a.suffix ?? a.chapter ?? '',
+              color: bookmarkColorOf(m),
+              under: itemOf(a.spine!, into),
+              anchor: a,
+              page: est?.pageAt(a.spine!, into),
+            );
+          }(),
     ];
 
-    final current = max(0, itemOf(spine));
     final cur = p.current;
+    final hereBytes = cur == null
+        ? 0.0
+        : s.bytesInto(cur.section, cur.page.startOffset);
     final repo = ref.read(markRepositoryProvider);
+    // 面板开着时加了、删了书签都记在这里，保存目录后按新的目录重新挂
+    var markList = bookmarks;
+    var shown = marks(markList);
+    var editing = false;
+    var version = 0;
     if (!mounted) return;
     final picked = await showTocSheet<Object>(
       context,
-      (ctx, height) => TocList<int>(
-        items: items,
-        current: current,
-        height: height,
-        bookmarks: marks(bookmarks),
-        here: cur == null || items.isEmpty
-            ? null
-            : TocHere(
-                title: items[current].title,
-                page: est?.pageAt(
-                  spine,
-                  s.bytesInto(cur.section, cur.page.startOffset),
-                ),
-                marked: bookmarksOn(cur).isNotEmpty,
-                onToggle: () async {
-                  await toggleBookmarkHere();
-                  return marks(await repo.watchBookmarks(_bookId).first);
-                },
-              ),
-        onDeleteBookmark: (b) => repo.delete([b.id]),
+      (ctx, height) => StatefulBuilder(
+        builder: (ctx, setSheet) {
+          if (editing) {
+            return TocEditor(
+              rows: rows,
+              original: auto,
+              onCancel: () => setSheet(() => editing = false),
+              onSave: (next) {
+                final same = List.generate(
+                  next.length,
+                  (i) => next[i] == auto[i],
+                ).every((x) => x);
+                // 和自动整理的一样：删掉记录，以后书的目录整理规则改进了也能跟着变
+                unawaited(
+                  same
+                      ? _repo.deleteSetting(editKey)
+                      : _repo.setSetting(
+                          editKey,
+                          TocEdit(next).encode(sourceTitles),
+                        ),
+                );
+                rows = next;
+                items = itemsOf(rows);
+                shown = marks(markList);
+                _toast(S.tocEditSaved);
+                setSheet(() {
+                  editing = false;
+                  version++;
+                });
+              },
+            );
+          }
+          final current = max(0, itemOf(spine, hereBytes));
+          return TocList<int>(
+            key: ValueKey(version),
+            items: items,
+            current: current,
+            height: height,
+            bookmarks: shown,
+            here: cur == null || items.isEmpty
+                ? null
+                : TocHere(
+                    title: items[current].title,
+                    page: est?.pageAt(spine, hereBytes),
+                    marked: bookmarksOn(cur).isNotEmpty,
+                    onToggle: () async {
+                      await toggleBookmarkHere();
+                      markList = await repo.watchBookmarks(_bookId).first;
+                      return shown = marks(markList);
+                    },
+                  ),
+            onDeleteBookmark: (b) async {
+              markList = [
+                for (final m in markList)
+                  if (m.id != b.id) m,
+              ];
+              shown = marks(markList);
+              await repo.delete([b.id]);
+            },
+            onEdit: toc.isEmpty ? null : () => setSheet(() => editing = true),
+          );
+        },
       ),
     );
     if (picked == null || !mounted) return;

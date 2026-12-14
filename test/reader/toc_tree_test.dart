@@ -229,4 +229,59 @@ void main() {
     expect(find.text('第1章'), findsOneWidget);
     expect(opacity(), 0);
   });
+
+  testWidgets('各级目录同样字号、字重；相邻的书签行矮一些、竖线接得上（行高占满）', (tester) async {
+    const a = TocBookmark(
+      id: 'a',
+      label: '书签甲',
+      color: Color(0xFFC2483A),
+      under: 1,
+      anchor: 11,
+    );
+    const b = TocBookmark(
+      id: 'b',
+      label: '书签乙',
+      color: Color(0xFFC2483A),
+      under: 1,
+      anchor: 12,
+    );
+    await tester.pumpWidget(
+      sheet(current: 1, bookmarks: const [a, b], deleted: []),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    final top = tester.widget<Text>(find.text('第一部')).style!;
+    final child = tester.widget<Text>(find.text('第一章')).style!;
+    expect(top.fontSize, child.fontSize);
+    expect(top.fontWeight, child.fontWeight);
+
+    final ya = tester.getRect(find.text('书签甲'));
+    final yb = tester.getRect(find.text('书签乙'));
+    expect(yb.center.dy - ya.center.dy, closeTo(36, 0.5));
+    // 画竖线的那一层和整行一样高（之前被左滑删除的 Stack 放松成文字的高度，相邻书签之间断开）
+    final paint = find.ancestor(
+      of: find.text('书签甲'),
+      matching: find.byType(CustomPaint),
+    );
+    expect(paint.evaluate().any((e) => (e.size?.height ?? 0) == 36), isTrue);
+  });
+
+  testWidgets('有编辑按钮时"显示到"那一行右边是它，点了回调', (tester) async {
+    var edits = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TocList<int>(
+            items: const [TocItem('第一章', 2, 0), TocItem('第二章', 2, 1)],
+            current: 0,
+            height: 600,
+            onEdit: () => edits++,
+          ),
+        ),
+      ),
+    );
+    expect(find.text(S.tocShowTo), findsNothing, reason: '只有一层，没有"显示到"');
+    await tester.tap(find.byTooltip(S.tocEdit));
+    expect(edits, 1);
+  });
 }

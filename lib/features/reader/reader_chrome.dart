@@ -531,6 +531,7 @@ class TocList<T> extends StatefulWidget {
     this.bookmarks = const [],
     this.here,
     this.onDeleteBookmark,
+    this.onEdit,
   });
 
   final List<TocItem<T>> items;
@@ -545,6 +546,9 @@ class TocList<T> extends StatefulWidget {
 
   /// 左滑删掉一个书签
   final Future<void> Function(TocBookmark b)? onDeleteBookmark;
+
+  /// "显示到"那一行右边的编辑按钮；null 时不显示（不能编辑目录的地方）
+  final VoidCallback? onEdit;
 
   @override
   State<TocList<T>> createState() => _TocListState<T>();
@@ -648,6 +652,21 @@ class _TocListState<T> extends State<TocList<T>> {
 
   static const _itemExtent = 46.0;
 
+  /// 书签行矮一些，几个书签挨着时不显得松
+  static const _bookmarkExtent = 36.0;
+
+  static double _extentOf(_TocRow r) =>
+      r.bookmark == null ? _itemExtent : _bookmarkExtent;
+
+  /// 第 [k] 行顶上在列表里的位置
+  static double _offsetOf(List<_TocRow> rows, int k) {
+    var y = 0.0;
+    for (var j = 0; j < k && j < rows.length; j++) {
+      y += _extentOf(rows[j]);
+    }
+    return y;
+  }
+
   /// 每深一层缩进多少；第 d 层的小圆点在 [_dotX]
   static const _indent = 18.0;
   static double _dotX(int depth) => 22.0 + _indent * min(depth, 4);
@@ -666,7 +685,7 @@ class _TocListState<T> extends State<TocList<T>> {
       rows.indexWhere((r) => r.bookmark == null && r.item == _current),
     );
     _scroll = ScrollController(
-      initialScrollOffset: max(0, at * _itemExtent - widget.height * 0.3),
+      initialScrollOffset: max(0, _offsetOf(rows, at) - widget.height * 0.3),
     )..addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) => _onScroll());
   }
@@ -775,28 +794,61 @@ class _TocListState<T> extends State<TocList<T>> {
           ),
         ),
         if (here != null) TocHereBar(here: here, onChanged: _bookmarksChanged),
-        if (_tree.depths > 1)
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        if (_tree.depths > 1 || widget.onEdit != null)
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
             child: Row(
               children: [
-                Text(
-                  S.tocShowTo,
-                  style: TextStyle(fontSize: 12.5, color: p.inkSoft),
+                Expanded(
+                  child: _tree.depths > 1
+                      ? SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
+                          child: Row(
+                            children: [
+                              Text(
+                                S.tocShowTo,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: p.inkSoft,
+                                ),
+                              ),
+                              for (final n in [
+                                for (var d = 1; d < _tree.depths; d++) d,
+                                null,
+                              ])
+                                Padding(
+                                  padding: const EdgeInsets.only(left: 6),
+                                  child: ChoiceChip(
+                                    label: Text(
+                                      n == null
+                                          ? S.tocAllLevels
+                                          : S.tocLevel(n),
+                                    ),
+                                    selected:
+                                        _shown == n &&
+                                        (n != null || _collapsed.isEmpty),
+                                    visualDensity: VisualDensity.compact,
+                                    onSelected: (_) =>
+                                        setState(() => _showTo(n)),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        )
+                      : const SizedBox.shrink(),
                 ),
-                for (final n in [
-                  for (var d = 1; d < _tree.depths; d++) d,
-                  null,
-                ])
+                if (widget.onEdit case final edit?)
                   Padding(
-                    padding: const EdgeInsets.only(left: 6),
-                    child: ChoiceChip(
-                      label: Text(n == null ? S.tocAllLevels : S.tocLevel(n)),
-                      selected:
-                          _shown == n && (n != null || _collapsed.isEmpty),
-                      visualDensity: VisualDensity.compact,
-                      onSelected: (_) => setState(() => _showTo(n)),
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: IconButton(
+                      tooltip: S.tocEdit,
+                      icon: Icon(
+                        Icons.edit_outlined,
+                        size: 20,
+                        color: p.inkSoft,
+                      ),
+                      onPressed: edit,
                     ),
                   ),
               ],
@@ -807,7 +859,8 @@ class _TocListState<T> extends State<TocList<T>> {
             children: [
               ListView.builder(
                 itemCount: rows.length,
-                itemExtent: _itemExtent,
+                itemExtentBuilder: (k, _) =>
+                    k < rows.length ? _extentOf(rows[k]) : _itemExtent,
                 controller: _scroll,
                 itemBuilder: (context, k) {
                   final row = rows[k];
@@ -816,7 +869,6 @@ class _TocListState<T> extends State<TocList<T>> {
                   final i = row.item;
                   final item = items[i];
                   final depth = _tree.depth[i];
-                  final top = depth == 0 && _tree.depths > 1;
                   final folded = _collapsed.contains(i);
                   final foldable =
                       _tree.hasChildren[i] || hasBookmarks.contains(i);
@@ -848,11 +900,9 @@ class _TocListState<T> extends State<TocList<T>> {
                                   item.title,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
+                                  // 各级同样的字号、字重：层级靠缩进和竖线区分
                                   style: TextStyle(
-                                    fontSize: top ? 15 : 14,
-                                    fontWeight: top
-                                        ? AppWeights.semibold
-                                        : null,
+                                    fontSize: 14,
                                     color: hereRow ? p.accent : p.ink,
                                   ),
                                 ),
@@ -889,8 +939,9 @@ class _TocListState<T> extends State<TocList<T>> {
                     duration: const Duration(milliseconds: 180),
                     child: _JumpPill(
                       onTop: () => _jump(0),
-                      onCurrent: () =>
-                          _jump(currentRow * _itemExtent - widget.height * 0.3),
+                      onCurrent: () => _jump(
+                        _offsetOf(rows, currentRow) - widget.height * 0.3,
+                      ),
                       onBottom: () => _jump(double.infinity),
                     ),
                   ),
@@ -921,38 +972,44 @@ class _TocListState<T> extends State<TocList<T>> {
   Widget _bookmarkRow(TocBookmark b, int item, Palette p) {
     final depth = item < 0 ? 0 : _tree.depth[item] + 1;
     final x = _dotX(depth);
-    final row = InkWell(
-      onTap: () => Navigator.pop(context, b),
-      child: CustomPaint(
-        painter: _TocGuides(
-          dotX: x,
-          lineXs: item < 0
-              ? const {}
-              : {
-                  for (final a in [item, ..._tree.ancestors(item)])
-                    _dotX(_tree.depth[a]): false,
-                },
-          down: false,
-          dot: const Color(0x00000000),
-          line: p.hairline,
-        ),
-        child: Padding(
-          padding: EdgeInsets.only(left: x - 7),
-          child: Row(
-            children: [
-              Icon(Icons.bookmark_rounded, size: 16, color: b.color),
-              const SizedBox(width: 7),
-              Expanded(
-                child: Text(
-                  b.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 13, color: p.inkSoft),
+    // 定高占满这一行：Dismissible 里面是个 Stack，会把子组件放松成内容的高度，
+    // 竖线只画到文字那么高，相邻两个书签之间就断开、空出一截
+    final row = SizedBox(
+      width: double.infinity,
+      height: _bookmarkExtent,
+      child: InkWell(
+        onTap: () => Navigator.pop(context, b),
+        child: CustomPaint(
+          painter: _TocGuides(
+            dotX: x,
+            lineXs: item < 0
+                ? const {}
+                : {
+                    for (final a in [item, ..._tree.ancestors(item)])
+                      _dotX(_tree.depth[a]): false,
+                  },
+            down: false,
+            dot: const Color(0x00000000),
+            line: p.hairline,
+          ),
+          child: Padding(
+            padding: EdgeInsets.only(left: x - 7),
+            child: Row(
+              children: [
+                Icon(Icons.bookmark_rounded, size: 16, color: b.color),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text(
+                    b.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 13, color: p.inkSoft),
+                  ),
                 ),
-              ),
-              _pageText(b.page, p),
-              const SizedBox(width: 48),
-            ],
+                _pageText(b.page, p),
+                const SizedBox(width: 48),
+              ],
+            ),
           ),
         ),
       ),
