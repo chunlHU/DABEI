@@ -861,6 +861,7 @@ class StringsZhHans {
   String get catVisual => '视觉';
   String get catVisualSummary => '语言、界面字体、夜间、沉浸式、时间电量';
   String get setLanguage => '语言';
+  String get setLanguageSystem => '跟随系统';
   String get setLanguageHint => '界面上的文字；书的正文不翻译';
   String get catLayout => '排版';
   String get catLayoutSummary => '字号、正文字体、行距、段距、页边距、缩进、对齐、字重（全部书籍）';

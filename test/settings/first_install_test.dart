@@ -86,7 +86,9 @@ void main() {
     expect(notes.view, NotesView.grid);
     expect(notes.filter.by, NoteGroupBy.book);
 
-    expect(c.read(appLanguageProvider), AppLanguage.zhHans);
+    // 界面语言跟随系统（测试里的"系统语言"固定成英文）
+    expect(c.read(appLanguageProvider), AppLanguage.en);
+    expect(c.read(appLanguageChoiceProvider), isNull);
   });
 
   test('老用户（不是新建的库）：不写，没改过的设置照旧按代码里的默认值', () async {
@@ -94,5 +96,34 @@ void main() {
     expect(c.read(readerSettingsProvider).value, const ReaderSettings());
     expect(c.read(shelfPrefsProvider).style, const ShelfPrefs().style);
     expect(c.read(appLanguageProvider), AppLanguage.en);
+  });
+
+  test('选过语言的老用户照旧；改成跟随系统后按系统语言，再选回简体也记得住', () async {
+    final db = createTestDatabase();
+    await db
+        .into(db.settings)
+        .insert(
+          SettingsCompanion.insert(
+            key: AppLanguageController.key,
+            value: AppLanguage.zhHans.name,
+          ),
+        );
+    final c = await open(db);
+    expect(c.read(appLanguageProvider), AppLanguage.zhHans);
+    expect(c.read(appLanguageChoiceProvider), AppLanguage.zhHans);
+
+    await c.read(appLanguageProvider.notifier).set(null);
+    expect(c.read(appLanguageProvider), AppLanguage.en);
+    expect(c.read(appLanguageChoiceProvider), isNull);
+    expect(
+      await c
+          .read(bookRepositoryProvider)
+          .getSetting(AppLanguageController.key),
+      AppLanguageController.followSystem,
+    );
+
+    await c.read(appLanguageProvider.notifier).set(AppLanguage.zhHans);
+    expect(c.read(appLanguageProvider), AppLanguage.zhHans);
+    expect(c.read(appLanguageChoiceProvider), AppLanguage.zhHans);
   });
 }

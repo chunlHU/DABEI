@@ -246,10 +246,11 @@ List<SettingsCategory> settingsCategories(
       icon: Icons.palette_outlined,
       summary: S.catVisualSummary,
       children: [
-        _ChoiceRow<AppLanguage>(
+        _ChoiceRow<AppLanguage?>(
           label: S.setLanguage,
-          value: ref.watch(appLanguageProvider),
+          value: ref.watch(appLanguageChoiceProvider),
           options: [
+            (null, S.setLanguageSystem),
             for (final e in AppLanguageController.names.entries)
               (e.key, e.value),
           ],

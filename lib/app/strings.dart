@@ -728,6 +728,7 @@ abstract final class S {
   static String get catVisual => _t.catVisual;
   static String get catVisualSummary => _t.catVisualSummary;
   static String get setLanguage => _t.setLanguage;
+  static String get setLanguageSystem => _t.setLanguageSystem;
   static String get setLanguageHint => _t.setLanguageHint;
   static String get catLayout => _t.catLayout;
   static String get catLayoutSummary => _t.catLayoutSummary;

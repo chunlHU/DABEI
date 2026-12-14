@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import '../../app/strings.dart' show AppLanguage;
 import '../bookshelf/motto_background.dart';
 import '../bookshelf/shelf_prefs.dart';
 import '../notes/notes_grouping.dart';
@@ -14,8 +13,8 @@ import 'reader_settings.dart';
 /// 这里只写和代码默认值不同的几项；其余（跟随系统的颜色、系统字体、界面字重标准、AI 的几项、
 /// 书架不分类按加入时间从新到旧、书库网格视图……）代码里的默认值已经是这样。
 Map<String, String> firstInstallSettings() => {
-  // 界面语言：简体中文（不跟着手机语言）
-  AppLanguageController.key: AppLanguage.zhHans.name,
+  // 界面语言：跟随系统
+  AppLanguageController.key: AppLanguageController.followSystem,
   ReaderSettings.key: jsonEncode(
     const ReaderSettings(
       fontSize: 18,

@@ -1960,6 +1960,9 @@ class StringsZhHant extends StringsZhHans {
   String get setLanguage => '語言';
 
   @override
+  String get setLanguageSystem => '跟隨系統';
+
+  @override
   String get setLanguageHint => '介面上的文字；書的正文不翻譯';
 
   @override

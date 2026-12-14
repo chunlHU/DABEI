@@ -2136,6 +2136,8 @@ Contents: reading progress, booklists and settings for $books books; $notes note
 
   @override
   String get setLanguage => 'Language';
+  @override
+  String get setLanguageSystem => 'System';
 
   @override
   String get setLanguageHint =>
