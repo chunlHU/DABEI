@@ -198,7 +198,33 @@ bash tools/install_ios.sh
 - 装的 App 7 天后打不开，重新运行 `tools/install_ios.sh` 即可，数据还在。
 - 最多同时装 3 个自己签名的 App。
 - 换开发者团队（比如以后改用付费账号）后，系统不让覆盖安装旧团队签名的 App，只能先删掉（会清空书架和笔记）。
-  换之前先备份（iOS 的备份恢复还在适配）。
+  换之前先在 我的 → 数据与存储 → 完整备份，在分享面板里选"存储到文件"；装好新版本后再从这里"从备份恢复"。
+  从 TestFlight 或 App Store 装的版本和自己签名的版本也不能互相覆盖，同样先备份再删。
+
+### 上传到 App Store Connect（TestFlight、App Store）
+
+要付费的 Apple Developer Program 账号（个人每年 99 美元，国区 688 元）。
+
+第一次：
+
+1. Xcode → Settings → Apple Accounts 里登录付费账号。
+2. `ios/Flutter/Signing.xcconfig` 的团队编号换成付费账号的（developer.apple.com → Account → Membership details 里的 Team ID）。
+   之后 `tools/install_ios.sh` 装到自己手机上的也是这个团队签名的版本，描述文件一年一续，不再 7 天过期。
+3. developer.apple.com → Certificates, IDs & Profiles → Identifiers 里登记 Bundle ID `com.dabeidushu.app`
+   （不用勾额外的 Capabilities；听书的后台播放写在 Info.plist 里，不在这里）。
+4. App Store Connect → App → 新建 App，Bundle ID 选 `com.dabeidushu.app`。
+
+每次上传：
+
+```bash
+bash tools/upload_ios.sh
+```
+
+它先 archive，再用 Xcode 里登录的账号自动生成发布证书、签名并上传，Mac 上不用手动管证书。
+**同一个构建号只能上传一次**：重新上传前把 `pubspec.yaml` 的构建号改大（按「发布新版本」第 1 步，`lib/app/app_info.dart` 一起改）。
+上传后 10–30 分钟处理完，构建版本出现在 App Store Connect 的 TestFlight 页，再从这里加测试员或提交审核。
+
+App 图标由 `tools/gen_app_icon_test.dart` 生成；iOS 图标特意编码成不带透明通道的 PNG，App Store 拒收带透明通道的 1024 图标。
 
 ## 生成和检查脚本（`tools/`）
 
