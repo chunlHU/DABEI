@@ -235,6 +235,60 @@ String _plain(String html) => html
     .replaceAll(RegExp(r'\s+'), ' ')
     .trim();
 
+/// NCX 目录项按书里的先后排好、算出层级：返回（索引表里的第几项，层级 0 起）。
+///
+/// 索引表里的目录项不一定按书里的顺序放：有层级的目录常常先放完所有第一层（第一季、第二季……），
+/// 再放第二层（第一卷、第二卷……），谁挂在谁下面记在 21（上级）、22 / 23（第一个 / 最后一个下级）里。
+/// 有这些标签时按它们从第一层往下一支一支排；没有时照索引表的顺序，层级用 4（hlvl）。
+List<(int, int)> ncxOrder(List<IndexEntry> ncx) {
+  final hasTree = ncx.any(
+    (e) => e.tag(21) != null || e.tag(22) != null || e.tag(23) != null,
+  );
+  if (!hasTree) {
+    return [for (var i = 0; i < ncx.length; i++) (i, ncx[i].tag(4) ?? 0)];
+  }
+  final out = <(int, int)>[];
+  final seen = <int>{};
+  void walk(int i, int depth) {
+    if (i < 0 || i >= ncx.length || !seen.add(i)) return; // 防坏文件里的环
+    out.add((i, depth));
+    final first = ncx[i].tag(22), last = ncx[i].tag(23);
+    if (first == null || last == null || last < first) return;
+    for (var c = first; c <= last && c < ncx.length; c++) {
+      walk(c, depth + 1);
+    }
+  }
+
+  for (var i = 0; i < ncx.length; i++) {
+    final parent = ncx[i].tag(21);
+    if (parent == null || parent < 0 || parent >= ncx.length) walk(i, 0);
+  }
+  // 标签不全、没被走到的项接在最后，不丢
+  for (var i = 0; i < ncx.length; i++) {
+    if (!seen.contains(i)) out.add((i, ncx[i].tag(4) ?? 0));
+  }
+  return out;
+}
+
+/// 比较目录标题和正文用：去掉空白和标点
+String _normLabel(String s) =>
+    s.replaceAll(RegExp(r'[\s\p{P}\p{S}]', unicode: true), '');
+
+/// [html]（拼好的文件，latin1 字符串）从 [at] 开始的一小段正文是不是以目录标题 [label] 开头
+bool _startsWithLabel(String html, int at, String label) {
+  final want = _normLabel(label);
+  if (want.isEmpty || at < 0 || at > html.length) return false;
+  final end = (at + 4096).clamp(0, html.length);
+  var head = html.substring(at, end);
+  // 落在标签中间（"size="4">第一章"）：从这个标签结束处算起
+  final gt = head.indexOf('>'), lt = head.indexOf('<');
+  if (gt >= 0 && (lt < 0 || gt < lt)) head = head.substring(gt + 1);
+  final text = _normLabel(
+    _plain(utf8.decode(latin1.encode(head), allowMalformed: true)),
+  );
+  return text.startsWith(want);
+}
+
 /// 元数据（标题、作者等）
 ({
   String title,
@@ -380,17 +434,14 @@ class _Mobi6 {
     }
     // 6. 目录
     final toc = <(String, String, int)>[];
-    for (final e in ncx) {
+    for (final (i, depth) in ncxOrder(ncx)) {
+      final e = ncx[i];
       final at = e.tag(1);
       final label = cncx[e.tag(3)];
       if (at == null || label == null) continue;
       final part = where['fp$at'];
       if (part == null) continue;
-      toc.add((
-        _decodeLabel(label),
-        'text/${_partName(part)}#fp$at',
-        e.tag(4) ?? 0,
-      ));
+      toc.add((_decodeLabel(label), 'text/${_partName(part)}#fp$at', depth));
     }
     if (toc.isEmpty) toc.addAll(_headingToc(parts));
     final meta = _meta(h, h);
@@ -515,6 +566,9 @@ class _Kf8 {
     }
     final parts = <String>[];
     final fragAt = <(int, int)>[]; // 每个片段：在第几个文件、从哪里开始
+    // 每个文件在"拼好的坐标"里的起点和长度：骨架在正文流里从哪开始，后面紧跟着它的片段，
+    // 拼好以后还是这一段，只是片段挪进了骨架里。目录项的绝对位置（标签 1）就是这个坐标。
+    final partRange = <(int, int)>[];
     var fp = 0;
     for (final sk in skels) {
       final count = sk.tag(1) ?? 0;
@@ -535,6 +589,7 @@ class _Kf8 {
         fragAt.add((parts.length, at));
         base += flen;
       }
+      partRange.add((pos, part.length));
       parts.add(part);
     }
 
@@ -561,14 +616,47 @@ class _Kf8 {
     final ncx = h.ncxIndex == none
         ? const <IndexEntry>[]
         : readIndex(f.db, h.abs(h.ncxIndex), cncx: cncx);
+    // 目录项的位置有两种记法：片段编号 + 偏移（标签 6），和绝对位置（标签 1）。
+    // KindleGen 做的书两种一致；有的转换工具把片段编号写成了目录的流水号（每章不止一个片段时
+    // 就错开了，点目录跳到前一两章），这时看哪个位置后面紧跟着目录标题，用哪个。
+    (int, int)? byPos(int? pos) {
+      if (pos == null) return null;
+      for (var k = 0; k < partRange.length; k++) {
+        final (st, len) = partRange[k];
+        if (pos >= st && pos < st + len) return (k, pos - st);
+      }
+      return null;
+    }
+
+    (int, int)? byFid(int? fid, int? off) {
+      if (fid == null || off == null || fid < 0 || fid >= fragAt.length) {
+        return null;
+      }
+      final (part, start) = fragAt[fid];
+      return (part, start + off);
+    }
+
     final toc = <(String, String, int)>[];
-    for (final e in ncx) {
-      final fid = e.tag(6), off = e.tag(6, 1);
+    for (final (i, depth) in ncxOrder(ncx)) {
+      final e = ncx[i];
       final label = cncx[e.tag(3)];
-      if (fid == null || off == null || label == null) continue;
-      final href = anchor(fid, off);
+      if (label == null) continue;
+      final f = byFid(e.tag(6), e.tag(6, 1));
+      final p = byPos(e.tag(1));
+      String? href;
+      if (f != null &&
+          (p == null ||
+              p == f ||
+              _startsWithLabel(parts[f.$1], f.$2, label) ||
+              !_startsWithLabel(parts[p.$1], p.$2, label))) {
+        href = anchor(e.tag(6)!, e.tag(6, 1)!);
+      } else if (p != null) {
+        final id = 'np${e.tag(1)}';
+        (targets[p.$1] ??= {})[p.$2] = id;
+        href = '${_partName(p.$1)}#$id';
+      }
       if (href == null) continue;
-      toc.add((label.trim(), 'text/$href', e.tag(4) ?? 0));
+      toc.add((label.trim(), 'text/$href', depth));
     }
     for (var i = 0; i < parts.length; i++) {
       if (targets[i] case final t?) parts[i] = insertAnchors(parts[i], t);

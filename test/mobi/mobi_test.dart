@@ -196,6 +196,154 @@ void main() {
     });
   });
 
+  group('目录', () {
+    // 每章两个片段（章名和正文分开）：片段编号和"第几章"对不上
+    final skeletons = [
+      '<html><body>{{0}}{{1}}</body></html>',
+      '<html><body>{{2}}{{3}}</body></html>',
+      '<html><body>{{4}}{{5}}</body></html>',
+    ];
+    final fragments = [
+      '<p><b>角色问题</b></p>',
+      '<p>那次谈话就这么结束了。</p>',
+      '<p><b>梦的真实性</b></p>',
+      '<p>她再次充满了恐惧。</p>',
+      '<p><b>四维虫子</b></p>',
+      '<p>他说的那些书目我见到了。</p>',
+    ];
+    int pos(int skel, String needle) =>
+        kf8Position(skeletons, fragments, skel, needle);
+
+    test('片段编号写成了流水号：按绝对位置找，点目录落在章名上', () {
+      final b = readMobiBook(
+        buildKf8(
+          skeletons: skeletons,
+          fragments: fragments,
+          rawNcx: [
+            (
+              '角色问题',
+              {
+                1: [pos(0, '<p><b>角色')],
+                6: [0, 0],
+              },
+            ),
+            // 片段 1 是上一章的正文，绝对位置才是对的
+            (
+              '梦的真实性',
+              {
+                1: [pos(1, '<p><b>梦')],
+                6: [1, 0],
+              },
+            ),
+            (
+              '四维虫子',
+              {
+                1: [pos(2, '<p><b>四维')],
+                6: [2, 0],
+              },
+            ),
+          ],
+        ),
+      );
+      for (final (i, (label, href, _)) in b.toc.indexed) {
+        final id = href.split('#').last;
+        expect(href, startsWith('text/part000$i.xhtml#'), reason: label);
+        expect(
+          b.parts[i],
+          contains('<a id="$id"></a><p><b>$label</b></p>'),
+          reason: label,
+        );
+      }
+    });
+
+    test('两种位置一致（KindleGen 做的书）：照旧用片段编号', () {
+      final b = readMobiBook(
+        buildKf8(
+          skeletons: skeletons,
+          fragments: fragments,
+          rawNcx: [
+            (
+              '梦的真实性',
+              {
+                1: [pos(1, '<p><b>梦')],
+                6: [2, 0],
+              },
+            ),
+          ],
+        ),
+      );
+      expect(b.toc.single.$2, 'text/part0001.xhtml#kp2_0');
+    });
+
+    test('有层级的目录先放第一层、再放第二层：按上下级排回书里的顺序，第二层挂在第一层下面', () {
+      final b = readMobiBook(
+        buildKf8(
+          skeletons: skeletons,
+          fragments: fragments,
+          rawNcx: [
+            (
+              '第一季',
+              {
+                1: [pos(0, '<p><b>角色')],
+                4: [0],
+                22: [2],
+                23: [3],
+              },
+            ),
+            (
+              '第二季',
+              {
+                1: [pos(2, '<p><b>四维')],
+                4: [0],
+              },
+            ),
+            (
+              '角色问题',
+              {
+                1: [pos(0, '<p><b>角色')],
+                4: [1],
+                21: [0],
+              },
+            ),
+            (
+              '梦的真实性',
+              {
+                1: [pos(1, '<p><b>梦')],
+                4: [1],
+                21: [0],
+              },
+            ),
+          ],
+        ),
+      );
+      expect(b.toc.map((t) => (t.$1, t.$3)), [
+        ('第一季', 0),
+        ('角色问题', 1),
+        ('梦的真实性', 1),
+        ('第二季', 0),
+      ]);
+    });
+
+    test('上下级标签不全：没走到的项接在最后，不丢；标签指错也不会死循环', () {
+      const e = IndexEntry.new;
+      final order = ncxOrder([
+        e('0', {
+          22: [1],
+          23: [1],
+        }),
+        e('1', {
+          21: [0],
+          22: [0],
+          23: [0],
+        }),
+        e('2', {
+          21: [9],
+        }),
+      ]);
+      expect(order, [(0, 0), (1, 1), (2, 0)]);
+    });
+  });
+
   group('导入', () {
     late AppDatabase db;
     late Directory tmp;
