@@ -12,6 +12,7 @@ import '../../app/tablet.dart';
 import '../../app/theme.dart';
 import '../../app/toast.dart';
 import '../../data/app_paths.dart';
+import '../../data/book_repository.dart';
 import '../../data/providers.dart';
 import 'ai_client.dart';
 import 'ai_config.dart';
@@ -19,6 +20,52 @@ import 'ai_data.dart';
 import 'ai_dock.dart';
 import 'ai_entries.dart';
 import 'ai_settings_page.dart';
+
+/// 问答第一次发给某个服务商前问过、同意了的服务商（存本机，一行一个）。
+/// 书的问答和书房助手发的东西不一样（书房助手带书架和笔记），分开问。
+const aiChatConsentBookKey = 'ai.chatConsent.book';
+const aiChatConsentShelfKey = 'ai.chatConsent.shelf';
+
+/// 第一次把内容发给某个服务商前，说清楚发什么、发给谁，用户同意了才发：
+/// 用户自己填的服务商也是第三方，App Store 审核规则 5.1.2(i) 要求先取得同意。
+/// 同意过的服务商记下来，以后不再问；换了服务商再问一次。
+Future<bool> confirmAiChatSend(
+  BuildContext context,
+  BookRepository repo,
+  AiConfig config, {
+  required bool shelf,
+}) async {
+  final key = shelf ? aiChatConsentShelfKey : aiChatConsentBookKey;
+  final who = config.host.isEmpty ? config.label : config.host;
+  final agreed = (await repo.getSetting(key) ?? '')
+      .split('\n')
+      .where((l) => l.isNotEmpty)
+      .toList();
+  if (agreed.contains(who)) return true;
+  if (!context.mounted) return false;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(S.aiChatConsentTitle),
+      content: Text(
+        shelf ? S.aiChatConsentShelf(who) : S.aiChatConsentBook(who),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text(S.aiChatConsentOk),
+        ),
+      ],
+    ),
+  );
+  if (ok != true) return false;
+  await repo.setSetting(key, [...agreed, who].join('\n'));
+  return true;
+}
 
 /// 打开一个聊天窗口要的东西
 class AiChatRequest {
@@ -168,6 +215,9 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
 
   bool get _busy => _preparing || _streaming != null;
 
+  /// 正在问用户同不同意发送（对话框开着时再点快捷提问不重复弹）
+  bool _asking = false;
+
   /// 一次最多带上多少条之前的对话（太多了费钱，也容易超出模型的上下文）
   static const historyMessages = 12;
   static const historyChars = 8000;
@@ -207,9 +257,23 @@ class _AiChatPanelState extends ConsumerState<AiChatPanel> {
   }
 
   Future<void> _send(String question) async {
-    if (question.trim().isEmpty || _busy) return;
-    final q = withQuote(_quote, question.trim());
+    if (question.trim().isEmpty || _busy || _asking) return;
     final config = ref.read(aiConfigProvider);
+    _asking = true;
+    final bool ok;
+    try {
+      ok = await confirmAiChatSend(
+        context,
+        ref.read(bookRepositoryProvider),
+        config,
+        shelf: _request.isShelf,
+      );
+    } finally {
+      _asking = false;
+    }
+    // 不同意就什么都不发，输入框里的字和引用留着
+    if (!ok || !mounted) return;
+    final q = withQuote(_quote, question.trim());
     _input.clear();
     setState(() {
       _quote = null;
