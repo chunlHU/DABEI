@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../data/database.dart';
+import '../../data/hidden_books.dart';
 import '../../data/providers.dart';
 import 'note_repository.dart';
 
@@ -101,8 +102,11 @@ class NoteLinkRepository {
             ),
       );
 
-  /// 一条笔记的关联（实时更新）
-  Stream<NoteRelations> watchRelations(String noteId) {
+  /// 一条笔记的关联（实时更新）。
+  ///
+  /// 隐藏书单里的书的笔记只在同样隐藏的笔记旁边列出：从平时看得到的笔记点进去，
+  /// 不该看出隐藏的书里记过什么。[all] 为 true 时不管（删除前提醒要列全）。
+  Stream<NoteRelations> watchRelations(String noteId, {bool all = false}) {
     final links = db.select(db.noteLinks)
       ..where(
         (l) =>
@@ -116,7 +120,18 @@ class NoteLinkRepository {
         if (l.toNote == noteId) inc.add(l.fromNote);
       }
       inc.removeAll(out);
-      final notes = await _notesWithBooks({...out, ...inc});
+      var notes = await _notesWithBooks({...out, ...inc});
+      if (!all && notes.isNotEmpty) {
+        final hidden = await hiddenFingerprints(db);
+        bool isHidden(Book? b) => b != null && hidden.contains(b.fingerprint);
+        final self = await _notesWithBooks({noteId});
+        if (hidden.isNotEmpty && !isHidden(self.firstOrNull?.book)) {
+          notes = [
+            for (final n in notes)
+              if (!isHidden(n.book)) n,
+          ];
+        }
+      }
       return (
         outgoing: [
           for (final n in notes)
@@ -132,7 +147,7 @@ class NoteLinkRepository {
 
   /// 和这条笔记有关联的全部笔记（两个方向，删除前提醒用）
   Future<List<NoteWithBook>> relatedOf(String noteId) async {
-    final rel = await watchRelations(noteId).first;
+    final rel = await watchRelations(noteId, all: true).first;
     return [...rel.outgoing, ...rel.incoming];
   }
 

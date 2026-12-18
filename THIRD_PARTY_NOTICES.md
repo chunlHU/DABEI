@@ -34,6 +34,7 @@ This list is generated with `python3 tools/check_licenses.py --markdown` plus th
 | flutter | 0.0.0 | Flutter SDK (BSD-3-Clause) |
 | [flutter_cache_manager](https://pub.dev/packages/flutter_cache_manager) | 3.5.0 | MIT |
 | flutter_localizations | 0.0.0 | Flutter SDK (BSD-3-Clause) |
+| [flutter_plugin_android_lifecycle](https://pub.dev/packages/flutter_plugin_android_lifecycle) | 2.0.35 | BSD-3-Clause |
 | [flutter_riverpod](https://pub.dev/packages/flutter_riverpod) | 3.5.0 | MIT |
 | flutter_test | 0.0.0 | Flutter SDK (BSD-3-Clause) |
 | [flutter_tts](https://pub.dev/packages/flutter_tts) | 4.2.5 | MIT |
@@ -57,6 +58,11 @@ This list is generated with `python3 tools/check_licenses.py --markdown` plus th
 | [leak_tracker_flutter_testing](https://pub.dev/packages/leak_tracker_flutter_testing) | 3.0.10 | BSD-3-Clause |
 | [leak_tracker_testing](https://pub.dev/packages/leak_tracker_testing) | 3.0.2 | BSD-3-Clause |
 | [listen](https://pub.dev/packages/listen) | 1.0.1 | BSD-3-Clause |
+| [local_auth](https://pub.dev/packages/local_auth) | 3.0.4 | BSD-3-Clause |
+| [local_auth_android](https://pub.dev/packages/local_auth_android) | 2.4.0 | BSD-3-Clause |
+| [local_auth_darwin](https://pub.dev/packages/local_auth_darwin) | 2.2.0 | BSD-3-Clause |
+| [local_auth_platform_interface](https://pub.dev/packages/local_auth_platform_interface) | 1.1.0 | BSD-3-Clause |
+| [local_auth_windows](https://pub.dev/packages/local_auth_windows) | 2.0.2 | BSD-3-Clause |
 | [logging](https://pub.dev/packages/logging) | 1.3.0 | BSD-3-Clause |
 | [matcher](https://pub.dev/packages/matcher) | 0.12.20 | BSD-3-Clause |
 | [material_color_utilities](https://pub.dev/packages/material_color_utilities) | 0.13.0 | Apache-2.0 |
@@ -128,7 +134,7 @@ PDFium 里带的库：FreeType（按 FreeType License 使用）、HarfBuzz、ICU
 
 ## 安卓原生依赖
 
-插件在安卓上用到的系统支持库：AndroidX、Media3（ExoPlayer，语音笔记播放用）、Kotlin 标准库等，均为 Apache-2.0。
+插件在安卓上用到的系统支持库：AndroidX（含 Biometric，隐藏书单用手机验证身份时用）、Media3（ExoPlayer，语音笔记播放用）、Kotlin 标准库等，均为 Apache-2.0。
 
 ## 字体
 

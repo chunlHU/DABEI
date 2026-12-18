@@ -3834,6 +3834,73 @@ Contents: reading progress, booklists and settings for $books books; $notes note
       'On a tablet the AI panel stays open beside the page instead of sliding up from the bottom';
   @override
   String get aiCloseDock => 'Close the panel';
+  @override
+  String get hiddenList => 'Hidden list';
+  @override
+  String get hiddenSummaryLocked => 'Password required';
+  @override
+  String get hiddenSummaryNew =>
+      'Set a password; books you put here won’t show in your library or notes';
+  @override
+  String get hiddenSetTitle => 'Set a password for the hidden list';
+  @override
+  String get hiddenNewTitle => 'Set a new password';
+  @override
+  String get hiddenSetHint =>
+      'The password stays on this phone; set it again on a new phone. If you forget it, verify with Face ID, fingerprint or your screen lock passcode to reset it.';
+  @override
+  String get hiddenSetHintNoAuth =>
+      'The password stays on this phone; set it again on a new phone. This phone has no screen lock, so a forgotten password can’t be reset. Keep it safe.';
+  @override
+  String get hiddenPassword => 'Password';
+  @override
+  String get hiddenPasswordAgain => 'Enter it again';
+  @override
+  String get hiddenPasswordMismatch => 'The two entries don’t match';
+  @override
+  String get hiddenWrong => 'Wrong password';
+  @override
+  String get hiddenUnlock => 'Open';
+  @override
+  String get hiddenLockedHint => 'Enter the password to open the hidden list';
+  @override
+  String get hiddenForgot => 'Forgot password';
+  @override
+  String get hiddenForgotReason =>
+      'Verify it’s you to reset the hidden list password';
+  @override
+  String get hiddenNoDeviceAuth =>
+      'This phone has no screen lock (or the system doesn’t support it), so it can’t verify you. Set a screen lock first.';
+  @override
+  String get hiddenBioReason => 'Open the hidden list';
+  @override
+  String get hiddenUseBio => 'Unlock with Face ID / fingerprint';
+  @override
+  String get hiddenBioNone =>
+      'No face or fingerprint is enrolled on this phone';
+  @override
+  String get hiddenChangePassword => 'Change password';
+  @override
+  String get hiddenPasswordChanged => 'Password changed';
+  @override
+  String get hiddenTabBooks => 'Books';
+  @override
+  String get hiddenTabNotes => 'Notes';
+  @override
+  String get hiddenEmpty =>
+      'No books here yet.\nTap the top right to add books from your library, or long-press a book in the library and choose “Add to booklist”.';
+  @override
+  String get hiddenNotesEmpty => 'No notes in hidden books yet';
+  @override
+  String hiddenAdded(int n) => n == 1
+      ? 'Moved 1 book to the hidden list; it no longer shows in your library'
+      : 'Moved $n books to the hidden list; they no longer show in your library';
+  @override
+  String get hiddenRemove => 'Remove from hidden list (back to library)';
+  @override
+  String get hiddenExportNotes => 'Export these notes';
+  @override
+  String get hiddenNote => 'In the hidden list';
 }
 
 const _monthNames = [

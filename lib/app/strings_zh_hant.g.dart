@@ -2023,6 +2023,95 @@ class StringsZhHant extends StringsZhHans {
   String get booklistAllIn => '書架上的書都在這個書單裡了';
 
   @override
+  String get hiddenList => '隱藏書單';
+
+  @override
+  String get hiddenSummaryLocked => '需要密碼';
+
+  @override
+  String get hiddenSummaryNew => '設好密碼後，放進來的書不在書架和筆記裡顯示';
+
+  @override
+  String get hiddenSetTitle => '設定隱藏書單的密碼';
+
+  @override
+  String get hiddenNewTitle => '設定新密碼';
+
+  @override
+  String get hiddenSetHint =>
+      '密碼只存在這臺手機上，換手機要重新設定。忘了密碼時，可以用手機的面容、指紋或鎖屏密碼驗證身份後重設。';
+
+  @override
+  String get hiddenSetHintNoAuth =>
+      '密碼只存在這臺手機上，換手機要重新設定。這臺手機沒有設鎖屏密碼，忘了密碼就沒法重設，請記牢。';
+
+  @override
+  String get hiddenPassword => '密碼';
+
+  @override
+  String get hiddenPasswordAgain => '再輸一次';
+
+  @override
+  String get hiddenPasswordMismatch => '兩次輸的不一樣';
+
+  @override
+  String get hiddenWrong => '密碼不對';
+
+  @override
+  String get hiddenUnlock => '開啟';
+
+  @override
+  String get hiddenLockedHint => '輸入密碼開啟隱藏書單';
+
+  @override
+  String get hiddenForgot => '忘記密碼';
+
+  @override
+  String get hiddenForgotReason => '驗證身份後重設隱藏書單的密碼';
+
+  @override
+  String get hiddenNoDeviceAuth => '這臺手機沒有設鎖屏密碼（或者系統不支援），沒法驗證身份。設好鎖屏密碼後再來重設。';
+
+  @override
+  String get hiddenBioReason => '開啟隱藏書單';
+
+  @override
+  String get hiddenUseBio => '用面容 / 指紋解鎖';
+
+  @override
+  String get hiddenBioNone => '這臺手機沒有錄入面容或指紋';
+
+  @override
+  String get hiddenChangePassword => '修改密碼';
+
+  @override
+  String get hiddenPasswordChanged => '密碼改好了';
+
+  @override
+  String get hiddenTabBooks => '書';
+
+  @override
+  String get hiddenTabNotes => '筆記';
+
+  @override
+  String get hiddenEmpty => '隱藏書單裡還沒有書。\n點右上角從書架上加書，或者在書架上長按書，選"加入書單"。';
+
+  @override
+  String get hiddenNotesEmpty => '隱藏的書裡還沒有筆記';
+
+  @override
+  String hiddenAdded(int n) => '已把 $n 本書放進隱藏書單，書架上不再顯示';
+
+  @override
+  String get hiddenRemove => '移出隱藏書單（放回書架）';
+
+  @override
+  String get hiddenExportNotes => '匯出這些筆記';
+
+  @override
+  String get hiddenNote => '隱藏書單裡的書';
+
+  @override
   String get timeUnderMinute => '不到 1 分鐘';
 
   @override

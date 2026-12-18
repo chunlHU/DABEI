@@ -6,6 +6,7 @@ import '../features/ai/ai_config.dart';
 import '../features/ai/ai_entries.dart';
 import '../features/bookshelf/booklists_page.dart';
 import '../features/bookshelf/bookshelf_page.dart';
+import '../features/bookshelf/hidden_booklist_page.dart';
 import '../features/bookshelf/import/import_controller.dart';
 import '../features/library/library_page.dart';
 import '../features/notes/note_detail.dart';
@@ -40,6 +41,9 @@ abstract final class AppRoutes {
 
   /// 我的 → 常见问题
   static const faq = '/faq';
+
+  /// 我的 → 书单 → 隐藏书单（进去要密码）
+  static const hiddenBooklist = '/hidden';
   static String booklist(String id) => '/booklist/${Uri.encodeComponent(id)}';
 
   /// 一条笔记的详情
@@ -118,6 +122,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) =>
             const BeneathReader(child: BooklistsPage()),
+      ),
+      GoRoute(
+        path: AppRoutes.hiddenBooklist,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) =>
+            const BeneathReader(child: HiddenBooklistPage()),
       ),
       GoRoute(
         path: '/booklist/:id',

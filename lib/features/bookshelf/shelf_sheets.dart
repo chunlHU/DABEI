@@ -19,6 +19,7 @@ import '../notes/paper_meta.dart';
 import '../notes/paper_meta_page.dart';
 import '../pdf/engine/pdf_engine.dart';
 import '../pdf/pdf_paper_meta.dart';
+import 'hidden_booklist_page.dart' show addToHiddenBooklist;
 import 'library.dart';
 import 'shelf_grouping.dart';
 
@@ -426,6 +427,18 @@ class _BooklistSheet extends ConsumerWidget {
               if (name == null || !context.mounted) return;
               await repo.createBooklist(name, books: fps);
               if (context.mounted) await _done(context, name);
+            },
+          ),
+          // 隐藏书单：放进去以后书架上就看不到了（还没设密码时先设）
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.lock_outline_rounded, color: p.inkSoft),
+            title: Text(S.hiddenList),
+            onTap: () async {
+              final toast = Toaster.of(context);
+              if (!await addToHiddenBooklist(context, ref, fps)) return;
+              if (context.mounted) Navigator.pop(context);
+              unawaited(toast.show(S.hiddenAdded(books.length)));
             },
           ),
           if (lists.isEmpty)

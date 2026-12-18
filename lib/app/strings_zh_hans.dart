@@ -887,6 +887,40 @@ class StringsZhHans {
   String get booklistManage => '管理';
   String get booklistEmptyShort => '还没有书，点"管理"加书';
   String get booklistAllIn => '书架上的书都在这个书单里了';
+
+  // 隐藏书单
+  String get hiddenList => '隐藏书单';
+  String get hiddenSummaryLocked => '需要密码';
+  String get hiddenSummaryNew => '设好密码后，放进来的书不在书架和笔记里显示';
+  String get hiddenSetTitle => '设置隐藏书单的密码';
+  String get hiddenNewTitle => '设置新密码';
+  String get hiddenSetHint =>
+      '密码只存在这台手机上，换手机要重新设置。忘了密码时，可以用手机的面容、指纹或锁屏密码验证身份后重设。';
+  String get hiddenSetHintNoAuth =>
+      '密码只存在这台手机上，换手机要重新设置。这台手机没有设锁屏密码，忘了密码就没法重设，请记牢。';
+  String get hiddenPassword => '密码';
+  String get hiddenPasswordAgain => '再输一次';
+  String get hiddenPasswordMismatch => '两次输的不一样';
+  String get hiddenWrong => '密码不对';
+  String get hiddenUnlock => '打开';
+  String get hiddenLockedHint => '输入密码打开隐藏书单';
+  String get hiddenForgot => '忘记密码';
+  String get hiddenForgotReason => '验证身份后重设隐藏书单的密码';
+  String get hiddenNoDeviceAuth => '这台手机没有设锁屏密码（或者系统不支持），没法验证身份。设好锁屏密码后再来重设。';
+  String get hiddenBioReason => '打开隐藏书单';
+  String get hiddenUseBio => '用面容 / 指纹解锁';
+  String get hiddenBioNone => '这台手机没有录入面容或指纹';
+  String get hiddenChangePassword => '修改密码';
+  String get hiddenPasswordChanged => '密码改好了';
+  String get hiddenTabBooks => '书';
+  String get hiddenTabNotes => '笔记';
+  String get hiddenEmpty => '隐藏书单里还没有书。\n点右上角从书架上加书，或者在书架上长按书，选"加入书单"。';
+  String get hiddenNotesEmpty => '隐藏的书里还没有笔记';
+  String hiddenAdded(int n) => '已把 $n 本书放进隐藏书单，书架上不再显示';
+  String get hiddenRemove => '移出隐藏书单（放回书架）';
+  String get hiddenExportNotes => '导出这些笔记';
+  String get hiddenNote => '隐藏书单里的书';
+
   String get statsTodayLabel => '今天';
   // 时长（阅读统计、我的）
   String get timeUnderMinute => '不到 1 分钟';

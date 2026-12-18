@@ -8,6 +8,7 @@ import '../features/bookshelf/import/title_parser.dart';
 import '../features/reader/render/content.dart';
 import 'app_paths.dart';
 import 'database.dart';
+import 'hidden_books.dart';
 
 /// 书架上的一本书。
 class ShelfItem {
@@ -81,15 +82,22 @@ class BookRepository {
 
   /// 书架：未删除的书，按导入时间倒序（新导入的在前）。打开读过的书不会挪位置；
   /// 本次读过的书另外放在"本次在读"区。
-  Stream<List<ShelfItem>> watchShelf() {
+  ///
+  /// 平时不含隐藏书单里的书（[scope]，见 hidden_books.dart）。
+  Stream<List<ShelfItem>> watchShelf({
+    HiddenScope scope = HiddenScope.visible,
+  }) {
+    final hidden = hiddenFilter(db, scope);
     final q =
         db.select(db.books).join([
             leftOuterJoin(
               db.progress,
               db.progress.bookId.equalsExp(db.books.id),
             ),
+            if (hidden != null) hiddenListJoin(db),
           ])
           ..where(db.books.deletedAt.isNull())
+          ..where(hidden ?? const Constant(true))
           ..orderBy([
             OrderingTerm(expression: db.books.addedAt, mode: OrderingMode.desc),
             OrderingTerm(expression: db.books.id),

@@ -286,7 +286,8 @@ void main() {
       final id = await c.read(libraryDownloadsProvider.notifier).start(book);
       expect(id, isNotNull);
       expect(c.read(libraryDownloadsProvider), isEmpty);
-      await c.read(shelfProvider.future);
+      // 书库按全部的书（含隐藏书单里的）认
+      await c.read(allShelfProvider.future);
       await pumpEventQueue();
       expect(sub.read(), id);
     });

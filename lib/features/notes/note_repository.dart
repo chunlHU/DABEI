@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../data/app_paths.dart';
 import '../../data/database.dart';
+import '../../data/hidden_books.dart';
 import '../../data/providers.dart';
 import '../../data/tags.dart';
 import '../reader/render/content.dart';
@@ -229,12 +230,22 @@ class NoteRepository {
 
   /// 查找笔记：笔记内容、被框住的原文里包含关键字。[bookId] 为 null 时查全部书；
   /// 关键字为空时返回全部（全部书时按最近修改排在前面）。
-  Stream<List<NoteWithBook>> watchSearch(String query, {String? bookId}) {
+  ///
+  /// 查全部书时默认不含隐藏书单里的书的笔记（[scope]，见 hidden_books.dart）；
+  /// 查一本书时不管它在不在隐藏书单里（能打开这本书就能看它的笔记）。
+  Stream<List<NoteWithBook>> watchSearch(
+    String query, {
+    String? bookId,
+    HiddenScope scope = HiddenScope.visible,
+  }) {
     final q = query.trim();
     final pattern = '%${q.replaceAll('%', r'\%').replaceAll('_', r'\_')}%';
+    final hidden = bookId == null ? hiddenFilter(db, scope) : null;
     final sel = db.select(db.notes).join([
       leftOuterJoin(db.books, db.books.id.equalsExp(db.notes.bookId)),
+      if (hidden != null) hiddenListJoin(db),
     ])..where(db.notes.deletedAt.isNull());
+    if (hidden != null) sel.where(hidden);
     if (bookId != null) sel.where(db.notes.bookId.equals(bookId));
     if (q.isNotEmpty) {
       sel.where(
@@ -348,11 +359,19 @@ class NoteRepository {
 
   /// 每个类别有几条笔记（平板侧栏的"笔记标签"用），实时更新。
   /// 和笔记页按类别分组一样只按主类别（第一个）算，点进去看到的条数和这里一样；
-  /// 自己加了还没用过的类别不列
+  /// 自己加了还没用过的类别不列；隐藏书单里的书的笔记不算（笔记页里也看不到它们）
   Stream<Map<String, int>> watchTagCounts() =>
-      (db.selectOnly(db.notes)
+      (db.selectOnly(db.notes).join([
+              leftOuterJoin(
+                db.books,
+                db.books.id.equalsExp(db.notes.bookId),
+                useColumns: false,
+              ),
+              hiddenListJoin(db),
+            ])
             ..addColumns([db.notes.tags])
-            ..where(db.notes.deletedAt.isNull()))
+            ..where(db.notes.deletedAt.isNull())
+            ..where(hiddenFilter(db, HiddenScope.visible)!))
           .watch()
           .map((rows) {
             final counts = <String, int>{};

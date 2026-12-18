@@ -18,6 +18,8 @@ import '../../data/providers.dart';
 import '../../data/tags.dart';
 import '../ai/ai_entries.dart' show TabletAiFab;
 import '../tablet/side_panel.dart';
+import 'hidden_booklist_page.dart';
+import 'hidden_lock.dart';
 import 'library.dart';
 import 'shelf_sheets.dart' show askName;
 import 'shelf_view.dart';
@@ -127,35 +129,12 @@ class _BooklistsPageState extends ConsumerState<BooklistsPage> {
       ),
       body: lists == null
           ? const SizedBox.shrink()
-          : lists.isEmpty
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      S.booklistsEmpty,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        height: 1.7,
-                        color: p.inkSoft,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    FilledButton.tonal(
-                      onPressed: () => unawaited(_create()),
-                      child: Text(S.booklistNew),
-                    ),
-                  ],
-                ),
-              ),
-            )
           : LayoutBuilder(
               builder: (context, c) {
                 // 平板横屏：中间一栏是书单的名字，右边是选中那个书单里的书
-                if (isTabletLayout(context) && c.maxWidth >= splitMinWidth) {
+                if (lists.isNotEmpty &&
+                    isTabletLayout(context) &&
+                    c.maxWidth >= splitMinWidth) {
                   return _split(lists, shelf, view);
                 }
                 return ListView(
@@ -164,6 +143,30 @@ class _BooklistsPageState extends ConsumerState<BooklistsPage> {
                     const EdgeInsets.fromLTRB(0, 4, 0, 32),
                   ),
                   children: [
+                    // 隐藏书单固定在最上面，点进去要密码
+                    HiddenBooklistCard(onTap: () => unawaited(_openHidden())),
+                    if (lists.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(32, 40, 32, 32),
+                        child: Column(
+                          children: [
+                            Text(
+                              S.booklistsEmpty,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                height: 1.7,
+                                color: p.inkSoft,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            FilledButton.tonal(
+                              onPressed: () => unawaited(_create()),
+                              child: Text(S.booklistNew),
+                            ),
+                          ],
+                        ),
+                      ),
                     for (final l in lists)
                       _booklistCard(
                         context,
@@ -177,6 +180,14 @@ class _BooklistsPageState extends ConsumerState<BooklistsPage> {
               },
             ),
     );
+  }
+
+  /// 进隐藏书单：还没设密码时先设（设好就是解开的），设过的到那一页再输
+  Future<void> _openHidden() async {
+    final lock = await ref.read(hiddenLockProvider.future);
+    if (!mounted) return;
+    if (lock == null && !await setupHiddenPassword(context, ref)) return;
+    if (mounted) unawaited(context.push(AppRoutes.hiddenBooklist));
   }
 
   void _read(ShelfItem i) {
@@ -196,6 +207,17 @@ class _BooklistsPageState extends ConsumerState<BooklistsPage> {
       list: ListView(
         padding: const EdgeInsets.symmetric(vertical: 6),
         children: [
+          SplitListTile(
+            key: const ValueKey('pane:hidden'),
+            title: S.hiddenList,
+            selected: false,
+            leading: Icon(
+              Icons.lock_outline_rounded,
+              size: 20,
+              color: p.inkFaint,
+            ),
+            onTap: () => unawaited(_openHidden()),
+          ),
           for (final x in lists)
             SplitListTile(
               key: ValueKey('pane:${x.id}'),
@@ -476,7 +498,7 @@ class BooklistPage extends ConsumerWidget {
     final picked = await showSheet<Set<String>>(
       context,
       useSafeArea: true,
-      builder: (ctx) => _PickBooks(items: candidates),
+      builder: (ctx) => PickBooksSheet(items: candidates),
     );
     if (picked == null || picked.isEmpty) return;
     await ref.read(libraryRepositoryProvider).addToBooklist(l.id, [
@@ -538,51 +560,15 @@ class BooklistPage extends ConsumerWidget {
               children: [
                 for (final (i, b) in books.indexed) ...[
                   if (i > 0) const Divider(height: hairlineWidth, indent: 82),
-                  ListTile(
-                    contentPadding: const EdgeInsets.fromLTRB(20, 4, 8, 4),
-                    leading: SizedBox(
-                      width: 42,
-                      height: 60,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(3),
-                        child: coverOf(b),
+                  BooklistBookTile(
+                    item: b,
+                    removeTooltip: S.booklistRemove,
+                    onRemove: () => unawaited(
+                      ref.read(libraryRepositoryProvider).removeFromBooklist(
+                        l.id,
+                        [b.book.fingerprint],
                       ),
                     ),
-                    title: Text(
-                      b.book.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontFamily: context.titleFont),
-                    ),
-                    subtitle: Text(
-                      [
-                        if ((b.book.author ?? '').trim().isNotEmpty)
-                          b.book.author!.trim(),
-                        if (b.percent case final pct?)
-                          '${(pct * 100).floor()}%',
-                      ].join(' · '),
-                    ),
-                    trailing: IconButton(
-                      tooltip: S.booklistRemove,
-                      icon: Icon(
-                        Icons.remove_circle_outline_rounded,
-                        size: 20,
-                        color: p.inkFaint,
-                      ),
-                      onPressed: () => unawaited(
-                        ref.read(libraryRepositoryProvider).removeFromBooklist(
-                          l.id,
-                          [b.book.fingerprint],
-                        ),
-                      ),
-                    ),
-                    onTap: () {
-                      if (b.missingFile) {
-                        unawaited(showToast(context, S.shelfMissingTap));
-                        return;
-                      }
-                      unawaited(context.push(AppRoutes.reader(b.book.id)));
-                    },
                   ),
                 ],
               ],
@@ -591,17 +577,76 @@ class BooklistPage extends ConsumerWidget {
   }
 }
 
-/// 选几本书加进书单
-class _PickBooks extends StatefulWidget {
-  const _PickBooks({required this.items});
+/// 书单里的一本书：封面、书名、作者和进度，点开阅读，右边移出（隐藏书单也用）
+class BooklistBookTile extends StatelessWidget {
+  const BooklistBookTile({
+    super.key,
+    required this.item,
+    required this.removeTooltip,
+    required this.onRemove,
+  });
+
+  final ShelfItem item;
+  final String removeTooltip;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final b = item;
+    return ListTile(
+      contentPadding: const EdgeInsets.fromLTRB(20, 4, 8, 4),
+      leading: SizedBox(
+        width: 42,
+        height: 60,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(3),
+          child: coverOf(b),
+        ),
+      ),
+      title: Text(
+        b.book.title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(fontFamily: context.titleFont),
+      ),
+      subtitle: Text(
+        [
+          if ((b.book.author ?? '').trim().isNotEmpty) b.book.author!.trim(),
+          if (b.percent case final pct?) '${(pct * 100).floor()}%',
+        ].join(' · '),
+      ),
+      trailing: IconButton(
+        tooltip: removeTooltip,
+        icon: Icon(
+          Icons.remove_circle_outline_rounded,
+          size: 20,
+          color: p.inkFaint,
+        ),
+        onPressed: onRemove,
+      ),
+      onTap: () {
+        if (b.missingFile) {
+          unawaited(showToast(context, S.shelfMissingTap));
+          return;
+        }
+        unawaited(context.push(AppRoutes.reader(b.book.id)));
+      },
+    );
+  }
+}
+
+/// 选几本书加进书单（隐藏书单也用）
+class PickBooksSheet extends StatefulWidget {
+  const PickBooksSheet({super.key, required this.items});
 
   final List<ShelfItem> items;
 
   @override
-  State<_PickBooks> createState() => _PickBooksState();
+  State<PickBooksSheet> createState() => PickBooksSheetState();
 }
 
-class _PickBooksState extends State<_PickBooks> {
+class PickBooksSheetState extends State<PickBooksSheet> {
   final _picked = <String>{};
 
   @override

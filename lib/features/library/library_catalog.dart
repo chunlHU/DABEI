@@ -176,7 +176,8 @@ final libraryShelfIdProvider = Provider.family<String?, LibraryBook>((
   final fp = asset != null
       ? ref.watch(_libraryFingerprintProvider(asset)).value
       : ref.watch(libraryDownloadedProvider).value?[book.id];
-  final shelf = ref.watch(shelfProvider).value;
+  // 含隐藏书单里的书：不然会当成没加过，再加一次
+  final shelf = ref.watch(allShelfProvider).value;
   if (fp == null || shelf == null) return null;
   for (final i in shelf) {
     if (i.book.fingerprint == fp && !i.missingFile) return i.book.id;

@@ -14,6 +14,7 @@ class CategoryCard extends StatelessWidget {
     required this.children,
     this.margin = const EdgeInsets.fromLTRB(16, 5, 16, 5),
     this.mark,
+    this.trailing,
   });
 
   final String title;
@@ -28,6 +29,9 @@ class CategoryCard extends StatelessWidget {
   final VoidCallback onToggle;
   final List<Widget> children;
   final EdgeInsetsGeometry margin;
+
+  /// 换掉右边展开的箭头（点了进另一页、不在这里展开的，比如隐藏书单）
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -94,14 +98,15 @@ class CategoryCard extends StatelessWidget {
                           ],
                         ),
                       ),
-                      AnimatedRotation(
-                        turns: open ? 0.5 : 0,
-                        duration: const Duration(milliseconds: 200),
-                        child: Icon(
-                          Icons.expand_more_rounded,
-                          color: p.inkFaint,
-                        ),
-                      ),
+                      trailing ??
+                          AnimatedRotation(
+                            turns: open ? 0.5 : 0,
+                            duration: const Duration(milliseconds: 200),
+                            child: Icon(
+                              Icons.expand_more_rounded,
+                              color: p.inkFaint,
+                            ),
+                          ),
                     ],
                   ),
                 ),
