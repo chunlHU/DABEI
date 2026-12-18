@@ -114,6 +114,7 @@ abstract final class S {
   static List<String> get letterSpacingNames => _t.letterSpacingNames;
   static String get noteEntry => _t.noteEntry;
   static String get selectHint => _t.selectHint;
+  static String get selectHintVertical => _t.selectHintVertical;
   static String selectCount(int n) => _t.selectCount(n);
   static String get markLine => _t.markLine;
   static String get markWave => _t.markWave;
@@ -784,11 +785,15 @@ abstract final class S {
   static String get hiddenRemove => _t.hiddenRemove;
   static String get hiddenExportNotes => _t.hiddenExportNotes;
   static String get hiddenNote => _t.hiddenNote;
+  static String get setWriting => _t.setWriting;
+  static String get writingHorizontal => _t.writingHorizontal;
+  static String get writingVertical => _t.writingVertical;
   static String get setDirection => _t.setDirection;
   static String get directionLtr => _t.directionLtr;
   static String get directionRtl => _t.directionRtl;
   static String get directionLtrFull => _t.directionLtrFull;
   static String get directionRtlFull => _t.directionRtlFull;
+  static String get verticalNoScroll => _t.verticalNoScroll;
   static String get statsTodayLabel => _t.statsTodayLabel;
   static String get timeUnderMinute => _t.timeUnderMinute;
   static String timeMinutes(int m) => _t.timeMinutes(m);

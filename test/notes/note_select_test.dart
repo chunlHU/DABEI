@@ -1,5 +1,7 @@
+import 'package:dabeidushu/app/strings.dart';
 import 'package:dabeidushu/features/notes/marks.dart';
 import 'package:dabeidushu/features/notes/note_select.dart';
+import 'package:dabeidushu/features/notes/note_select_popup.dart';
 import 'package:dabeidushu/features/reader/reader_host.dart';
 import 'package:dabeidushu/features/settings/reader_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +19,7 @@ void main() {
     bool editing = false,
     double width = 400,
     Rect? bounds = const Rect.fromLTWH(20, 400, 360, 60),
+    bool vertical = false,
   }) async {
     calls = [];
     taps = [];
@@ -35,6 +38,7 @@ void main() {
                   child: TextSelectOverlay(
                     selectedChars: selected,
                     selectionBounds: bounds,
+                    vertical: vertical,
                     onTap: (p) => setState(() {
                       taps.add(p);
                       selected += 10;
@@ -245,5 +249,69 @@ void main() {
     ));
     expect(ReaderHost.parseLastMark('zigzag'), (MarkStyle.line, MarkColor.red));
     expect(ReaderHost.parseLastMark(null), (MarkStyle.line, MarkColor.red));
+  });
+
+  testWidgets('竖排：提示左右拖动选整段，左右拖动交给阅读页', (tester) async {
+    await pump(tester, vertical: true);
+    expect(find.text(S.selectHintVertical), findsOneWidget);
+    final g = await tester.startGesture(const Offset(300, 300));
+    await g.moveTo(const Offset(250, 305));
+    await g.moveTo(const Offset(120, 310));
+    await tester.pump();
+    expect(drags.last, (const Offset(300, 300), const Offset(120, 310)));
+    await g.up();
+    await tester.pumpAndSettle();
+    expect(calls, ['dragEnd']);
+  });
+
+  testWidgets('长按拖选的竖排选区：两头是横条，拖柄拖动时对准横条中间', (tester) async {
+    final moves = <Offset>[];
+    final which = <int>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SpanSelectOverlay(
+            start: const Rect.fromLTRB(300, 120, 330, 120),
+            end: const Rect.fromLTRB(200, 400, 230, 400),
+            dragging: false,
+            actions: SelectionActions(
+              onMark: (_, _) {},
+              lastMark: (MarkStyle.line, MarkColor.blue),
+              onTextNote: () {},
+              onVoiceNote: () {},
+              onExcerpt: () {},
+              onCopy: () {},
+              onMarkAd: () {},
+              onAsk: () {},
+              onTranslate: () {},
+            ),
+            onCancel: () {},
+            onLongPressStart: (_) {},
+            onLongPressMove: (_) {},
+            onLongPressEnd: () {},
+            onHandleStart: which.add,
+            onHandleMove: moves.add,
+            onHandleEnd: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final start = find.bySemanticsLabel(S.popHandleStart);
+    final end = find.bySemanticsLabel(S.popHandleEnd);
+    expect(start, findsOneWidget);
+    expect(end, findsOneWidget);
+    // 起点的拖柄在横条右上，终点的在左下
+    expect(tester.getCenter(start).dy, lessThan(120));
+    expect(tester.getCenter(start).dx, greaterThan(315));
+    expect(tester.getCenter(end).dy, greaterThan(400));
+    expect(tester.getCenter(end).dx, lessThan(215));
+    final g = await tester.startGesture(tester.getCenter(start));
+    await g.moveBy(const Offset(0, 40));
+    await g.moveBy(const Offset(0, 10));
+    await g.up();
+    expect(which, [0]);
+    expect(moves.last.dx, closeTo(315, 1));
+    expect(moves.last.dy, closeTo(120 + 50, 1));
   });
 }

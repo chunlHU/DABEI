@@ -8,6 +8,7 @@ import '../../app/sheet_parts.dart';
 import '../../app/strings.dart';
 import '../../app/tablet.dart';
 import '../../app/theme.dart';
+import '../../app/toast.dart';
 import '../settings/app_color_mode.dart';
 import '../settings/app_font.dart';
 import '../settings/reader_fonts.dart';
@@ -250,6 +251,28 @@ class _QuickSettingsState extends ConsumerState<_QuickSettings> {
                           );
                         },
                         child: Icon(icon, size: 18),
+                      ),
+                  ],
+                ),
+              ),
+              // 横排 / 竖排（跟着"仅应用到当前书籍"走）；换成竖排时阅读方向跟着换成从右往左
+              SheetRow(
+                label: S.setWriting,
+                child: Row(
+                  children: [
+                    for (final (v, name) in [
+                      (false, S.writingHorizontal),
+                      (true, S.writingVertical),
+                    ])
+                      SheetPill(
+                        selected: s.vertical == v,
+                        onTap: () {
+                          if (v && s.turnMode == PageTurnMode.scroll) {
+                            unawaited(showToast(context, S.verticalNoScroll));
+                          }
+                          _change((s) => s.copyWith(vertical: v, rtl: v));
+                        },
+                        child: Text(name),
                       ),
                   ],
                 ),

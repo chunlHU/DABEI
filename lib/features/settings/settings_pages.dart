@@ -438,6 +438,18 @@ List<SettingsCategory> settingsCategories(
           options: [(false, S.epubUnifiedShort), (true, S.epubBookShort)],
           onChanged: (v) => change((s) => s.copyWith(epubBookStyle: v)),
         ),
+        // 横排 / 竖排：换成竖排时阅读方向跟着换成从右往左（还可以再改回来）
+        _ChoiceRow<bool>(
+          label: S.setWriting,
+          value: s.vertical,
+          options: [(false, S.writingHorizontal), (true, S.writingVertical)],
+          onChanged: (v) {
+            if (v && s.turnMode == PageTurnMode.scroll) {
+              unawaited(showToast(context, S.verticalNoScroll));
+            }
+            change((s) => s.copyWith(vertical: v, rtl: v));
+          },
+        ),
         _ChoiceRow<bool>(
           label: S.setDirection,
           value: s.rtl,
@@ -453,12 +465,13 @@ List<SettingsCategory> settingsCategories(
       children: [
         _ChoiceRow<PageTurnMode>(
           label: S.setTurnMode,
-          value: s.turnMode,
+          // 竖排时不能上下滚动
+          value: s.effectiveTurnMode,
           options: [
             (PageTurnMode.slide, S.turnSlide),
             (PageTurnMode.cover, S.turnCover),
             (PageTurnMode.curl, S.turnCurl),
-            (PageTurnMode.scroll, S.turnScrollShort),
+            if (!s.vertical) (PageTurnMode.scroll, S.turnScrollShort),
           ],
           onChanged: (v) => change((s) => s.copyWith(turnMode: v)),
         ),

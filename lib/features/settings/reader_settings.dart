@@ -433,9 +433,11 @@ class ReaderSettings {
           : 400,
       fakeBold: fontFamily == null ? 0 : fontWeight.clamp(0, 2) + 1,
       letterSpacing: letterSpacing,
-      titleStyle: bookStyle ? TitleStyle.classic : look.style,
+      // 竖排时标题只是大一号的一列：色条、印章这些装饰是按横排设计的
+      titleStyle: bookStyle || vertical ? TitleStyle.classic : look.style,
       titleTone: look.tone,
       chapterEnd: bookStyle ? ChapterEnd.none : ChapterEnd.seal,
+      vertical: vertical,
     );
   }
 

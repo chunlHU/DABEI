@@ -84,4 +84,44 @@ void main() {
     expect(c.read(readerSettingsProvider).value!.rtl, isFalse, reason: '全局不变');
     await app.unmount(tester);
   });
+
+  testWidgets('版式选竖排：阅读方向跟着换成从右往左；原来是上下滚动时提示按平移翻页，翻页方式里没有上下滚动', (tester) async {
+    final c = ProviderContainer(overrides: app.overrides);
+    addTearDown(c.dispose);
+    await c
+        .read(readerSettingsProvider.notifier)
+        .change((s) => s.copyWith(turnMode: PageTurnMode.scroll));
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => showReaderSettings(
+                  context,
+                  theme: ReaderTheme.green,
+                  bookId: 'b1',
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text(S.turnScrollShort), findsOneWidget);
+    await tester.tap(find.text(S.writingVertical));
+    await tester.pump();
+    expect(find.text(S.verticalNoScroll), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+    final s = c.read(readerSettingsProvider).value!;
+    expect(s.vertical, isTrue);
+    expect(s.rtl, isTrue);
+    expect(find.text(S.directionRtl), findsOneWidget);
+    expect(find.text(S.turnScrollShort), findsNothing);
+    await app.unmount(tester);
+  });
 }

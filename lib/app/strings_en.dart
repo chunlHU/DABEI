@@ -287,6 +287,10 @@ class StringsEn extends StringsZhHans {
       'Tap to select a sentence, tap again to deselect; drag up or down to select paragraphs';
 
   @override
+  String get selectHintVertical =>
+      'Tap to select a sentence, tap again to deselect; drag sideways to select paragraphs';
+
+  @override
   String selectCount(int n) =>
       '$n characters selected · tap a selected sentence to deselect';
 
@@ -3902,6 +3906,12 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get hiddenNote => 'In the hidden list';
   @override
+  String get setWriting => 'Writing';
+  @override
+  String get writingHorizontal => 'Horizontal';
+  @override
+  String get writingVertical => 'Vertical';
+  @override
   String get setDirection => 'Page direction';
   @override
   String get directionLtr => 'L→R';
@@ -3911,6 +3921,9 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get directionLtrFull => 'Left to right (next page on the right)';
   @override
   String get directionRtlFull => 'Right to left (next page on the left)';
+  @override
+  String get verticalNoScroll =>
+      'Vertical text can’t scroll up and down; pages slide instead';
 }
 
 const _monthNames = [

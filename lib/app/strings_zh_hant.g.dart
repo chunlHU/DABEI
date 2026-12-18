@@ -243,6 +243,9 @@ class StringsZhHant extends StringsZhHans {
   String get selectHint => '點一下選一句，再點一下取消；上下拖動選整段';
 
   @override
+  String get selectHintVertical => '點一下選一句，再點一下取消；左右拖動選整段';
+
+  @override
   String selectCount(int n) => '已選 $n 字 · 點已選的句子可取消';
 
   @override
@@ -2112,6 +2115,12 @@ class StringsZhHant extends StringsZhHans {
   String get hiddenNote => '隱藏書單裡的書';
 
   @override
+  String get writingHorizontal => '橫排';
+
+  @override
+  String get writingVertical => '豎排';
+
+  @override
   String get setDirection => '閱讀方向';
 
   @override
@@ -2119,6 +2128,9 @@ class StringsZhHant extends StringsZhHans {
 
   @override
   String get directionRtlFull => '從右往左（下一頁在左邊）';
+
+  @override
+  String get verticalNoScroll => '豎排時不能上下滾動，按平移翻頁';
 
   @override
   String get timeUnderMinute => '不到 1 分鐘';

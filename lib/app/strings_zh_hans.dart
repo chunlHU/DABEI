@@ -106,6 +106,7 @@ class StringsZhHans {
   String get noteEntry => '随笔记';
   // 选文字
   String get selectHint => '点一下选一句，再点一下取消；上下拖动选整段';
+  String get selectHintVertical => '点一下选一句，再点一下取消；左右拖动选整段';
   String selectCount(int n) => '已选 $n 字 · 点已选的句子可取消';
   String get markLine => '直线';
   String get markWave => '波浪线';
@@ -921,12 +922,16 @@ class StringsZhHans {
   String get hiddenExportNotes => '导出这些笔记';
   String get hiddenNote => '隐藏书单里的书';
 
-  // 阅读方向
+  // 竖排、阅读方向
+  String get setWriting => '版式';
+  String get writingHorizontal => '横排';
+  String get writingVertical => '竖排';
   String get setDirection => '阅读方向';
   String get directionLtr => '左→右';
   String get directionRtl => '右←左';
   String get directionLtrFull => '从左往右（下一页在右边）';
   String get directionRtlFull => '从右往左（下一页在左边）';
+  String get verticalNoScroll => '竖排时不能上下滚动，按平移翻页';
   String get statsTodayLabel => '今天';
   // 时长（阅读统计、我的）
   String get timeUnderMinute => '不到 1 分钟';
