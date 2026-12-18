@@ -921,6 +921,12 @@ class StringsZhHans {
   String get hiddenExportNotes => '导出这些笔记';
   String get hiddenNote => '隐藏书单里的书';
 
+  // 阅读方向
+  String get setDirection => '阅读方向';
+  String get directionLtr => '左→右';
+  String get directionRtl => '右←左';
+  String get directionLtrFull => '从左往右（下一页在右边）';
+  String get directionRtlFull => '从右往左（下一页在左边）';
   String get statsTodayLabel => '今天';
   // 时长（阅读统计、我的）
   String get timeUnderMinute => '不到 1 分钟';

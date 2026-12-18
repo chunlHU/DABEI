@@ -536,7 +536,8 @@ class _TxtReaderViewState extends ConsumerState<TxtReaderView>
             builder: (context, _) => PageTurnView(
               key: turnKey,
               pager: pager,
-              mode: st.turnMode,
+              mode: st.effectiveTurnMode,
+              rtl: st.rtl,
               autoRead: autoReadMode,
               spotlight: autoSpotlight,
               header: (r) => r.layout.content.title ?? widget.book.title,
@@ -657,6 +658,7 @@ class _TxtReaderViewState extends ConsumerState<TxtReaderView>
       extra: _encodingButton(),
       onPrevChapter: building ? null : () => _jumpChapter(-1),
       onNextChapter: building ? null : () => _jumpChapter(1),
+      rtl: settings?.rtl ?? false,
     );
   }
 }

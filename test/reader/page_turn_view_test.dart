@@ -1,6 +1,7 @@
 import 'package:dabeidushu/features/reader/page_turn_view.dart';
 import 'package:dabeidushu/features/reader/render/content.dart';
 import 'package:dabeidushu/features/reader/render/layout.dart';
+import 'package:dabeidushu/features/reader/render/page_curl.dart';
 import 'package:dabeidushu/features/reader/render/pager.dart';
 import 'package:dabeidushu/features/settings/reader_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,7 +33,11 @@ void main() {
   late BookPager pager;
   late List<int> edges;
 
-  Future<void> pumpView(WidgetTester tester, PageTurnMode mode) async {
+  Future<void> pumpView(
+    WidgetTester tester,
+    PageTurnMode mode, {
+    bool rtl = false,
+  }) async {
     edges = [];
     await tester.binding.setSurfaceSize(const Size(400, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -52,6 +57,7 @@ void main() {
           body: PageTurnView(
             pager: pager,
             mode: mode,
+            rtl: rtl,
             header: (r) => '页眉',
             footer: (r) => '${r.index + 1}/${r.pageCount}',
             onCenterTap: () {},
@@ -222,5 +228,60 @@ void main() {
       tester.getRect(find.byType(PageTurnView)),
       reason: '裁到翻页这一层自己的范围',
     );
+  });
+
+  group('从右往左读', () {
+    testWidgets('平移：点左边翻下一页，页面往右走、下一页从左边进来；点右边往回翻', (tester) async {
+      await pumpView(tester, PageTurnMode.slide, rtl: true);
+      final cur = pager.current!, next = pager.next!;
+      expect(slotOffset(tester, next).dx, lessThan(0), reason: '下一页等在左边');
+      await tester.tapAt(const Offset(40, 400));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(slotOffset(tester, cur).dx, greaterThan(0), reason: '当前页往右走');
+      await tester.pumpAndSettle();
+      expect(pager.current!.index, 1);
+      await tester.tapAt(const Offset(360, 400));
+      await tester.pumpAndSettle();
+      expect(pager.current!.index, 0);
+    });
+
+    testWidgets('往右划翻下一页，往左划翻回去', (tester) async {
+      await pumpView(tester, PageTurnMode.cover, rtl: true);
+      await tester.dragFrom(const Offset(100, 400), const Offset(200, 0));
+      await tester.pumpAndSettle();
+      expect(pager.current!.index, 1);
+      await tester.dragFrom(const Offset(300, 400), const Offset(-200, 0));
+      await tester.pumpAndSettle();
+      expect(pager.current!.index, 0);
+      // 第一页再点右边：已经是第一页
+      await tester.tapAt(const Offset(360, 400));
+      await tester.pumpAndSettle();
+      expect(edges, [-1]);
+    });
+
+    test('仿真从左上角掀起：几何和从右上角掀起左右镜像', () {
+      const size = Size(400, 800);
+      for (final t in [0.1, 0.4, 0.8]) {
+        final ltr = CurlFrame.at(size, t)!;
+        final rtl = CurlFrame.at(size, t, fromLeft: true)!;
+        expect(rtl.corner, Offset.zero);
+        expect(rtl.point.dx, closeTo(400 - ltr.point.dx, 1e-9));
+        expect(rtl.point.dy, closeTo(ltr.point.dy, 1e-9));
+        double area(List<Offset> poly) {
+          var a = 0.0;
+          for (var i = 0; i < poly.length; i++) {
+            final p = poly[i], q = poly[(i + 1) % poly.length];
+            a += p.dx * q.dy - q.dx * p.dy;
+          }
+          return a.abs() / 2;
+        }
+
+        expect(area(rtl.remaining), closeTo(area(ltr.remaining), 1e-6));
+        // 掀起的一块在左边
+        final xs = [for (final p in rtl.lifted) p.dx];
+        expect(xs.reduce((a, b) => a < b ? a : b), closeTo(0, 1e-9));
+      }
+    });
   });
 }

@@ -2112,6 +2112,15 @@ class StringsZhHant extends StringsZhHans {
   String get hiddenNote => '隱藏書單裡的書';
 
   @override
+  String get setDirection => '閱讀方向';
+
+  @override
+  String get directionLtrFull => '從左往右（下一頁在右邊）';
+
+  @override
+  String get directionRtlFull => '從右往左（下一頁在左邊）';
+
+  @override
   String get timeUnderMinute => '不到 1 分鐘';
 
   @override

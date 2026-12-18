@@ -784,6 +784,11 @@ abstract final class S {
   static String get hiddenRemove => _t.hiddenRemove;
   static String get hiddenExportNotes => _t.hiddenExportNotes;
   static String get hiddenNote => _t.hiddenNote;
+  static String get setDirection => _t.setDirection;
+  static String get directionLtr => _t.directionLtr;
+  static String get directionRtl => _t.directionRtl;
+  static String get directionLtrFull => _t.directionLtrFull;
+  static String get directionRtlFull => _t.directionRtlFull;
   static String get statsTodayLabel => _t.statsTodayLabel;
   static String get timeUnderMinute => _t.timeUnderMinute;
   static String timeMinutes(int m) => _t.timeMinutes(m);

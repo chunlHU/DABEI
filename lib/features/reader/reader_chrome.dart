@@ -162,7 +162,11 @@ class ReaderBottomBar extends StatefulWidget {
     this.dragLabel,
     this.onPrevChapter,
     this.onNextChapter,
+    this.rtl = false,
   });
+
+  /// 阅读方向从右往左：进度条从右往左走，"上一章"在右边
+  final bool rtl;
 
   /// 当前章节名
   final String label;
@@ -278,37 +282,42 @@ class _ReaderBottomBarState extends State<ReaderBottomBar> {
                     ),
                   ],
                 ),
-                Row(
-                  children: [
-                    TextButton(
-                      onPressed: widget.onPrevChapter,
-                      style: TextButton.styleFrom(
-                        foregroundColor: p.inkSoft,
-                        visualDensity: VisualDensity.compact,
+                Directionality(
+                  textDirection: widget.rtl
+                      ? TextDirection.rtl
+                      : TextDirection.ltr,
+                  child: Row(
+                    children: [
+                      TextButton(
+                        onPressed: widget.onPrevChapter,
+                        style: TextButton.styleFrom(
+                          foregroundColor: p.inkSoft,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        child: Text(S.readerPrevChapter),
                       ),
-                      child: Text(S.readerPrevChapter),
-                    ),
-                    Expanded(
-                      child: Slider(
-                        value: percent.clamp(0, 1),
-                        onChanged: widget.onJump == null
-                            ? null
-                            : (v) => setState(() => _drag = v),
-                        onChangeEnd: (v) {
-                          setState(() => _drag = null);
-                          widget.onJump?.call(v);
-                        },
+                      Expanded(
+                        child: Slider(
+                          value: percent.clamp(0, 1),
+                          onChanged: widget.onJump == null
+                              ? null
+                              : (v) => setState(() => _drag = v),
+                          onChangeEnd: (v) {
+                            setState(() => _drag = null);
+                            widget.onJump?.call(v);
+                          },
+                        ),
                       ),
-                    ),
-                    TextButton(
-                      onPressed: widget.onNextChapter,
-                      style: TextButton.styleFrom(
-                        foregroundColor: p.inkSoft,
-                        visualDensity: VisualDensity.compact,
+                      TextButton(
+                        onPressed: widget.onNextChapter,
+                        style: TextButton.styleFrom(
+                          foregroundColor: p.inkSoft,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        child: Text(S.readerNextChapter),
                       ),
-                      child: Text(S.readerNextChapter),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,

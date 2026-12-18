@@ -58,8 +58,9 @@ mixin ReaderAutoRead<T extends ConsumerStatefulWidget> on ReaderListen<T> {
   DateTime? _edgeRetryAt;
 
   /// 正在自动阅读时给 PageTurnView 的方式；没在自动阅读时为 null
-  AutoReadMode? get autoReadMode =>
-      autoReading ? (settings?.autoReadMode ?? AutoReadMode.scroll) : null;
+  AutoReadMode? get autoReadMode => autoReading
+      ? (settings?.effectiveAutoReadMode ?? AutoReadMode.scroll)
+      : null;
 
   @override
   bool get scrollingPages => autoReadMode == AutoReadMode.scroll;
@@ -121,7 +122,9 @@ mixin ReaderAutoRead<T extends ConsumerStatefulWidget> on ReaderListen<T> {
     if (autoReadMode != AutoReadMode.scroll || next == AutoReadMode.scroll) {
       return;
     }
-    if (next == null && settings?.turnMode == PageTurnMode.scroll) return;
+    if (next == null && settings?.effectiveTurnMode == PageTurnMode.scroll) {
+      return;
+    }
     turnKey.currentState?.settleScroll();
   }
 
@@ -266,6 +269,7 @@ mixin ReaderAutoRead<T extends ConsumerStatefulWidget> on ReaderListen<T> {
             return StatefulBuilder(
               builder: (ctx, setSheet) => AutoReadSheet(
                 settings: s,
+                vertical: settings?.vertical ?? false,
                 paused: _autoPaused,
                 onMode: (m) {
                   _leaveScroll(m);
@@ -353,9 +357,13 @@ class AutoReadSheet extends StatefulWidget {
     required this.onSpeed,
     required this.onPause,
     required this.onExit,
+    this.vertical = false,
   });
 
   final ReaderSettings settings;
+
+  /// 这本书竖排：只能左右翻页，不显示"方式"
+  final bool vertical;
   final bool paused;
   final ValueChanged<AutoReadMode> onMode;
 
@@ -378,7 +386,7 @@ class _AutoReadSheetState extends State<AutoReadSheet> {
     final s = widget.settings;
     final paused = widget.paused;
     final onMode = widget.onMode, onSpeed = widget.onSpeed;
-    final scroll = s.autoReadMode == AutoReadMode.scroll;
+    final scroll = !widget.vertical && s.autoReadMode == AutoReadMode.scroll;
     final range = scroll
         ? ReaderSettings.autoScrollLineRange
         : ReaderSettings.autoPageSecondRange;
@@ -424,23 +432,24 @@ class _AutoReadSheetState extends State<AutoReadSheet> {
                   ),
                 ],
               ),
-              SheetRow(
-                label: S.autoReadMode,
-                scroll: true,
-                child: Row(
-                  children: [
-                    for (final (m, name) in [
-                      (AutoReadMode.scroll, S.autoReadScroll),
-                      (AutoReadMode.page, S.autoReadPage),
-                    ])
-                      SheetPill(
-                        selected: s.autoReadMode == m,
-                        onTap: () => onMode(m),
-                        child: Text(name),
-                      ),
-                  ],
+              if (!widget.vertical)
+                SheetRow(
+                  label: S.autoReadMode,
+                  scroll: true,
+                  child: Row(
+                    children: [
+                      for (final (m, name) in [
+                        (AutoReadMode.scroll, S.autoReadScroll),
+                        (AutoReadMode.page, S.autoReadPage),
+                      ])
+                        SheetPill(
+                          selected: s.autoReadMode == m,
+                          onTap: () => onMode(m),
+                          child: Text(name),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
               SheetRow(
                 label: S.autoReadSpeed,
                 child: Row(

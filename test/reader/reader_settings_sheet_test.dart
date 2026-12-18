@@ -50,4 +50,38 @@ void main() {
     expect(find.text(S.layoutThisBookOnly), findsOneWidget);
     await app.unmount(tester);
   });
+
+  testWidgets('"应用到所有书籍"右边的阅读方向按钮：点一下换成从右往左，跟着开关只改这本书', (tester) async {
+    final c = ProviderContainer(overrides: app.overrides);
+    addTearDown(c.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => showReaderSettings(
+                  context,
+                  theme: ReaderTheme.green,
+                  bookId: 'b1',
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Switch)); // 仅应用到当前书籍
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(S.directionLtr));
+    await tester.pumpAndSettle();
+    expect(find.text(S.directionRtl), findsOneWidget);
+    expect(c.read(bookSettingsProvider('b1')).value!.rtl, isTrue);
+    expect(c.read(readerSettingsProvider).value!.rtl, isFalse, reason: '全局不变');
+    await app.unmount(tester);
+  });
 }

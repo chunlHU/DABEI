@@ -438,6 +438,12 @@ List<SettingsCategory> settingsCategories(
           options: [(false, S.epubUnifiedShort), (true, S.epubBookShort)],
           onChanged: (v) => change((s) => s.copyWith(epubBookStyle: v)),
         ),
+        _ChoiceRow<bool>(
+          label: S.setDirection,
+          value: s.rtl,
+          options: [(false, S.directionLtr), (true, S.directionRtl)],
+          onChanged: (v) => change((s) => s.copyWith(rtl: v)),
+        ),
       ],
     ),
     (

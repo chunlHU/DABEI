@@ -18,14 +18,19 @@ class CurlFrame {
   CurlFrame._(this.size, this.corner, this.point);
 
   /// 进度 [t]（0–1）时的折页。[t] 太小（还没折起来）时返回 null。
-  static CurlFrame? at(Size size, double t) {
+  /// [fromLeft]：从左上角掀起、往右翻（阅读方向从右往左时），几何左右镜像
+  static CurlFrame? at(Size size, double t, {bool fromLeft = false}) {
     if (t <= 0) return null;
     final w = size.width, h = size.height;
     final e = t.clamp(0.0, 1.0);
-    final corner = Offset(w, 0);
+    final corner = Offset(fromLeft ? 0 : w, 0);
     // 往左走两个页宽（最后折痕在页面左边），开头往下沉得多、后面收回来：
     // 一开始折痕是斜的（掀起一个角），越往后越直（整页翻过去）
-    final point = Offset(w - 2 * w * e, h * 0.25 * sin(pi * e) * (1 - e));
+    final x = w - 2 * w * e;
+    final point = Offset(
+      fromLeft ? w - x : x,
+      h * 0.25 * sin(pi * e) * (1 - e),
+    );
     if ((corner - point).distance < 0.5) return null;
     return CurlFrame._(size, corner, point);
   }

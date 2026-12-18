@@ -3901,6 +3901,16 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   String get hiddenExportNotes => 'Export these notes';
   @override
   String get hiddenNote => 'In the hidden list';
+  @override
+  String get setDirection => 'Page direction';
+  @override
+  String get directionLtr => 'L→R';
+  @override
+  String get directionRtl => 'R←L';
+  @override
+  String get directionLtrFull => 'Left to right (next page on the right)';
+  @override
+  String get directionRtlFull => 'Right to left (next page on the left)';
 }
 
 const _monthNames = [

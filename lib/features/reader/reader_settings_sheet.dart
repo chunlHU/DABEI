@@ -263,10 +263,11 @@ class _QuickSettingsState extends ConsumerState<_QuickSettings> {
                       (PageTurnMode.slide, S.turnSlide),
                       (PageTurnMode.cover, S.turnCover),
                       (PageTurnMode.curl, S.turnCurl),
-                      (PageTurnMode.scroll, S.turnScrollShort),
+                      // 竖排时还不能上下滚动
+                      if (!s.vertical) (PageTurnMode.scroll, S.turnScrollShort),
                     ])
                       SheetPill(
-                        selected: s.turnMode == m,
+                        selected: s.effectiveTurnMode == m,
                         onTap: () => _change((s) => s.copyWith(turnMode: m)),
                         child: Text(name),
                       ),
@@ -274,7 +275,8 @@ class _QuickSettingsState extends ConsumerState<_QuickSettings> {
                 ),
               ),
               // 平板横屏：一页还是左右两页（上下滚动时总是一页）
-              if (isTabletLayout(context) && s.turnMode != PageTurnMode.scroll)
+              if (isTabletLayout(context) &&
+                  s.effectiveTurnMode != PageTurnMode.scroll)
                 SheetRow(
                   label: S.setPagesShort,
                   child: Row(
@@ -303,7 +305,7 @@ class _QuickSettingsState extends ConsumerState<_QuickSettings> {
                       onChanged: (v) => unawaited(_setBookOnly(v)),
                     ),
                   ),
-                  Expanded(
+                  Flexible(
                     child: Text(
                       bookOnly ? S.layoutThisBookOnly : S.layoutAllBooksShort,
                       maxLines: 1,
@@ -311,6 +313,13 @@ class _QuickSettingsState extends ConsumerState<_QuickSettings> {
                       style: footStyle,
                     ),
                   ),
+                  // 阅读方向：从左往右 / 从右往左，点一下换（和排版一样跟着上面的开关走）
+                  _DirectionButton(
+                    rtl: s.rtl,
+                    style: footStyle,
+                    onTap: () => _change((s) => s.copyWith(rtl: !s.rtl)),
+                  ),
+                  const Spacer(),
                   TextButton(
                     onPressed: () => unawaited(
                       Navigator.of(context).push(
@@ -630,5 +639,51 @@ class _FontLabel extends StatelessWidget {
       );
     }
     return text;
+  }
+}
+
+/// 阅读方向的小按钮：写着现在的方向（"左→右" / "右←左"），点一下换成另一个
+class _DirectionButton extends StatelessWidget {
+  const _DirectionButton({
+    required this.rtl,
+    required this.style,
+    required this.onTap,
+  });
+
+  final bool rtl;
+  final TextStyle style;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Tooltip(
+      message:
+          '${S.setDirection}：'
+          '${rtl ? S.directionRtlFull : S.directionLtrFull}',
+      child: Padding(
+        padding: const EdgeInsets.only(left: 6),
+        child: Material(
+          color: rtl ? p.accentWash : Colors.transparent,
+          shape: StadiumBorder(
+            side: BorderSide(
+              color: rtl ? p.accentSoft : p.hairline,
+              width: hairlineWidth * 2,
+            ),
+          ),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              child: Text(
+                rtl ? S.directionRtl : S.directionLtr,
+                style: style.copyWith(color: rtl ? p.accent : p.inkSoft),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
