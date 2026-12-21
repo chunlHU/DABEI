@@ -17,7 +17,7 @@ class SelectionActions {
     required this.onVoiceNote,
     required this.onExcerpt,
     required this.onCopy,
-    required this.onMarkAd,
+    this.onMarkAd,
     this.lastMark = (MarkStyle.line, MarkColor.red),
     this.onAsk,
     this.onTranslate,
@@ -38,8 +38,8 @@ class SelectionActions {
   final VoidCallback onExcerpt;
   final VoidCallback onCopy;
 
-  /// 标为广告（直接加成净化规则，不用再编辑）
-  final VoidCallback onMarkAd;
+  /// 标为广告（直接加成净化规则，不用再编辑）；PDF 没有净化，为 null 时不显示
+  final VoidCallback? onMarkAd;
 
   /// 问 AI：打开"问这本书"，选中的文字作为引用；没设置 AI 等情况下为 null
   final VoidCallback? onAsk;

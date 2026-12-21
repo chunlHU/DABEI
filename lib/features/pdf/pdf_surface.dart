@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../notes/marks.dart' show MarkStyle;
 import 'engine/pdf_engine.dart';
 import 'pdf_ink.dart';
 
@@ -112,7 +113,35 @@ class PdfBox {
   final Color color;
 }
 
-/// 画在页面上的东西：涂鸦、摘录框、正在框选的框、刚跳过来时闪一下的框。
+/// 长按选字后划的线、波浪线、高亮：这一条的字按行合成的框（页面上 0–1）
+class PdfTextMark {
+  const PdfTextMark(this.id, this.rects, this.style, this.color);
+
+  final String id;
+  final List<Rect> rects;
+  final MarkStyle style;
+  final Color color;
+}
+
+/// 长按选字后记的笔记（写想法、说一句、摘录）：在最后一行末尾画一个小圆点，点它打开笔记
+class PdfTextNote {
+  const PdfTextNote(this.noteId, this.rects, this.color);
+
+  final String noteId;
+  final List<Rect> rects;
+  final Color color;
+
+  /// 小圆点在页面上的位置（0–1）
+  Offset? get dot {
+    final last = rects.lastOrNull;
+    if (last == null) return null;
+    // 挂在最后一个字的右上角上方，不盖住后面的字
+    return Offset(last.right, last.top - last.height * 0.2);
+  }
+}
+
+/// 画在页面上的东西：涂鸦、摘录框、正在框选的框、刚跳过来时闪一下的框、
+/// 长按选中的字、划线和高亮。
 /// 改了就通知页面重画（不重建页面、不重新渲染图片）
 class PdfDecor extends ChangeNotifier {
   final ink = <int, List<InkStroke>>{};
@@ -126,6 +155,15 @@ class PdfDecor extends ChangeNotifier {
 
   /// 跳到笔记时闪一下
   (int, Rect)? flash;
+
+  /// 划线、高亮（按页）
+  final marks = <int, List<PdfTextMark>>{};
+
+  /// 长按选字记的笔记（按页）
+  final textNotes = <int, List<PdfTextNote>>{};
+
+  /// 长按选中的字：第几页、按行合成的框
+  (int, List<Rect>)? textSelection;
 
   void changed() => notifyListeners();
 }
@@ -397,6 +435,7 @@ class _DecorPainter extends CustomPainter {
       r.right * size.width,
       r.bottom * size.height,
     );
+    _paintMarks(canvas, size, scaled);
     for (final b in decor.boxes[page] ?? const <PdfBox>[]) {
       final r = scaled(b.rect);
       canvas
@@ -473,6 +512,83 @@ class _DecorPainter extends CustomPainter {
             ..strokeWidth = 2,
         );
     }
+  }
+
+  /// 划线、高亮、笔记的小圆点、选中的字。线的粗细跟着字高走，放大时一起变粗
+  void _paintMarks(Canvas canvas, Size size, Rect Function(Rect) scaled) {
+    for (final m in decor.marks[page] ?? const <PdfTextMark>[]) {
+      for (final line in m.rects) {
+        final r = scaled(line);
+        final h = r.height;
+        switch (m.style) {
+          case MarkStyle.highlight:
+            canvas.drawRect(
+              Rect.fromLTRB(
+                r.left,
+                r.top - h * 0.06,
+                r.right,
+                r.bottom + h * 0.04,
+              ),
+              Paint()..color = m.color.withValues(alpha: 0.38),
+            );
+          case MarkStyle.line:
+            final y = r.bottom + h * 0.08;
+            canvas.drawLine(
+              Offset(r.left, y),
+              Offset(r.right, y),
+              Paint()
+                ..color = m.color
+                ..strokeWidth = max(1, h * 0.07),
+            );
+          case MarkStyle.wave:
+            canvas.drawPath(
+              _wave(r.left, r.right, r.bottom + h * 0.1, h),
+              Paint()
+                ..color = m.color
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = max(1, h * 0.06),
+            );
+        }
+      }
+    }
+    for (final n in decor.textNotes[page] ?? const <PdfTextNote>[]) {
+      final dot = n.dot;
+      final last = n.rects.lastOrNull;
+      if (dot == null || last == null) continue;
+      final h = last.height * size.height;
+      canvas.drawCircle(
+        Offset(dot.dx * size.width, dot.dy * size.height),
+        max(2, h * 0.14),
+        Paint()..color = n.color,
+      );
+    }
+    if (decor.textSelection case (final p, final rects) when p == page) {
+      final paint = Paint()..color = const Color(0x552E9C8F);
+      for (final line in rects) {
+        final r = scaled(line);
+        canvas.drawRect(r.inflate(r.height * 0.04), paint);
+      }
+    }
+  }
+
+  /// 波浪线：从 [left] 到 [right]，中线在 [y]，[h] 是字高
+  static Path _wave(double left, double right, double y, double h) {
+    final amp = h * 0.07, step = max(2.0, h * 0.22);
+    final path = Path()..moveTo(left, y);
+    var x = left;
+    var up = true;
+    while (x < right) {
+      final next = min(right, x + step);
+      path.quadraticBezierTo(
+        (x + next) / 2,
+        y + (up ? -amp : amp) * 2,
+        next,
+        y,
+      );
+      x = next;
+      up = !up;
+    }
+    return path;
   }
 
   @override

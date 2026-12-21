@@ -938,18 +938,7 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   );
 
   /// 设置里存的"上一次划线"（样式:颜色）；认不出时用红色直线
-  static (MarkStyle, MarkColor) parseLastMark(String? v) {
-    final parts = (v ?? '').split(':');
-    final style = MarkStyle.values
-        .where((s) => s.name == parts.first)
-        .firstOrNull;
-    if (style == null || parts.length != 2) {
-      return (MarkStyle.line, MarkColor.red);
-    }
-    final color = MarkColor.of(parts[1]);
-    final choices = MarkColor.choicesFor(style);
-    return (style, choices.contains(color) ? color : choices.first);
-  }
+  static (MarkStyle, MarkColor) parseLastMark(String? v) => lastMarkOf(v);
 
   /// 选中文字点了"问 AI"（由 [ReaderAi] 实现）：打开问这本书，带上这段引用
   void askAbout(String quote);

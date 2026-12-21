@@ -237,3 +237,4 @@ App 图标由 `tools/gen_app_icon_test.dart` 生成；iOS 图标特意编码成�
 | 检查依赖许可证 | `python3 tools/check_licenses.py` | 加了新依赖之后（只允许宽松协议） |
 | 生成截图 | `flutter test tools/screens/app_screens_test.dart` | 改了界面、想看整体效果时（图片在 `build/screens/`） |
 | 横排、竖排的排版和画页面耗时 | `flutter test tools/bench_vertical_test.dart` | 改了排版、画页面的代码之后（先用 `gen_test_books.py perf --sizes 1` 生成测试书；电脑上粗测，以真机为准） |
+| PDF 长按选字的耗时 | `flutter test tools/bench_pdf_select_test.dart` | 改了 PDF 选字的代码之后（先用 `gen_test_books.py pdf` 生成双栏 PDF；电脑上粗测，以真机为准） |

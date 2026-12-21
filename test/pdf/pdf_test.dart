@@ -10,7 +10,9 @@ import 'package:dabeidushu/data/book_repository.dart';
 import 'package:dabeidushu/data/database.dart';
 import 'package:dabeidushu/features/ai/ai_chat_sheet.dart';
 import 'package:dabeidushu/features/bookshelf/import/import_service.dart';
+import 'package:dabeidushu/features/notes/marks.dart';
 import 'package:dabeidushu/features/notes/note_repository.dart';
+import 'package:dabeidushu/features/notes/note_select_popup.dart';
 import 'package:dabeidushu/features/notes/note_tiles.dart';
 import 'package:dabeidushu/features/pdf/engine/pdf_engine.dart';
 import 'package:dabeidushu/features/pdf/pdf_board.dart';
@@ -20,9 +22,11 @@ import 'package:dabeidushu/features/pdf/pdf_reader_view.dart';
 import 'package:dabeidushu/features/pdf/pdf_settings_sheet.dart';
 import 'package:dabeidushu/features/pdf/pdf_side_notes.dart';
 import 'package:dabeidushu/features/pdf/pdf_surface.dart';
+import 'package:dabeidushu/features/pdf/pdf_text_selection.dart';
 import 'package:dabeidushu/features/reader/reader_chrome.dart';
 import 'package:dabeidushu/features/settings/reader_settings.dart';
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/gestures.dart'
+    show PointerDeviceKind, kLongPressTimeout;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -1033,6 +1037,215 @@ void main() {
       await settle(tester);
       await tester.pumpAndSettle();
       expect(find.text('5 / 6'), findsOneWidget);
+      await app.unmount(tester);
+      await settle(tester);
+    });
+
+    // 有文字层的一页：两行字，每个字 0.05 页宽（手机上 18 点）
+    FakePdfEngine textEngine() => FakePdfEngine(
+      texts: {
+        0: fakePdfText(
+          [
+            (0.1, ['大备读书是一个阅读器', '第二行的文字在这里']),
+          ],
+          w: 0.05,
+          h: 0.04,
+        ),
+      },
+    );
+
+    /// 第 [page] 页上 0–1 的位置在屏幕上哪里
+    Offset onPage(WidgetTester tester, Offset pos, {int page = 0}) {
+      final finder = find.byWidgetPredicate(
+        (w) => w is PdfPagedSurface || w is PdfScrollSurface,
+      );
+      final surface = tester.state(finder) as PdfSurface;
+      final r = surface.pageRect(page)!;
+      final origin = tester.getTopLeft(finder);
+      return origin +
+          Offset(r.left + pos.dx * r.width, r.top + pos.dy * r.height);
+    }
+
+    /// 第一行第 [i] 个字的中心
+    Offset charCenter(WidgetTester tester, int i, {int line = 0}) => onPage(
+      tester,
+      Offset(0.1 + 0.05 * i + 0.025, 0.1 + line * 0.06 + 0.02),
+    );
+
+    List<TextMark> liveMarks(List<TextMark> all) => [
+      for (final m in all)
+        if (m.deletedAt == null && m.style != 'ink') m,
+    ];
+
+    testWidgets('有文字层的页：长按选中一个词，拖动扩大；菜单里没有"标为广告"；点空白处取消', (tester) async {
+      await open(tester, textEngine());
+      final g = await tester.startGesture(charCenter(tester, 2));
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      await settle(tester, 2);
+      expect(find.byType(SpanSelectOverlay), findsOneWidget);
+      // 手指按着时先不弹菜单；拖到第 6 个字
+      expect(find.text(S.copy), findsNothing);
+      await g.moveTo(charCenter(tester, 6));
+      await tester.pump();
+      await g.up();
+      await tester.pump();
+      final sel =
+          tester.state<State>(find.byType(PdfReaderView)) as PdfTextSelection;
+      final span = sel.textSpan!;
+      expect(span.page, 0);
+      expect(span.end, 7);
+      expect(span.start, lessThanOrEqualTo(2));
+      expect(find.text(S.copy), findsOneWidget);
+      expect(find.text(S.popMark), findsOneWidget);
+      expect(find.text(S.selectExcerpt), findsOneWidget);
+      expect(find.text(S.selectAd), findsNothing);
+      expect(find.bySemanticsLabel(S.popHandleStart), findsOneWidget);
+      expect(find.bySemanticsLabel(S.popHandleEnd), findsOneWidget);
+
+      // 拖终点的拖柄：拖到第二行第 3 个字（拖柄挂在字下面，按手指挪了多少算）
+      final handle = tester.getCenter(find.bySemanticsLabel(S.popHandleEnd));
+      final h = await tester.startGesture(handle);
+      await h.moveBy(const Offset(0, 10));
+      await h.moveBy(
+        charCenter(tester, 2, line: 1) -
+            charCenter(tester, 6) -
+            const Offset(0, 10),
+      );
+      await tester.pump();
+      await h.up();
+      await tester.pump();
+      final after = sel.textSpan!;
+      expect(after.end, '大备读书是一个阅读器\n第二行'.length);
+
+      // 点空白处：取消（不翻页、不呼出菜单）
+      await tester.tapAt(onPage(tester, const Offset(0.5, 0.7)));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(SpanSelectOverlay), findsNothing);
+      expect(sel.textSpan, isNull);
+      expect(find.byType(ReaderBottomBar), findsNothing);
+      expect(find.text('1 / 3'), findsOneWidget);
+      await app.unmount(tester);
+      await settle(tester);
+    });
+
+    testWidgets('选字后划线：按字的范围存划线和"划线"笔记；点那条划线可以删除', (tester) async {
+      await open(tester, textEngine());
+      await tester.longPressAt(charCenter(tester, 0));
+      await settle(tester, 2);
+      final sel =
+          tester.state<State>(find.byType(PdfReaderView)) as PdfTextSelection;
+      final span = sel.textSpan!;
+      await tester.tap(find.text(S.popMark));
+      await settleUntil(
+        tester,
+        () async =>
+            liveMarks(await app.db.select(app.db.marks).get()).isNotEmpty,
+      );
+      final marks = liveMarks(await app.db.select(app.db.marks).get());
+      expect(marks, hasLength(1));
+      final a = marks.single.anchor!;
+      expect(a.pdf!.page, 0);
+      expect(a.pdfText, (start: span.start, end: span.end));
+      expect(marks.single.noteId, isNotNull);
+      final notes = await liveNotes();
+      expect(notes.single.tagList, contains(markNoteTag));
+      expect(notes.single.quote, '大备读书是一个阅读器'.substring(span.start, span.end));
+      expect(hasImage(notes.single), isFalse, reason: '原文是字，不截图');
+      // 页面上画出来了
+      final decor = sel.textDecor;
+      expect(decor.marks[0], hasLength(1));
+
+      // 收起选区，再点那条划线：选中它，菜单里是"删除划线"
+      await tester.tapAt(onPage(tester, const Offset(0.5, 0.7)));
+      await tester.pump(const Duration(milliseconds: 400));
+      await settle(tester, 2);
+      await tester.tapAt(charCenter(tester, span.start));
+      await settle(tester, 2);
+      expect(find.text(S.popDeleteMark), findsOneWidget);
+      await tester.tap(find.text(S.popDeleteMark));
+      await settleUntil(
+        tester,
+        () async => liveMarks(await app.db.select(app.db.marks).get()).isEmpty,
+      );
+      expect(liveMarks(await app.db.select(app.db.marks).get()), isEmpty);
+      expect(await liveNotes(), isEmpty, reason: '没写想法的"划线"笔记跟着去掉');
+      await app.unmount(tester);
+      await settle(tester);
+    });
+
+    testWidgets('选字后摘录：存成"摘录"笔记，原文是选中的字（不是图片）；页面上画小圆点，点它打开笔记', (tester) async {
+      await open(tester, textEngine());
+      final g = await tester.startGesture(charCenter(tester, 0, line: 1));
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      await settle(tester, 2);
+      await g.moveTo(charCenter(tester, 4, line: 1));
+      await tester.pump();
+      await g.up();
+      await tester.pump();
+      await tester.tap(find.text(S.selectExcerpt));
+      await settleUntil(tester, () async => (await liveNotes()).isNotEmpty);
+      final note = (await liveNotes()).single;
+      expect(note.quote, '第二行的文');
+      expect(note.tagList, contains('摘录'));
+      expect(note.anchor!.pdfText, isNotNull);
+      expect(note.anchor!.isPdfImage, isFalse);
+      expect(hasImage(note), isFalse);
+      expect(find.byType(SpanSelectOverlay), findsNothing);
+      await settle(tester, 2);
+      final sel =
+          tester.state<State>(find.byType(PdfReaderView)) as PdfTextSelection;
+      final decor = sel.textDecor;
+      final dot = decor.textNotes[0]!.single.dot!;
+      expect(decor.boxes[0], isNull, reason: '不画框选摘录的框');
+      await tester.pump(const Duration(seconds: 5));
+      await tester.tapAt(onPage(tester, dot));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('第二行的文'), findsWidgets);
+      await app.unmount(tester);
+      await settle(tester);
+    });
+
+    testWidgets('放大后也能长按选字；选着字时一根手指照样拖动页面，拖柄跟着走', (tester) async {
+      await open(tester, textEngine());
+      final surface = tester.state<PdfPagedSurfaceState>(
+        find.byType(PdfPagedSurface),
+      );
+      // 双击放大
+      final at = charCenter(tester, 5);
+      await tester.tapAt(at);
+      await tester.pump(const Duration(milliseconds: 80));
+      await tester.tapAt(at);
+      await tester.pumpAndSettle();
+      expect(surface.zoomed, isTrue);
+      await tester.longPressAt(charCenter(tester, 5));
+      await settle(tester, 2);
+      final sel =
+          tester.state<State>(find.byType(PdfReaderView)) as PdfTextSelection;
+      final span = sel.textSpan!;
+      expect(span.start, lessThanOrEqualTo(5));
+      expect(span.end, greaterThan(5));
+      final before = tester.getCenter(find.bySemanticsLabel(S.popHandleEnd));
+      final view = tester.getRect(find.byType(PdfReaderView));
+      await tester.dragFrom(
+        view.center + const Offset(0, 150),
+        const Offset(-30, -40),
+      );
+      await tester.pumpAndSettle();
+      expect(sel.textSpan, isNotNull, reason: '拖动页面不取消选区');
+      final moved = tester.getCenter(find.bySemanticsLabel(S.popHandleEnd));
+      expect((moved - before).distance, greaterThan(20));
+      expect(surface.zoomed, isTrue);
+      await app.unmount(tester);
+      await settle(tester);
+    });
+
+    testWidgets('扫描页（没有文字层）长按：提示用框选摘录', (tester) async {
+      await open(tester, FakePdfEngine());
+      await tester.longPressAt(onPage(tester, const Offset(0.5, 0.3)));
+      await settle(tester, 2);
+      expect(find.text(S.pdfSelectScanned), findsOneWidget);
+      expect(find.byType(SpanSelectOverlay), findsNothing);
+      await tester.pump(const Duration(seconds: 3));
       await app.unmount(tester);
       await settle(tester);
     });

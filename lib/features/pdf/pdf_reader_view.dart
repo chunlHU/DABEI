@@ -41,12 +41,14 @@ import 'pdf_prefs.dart';
 import 'pdf_settings_sheet.dart';
 import 'pdf_side_notes.dart';
 import 'pdf_surface.dart';
+import 'pdf_text_selection.dart';
 import 'pdf_tools.dart';
 
 /// PDF 阅读：原样显示页面（PDFium 渲染），左右翻页或上下连续滚动，双指 / 双击放大。
 ///
 /// - 点屏幕中间呼出底部菜单（和 TXT / EPUB 一样）：页码进度条、目录（PDF 自带的书签，没有就是页面缩略图）、
 ///   笔记、设置、自动阅读、AI 问答（读文字层里已读的部分）。
+/// - 有文字层的页上长按选字：划线、写想法、摘录、问 AI……（见 [PdfTextSelection]）。
 /// - 页面底部的编辑工具：框选摘录（框住的一块存成图片笔记）、涂鸦笔、橡皮；涂了的那一页自动生成一条"涂鸦"笔记。
 /// - 平板横屏：左边一大半是 PDF，右边是这本书的笔记（左右可以在设置里换）。
 /// 记住读到第几页、计入阅读时长。
@@ -63,7 +65,10 @@ class PdfReaderView extends ConsumerStatefulWidget {
 }
 
 class _PdfReaderViewState extends ConsumerState<PdfReaderView>
-    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+    with
+        WidgetsBindingObserver,
+        SingleTickerProviderStateMixin,
+        PdfTextSelection {
   PdfEngine? _engine;
   PdfImages? _images;
   String? _error;
@@ -185,6 +190,35 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
 
   String get _bookId => widget.book.id;
 
+  // ---------------- 长按选字（PdfTextSelection 要的） ----------------
+
+  @override
+  PdfSurface? get textSurface => _surface;
+
+  @override
+  PdfDecor get textDecor => _decor;
+
+  @override
+  String get textBookId => _bookId;
+
+  @override
+  int get textPageCount => _engine?.pageCount ?? 0;
+
+  @override
+  Future<PdfPageText?> textOfPage(int page) => _pageText(page);
+
+  @override
+  String? chapterTitleOf(int page) => _chapterOf(page)?.title;
+
+  @override
+  void askWithQuote(String quote) => _ask(quote: quote);
+
+  @override
+  void openTextNote(String noteId) {
+    final note = _notes.where((n) => n.id == noteId).firstOrNull;
+    if (note != null) unawaited(_openNote(note));
+  }
+
   @override
   void initState() {
     super.initState();
@@ -263,10 +297,12 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
           .read(noteRepositoryProvider)
           .watchBook(_bookId)
           .listen(_onNotes);
-      _marksSub = ref
-          .read(markRepositoryProvider)
-          .watchBook(_bookId)
-          .listen((_) => unawaited(_reloadInk()));
+      _marksSub = ref.read(markRepositoryProvider).watchBook(_bookId).listen((
+        marks,
+      ) {
+        unawaited(_reloadInk());
+        onTextMarks(marks);
+      });
       _bookmarksSub = ref
           .read(markRepositoryProvider)
           .watchBookmarks(_bookId)
@@ -334,6 +370,10 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
 
   void _onPage(int i) {
     if (i == _page) return;
+    // 左右翻页翻走了：选区那一页不在屏幕上了
+    if (textSpan case final sp? when sp.page != i) {
+      if (!ref.read(pdfPrefsProvider).scroll) clearTextSelection();
+    }
     setState(() => _page = i);
     _timer?.touch();
     _saveTimer?.cancel();
@@ -406,8 +446,15 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
       _setMenu(false);
       return;
     }
+    // 正选着字：点一下取消
+    if (selectingText) {
+      clearTextSelection();
+      return;
+    }
     final s = _surface;
     if (s == null) return;
+    // 划线、长按选字记的笔记
+    if (textTap(at)) return;
     // 摘录框
     if (s.locate(at) case (final page, final pos)) {
       for (final b in _decor.boxes[page] ?? const <PdfBox>[]) {
@@ -602,8 +649,11 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
     _decor.boxes.clear();
     for (final n in notes) {
       final a = n.anchor?.pdf;
-      // 涂鸦是整页的、白板不在页面上：都不画框
-      if (a == null || n.tagList.contains(doodleNoteTag) || isBoardNote(n)) {
+      // 涂鸦是整页的、白板不在页面上：都不画框；长按选的字另外画（[onTextNotes]）
+      if (a == null ||
+          n.tagList.contains(doodleNoteTag) ||
+          isBoardNote(n) ||
+          n.anchor?.pdfText != null) {
         continue;
       }
       (_decor.boxes[a.page] ??= []).add(
@@ -615,6 +665,7 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
       );
     }
     _decor.changed();
+    onTextNotes(notes);
     setState(() {});
     if (_pendingNote case final id?) {
       _pendingNote = null;
@@ -694,7 +745,11 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
 
   Future<void> _openNote(Note note) async {
     final a = note.anchor?.pdf;
-    final hasText = a != null && await _pageText(a.page) != null;
+    // 长按选的字：原文就是字，不用再从框里取
+    final hasText =
+        a != null &&
+        note.anchor?.pdfText == null &&
+        await _pageText(a.page) != null;
     if (!mounted) return;
     await showNoteSheet(
       context,
@@ -755,6 +810,7 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
     if (t != null) {
       _stopAuto();
       _setMenu(false);
+      clearTextSelection();
     }
     if (_tool == PdfTool.select || _tool == PdfTool.lasso || t == null) {
       _decor
@@ -1133,13 +1189,27 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
           if (surface != null)
             Positioned.fill(
               child: LayoutBuilder(
-                builder: (context, box) => GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTapUp: (d) => _onTap(d, box.maxWidth),
-                  child: surface,
-                ),
+                builder: (context, box) {
+                  // 长按选字（用编辑工具、开着菜单时不选）
+                  final press = _tool == null && !_menu;
+                  return GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTapUp: (d) => _onTap(d, box.maxWidth),
+                    onLongPressStart: press
+                        ? (d) => unawaited(textLongPressStart(d.localPosition))
+                        : null,
+                    onLongPressMoveUpdate: press
+                        ? (d) => textLongPressMove(d.localPosition)
+                        : null,
+                    onLongPressEnd: press ? (_) => textLongPressEnd() : null,
+                    child: surface,
+                  );
+                },
               ),
             ),
+          // 长按选中的字：拖柄和菜单（不挡页面的拖动、缩放）
+          if (_tool == null && selectingText && surface != null)
+            Positioned.fill(child: textSelectionLayer()),
           // 用编辑工具时盖一层：一根手指给工具，两根手指缩放拖动
           if (_tool != null && surface != null)
             Positioned.fill(

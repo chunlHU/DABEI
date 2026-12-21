@@ -31,7 +31,12 @@ class SpanSelectOverlay extends StatefulWidget {
     required this.onHandleMove,
     required this.onHandleEnd,
     this.anchor,
+    this.passThrough = false,
   });
+
+  /// 不盖住整页：点、长按、拖动、缩放都落到下面的页面上，由阅读页自己处理（PDF 选区显示着时
+  /// 还能拖动、缩放页面）；这一层只有拖柄和菜单接手势
+  final bool passThrough;
 
   /// 两头都不在这一页上时（点的划线跨了页），菜单对着它放（这一层的坐标）
   final Rect? anchor;
@@ -184,16 +189,18 @@ class _SpanSelectOverlayState extends State<SpanSelectOverlay> {
       },
       child: Stack(
         children: [
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapUp: (_) => widget.onCancel(),
-              onLongPressStart: (d) => widget.onLongPressStart(d.localPosition),
-              onLongPressMoveUpdate: (d) =>
-                  widget.onLongPressMove(d.localPosition),
-              onLongPressEnd: (_) => widget.onLongPressEnd(),
+          if (!widget.passThrough)
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (_) => widget.onCancel(),
+                onLongPressStart: (d) =>
+                    widget.onLongPressStart(d.localPosition),
+                onLongPressMoveUpdate: (d) =>
+                    widget.onLongPressMove(d.localPosition),
+                onLongPressEnd: (_) => widget.onLongPressEnd(),
+              ),
             ),
-          ),
           if (start != null) ...[_stem(start), _handle(0, start)],
           if (end != null) ...[_stem(end), _handle(1, end)],
           if (!widget.dragging &&
@@ -286,7 +293,7 @@ class SelectionMenuLayout extends SingleChildLayoutDelegate {
 }
 
 /// 选中文字后浮在选区旁边的深色菜单（三种选文字方式共用）：
-/// 复制、划线、写想法、说一句、摘录、问 AI、翻译、广告。
+/// 复制、划线、写想法、说一句、摘录、问 AI、翻译、广告（PDF 没有）。
 ///
 /// - 一行放得下（平板、横屏）就一行全放；放不下时放前面几个，右边一个小箭头翻到其余的
 /// - 点"划线"：先用上一次的样式和颜色划上，菜单上面再出一排样式和颜色，点了就换掉刚划的
@@ -347,7 +354,8 @@ class _SelectionMenuState extends State<SelectionMenu> {
         _Item(Icons.auto_awesome_outlined, S.popAsk, a.onAsk),
       if (a.onTranslate != null)
         _Item(Icons.translate_rounded, S.selectTranslate, a.onTranslate),
-      _Item(Icons.block_rounded, S.selectAd, a.onMarkAd),
+      if (a.onMarkAd != null)
+        _Item(Icons.block_rounded, S.selectAd, a.onMarkAd),
     ];
   }
 

@@ -32,6 +32,7 @@ class NoteAnchor {
     this.chapter,
     this.percent,
     this.pdf,
+    this.pdfText,
     this.board = false,
   });
 
@@ -54,6 +55,27 @@ class NoteAnchor {
     );
   }
 
+  /// PDF 文字层里选中的一段（长按选字）：第几页、文字层里第 [start]–[end] 个字（止点不含），
+  /// [rect] 是这些字的外框（旧版 App 不认得字的范围，把它当成框选摘录，按这个框截图）
+  factory NoteAnchor.pdfText(
+    int page,
+    int start,
+    int end,
+    Rect rect, {
+    String? chapter,
+    double? percent,
+  }) {
+    final key = page * 100000 + (rect.top * 10000).round();
+    return NoteAnchor(
+      start: ParaPosition(key, start),
+      end: ParaPosition(key + 1, end),
+      chapter: chapter,
+      percent: percent,
+      pdf: (page: page, rect: rect),
+      pdfText: (start: start, end: end),
+    );
+  }
+
   /// PDF 笔记栏白板模式的那一张笔记（每本书一张）：白板不在哪一页上，[pdf] 暂时记成第 1 页整页，
   /// 跳到原文时翻到第 1 页。排在本书笔记的最前面
   factory NoteAnchor.pdfBoard() => const NoteAnchor(
@@ -68,8 +90,12 @@ class NoteAnchor {
   /// 是白板笔记（见 [NoteAnchor.pdfBoard]）
   final bool board;
 
-  /// 不为 null 时是 PDF 上的笔记（原文是一张图片，见 [NoteRepository.imagePathFor]）
+  /// 不为 null 时是 PDF 上的笔记（原文是一张图片，见 [NoteRepository.imagePathFor]；
+  /// 有 [pdfText] 时原文是文字）
   final ({int page, Rect rect})? pdf;
+
+  /// PDF 上长按选中的字：文字层里的范围（止点不含）。有它时原文是文字，不是图片
+  final ({int start, int end})? pdfText;
   final ParaPosition start;
   final ParaPosition end;
 
@@ -88,6 +114,9 @@ class NoteAnchor {
 
   bool get isPdf => pdf != null;
 
+  /// PDF 上的笔记、原文是一张图片（框选摘录、涂鸦、白板）
+  bool get isPdfImage => pdf != null && pdfText == null;
+
   /// 带上上下文、章节快照
   NoteAnchor withContext({
     String? prefix,
@@ -103,6 +132,7 @@ class NoteAnchor {
     chapter: chapter ?? this.chapter,
     percent: percent ?? this.percent,
     pdf: pdf,
+    pdfText: pdfText,
     board: board,
   );
 
@@ -115,6 +145,7 @@ class NoteAnchor {
           (v * 10000).round(),
       ],
     },
+    if (pdfText case final t?) 'pc': [t.start, t.end],
     's': ?spine,
     'o': start.offset,
     'c': start.char,
@@ -139,8 +170,13 @@ class NoteAnchor {
       final r = [for (final v in m['rc'] as List) (v as num) / 10000];
       pdf = (page: i('pg') ?? 0, rect: Rect.fromLTRB(r[0], r[1], r[2], r[3]));
     }
+    ({int start, int end})? pdfText;
+    if (m['pc'] case [final num a, final num b] when pdf != null && b > a) {
+      pdfText = (start: a.toInt(), end: b.toInt());
+    }
     return NoteAnchor(
       pdf: pdf,
+      pdfText: pdfText,
       spine: m['t'] == 'epub' ? i('s') : null,
       start: ParaPosition(o, i('c') ?? 0, i('l') ?? 0),
       end: ParaPosition(eo, i('ec') ?? 0, i('el') ?? 0),

@@ -45,6 +45,20 @@ const markNoteTag = '划线';
 const excerptNoteTag = '摘录';
 const markNoteColor = NoteColor.slate;
 
+/// 设置里存的"上一次划线"（样式:颜色）；认不出时用红色直线
+(MarkStyle, MarkColor) lastMarkOf(String? v) {
+  final parts = (v ?? '').split(':');
+  final style = MarkStyle.values
+      .where((s) => s.name == parts.first)
+      .firstOrNull;
+  if (style == null || parts.length != 2) {
+    return (MarkStyle.line, MarkColor.red);
+  }
+  final color = MarkColor.of(parts[1]);
+  final choices = MarkColor.choicesFor(style);
+  return (style, choices.contains(color) ? color : choices.first);
+}
+
 extension TextMarkX on TextMark {
   NoteAnchor? get anchor => NoteAnchor.parse(locator);
   MarkStyle get markStyle =>

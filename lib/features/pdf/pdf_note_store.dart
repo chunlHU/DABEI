@@ -367,6 +367,8 @@ class PdfNoteStore {
     for (final n in bookNotes) {
       final a = n.anchor?.pdf;
       if (a == null || a.page < 0 || a.page >= engine.pageCount) continue;
+      // 长按选的字：原文是文字，没有图片
+      if (n.anchor?.pdfText != null) continue;
       final f = File(imageAbs(n.id));
       final exists = f.existsSync();
       final pageInk = inkByNote[n.id];
