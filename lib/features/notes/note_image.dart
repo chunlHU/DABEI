@@ -32,8 +32,8 @@ class _VersionedFileImage extends FileImage {
   int get hashCode => Object.hash(file.path, version);
 }
 
-/// 这条笔记的原文是不是一张图片（PDF 的框选摘录、涂鸦）
-bool noteHasImage(Note n) => n.anchor?.isPdf ?? false;
+/// 这条笔记的原文是不是一张图片（PDF 的框选摘录、涂鸦；PDF 上长按选的字不是）
+bool noteHasImage(Note n) => n.anchor?.isPdfImage ?? false;
 
 /// PDF 笔记的原文图片。文件还没有（同步来的笔记，打开这本 PDF 后会补上）时显示一行说明
 class NoteImage extends ConsumerWidget {

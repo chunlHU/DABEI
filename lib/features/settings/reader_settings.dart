@@ -228,6 +228,8 @@ class ReaderSettings {
     this.autoReadMode = AutoReadMode.scroll,
     this.autoScrollLines = 24,
     this.autoPageSeconds = 30,
+    this.vertical = false,
+    this.rtl = false,
   });
 
   /// 设置表里的键
@@ -367,6 +369,22 @@ class ReaderSettings {
   /// 自动阅读左右翻页的速度：每页几秒
   final double autoPageSeconds;
 
+  /// 竖排：一列列从上往下、列从右往左排（TXT、EPUB）
+  final bool vertical;
+
+  /// 阅读方向从右往左：下一页在左边（点左边、往右划翻下一页），两页并排时右页在前
+  final bool rtl;
+
+  /// 实际用的翻页方式：竖排时还不能上下滚动，按平移翻
+  PageTurnMode get effectiveTurnMode =>
+      vertical && turnMode == PageTurnMode.scroll
+      ? PageTurnMode.slide
+      : turnMode;
+
+  /// 实际用的自动阅读方式：竖排时只能左右翻页
+  AutoReadMode get effectiveAutoReadMode =>
+      vertical ? AutoReadMode.page : autoReadMode;
+
   /// 实际使用的主题：App 是夜晚（颜色模式选了夜晚，或跟随系统时系统是深色）就用夜间阅读主题。
   /// [followSystem] 不再用（以前的"跟随系统深色模式"开关，换成了颜色模式）。
   ReaderTheme effectiveTheme(Brightness app) =>
@@ -415,9 +433,11 @@ class ReaderSettings {
           : 400,
       fakeBold: fontFamily == null ? 0 : fontWeight.clamp(0, 2) + 1,
       letterSpacing: letterSpacing,
-      titleStyle: bookStyle ? TitleStyle.classic : look.style,
+      // 竖排时标题只是大一号的一列：色条、印章这些装饰是按横排设计的
+      titleStyle: bookStyle || vertical ? TitleStyle.classic : look.style,
       titleTone: look.tone,
       chapterEnd: bookStyle ? ChapterEnd.none : ChapterEnd.seal,
+      vertical: vertical,
     );
   }
 
@@ -460,6 +480,8 @@ class ReaderSettings {
     AutoReadMode? autoReadMode,
     double? autoScrollLines,
     double? autoPageSeconds,
+    bool? vertical,
+    bool? rtl,
   }) => ReaderSettings(
     fontSize: _clamp(fontSize ?? this.fontSize, fontSizes),
     lineHeight: _clamp(lineHeight ?? this.lineHeight, lineHeights),
@@ -508,6 +530,8 @@ class ReaderSettings {
       autoPageSeconds ?? this.autoPageSeconds,
       autoPageSecondRange,
     ),
+    vertical: vertical ?? this.vertical,
+    rtl: rtl ?? this.rtl,
   );
 
   static int _weight(int w) => w.clamp(0, 2);
@@ -581,6 +605,8 @@ class ReaderSettings {
     'autoReadMode': autoReadMode.name,
     'autoScrollLines': autoScrollLines,
     'autoPageSeconds': autoPageSeconds,
+    'vertical': vertical,
+    'rtl': rtl,
   };
 
   /// 读出设置；缺的项、认不出的值都用默认值（以后加新设置项不影响旧数据）。
@@ -644,6 +670,8 @@ class ReaderSettings {
       autoReadMode: pick(AutoReadMode.values, 'autoReadMode', d.autoReadMode),
       autoScrollLines: number('autoScrollLines', d.autoScrollLines),
       autoPageSeconds: number('autoPageSeconds', d.autoPageSeconds),
+      vertical: flag('vertical', d.vertical),
+      rtl: flag('rtl', d.rtl),
     );
   }
 
@@ -693,7 +721,8 @@ final readerSettingsProvider =
       ReaderSettingsController.new,
     );
 
-/// 排版类的设置（字号、字体、英文字体和字号、字重、行距、段距、页边距、缩进、对齐、EPUB 排版）：在书里改的只用于这本书
+/// 排版类的设置（字号、字体、英文字体和字号、字重、行距、段距、页边距、缩进、对齐、EPUB 排版、
+/// 横排竖排、阅读方向）：在书里改的只用于这本书
 const bookLayoutKeys = {
   'fontSize',
   'lineHeight',
@@ -707,6 +736,8 @@ const bookLayoutKeys = {
   'weightLevel',
   'letterSpacing',
   'epubBookStyle',
+  'vertical',
+  'rtl',
 };
 
 /// 一本书实际用的阅读设置：全局设置，再盖上这本书单独调过的排版。

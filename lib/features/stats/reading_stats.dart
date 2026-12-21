@@ -69,10 +69,11 @@ final readingSessionsProvider = StreamProvider<List<ReadingSession>>(
   (ref) => ref.watch(readingStatsRepositoryProvider).watchAll(),
 );
 
-/// 阅读统计（实时更新）：字数按书架上每本书的估算字数算
+/// 阅读统计（实时更新）：字数按书架上每本书的估算字数算。
+/// 隐藏书单里的书也算（总时长、字数照算，只是不列出书名）
 final readingSummaryProvider = Provider<AsyncValue<ReadingSummary>>((ref) {
   final sessions = ref.watch(readingSessionsProvider);
-  final shelf = ref.watch(shelfProvider).value ?? const <ShelfItem>[];
+  final shelf = ref.watch(allShelfProvider).value ?? const <ShelfItem>[];
   final chars = {for (final i in shelf) i.book.id: estimateChars(i.book)};
   return sessions.whenData(
     (list) => ReadingSummary.of(

@@ -184,6 +184,68 @@ void main() {
     await closeReader(tester);
   });
 
+  testWidgets('改成竖排：页首还在同一行，上下滚动换成平移，点左边往后翻；改回横排回到同一处', (tester) async {
+    await app.addBook('b1', '测试书');
+    File(app.paths.abs(p.join(AppPaths.booksDir, 'b1.txt')))
+        .writeAsBytesSync(TxtFixtures.bytes('std_chinese_gbk'));
+    await openReader(tester);
+    final zones = tapZones(tester, find.byType(TxtReaderView));
+    await tester.tapAt(zones.right);
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(TxtReaderView)),
+    );
+    await tester.runAsync(
+      () => container
+          .read(readerSettingsProvider.notifier)
+          .change((s) => s.copyWith(turnMode: PageTurnMode.scroll)),
+    );
+    await waitFor(
+      tester,
+      () async => currentPainter(tester)?.bodyOnly ?? false,
+      reason: '没有换成滚动模式',
+    );
+    final before = currentPage(tester)!;
+
+    await tester.runAsync(
+      () => container
+          .read(readerSettingsProvider.notifier)
+          .change((s) => s.copyWith(vertical: true, rtl: true)),
+    );
+    await waitFor(
+      tester,
+      () async => currentPainter(tester)?.layout.vertical ?? false,
+      reason: '没有换成竖排',
+    );
+    var painter = currentPainter(tester)!;
+    expect(painter.bodyOnly, isFalse, reason: '竖排不能上下滚动，按平移翻页');
+    expect(painter.page.startOffset, before.startOffset);
+    final vPage = painter.page.index;
+
+    // 从右往左读：点左边是下一页
+    await tester.tapAt(zones.left);
+    await tester.pumpAndSettle();
+    painter = currentPainter(tester)!;
+    expect(painter.page.index, vPage + 1);
+    await tester.tapAt(zones.right);
+    await tester.pumpAndSettle();
+    painter = currentPainter(tester)!;
+    expect(painter.page.index, vPage);
+
+    await tester.runAsync(
+      () => container
+          .read(readerSettingsProvider.notifier)
+          .change((s) => s.copyWith(vertical: false, rtl: false)),
+    );
+    await waitFor(
+      tester,
+      () async => !(currentPainter(tester)?.layout.vertical ?? true),
+      reason: '没有换回横排',
+    );
+    expect(currentPage(tester)!.startOffset, before.startOffset);
+    await closeReader(tester);
+  });
+
   testWidgets('净化：页面上看不到广告；关掉净化显示原文、页首不变；新加的规则立即生效', (tester) async {
     await app.addBook('b1', '广告书');
     File(app.paths.abs(p.join(AppPaths.booksDir, 'b1.txt')))

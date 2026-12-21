@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show listEquals;
@@ -10,6 +11,7 @@ import 'content.dart';
 import 'layout.dart';
 import 'paper_texture.dart';
 import 'seal.dart';
+import 'vertical.dart';
 
 /// 查找已经解码好的图片；还没解码好时返回 null（先画占位框，解码好后这一页重画）。
 typedef ImageLookup = ui.Image? Function(ImageRef ref);
@@ -109,10 +111,7 @@ class PagePainter extends CustomPainter {
       for (final r in highlights) {
         final x = r.translate(0, dy);
         canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTRB(x.left - 1.5, x.top, x.right + 1.5, x.bottom),
-            const Radius.circular(3),
-          ),
+          RRect.fromRectAndRadius(_alongText(x, 1.5), const Radius.circular(3)),
           paint,
         );
       }
@@ -141,19 +140,130 @@ class PagePainter extends CustomPainter {
       );
       final paint = Paint()..color = d.color.withValues(alpha: 1);
       for (final r in d.rects) {
-        // 左右各放出一点；上下不放，免得碰到上下两行
+        // 顺着字的方向两头各放出一点；另一个方向不放，免得碰到相邻的行
         final x = r.translate(0, decoDy);
         canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTRB(x.left - 1, x.top, x.right + 1, x.bottom),
-            const Radius.circular(2),
-          ),
+          RRect.fromRectAndRadius(_alongText(x, 1), const Radius.circular(2)),
           paint,
         );
       }
       canvas.restore();
     }
 
+    if (layout.vertical) {
+      _paintVerticalBody(canvas, body);
+    } else {
+      _paintBody(canvas, body);
+    }
+
+    // 直线、波浪线：画在文字下边（竖排时在字的右边）
+    final vertical = layout.vertical;
+    for (final d in decorations) {
+      if (d.kind != DecorationKind.line && d.kind != DecorationKind.wave) {
+        continue;
+      }
+      final paint = Paint()
+        ..color = d.color.withValues(alpha: t.dimImages ? 0.75 : 0.9)
+        ..strokeWidth = 1.4
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round;
+      // 画在上下两行字正中间；行距小时波浪起伏跟着变小，不碰到字
+      final amp = (t.inkGap * 0.15).clamp(0.6, 1.6);
+      for (final r0 in d.rects) {
+        final r = r0.translate(0, decoDy);
+        if (vertical) {
+          final x = r.center.dx + t.decoBelowCenter;
+          if (d.kind == DecorationKind.line) {
+            canvas.drawLine(Offset(x, r.top), Offset(x, r.bottom), paint);
+          } else {
+            // 横着的波浪线转成竖的：(u, v) → (x + v, u)
+            final m = Float64List.fromList([
+              0, 1, 0, 0, //
+              1, 0, 0, 0,
+              0, 0, 1, 0,
+              x, 0, 0, 1,
+            ]);
+            canvas.drawPath(
+              wavePath(r.top, r.bottom, 0, amp: amp).transform(m),
+              paint,
+            );
+          }
+          continue;
+        }
+        final y = r.center.dy + t.decoBelowCenter;
+        if (d.kind == DecorationKind.line) {
+          canvas.drawLine(Offset(r.left, y), Offset(r.right, y), paint);
+        } else {
+          canvas.drawPath(wavePath(r.left, r.right, y, amp: amp), paint);
+        }
+      }
+    }
+
+    // 记了笔记的字：底下一排稀疏的浅色小点（看得出有笔记，又不抢眼）；竖排时在右边一列
+    if (marks.isNotEmpty) {
+      final paint = Paint()
+        ..color = markColor.withValues(alpha: t.dimImages ? 0.6 : 0.8);
+      final radius = (t.fontSize * 0.055).clamp(0.9, 1.5);
+      final step = (t.fontSize * 0.32).clamp(4.5, 8.0);
+      for (final r0 in marks) {
+        final r = r0.translate(0, decoDy);
+        if (vertical) {
+          final x = r.center.dx + t.decoBelowCenter;
+          for (var y = r.top + step / 2; y < r.bottom; y += step) {
+            canvas.drawCircle(Offset(x, y), radius, paint);
+          }
+          continue;
+        }
+        // 和划线一样在上下两行字正中间
+        final y = r.center.dy + t.decoBelowCenter;
+        for (var x = r.left + step / 2; x < r.right; x += step) {
+          canvas.drawCircle(Offset(x, y), radius, paint);
+        }
+      }
+    }
+
+    if (!bodyOnly) {
+      paintPageChrome(
+        canvas,
+        layout.typography,
+        body,
+        header,
+        footer,
+        footerLeft,
+        noteIcon: noteIcon,
+      );
+      if (bookmark case final c?) paintBookmarkRibbon(canvas, size, c);
+    }
+
+    // 选文字时整页蒙一层（像截图），选中的字、拖动的框里不蒙
+    for (final d in decorations) {
+      if (d.kind != DecorationKind.veil) continue;
+      final all = Offset.zero & size;
+      canvas
+        ..saveLayer(all, Paint())
+        ..drawRect(all, Paint()..color = d.color);
+      final clear = Paint()..blendMode = BlendMode.clear;
+      for (final r in d.rects) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            r.translate(0, decoDy).inflate(1.5),
+            const Radius.circular(3),
+          ),
+          clear,
+        );
+      }
+      canvas.restore();
+    }
+  }
+
+  /// 高亮、选中的框顺着字的方向（横排左右、竖排上下）两头放出 [d]
+  Rect _alongText(Rect r, double d) => layout.vertical
+      ? Rect.fromLTRB(r.left, r.top - d, r.right, r.bottom + d)
+      : Rect.fromLTRB(r.left - d, r.top, r.right + d, r.bottom);
+
+  /// 横排的正文：段落、图片、标题装饰、章末
+  void _paintBody(Canvas canvas, Rect body) {
+    final t = layout.typography;
     // 印章样式的印章垫在标题的字下面
     _paintTitleDecor(canvas, body, under: true);
     final bold = t.boldPasses;
@@ -213,77 +323,117 @@ class PagePainter extends CustomPainter {
         chapterEndNote,
       );
     }
+  }
 
-    // 直线、波浪线：画在文字下边
-    for (final d in decorations) {
-      if (d.kind != DecorationKind.line && d.kind != DecorationKind.wave) {
-        continue;
-      }
-      final paint = Paint()
-        ..color = d.color.withValues(alpha: t.dimImages ? 0.75 : 0.9)
-        ..strokeWidth = 1.4
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round;
-      // 画在上下两行字正中间；行距小时波浪起伏跟着变小，不碰到字
-      final amp = (t.inkGap * 0.15).clamp(0.6, 1.6);
-      for (final r0 in d.rects) {
-        final r = r0.translate(0, decoDy);
-        final y = r.center.dy + t.decoBelowCenter;
-        if (d.kind == DecorationKind.line) {
-          canvas.drawLine(Offset(r.left, y), Offset(r.right, y), paint);
-        } else {
-          canvas.drawPath(wavePath(r.left, r.right, y, amp: amp), paint);
+  /// 竖排的正文（见 vertical.dart）：画布转 90°，段落照横排的样子画（英文、数字跟着转过来，
+  /// 汉字是透明的），再把汉字一个一个立着画上去；图片、标记立着画在转过来的位置上
+  void _paintVerticalBody(Canvas canvas, Rect body) {
+    final t = layout.typography;
+    final bold = t.boldPasses;
+    // 排版坐标（从原点开始，宽高对调）里的一个框在页面上的位置
+    Rect toPage(Rect r) => Rect.fromLTRB(
+      body.right - r.bottom,
+      body.top + r.left,
+      body.right - r.top,
+      body.top + r.right,
+    );
+    final width = body.height;
+    final upright = <(Object, Rect)>[];
+    canvas
+      ..save()
+      ..translate(body.right, body.top)
+      ..rotate(pi / 2);
+    for (final f in page.fragments) {
+      final p = layout.paragraphs[f.para];
+      final top = p.lineTops[f.firstLine];
+      final bottom = p.lineBottoms[f.lastLine];
+      final x = p.left;
+      final y = f.y;
+      final painter = p.painter;
+      if (painter != null) {
+        canvas
+          ..save()
+          ..clipRect(Rect.fromLTWH(-2, y, width + 4, bottom - top));
+        final origin = Offset(x, y - top);
+        painter.paint(canvas, origin);
+        for (final o in bold) {
+          painter.paint(canvas, origin + o);
         }
-      }
-    }
-
-    // 记了笔记的字：底下一排稀疏的浅色小点（看得出有笔记，又不抢眼）
-    if (marks.isNotEmpty) {
-      final paint = Paint()
-        ..color = markColor.withValues(alpha: t.dimImages ? 0.6 : 0.8);
-      final radius = (t.fontSize * 0.055).clamp(0.9, 1.5);
-      final step = (t.fontSize * 0.32).clamp(4.5, 8.0);
-      for (final r0 in marks) {
-        final r = r0.translate(0, decoDy);
-        // 和划线一样在上下两行字正中间
-        final y = r.center.dy + t.decoBelowCenter;
-        for (var x = r.left + step / 2; x < r.right; x += step) {
-          canvas.drawCircle(Offset(x, y), radius, paint);
+        final g = p.upright;
+        if (g != null) {
+          // 只画这一页上的那几行
+          final from = p.lineStarts[f.firstLine];
+          final to = f.lastLine + 1 < p.lineCount
+              ? p.lineStarts[f.lastLine + 1]
+              : 1 << 30;
+          for (final (i, box, base) in g.boxesIn(
+            painter,
+            from,
+            to,
+            p.baselineAt,
+          )) {
+            paintUprightGlyph(
+              canvas,
+              g.charAt(i),
+              g.styleAt(i),
+              box,
+              base,
+              origin,
+              extra: bold,
+            );
+          }
         }
-      }
-    }
-
-    if (!bodyOnly) {
-      paintPageChrome(
-        canvas,
-        layout.typography,
-        body,
-        header,
-        footer,
-        footerLeft,
-        noteIcon: noteIcon,
-      );
-      if (bookmark case final c?) paintBookmarkRibbon(canvas, size, c);
-    }
-
-    // 选文字时整页蒙一层（像截图），选中的字、拖动的框里不蒙
-    for (final d in decorations) {
-      if (d.kind != DecorationKind.veil) continue;
-      final all = Offset.zero & size;
-      canvas
-        ..saveLayer(all, Paint())
-        ..drawRect(all, Paint()..color = d.color);
-      final clear = Paint()..blendMode = BlendMode.clear;
-      for (final r in d.rects) {
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            r.translate(0, decoDy).inflate(1.5),
-            const Radius.circular(3),
+        canvas.restore();
+        final boxes = painter.inlinePlaceholderBoxes ?? const <TextBox>[];
+        for (var i = 0; i < boxes.length && i < p.inlines.length; i++) {
+          final r = boxes[i].toRect();
+          if (r.center.dy < top || r.center.dy > bottom) continue;
+          upright.add((p.inlines[i], toPage(r.shift(origin))));
+        }
+      } else if (p.image != null) {
+        final s = p.imageSize!;
+        upright.add((
+          p.image!,
+          toPage(
+            Rect.fromLTWH(x + (p.width - s.width) / 2, y, s.width, s.height),
           ),
-          clear,
+        ));
+      } else if (p.hidden != null) {
+        final d = t.fontSize * markerEm;
+        upright.add((p.hidden!, toPage(Rect.fromLTWH(x, y, d, d))));
+      } else if (p.isRule) {
+        final w = p.ruleLength ?? p.width / 3;
+        final ry = y + (bottom - top) / 2;
+        canvas.drawLine(
+          Offset(x + (p.width - w) / 2, ry),
+          Offset(x + (p.width + w) / 2, ry),
+          Paint()
+            ..color = t.secondaryColor
+            ..strokeWidth = 1,
         );
       }
-      canvas.restore();
+    }
+    canvas.restore();
+    for (final (item, rect) in upright) {
+      switch (item) {
+        case final ImageRef ref:
+          _paintImage(canvas, ref, rect);
+        case HiddenText():
+          _paintMarker(canvas, rect);
+        case FootnoteRef():
+          paintNoteMark(canvas, rect, t);
+      }
+    }
+    final endMark = page.endMark;
+    if (endMark != null && t.chapterEnd != ChapterEnd.none) {
+      paintChapterEndVertical(
+        canvas,
+        body.top,
+        body.bottom,
+        body.right - endMark,
+        t,
+        chapterEndNote,
+      );
     }
   }
 
@@ -427,6 +577,66 @@ class PagePainter extends CustomPainter {
     done.dispose();
     final side = em * chapterEndSealEm;
     final seal = Rect.fromLTWH(left, lineY + em * 0.9, side, side);
+    _paintEndSeal(canvas, seal, t);
+    if (note.isNotEmpty) {
+      final gap = em * 0.7;
+      final info = text(note, em * 0.62, t.secondaryColor, width - side - gap);
+      info.paint(canvas, Offset(seal.right + gap, seal.bottom - info.height));
+      info.dispose();
+    }
+  }
+
+  /// 竖排的章末：横排的样子转过来——最右一列"本章已读完"，往左一条从上到下的细线，
+  /// 线左边上方一方印章，印章下面一列 [note]。[right] 是章末最右边（页面坐标）。
+  static void paintChapterEndVertical(
+    Canvas canvas,
+    double top,
+    double bottom,
+    double right,
+    ReaderTypography t,
+    String note,
+  ) {
+    final em = t.fontSize;
+    final family = t.uiFontFamily ?? ReaderTypography.debugFontFamily;
+    TextStyle small(double size) =>
+        TextStyle(fontSize: size, color: t.secondaryColor, fontFamily: family);
+    final doneW = em * 0.7 * 1.2;
+    paintVerticalText(
+      canvas,
+      S.chapterEndDone,
+      small(em * 0.7),
+      right - doneW / 2,
+      top,
+      bottom - top,
+    );
+    final lineX = right - doneW - em * 0.6;
+    canvas.drawLine(
+      Offset(lineX, top),
+      Offset(lineX, bottom),
+      Paint()
+        ..color = t.secondaryColor.withValues(alpha: 0.55)
+        ..strokeWidth = 1,
+    );
+    final side = em * chapterEndSealEm;
+    final seal = Rect.fromLTWH(lineX - em * 0.7 - side, top, side, side);
+    _paintEndSeal(canvas, seal, t);
+    if (note.isNotEmpty) {
+      final size = em * 0.62;
+      final y = seal.bottom + em * 0.7;
+      paintVerticalText(
+        canvas,
+        note,
+        small(size),
+        seal.left + size * 0.6,
+        y,
+        max(0, bottom - y),
+      );
+    }
+  }
+
+  /// 章末的"大备"印章
+  static void _paintEndSeal(Canvas canvas, Rect seal, ReaderTypography t) {
+    final side = seal.width;
     paintSealBase(canvas, seal, t.titleColor, sealSeed('${t.titleTone}end'));
     final mark = TextPainter(
       text: TextSpan(
@@ -444,12 +654,6 @@ class PagePainter extends CustomPainter {
     )..layout(maxWidth: side);
     mark.paint(canvas, seal.center - Offset(mark.width / 2, mark.height / 2));
     mark.dispose();
-    if (note.isNotEmpty) {
-      final gap = em * 0.7;
-      final info = text(note, em * 0.62, t.secondaryColor, width - side - gap);
-      info.paint(canvas, Offset(seal.right + gap, seal.bottom - info.height));
-      info.dispose();
-    }
   }
 
   /// 注释标记：橙色小圆圈里一个白色的"注"字（深色主题暗一些，不刺眼）

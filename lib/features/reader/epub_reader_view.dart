@@ -475,7 +475,8 @@ class _EpubReaderViewState extends ConsumerState<EpubReaderView>
             builder: (context, _) => PageTurnView(
               key: turnKey,
               pager: pager,
-              mode: st.turnMode,
+              mode: st.effectiveTurnMode,
+              rtl: st.rtl,
               autoRead: autoReadMode,
               spotlight: autoSpotlight,
               images: s.images,
@@ -551,6 +552,7 @@ class _EpubReaderViewState extends ConsumerState<EpubReaderView>
       autoReading: autoReading,
       onPrevChapter: () => _jumpChapter(-1),
       onNextChapter: () => _jumpChapter(1),
+      rtl: settings?.rtl ?? false,
     );
   }
 }

@@ -73,3 +73,30 @@ class FakePdfEngine implements PdfEngine {
     closed = true;
   }
 }
+
+/// 一页假的文字层：每行从 [left] 起一个字 [w] 宽、行高 [h]，行与行之间是换行（没有位置）。
+/// [columns] 里每一项是（左边、这一栏的几行），两栏时先排完左栏再排右栏（和 PDF 里的顺序一样）
+PdfPageText fakePdfText(
+  List<(double, List<String>)> columns, {
+  double top = 0.1,
+  double w = 0.03,
+  double h = 0.03,
+  double gap = 0.02,
+}) {
+  final text = StringBuffer();
+  final boxes = <Rect>[];
+  for (final (left, lines) in columns) {
+    for (final (k, line) in lines.indexed) {
+      if (text.isNotEmpty) {
+        text.write('\n');
+        boxes.add(Rect.zero);
+      }
+      final y = top + k * (h + gap);
+      for (var i = 0; i < line.length; i++) {
+        text.write(line[i]);
+        boxes.add(Rect.fromLTWH(left + i * w, y, w, h));
+      }
+    }
+  }
+  return PdfPageText(text.toString(), boxes);
+}

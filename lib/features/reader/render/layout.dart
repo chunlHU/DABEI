@@ -10,6 +10,7 @@ import '../../../app/strings.dart';
 import 'cjk_spacing.dart';
 import 'content.dart';
 import 'title_style.dart';
+import 'vertical.dart';
 
 export 'title_style.dart'
     show ChapterEnd, TitleLook, TitleStyle, titleLookForBook, titleTones;
@@ -38,7 +39,11 @@ class ReaderTypography {
     this.titleStyle = TitleStyle.classic,
     this.titleTone = 0,
     this.chapterEnd = ChapterEnd.none,
+    this.vertical = false,
   });
+
+  /// 竖排：从上往下、从右往左（见 vertical.dart）
+  final bool vertical;
 
   /// 章节标题的样式、章末的样式
   final TitleStyle titleStyle;
@@ -161,7 +166,8 @@ class ReaderTypography {
       other.letterSpacing == letterSpacing &&
       other.titleStyle == titleStyle &&
       other.titleTone == titleTone &&
-      other.chapterEnd == chapterEnd;
+      other.chapterEnd == chapterEnd &&
+      other.vertical == vertical;
 
   @override
   int get hashCode => Object.hash(
@@ -184,7 +190,7 @@ class ReaderTypography {
     letterSpacing,
     titleStyle,
     titleTone,
-    chapterEnd,
+    Object.hash(chapterEnd, vertical),
   );
 
   static const _locale = Locale('zh', 'CN');
@@ -386,6 +392,13 @@ class PageGeometry {
   /// 左右两页并排：翻页一次翻两页
   final bool spread;
 
+  /// 竖排时排版用的几何：正文区域转 90°（宽高对调、从原点开始），按横排排好再转回来画
+  PageGeometry get turned => PageGeometry(
+    size: Size(size.height, size.width),
+    body: Rect.fromLTWH(0, 0, body.height, body.width),
+    spread: spread,
+  );
+
   @override
   bool operator ==(Object other) =>
       other is PageGeometry &&
@@ -421,7 +434,24 @@ class LaidOutParagraph {
     this.inlines = const [],
     this.hidden,
     this.decor,
+    this.upright,
+    this.lineBaselines = const [],
   });
+
+  /// 竖排：立着画的字（排版时透明占位）；横排、没有这样的字时为 null
+  final UprightGlyphs? upright;
+
+  /// 竖排：每一行的基线（段落排版坐标），立着画字时对齐用
+  final List<double> lineBaselines;
+
+  /// 段落排版坐标里纵坐标 [y] 所在那一行的基线
+  double baselineAt(double y) {
+    var line = 0;
+    while (line < lineBottoms.length - 1 && y >= lineBottoms[line]) {
+      line++;
+    }
+    return line < lineBaselines.length ? lineBaselines[line] : y;
+  }
 
   /// 章节开头的标题（标题样式不是默认时）：画色条、细线、大序号等装饰
   final TitleDecor? decor;
@@ -543,6 +573,34 @@ class SectionLayout {
 
   int get pageCount => pages.length;
 
+  /// 竖排（见 vertical.dart）：段落、分页都按转过 90° 的正文区域排，页面坐标和排版坐标要换算
+  bool get vertical => typography.vertical;
+
+  /// 排版坐标里的正文区域：横排就是页面上的正文区域；竖排是转过来的（从原点开始，宽高对调）
+  Rect get _body => vertical ? geometry.turned.body : geometry.body;
+
+  /// 页面坐标 → 排版坐标（竖排：页面上从上往下是排版的从左往右，从右往左是排版的从上往下）
+  Offset toLayout(Offset p) {
+    if (!vertical) return p;
+    final b = geometry.body;
+    return Offset(p.dy - b.top, b.right - p.dx);
+  }
+
+  /// 排版坐标里的方框 → 页面坐标
+  Rect toPage(Rect r) {
+    if (!vertical) return r;
+    final b = geometry.body;
+    return Rect.fromLTRB(
+      b.right - r.bottom,
+      b.top + r.left,
+      b.right - r.top,
+      b.top + r.right,
+    );
+  }
+
+  Rect _rectToLayout(Rect r) =>
+      Rect.fromPoints(toLayout(r.topLeft), toLayout(r.bottomRight));
+
   /// 阅读位置所在的页：段落位置 [offset]、这段第 [char] 个字（这段共 [len] 个字，
   /// 用于换编码后按比例换算）。[offset] 落在段落中间时取这段的开头。
   int pageOf(int offset, [int char = 0, int len = 0]) {
@@ -595,8 +653,9 @@ class SectionLayout {
     return (k, (at - p.prefixLength).clamp(0, p.text.length - 1));
   }
 
-  (int, TextPosition)? _positionAt(LayoutPage page, Offset point) {
-    final body = geometry.body;
+  (int, TextPosition)? _positionAt(LayoutPage page, Offset at) {
+    final body = _body;
+    final point = toLayout(at);
     for (final f in page.fragments) {
       final p = paragraphs[f.para];
       final top = body.top + f.y;
@@ -633,8 +692,13 @@ class SectionLayout {
   }
 
   /// [page] 上纵向 [top]–[bottom]（页面坐标）碰到的文字段落（下标，从上到下；图片、标题占位等不算）。拖动选段落用。
+  /// 竖排时给的是横向的范围（页面坐标的左右）。
   List<int> paragraphsIn(LayoutPage page, double top, double bottom) {
-    final body = geometry.body;
+    final body = _body;
+    if (vertical) {
+      final b = geometry.body;
+      (top, bottom) = (b.right - bottom, b.right - top);
+    }
     return [
       for (final f in page.fragments)
         if (paragraphs[f.para] case final p
@@ -651,8 +715,9 @@ class SectionLayout {
 
   /// 框住的文字（[r] 是页面坐标里的矩形，框选笔记用）：从框住的第一行的左边到最后一行的右边。
   /// 返回起止（段落下标, 段内第几个字），止点不含；没框到文字时返回 null。
-  ({(int, int) start, (int, int) end})? textIn(LayoutPage page, Rect r) {
-    final body = geometry.body;
+  ({(int, int) start, (int, int) end})? textIn(LayoutPage page, Rect box) {
+    final body = _body;
+    final r = _rectToLayout(box);
     final lines = <(int, int, double, double)>[]; // 段落、行、行顶、行底（页面坐标）
     for (final f in page.fragments) {
       final p = paragraphs[f.para];
@@ -698,7 +763,7 @@ class SectionLayout {
     LayoutPage page,
     ({(int, int) start, (int, int) end}) range,
   ) {
-    final body = geometry.body;
+    final body = _body;
     final (k1, c1) = range.start;
     final (k2, c2) = range.end;
     final out = <Rect>[];
@@ -720,7 +785,7 @@ class SectionLayout {
       )) {
         // 只要这一页上显示的那几行
         if (b.bottom <= top + 0.5 || b.top >= bottom - 0.5) continue;
-        out.add(_withinLine(p, f, b.toRect()).shift(origin));
+        out.add(toPage(_withinLine(p, f, b.toRect()).shift(origin)));
       }
     }
     return out;
@@ -752,8 +817,9 @@ class SectionLayout {
   }
 
   /// 页面上 [point] 附近（[slop] 像素内）的"广"字标记；没有时返回 null。
-  HiddenText? markerAt(LayoutPage page, Offset point, {double slop = 16}) {
-    final body = geometry.body;
+  HiddenText? markerAt(LayoutPage page, Offset at, {double slop = 16}) {
+    final body = _body;
+    final point = toLayout(at);
     for (final f in page.fragments) {
       final p = paragraphs[f.para];
       final h = p.hidden;
@@ -762,7 +828,7 @@ class SectionLayout {
       final rect = Rect.fromLTWH(body.left + p.left, body.top + f.y, d, d);
       if (rect.inflate(slop).contains(point)) return h;
     }
-    return _inlineAt<HiddenText>(page, point, slop)?.$1;
+    return _inlineAt<HiddenText>(page, at, slop)?.$1;
   }
 
   /// 页面上 [point] 附近的注释标记和它的位置（页面坐标）；没有时返回 null。
@@ -773,8 +839,9 @@ class SectionLayout {
     double slop = 12,
   }) => _inlineAt<FootnoteRef>(page, point, slop);
 
-  (T, Rect)? _inlineAt<T>(LayoutPage page, Offset point, double slop) {
-    final body = geometry.body;
+  (T, Rect)? _inlineAt<T>(LayoutPage page, Offset at, double slop) {
+    final body = _body;
+    final point = toLayout(at);
     (T, Rect)? best;
     var bestDist = double.infinity;
     for (final f in page.fragments) {
@@ -799,7 +866,7 @@ class SectionLayout {
         final dist = (rect.center - point).distanceSquared;
         if (dist < bestDist) {
           bestDist = dist;
-          best = (hit, rect);
+          best = (hit, toPage(rect));
         }
       }
     }
@@ -875,11 +942,13 @@ SectionLayout layoutSection(
   ParaPosition? anchor,
 }) {
   final head = _titleHead(content, t);
+  // 竖排按转过来的正文区域排（见 vertical.dart）
+  final lg = t.vertical ? g.turned : g;
   return _paginate(
     content,
     [
       for (var i = 0; i < content.blocks.length; i++)
-        _layoutBlockSafe(content.blocks[i], t, g, head[i]),
+        _layoutBlockSafe(content.blocks[i], t, lg, head[i]),
     ],
     t,
     g,
@@ -928,6 +997,7 @@ Future<SectionLayout?> layoutSectionSliced(
 }) async {
   final blocks = content.blocks;
   final head = _titleHead(content, t);
+  final lg = t.vertical ? g.turned : g;
   final paras = <LaidOutParagraph>[];
   var i = 0;
   var cpu = 0;
@@ -941,7 +1011,7 @@ Future<SectionLayout?> layoutSectionSliced(
     }
     final sw = Stopwatch()..start();
     while (i < blocks.length && sw.elapsed < slice) {
-      paras.add(_layoutBlockSafe(blocks[i], t, g, head[i]));
+      paras.add(_layoutBlockSafe(blocks[i], t, lg, head[i]));
       i++;
     }
     cpu += sw.elapsedMilliseconds;
@@ -978,8 +1048,8 @@ SectionLayout _paginate(
       ? null
       : locateLine(paras, anchor.offset, anchor.char, anchor.len);
 
-  // 分页
-  final bodyH = g.body.height;
+  // 分页（竖排时按转过来的正文区域：一页能放几列）
+  final bodyH = t.vertical ? g.body.width : g.body.height;
   final pages = <LayoutPage>[];
   var frags = <PageFragment>[];
   var y = 0.0;
@@ -1132,11 +1202,13 @@ LaidOutParagraph _layoutBlock(
   switch (b) {
     case ImageBlock(:final image):
       // 图片按 1 个原始像素 = 1 个逻辑像素显示，太宽缩到页宽，太高缩到一页；
-      // 指定了宽度（印章这种小图，按字号缩放）时按指定的宽度
-      final w = max(1.0, image.size.width), h = max(1.0, image.size.height);
+      // 指定了宽度（印章这种小图，按字号缩放）时按指定的宽度。
+      // 竖排时图片照样立着画：在转过来的排版坐标里宽高对调
+      final w0 = max(1.0, image.size.width), h0 = max(1.0, image.size.height);
+      final (w, h) = t.vertical ? (h0, w0) : (w0, h0);
       final fixed = s.imageWidth;
       final scale = fixed != null
-          ? min(fixed * t.fontSize / w, min(width / w, g.body.height / h))
+          ? min(fixed * t.fontSize / w0, min(width / w, g.body.height / h))
           : min(1.0, min(width / w, g.body.height / h));
       final size = Size(w * scale, h * scale);
       return LaidOutParagraph(
@@ -1260,13 +1332,12 @@ LaidOutParagraph _layoutText(
     final hidden = r.hidden;
     if (img != null) {
       final h = min(img.size.height, em * _inlineImageMaxEm);
+      final w = min(width, img.size.width * h / max(1, img.size.height));
       inlines.add(img);
       dims.add(
         PlaceholderDimensions(
-          size: Size(
-            min(width, img.size.width * h / max(1, img.size.height)),
-            h,
-          ),
+          // 竖排时立着画：占的地方宽高对调
+          size: t.vertical ? Size(h, w) : Size(w, h),
           alignment: PlaceholderAlignment.middle,
         ),
       );
@@ -1299,9 +1370,62 @@ LaidOutParagraph _layoutText(
   final forceStrut = dims.length == prefixLength && !scaled;
   final strut = t.strutFor(style, force: forceStrut);
 
+  // 竖排：立着画的字排版时透明（只占位置），记下它们的位置和样式，画页面时一个一个立着画
+  final upright = t.vertical ? uprightMask(text) : null;
+  UprightGlyphs? glyphs;
+  const clear = Color(0x00000000);
+
   /// 排一遍；[skip]：这些字不加额外的空
   TextPainter build(Set<int> skip) {
     final children = <InlineSpan>[if (indent > 0) _placeholder];
+    // 每一遍排出来的立着的字都一样（只有字距不同），记第一遍的
+    final record = upright != null && glyphs == null;
+    final starts = <int>[], styleIdx = <int>[], styles = <TextStyle>[];
+    final styleOf = <TextStyle?, int>{};
+
+    /// 一截文字（同一种样式）：竖排时立着的字单独成段、透明
+    void push(int from, int to, TextStyle? runStyle) {
+      if (upright == null) {
+        children.add(TextSpan(text: text.substring(from, to), style: runStyle));
+        return;
+      }
+      var a = from;
+      while (a < to) {
+        final up = upright[a];
+        var e = a + 1;
+        while (e < to && upright[e] == up) {
+          e++;
+        }
+        if (!up) {
+          children.add(TextSpan(text: text.substring(a, e), style: runStyle));
+        } else {
+          final k = styleOf[runStyle] ??= () {
+            styles.add(uprightStyle(style.merge(runStyle)));
+            return styles.length - 1;
+          }();
+          final shown = styles[k];
+          children.add(
+            TextSpan(
+              text: text.substring(a, e),
+              style: (runStyle ?? const TextStyle()).copyWith(
+                color: clear,
+                decorationColor: shown.color,
+              ),
+            ),
+          );
+          if (record) {
+            var i = a;
+            while (i < e) {
+              final c = text.codeUnitAt(i);
+              starts.add(prefixLength + i);
+              styleIdx.add(k);
+              i += c >= 0xD800 && c <= 0xDBFF && i + 1 < e ? 2 : 1;
+            }
+          }
+        }
+        a = e;
+      }
+    }
 
     /// 一段文字：需要多留空的字单独成一小段（加字距）
     void addSpaced(int from, int to, TextStyle? runStyle) {
@@ -1309,22 +1433,15 @@ LaidOutParagraph _layoutText(
       for (var i = from; i < to; i++) {
         final x = extra[i];
         if (x == null || skip.contains(i)) continue;
-        if (i > a) {
-          children.add(TextSpan(text: text.substring(a, i), style: runStyle));
-        }
-        children.add(
-          TextSpan(
-            text: text.substring(i, i + 1),
-            style: (runStyle ?? const TextStyle()).copyWith(
-              letterSpacing: ls + x,
-            ),
-          ),
+        if (i > a) push(a, i, runStyle);
+        push(
+          i,
+          i + 1,
+          (runStyle ?? const TextStyle()).copyWith(letterSpacing: ls + x),
         );
         a = i + 1;
       }
-      if (to > a) {
-        children.add(TextSpan(text: text.substring(a, to), style: runStyle));
-      }
+      if (to > a) push(a, to, runStyle);
     }
 
     /// 一段文字：英文的部分换成英文字体、英文字号
@@ -1365,6 +1482,9 @@ LaidOutParagraph _layoutText(
       pos = r.end;
     }
     if (pos < text.length) addText(pos, text.length, null);
+    if (record) {
+      glyphs = UprightGlyphs(text, prefixLength, starts, styleIdx, styles);
+    }
     final painter = TextPainter(
       text: TextSpan(style: style, children: children),
       textAlign: align,
@@ -1478,6 +1598,10 @@ LaidOutParagraph _layoutText(
     width: paraWidth,
     inlines: inlines,
     decor: decor,
+    upright: glyphs == null || glyphs!.isEmpty ? null : glyphs,
+    lineBaselines: upright == null
+        ? const []
+        : [for (final m in metrics) m.baseline],
   );
 }
 

@@ -6,7 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/sheet_parts.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
-import '../reader/reader_settings_sheet.dart' show ReaderThemeSwatch;
+import '../../app/toast.dart';
+import '../reader/reader_settings_sheet.dart'
+    show DirectionPill, ReaderThemeSwatch;
 import '../settings/app_color_mode.dart';
 import '../settings/app_font.dart';
 import '../settings/reader_settings.dart';
@@ -57,23 +59,33 @@ class _PdfSettings extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(bookSettingsProvider(bookId)).value;
     final prefs = ref.watch(pdfPrefsProvider);
+    final rtl = ref.watch(pdfRtlProvider(bookId)).value ?? false;
     final p = context.palette;
     final app = appBrightnessOf(ref, context);
     final size = MediaQuery.sizeOf(context);
     final portrait = size.height > size.width;
     void change(PdfPrefs Function(PdfPrefs) edit) =>
         unawaited(ref.read(pdfPrefsProvider.notifier).change(edit));
-    Widget pills<T>(List<(T, String)> options, T current, ValueChanged<T> on) =>
-        Row(
-          children: [
-            for (final (v, name) in options)
-              SheetPill(
-                selected: v == current,
-                onTap: () => on(v),
-                child: Text(name),
-              ),
-          ],
-        );
+    Widget pills<T>(
+      List<(T, String)> options,
+      T current,
+      ValueChanged<T> on, {
+      Widget? lead,
+      double padding = 14,
+    }) => Row(
+      children: [
+        ?lead,
+        for (final (v, name) in options)
+          SheetPill(
+            padding: padding,
+            selected: v == current,
+            onTap: () => on(v),
+            child: Text(name),
+          ),
+      ],
+    );
+    // 上下连续不分左右
+    final sideways = !prefs.scroll || prefs.horizontal;
     return Container(
       decoration: BoxDecoration(
         color: p.surface,
@@ -146,7 +158,7 @@ class _PdfSettings extends ConsumerWidget {
               SheetRow(
                 labelWidth: _labelWidth,
                 label: S.setTurnShort,
-                // 三个选项在窄屏（360 宽）上放不下一行：可以左右滑
+                // 方向加三个选项在窄屏（360 宽）上放不下一行：可以左右滑
                 scroll: true,
                 child: pills(
                   [
@@ -157,6 +169,17 @@ class _PdfSettings extends ConsumerWidget {
                   !prefs.scroll ? 0 : (prefs.horizontal ? 2 : 1),
                   (v) => change(
                     (x) => x.copyWith(scroll: v != 0, horizontal: v == 2),
+                  ),
+                  padding: DirectionPill.rowPadding,
+                  // 最前面是阅读方向（和 TXT / EPUB 一样），这本书单独记
+                  lead: DirectionPill(
+                    rtl: rtl,
+                    enabled: sideways,
+                    onTap: () => sideways
+                        ? unawaited(
+                            ref.read(pdfRtlProvider(bookId).notifier).set(!rtl),
+                          )
+                        : unawaited(showToast(context, S.pdfDirectionSideways)),
                   ),
                 ),
               ),

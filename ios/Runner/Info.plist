@@ -6,6 +6,8 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>用面容 ID 打开隐藏书单，或者忘了隐藏书单的密码时验证身份后重设。只在这台手机上验证，不读取也不保存面容数据。</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>语音笔记需要用麦克风录音。录音只保存在这台手机上，不会上传。</string>
 	<key>NSLocalNetworkUsageDescription</key>

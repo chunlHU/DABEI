@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import '../../data/app_paths.dart';
 import '../../data/book_repository.dart';
 import '../../data/database.dart';
+import '../../data/hidden_books.dart';
 import '../../data/tags.dart';
 import '../bookshelf/shelf_grouping.dart';
 import 'ai_client.dart';
@@ -151,11 +152,24 @@ Future<ShelfAskInfo> loadShelfAskInfo(
     }
   }
 
-  final notes =
-      await (db.select(db.notes)
-            ..where((n) => n.deletedAt.isNull())
-            ..orderBy([(n) => OrderingTerm.desc(n.createdAt)]))
-          .get();
+  // 隐藏书单里的书（不在 shelf 里）的笔记、隐藏书单本身都不给 AI
+  final hidden = await hiddenFingerprints(db);
+  final hiddenIds = hidden.isEmpty
+      ? const <String>{}
+      : {
+          for (final b in await (db.select(
+            db.books,
+          )..where((b) => b.fingerprint.isIn(hidden))).get())
+            b.id,
+        };
+  final notes = [
+    for (final n
+        in await (db.select(db.notes)
+              ..where((n) => n.deletedAt.isNull())
+              ..orderBy([(n) => OrderingTerm.desc(n.createdAt)]))
+            .get())
+      if (!hiddenIds.contains(n.bookId)) n,
+  ];
   final titles = {for (final i in shelf) i.book.id: i.book.title};
   final noteCount = <String, int>{};
   for (final n in notes) {
@@ -164,7 +178,9 @@ Future<ShelfAskInfo> loadShelfAskInfo(
 
   final lists =
       await (db.select(db.booklists)
-            ..where((l) => l.deletedAt.isNull())
+            ..where(
+              (l) => l.deletedAt.isNull() & l.id.equals(hiddenBooklistId).not(),
+            )
             ..orderBy([(l) => OrderingTerm.asc(l.sort)]))
           .get();
   final byFingerprint = {for (final i in shelf) i.book.fingerprint: i.book};

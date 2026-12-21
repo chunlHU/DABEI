@@ -15,6 +15,7 @@ import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../ai/ai_entries.dart' show TabletAiFab;
 import '../bookshelf/book_covers.dart';
+import '../bookshelf/library.dart' show hiddenShelfProvider;
 import '../bookshelf/shelf_grouping.dart';
 import '../bookshelf/shelf_views.dart' show spineOf;
 import '../bookshelf/widgets/book_cover.dart';
@@ -63,6 +64,12 @@ class _StatsPageState extends ConsumerState<StatsPage> {
     final paper = ref.watch(paperBooksProvider).value ?? const <PaperBook>[];
     final rate = finishRate(finished, sum.firstDay, DateTime.now());
     final byId = {for (final i in shelf) i.book.id: i};
+    // 隐藏书单里的书不列出来（时长照样算进总数）
+    final hiddenIds = {
+      for (final i
+          in ref.watch(hiddenShelfProvider).value ?? const <ShelfItem>[])
+        i.book.id,
+    };
     // 标题下面不写说明
     Widget card(String title, IconData icon, List<Widget> children) =>
         CategoryCard(
@@ -141,7 +148,10 @@ class _StatsPageState extends ConsumerState<StatsPage> {
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
               child: Column(
                 children: [
-                  for (final r in sum.perBook.take(30))
+                  for (final r
+                      in sum.perBook
+                          .where((r) => !hiddenIds.contains(r.bookId))
+                          .take(30))
                     _BookRow(
                       reading: r,
                       book: books[r.bookId],

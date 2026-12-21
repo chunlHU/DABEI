@@ -35,4 +35,16 @@ abstract final class PlatformInfo {
       return null;
     }
   }
+
+  /// 安卓的 API 级别（比如 34）；不是安卓或拿不到时为 null
+  static Future<int?> androidSdk() async {
+    if (!Platform.isAndroid) return null;
+    try {
+      return await _channel.invokeMethod<int>('sdkInt');
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
 }

@@ -290,7 +290,8 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     _selectionChanged();
   }
 
-  /// 选区一头那一行的竖条（这一层的坐标）：起点在第一个字的左边，终点在最后一个字的右边
+  /// 选区一头那一行的竖条（这一层的坐标）：起点在第一个字的左边，终点在最后一个字的右边。
+  /// 竖排时是横条（高度为 0）：起点在第一个字的上边，终点在最后一个字的下边
   Rect? _caretOf(_SpanEnd e, {required bool start}) {
     final layout = e.page.layout;
     final len = layout.paragraphs[e.para].text.length;
@@ -304,6 +305,13 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     if (boxes.isEmpty) return null;
     final b = start ? boxes.first : boxes.last;
     final view = turnKey.currentState;
+    if (layout.vertical) {
+      final y = start ? b.top : b.bottom;
+      final a = view?.layerPointOf(e.page, Offset(b.left, y));
+      final z = view?.layerPointOf(e.page, Offset(b.right, y));
+      if (a == null || z == null) return null;
+      return Rect.fromLTRB(min(a.dx, z.dx), a.dy, max(a.dx, z.dx), a.dy);
+    }
     final x = start ? b.left : b.right;
     final top = view?.layerPointOf(e.page, Offset(x, b.top));
     if (top == null) return null;
@@ -839,6 +847,7 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
         Positioned.fill(
           child: TextSelectOverlay(
             selectedChars: (_preview ?? _selection).length,
+            vertical: pager?.current?.layout.vertical ?? false,
             onTap: _selectTap,
             onDrag: _selectDrag,
             onDragEnd: _selectDragEnd,
@@ -929,18 +938,7 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   );
 
   /// 设置里存的"上一次划线"（样式:颜色）；认不出时用红色直线
-  static (MarkStyle, MarkColor) parseLastMark(String? v) {
-    final parts = (v ?? '').split(':');
-    final style = MarkStyle.values
-        .where((s) => s.name == parts.first)
-        .firstOrNull;
-    if (style == null || parts.length != 2) {
-      return (MarkStyle.line, MarkColor.red);
-    }
-    final color = MarkColor.of(parts[1]);
-    final choices = MarkColor.choicesFor(style);
-    return (style, choices.contains(color) ? color : choices.first);
-  }
+  static (MarkStyle, MarkColor) parseLastMark(String? v) => lastMarkOf(v);
 
   /// 选中文字点了"问 AI"（由 [ReaderAi] 实现）：打开问这本书，带上这段引用
   void askAbout(String quote);
@@ -1049,6 +1047,9 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   void _selectDrag(Offset from, Offset to) {
     final view = turnKey.currentState;
     if (view == null) return;
+    if (pager?.current?.layout.vertical ?? false) {
+      return _selectDragAcross(view, from, to);
+    }
     final top = view.pagePointAt(Offset(from.dx, min(from.dy, to.dy)));
     final bottom = view.pagePointAt(Offset(from.dx, max(from.dy, to.dy)));
     if (top == null || bottom == null) return;
@@ -1090,6 +1091,51 @@ mixin ReaderHost<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     _lastPick = dragged.isEmpty
         ? null
         : (section: bottom.$1.section, offsets: dragged, range: null);
+    _selectionChanged();
+  }
+
+  /// 竖排：左右拖过的段落整段选上（上下铺满）。两页并排时可以从一页拖到另一页
+  void _selectDragAcross(PageTurnViewState view, Offset from, Offset to) {
+    final a = view.pagePointAt(Offset(min(from.dx, to.dx), from.dy));
+    final b = view.pagePointAt(Offset(max(from.dx, to.dx), from.dy));
+    if (a == null || b == null) return;
+    final next = _selection.copy();
+    final dragged = <int>{};
+    void addOn(PageRef page, double x1, double x2) {
+      for (final k in page.layout.paragraphsIn(page.page, x1, x2)) {
+        final p = page.layout.paragraphs[k];
+        _remember(page.section, p);
+        next.addParagraph(page.section, p.offset, p.text);
+        if (page.section == b.$1.section) dragged.add(p.offset);
+      }
+    }
+
+    Rect band(PageRef page, double x1, double x2) {
+      final h = page.layout.geometry.size.height;
+      return Rect.fromLTRB(
+        x1,
+        TextSelectOverlay.bandInset,
+        x2,
+        h - TextSelectOverlay.bandInset,
+      );
+    }
+
+    if (a.$1.key == b.$1.key) {
+      addOn(a.$1, a.$2.dx, b.$2.dx);
+      _dragBands = {a.$1.key: band(a.$1, a.$2.dx, b.$2.dx)};
+    } else {
+      final w = a.$1.layout.geometry.size.width;
+      addOn(a.$1, a.$2.dx, double.infinity);
+      addOn(b.$1, double.negativeInfinity, b.$2.dx);
+      _dragBands = {
+        a.$1.key: band(a.$1, a.$2.dx, w),
+        b.$1.key: band(b.$1, 0, b.$2.dx),
+      };
+    }
+    _preview = next;
+    _lastPick = dragged.isEmpty
+        ? null
+        : (section: b.$1.section, offsets: dragged, range: null);
     _selectionChanged();
   }
 

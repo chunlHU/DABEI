@@ -36,6 +36,9 @@ enum AutoStep {
 /// 前一页、当前页、后一页提前排好，各自放在 RepaintBoundary 里；拖动和动画只移动图层，不重画文字，
 /// 所以跟手、能跟上屏幕刷新率。点击左侧 3 成上一页、右侧 3 成下一页、中间呼出菜单。
 ///
+/// 阅读方向从右往左（[rtl]）时左右全反过来：下一页在左边，点左边、往右划翻下一页，平移和覆盖往右走，
+/// 仿真从左上角掀起，两页并排时右页在前。内部的位移照"从左往右"算，只在点击、拖动、摆放图层时换一下符号。
+///
 /// 自动阅读（[autoRead]）时由阅读页每帧 / 每隔一会儿调 [PageTurnViewState.autoScroll]、
 /// [PageTurnViewState.autoTurn]：上下滚动方式不管平时选的翻页方式，一律按上下滚动显示；
 /// 左右翻页方式到时间从右上角折页翻过去，手动翻页还是平时的方式（平时是上下滚动的用平移）。
@@ -65,9 +68,13 @@ class PageTurnView extends StatefulWidget {
     this.bookmark,
     this.autoRead,
     this.spotlight = false,
+    this.rtl = false,
   });
 
   final BookPager pager;
+
+  /// 阅读方向从右往左（见类说明）；上下滚动不受影响
+  final bool rtl;
   final PageTurnMode mode;
 
   /// 正在自动阅读（null = 没有）
@@ -173,6 +180,9 @@ class PageTurnViewState extends State<PageTurnView>
 
   BookPager get _pager => widget.pager;
 
+  /// 屏幕上的左右和内部位移的符号：从右往左读时反过来
+  double get _sign => widget.rtl ? -1 : 1;
+
   /// 按上下滚动显示：平时选了上下滚动（自动左右翻页时除外），或者正在上下自动滚动
   bool get _scrollMode => _scrollModeOf(widget);
 
@@ -208,7 +218,8 @@ class PageTurnViewState extends State<PageTurnView>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.pager != widget.pager ||
         _scrollModeOf(oldWidget) != _scrollModeOf(widget) ||
-        (!_scrollMode && oldWidget.mode != widget.mode)) {
+        (!_scrollMode && oldWidget.mode != widget.mode) ||
+        oldWidget.rtl != widget.rtl) {
       oldWidget.pager.removeListener(_onPager);
       widget.pager.addListener(_onPager);
       _reset();
@@ -401,10 +412,12 @@ class PageTurnViewState extends State<PageTurnView>
       if (hit != null && tapContent(hit.$1, hit.$2)) return;
     }
     final x = d.localPosition.dx / _width;
+    // 从右往左读时，左边是下一页
+    final forward = widget.rtl ? -1 : 1;
     if (x < 0.3) {
-      turn(-1);
+      turn(-forward);
     } else if (x > 0.7) {
-      turn(1);
+      turn(forward);
     } else {
       widget.onCenterTap();
     }
@@ -423,10 +436,14 @@ class PageTurnViewState extends State<PageTurnView>
     final cur = _pager.current;
     if (cur == null) return null;
     if (!_scrollMode) {
-      if (ref.key == cur.key) return point;
-      // 两页并排的右页
-      final right = _spread ? _pager.rightOf(cur) : null;
-      return right?.key == ref.key ? point.translate(_pageWidth, 0) : null;
+      // 两页并排时第二页在右边（从右往左读时第一页在右边）
+      final second = _spread ? _pager.rightOf(cur) : null;
+      final shift = _spread ? _pageWidth : 0.0;
+      if (ref.key == cur.key) {
+        return widget.rtl ? point.translate(shift, 0) : point;
+      }
+      if (second?.key != ref.key) return null;
+      return widget.rtl ? point : point.translate(shift, 0);
     }
     final double top;
     if (ref.key == cur.key) {
@@ -447,10 +464,13 @@ class PageTurnViewState extends State<PageTurnView>
   (PageRef, Offset)? _pagePoint(Offset local) {
     final cur = _pager.current;
     if (cur == null) return null;
-    if (_spread && local.dx >= _pageWidth) {
-      // 点在右页上（右边空着时什么都没点到）
-      final right = _pager.rightOf(cur);
-      return right == null ? null : (right, local.translate(-_pageWidth, 0));
+    if (_spread) {
+      // 点在第二页上（空着时什么都没点到）。从右往左读时第一页在右边
+      final onRight = local.dx >= _pageWidth;
+      final right = local.translate(-_pageWidth, 0);
+      if (onRight == widget.rtl) return (cur, widget.rtl ? right : local);
+      final second = _pager.rightOf(cur);
+      return second == null ? null : (second, widget.rtl ? local : right);
     }
     if (!_scrollMode) return (cur, local);
     // 上下滚动：按位置找到是哪一页，换算成那一页的页面坐标
@@ -501,10 +521,11 @@ class PageTurnViewState extends State<PageTurnView>
 
   void _onHDragUpdate(DragUpdateDetails d) {
     if (widget.menuOpen || _edgeDrag) return;
-    var v = _anim.value + d.delta.dx;
+    final dx = d.delta.dx * _sign;
+    var v = _anim.value + dx;
     // 没有上一页 / 下一页：拉起来有阻力
     if ((v > 0 && _pager.previous == null) || (v < 0 && _pager.next == null)) {
-      v = _anim.value + d.delta.dx * 0.25;
+      v = _anim.value + dx * 0.25;
     }
     _anim.value = v.clamp(-_width, _width);
   }
@@ -516,7 +537,7 @@ class PageTurnViewState extends State<PageTurnView>
     }
     _dragging = false;
     if (widget.menuOpen || _edgeDrag) return;
-    final vx = d.velocity.pixelsPerSecond.dx;
+    final vx = d.velocity.pixelsPerSecond.dx * _sign;
     final x = _anim.value;
     var target = 0.0;
     if (x <= 0 && (x < -_width * 0.2 || vx < -400)) {
@@ -741,6 +762,8 @@ class PageTurnViewState extends State<PageTurnView>
     final g = _pager.geometry;
     final w = g.size.width;
     final paper = Rect.fromLTWH(0, 0, w * 2, g.size.height);
+    // 从右往左读：第一页在右边，第二页在左边
+    final (first, second) = widget.rtl ? (w, 0.0) : (0.0, w);
     return SizedBox(
       key: ValueKey('${ref.key}d'),
       width: w * 2,
@@ -751,26 +774,30 @@ class PageTurnViewState extends State<PageTurnView>
         children: [
           // 随笔记的小笔只画在右页（右边空着时画在左页）
           Positioned(
-            left: 0,
+            left: first,
             top: 0,
             child: _slot(
               ref,
-              paper: paper,
+              paper: paper.translate(-first, 0),
               noteIcon: right == null && widget.noteIcon,
             ),
           ),
           Positioned(
-            left: w,
+            left: second,
             top: 0,
             child: right != null
-                ? _slot(right, paper: paper.translate(-w, 0), footerLeft: '')
+                ? _slot(
+                    right,
+                    paper: paper.translate(-second, 0),
+                    footerLeft: '',
+                  )
                 : RepaintBoundary(
                     child: CustomPaint(
                       size: g.size,
                       painter: _HalfPaperPainter(
                         color: t.background,
                         texture: t.texture,
-                        paper: paper.translate(-w, 0),
+                        paper: paper.translate(-second, 0),
                       ),
                     ),
                   ),
@@ -829,14 +856,15 @@ class PageTurnViewState extends State<PageTurnView>
           // 自动翻页、仿真往后翻：当前页折起来、露出下一页；仿真往前翻：上一页从折起的样子展平盖回来
           CurlFrame? curl;
           var curlTop = 0, curlUnder = 1;
+          final fromLeft = widget.rtl;
           if (_curl.value > 0 && next != null) {
-            curl = CurlFrame.at(_size, _curl.value);
+            curl = CurlFrame.at(_size, _curl.value, fromLeft: fromLeft);
           } else if (_flatMode == PageTurnMode.curl && dx != 0) {
             if (dx < 0 && next != null) {
-              curl = CurlFrame.at(_size, -dx / w);
+              curl = CurlFrame.at(_size, -dx / w, fromLeft: fromLeft);
             } else if (dx > 0 && prev != null) {
               (curlTop, curlUnder) = (-1, 0);
-              curl = CurlFrame.at(_size, 1 - dx / w);
+              curl = CurlFrame.at(_size, 1 - dx / w, fromLeft: fromLeft);
             }
           }
           final curling =
@@ -876,7 +904,7 @@ class PageTurnViewState extends State<PageTurnView>
               for (final (k, x) in placed)
                 Transform.translate(
                   key: ValueKey(children[k]!.$1),
-                  offset: Offset(x, 0),
+                  offset: Offset(x * _sign, 0),
                   // 每页都包着裁剪和阴影组件、只切换开关：结构不变，页面图层不会重建
                   child: ClipPath(
                     clipper: curl != null && k == curlTop
@@ -887,6 +915,7 @@ class PageTurnViewState extends State<PageTurnView>
                         : Clip.none,
                     child: _EdgeShadow(
                       show: k == moving,
+                      left: widget.rtl,
                       child: children[k]!.$2,
                     ),
                   ),
@@ -1024,10 +1053,17 @@ class _RibbonPainter extends CustomPainter {
 
 /// 覆盖翻页时，移动的那一页右边缘的阴影（渐变条，比真阴影省）。
 class _EdgeShadow extends StatelessWidget {
-  const _EdgeShadow({required this.show, required this.child});
+  const _EdgeShadow({
+    required this.show,
+    required this.child,
+    this.left = false,
+  });
 
   final bool show;
   final Widget child;
+
+  /// 影子投在左边（从右往左读时页面往右滑走，露在后面的是左边）
+  final bool left;
 
   @override
   Widget build(BuildContext context) => Stack(
@@ -1035,16 +1071,19 @@ class _EdgeShadow extends StatelessWidget {
     children: [
       child,
       if (show)
-        const Positioned(
+        Positioned(
           top: 0,
           bottom: 0,
-          right: -14,
+          right: left ? null : -14,
+          left: left ? -14 : null,
           width: 14,
           child: IgnorePointer(
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [Color(0x33000000), Color(0x00000000)],
+                  begin: left ? Alignment.centerRight : Alignment.centerLeft,
+                  end: left ? Alignment.centerLeft : Alignment.centerRight,
+                  colors: const [Color(0x33000000), Color(0x00000000)],
                 ),
               ),
             ),

@@ -2,7 +2,7 @@ name: dabeidushu
 description: "大备读书：本地电子书阅读器"
 publish_to: 'none'
 
-version: 0.9.16+916
+version: 0.9.17+917
 
 environment:
   sdk: ^3.14.0
@@ -31,6 +31,7 @@ dependencies:
   pdfrx_engine: ^0.10.5         # MIT（PDF 渲染、取字、目录；内含 PDFium，BSD-3-Clause / Apache-2.0）
   pdfium_flutter: ^0.4.4        # MIT（把 PDFium 打包进安卓 / iOS）
   ffi: ^2.2.0                   # BSD-3-Clause（读 PDF 文档信息时直接调 PDFium）
+  local_auth: ^3.0.0            # BSD-3-Clause（隐藏书单：忘了密码时用手机锁屏验证、面容 / 指纹解锁）
 
 dev_dependencies:
   flutter_test:

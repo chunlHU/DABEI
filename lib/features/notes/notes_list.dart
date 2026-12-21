@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/strings.dart';
 import '../../data/database.dart';
+import '../../data/hidden_books.dart';
 import 'note_card.dart';
 import 'note_repository.dart';
 import 'note_sheet.dart';
@@ -66,9 +67,13 @@ class NotesList extends ConsumerStatefulWidget {
     this.emptyText,
     this.grid = false,
     this.searchTrailing,
+    this.scope = HiddenScope.visible,
   });
 
   final String? bookId;
+
+  /// [bookId] 为 null 时列哪些书的笔记：平时不含隐藏书单里的，隐藏书单里只列它们
+  final HiddenScope scope;
 
   /// 只列出其中一部分（PDF 笔记栏的"本页"）；为 null 时全部
   final bool Function(Note note)? where;
@@ -99,7 +104,7 @@ class _NotesListState extends ConsumerState<NotesList> {
 
   Stream<List<NoteWithBook>> _watch() => ref
       .read(noteRepositoryProvider)
-      .watchSearch(_query, bookId: widget.bookId);
+      .watchSearch(_query, bookId: widget.bookId, scope: widget.scope);
 
   @override
   Widget build(BuildContext context) {

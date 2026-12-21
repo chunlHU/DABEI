@@ -4,7 +4,9 @@ import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../data/book_repository.dart';
 import '../../data/database.dart';
+import '../../data/hidden_books.dart';
 import '../../data/providers.dart';
 import '../../data/tags.dart';
 
@@ -138,14 +140,47 @@ class LibraryRepository {
 
   // ---------------- 书单 ----------------
 
+  /// 书单（不含隐藏书单：它固定在"我的 → 书单"最上面，单独处理）
   Stream<List<Booklist>> watchBooklists() =>
       (db.select(db.booklists)
-            ..where((l) => l.deletedAt.isNull())
+            ..where(
+              (l) => l.deletedAt.isNull() & l.id.equals(hiddenBooklistId).not(),
+            )
             ..orderBy([
               (l) => OrderingTerm.asc(l.sort),
               (l) => OrderingTerm.asc(l.createdAt),
             ]))
           .watch();
+
+  /// 隐藏书单（还没建时为 null）
+  Stream<Booklist?> watchHiddenBooklist() =>
+      (db.select(db.booklists)..where((l) => l.id.equals(hiddenBooklistId)))
+          .watchSingleOrNull()
+          .map((l) => l == null || l.deletedAt != null ? null : l);
+
+  /// 第一次设密码时建好隐藏书单；别的手机同步过来的、以前删掉过的（旧版 App 上当普通书单删的）都接着用
+  Future<void> ensureHiddenBooklist() async {
+    final now = _now();
+    await db
+        .into(db.booklists)
+        .insert(
+          BooklistsCompanion.insert(
+            id: hiddenBooklistId,
+            // 界面上不显示这个名字（显示的是"隐藏书单"的译文）；旧版 App 同步过去时看到的是它
+            name: '隐藏书单',
+            sort: const Value(-1),
+            createdAt: now,
+            updatedAt: now,
+          ),
+          onConflict: DoUpdate(
+            (_) => BooklistsCompanion(
+              deletedAt: const Value(null),
+              updatedAt: Value(now),
+            ),
+            where: (old) => old.deletedAt.isNotNull(),
+          ),
+        );
+  }
 
   /// 新建书单，返回 id
   Future<String> createBooklist(
@@ -217,6 +252,17 @@ final libraryRepositoryProvider = Provider<LibraryRepository>(
 
 final booklistsProvider = StreamProvider<List<Booklist>>(
   (ref) => ref.watch(libraryRepositoryProvider).watchBooklists(),
+);
+
+/// 隐藏书单（还没设密码、没建时为 null）
+final hiddenBooklistProvider = StreamProvider<Booklist?>(
+  (ref) => ref.watch(libraryRepositoryProvider).watchHiddenBooklist(),
+);
+
+/// 隐藏书单里的书（书架上看不到的那些）
+final hiddenShelfProvider = StreamProvider<List<ShelfItem>>(
+  (ref) =>
+      ref.watch(bookRepositoryProvider).watchShelf(scope: HiddenScope.hidden),
 );
 
 /// 本次在读：这次打开 App 以后打开过的书，按打开的先后从左往右排，

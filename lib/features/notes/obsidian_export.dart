@@ -55,7 +55,7 @@ String _quoteText(Note n) =>
 /// 列表、关联里显示的一行：原文开头；PDF 笔记是页码（加上原文誊写的开头）
 String _labelOf(Note n) {
   final q = _quoteText(n).replaceAll('\n', ' ');
-  if (!(n.anchor?.isPdf ?? false)) return q;
+  if (!(n.anchor?.isPdfImage ?? false)) return q;
   return q.isEmpty ? _pdfLabel(n) : '${_pdfLabel(n)} $q';
 }
 
@@ -73,7 +73,7 @@ String _pdfLabel(Note n) {
 /// 原文选定后不会变，所以每次导出文件名都一样，再导出到同一个文件夹会覆盖成新的，链接不会断。
 /// PDF 笔记的原文誊写以后还会改：用页码起名
 String noteFileName(Note n, Book? book) {
-  final head = n.anchor?.isPdf ?? false
+  final head = n.anchor?.isPdfImage ?? false
       ? _pdfLabel(n)
       : _quoteText(n).replaceAll('\n', ' ');
   final short = head.length > 16 ? head.substring(0, 16) : head;
@@ -184,7 +184,7 @@ List<VaultFile> buildVault({
       ..writeln('updated: ${_dateTime(n.updatedAt)}')
       ..writeln('---')
       ..writeln();
-    if (a?.isPdf ?? false) {
+    if (a?.isPdfImage ?? false) {
       // 原文是图片：嵌进来；原文誊写（有的话）接在下面
       out
         ..writeln('![[${vaultImagePath(n).substring(vaultRoot.length + 1)}]]')

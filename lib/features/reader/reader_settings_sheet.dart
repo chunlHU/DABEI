@@ -8,6 +8,7 @@ import '../../app/sheet_parts.dart';
 import '../../app/strings.dart';
 import '../../app/tablet.dart';
 import '../../app/theme.dart';
+import '../../app/toast.dart';
 import '../settings/app_color_mode.dart';
 import '../settings/app_font.dart';
 import '../settings/reader_fonts.dart';
@@ -254,19 +255,49 @@ class _QuickSettingsState extends ConsumerState<_QuickSettings> {
                   ],
                 ),
               ),
+              // 横排 / 竖排（跟着"仅应用到当前书籍"走）；换成竖排时阅读方向跟着换成从右往左
+              SheetRow(
+                label: S.setWriting,
+                child: Row(
+                  children: [
+                    for (final (v, name) in [
+                      (false, S.writingHorizontal),
+                      (true, S.writingVertical),
+                    ])
+                      SheetPill(
+                        selected: s.vertical == v,
+                        onTap: () {
+                          if (v && s.turnMode == PageTurnMode.scroll) {
+                            unawaited(showToast(context, S.verticalNoScroll));
+                          }
+                          _change((s) => s.copyWith(vertical: v, rtl: v));
+                        },
+                        child: Text(name),
+                      ),
+                  ],
+                ),
+              ),
               SheetRow(
                 label: S.setTurnShort,
                 scroll: true,
                 child: Row(
                   children: [
+                    // 阅读方向放在翻页方式前面（和排版一样跟着"仅应用到当前书籍"走）
+                    DirectionPill(
+                      rtl: s.rtl,
+                      onTap: () => _change((s) => s.copyWith(rtl: !s.rtl)),
+                    ),
                     for (final (m, name) in [
                       (PageTurnMode.slide, S.turnSlide),
                       (PageTurnMode.cover, S.turnCover),
                       (PageTurnMode.curl, S.turnCurl),
-                      (PageTurnMode.scroll, S.turnScrollShort),
+                      // 竖排时还不能上下滚动
+                      if (!s.vertical) (PageTurnMode.scroll, S.turnScrollShort),
                     ])
                       SheetPill(
-                        selected: s.turnMode == m,
+                        // 加上阅读方向五块：收窄一点，393 宽的手机一行放得下
+                        padding: DirectionPill.rowPadding,
+                        selected: s.effectiveTurnMode == m,
                         onTap: () => _change((s) => s.copyWith(turnMode: m)),
                         child: Text(name),
                       ),
@@ -274,7 +305,8 @@ class _QuickSettingsState extends ConsumerState<_QuickSettings> {
                 ),
               ),
               // 平板横屏：一页还是左右两页（上下滚动时总是一页）
-              if (isTabletLayout(context) && s.turnMode != PageTurnMode.scroll)
+              if (isTabletLayout(context) &&
+                  s.effectiveTurnMode != PageTurnMode.scroll)
                 SheetRow(
                   label: S.setPagesShort,
                   child: Row(
@@ -303,7 +335,7 @@ class _QuickSettingsState extends ConsumerState<_QuickSettings> {
                       onChanged: (v) => unawaited(_setBookOnly(v)),
                     ),
                   ),
-                  Expanded(
+                  Flexible(
                     child: Text(
                       bookOnly ? S.layoutThisBookOnly : S.layoutAllBooksShort,
                       maxLines: 1,
@@ -311,6 +343,7 @@ class _QuickSettingsState extends ConsumerState<_QuickSettings> {
                       style: footStyle,
                     ),
                   ),
+                  const Spacer(),
                   TextButton(
                     onPressed: () => unawaited(
                       Navigator.of(context).push(
@@ -631,4 +664,50 @@ class _FontLabel extends StatelessWidget {
     }
     return text;
   }
+}
+
+/// 阅读方向：翻页方式一行最前面的一块，写着现在的方向（"左→右" / "右←左"），点一下换成另一个。
+/// 样子和翻页方式的块一样；从右往左时高亮（不是默认的方向），后面一道细线和翻页方式隔开。
+/// PDF 的设置面板也用它
+class DirectionPill extends StatelessWidget {
+  const DirectionPill({
+    super.key,
+    required this.rtl,
+    required this.onTap,
+    this.enabled = true,
+  });
+
+  /// 这一行的块左右留白（比别的行窄一点，加上它一行还放得下）
+  static const rowPadding = 11.0;
+
+  final bool rtl;
+  final VoidCallback onTap;
+
+  /// false：现在的翻页方式不分左右（PDF 上下连续），淡下去，点了由 [onTap] 给提示
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Opacity(
+        opacity: enabled ? 1 : 0.4,
+        child: SheetPill(
+          padding: rowPadding,
+          selected: rtl && enabled,
+          tooltip:
+              '${S.setDirection}：'
+              '${rtl ? S.directionRtlFull : S.directionLtrFull}',
+          onTap: onTap,
+          child: Text(rtl ? S.directionRtl : S.directionLtr),
+        ),
+      ),
+      Container(
+        width: hairlineWidth * 2,
+        height: 18,
+        margin: const EdgeInsets.only(right: 8),
+        color: context.palette.hairline,
+      ),
+    ],
+  );
 }

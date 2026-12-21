@@ -6,6 +6,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../notes/marks.dart' show MarkStyle;
+import '../reader/render/page_painter.dart' show PagePainter;
 import 'engine/pdf_engine.dart';
 import 'pdf_ink.dart';
 
@@ -112,7 +114,27 @@ class PdfBox {
   final Color color;
 }
 
-/// 画在页面上的东西：涂鸦、摘录框、正在框选的框、刚跳过来时闪一下的框。
+/// 长按选字后划的线、波浪线、高亮：这一条的字按行合成的框（页面上 0–1）
+class PdfTextMark {
+  const PdfTextMark(this.id, this.rects, this.style, this.color);
+
+  final String id;
+  final List<Rect> rects;
+  final MarkStyle style;
+  final Color color;
+}
+
+/// 长按选字后记的笔记（写想法、说一句、摘录）：和 TXT / EPUB 一样，这些字每一行底下画一排小点，
+/// 点这些字打开笔记
+class PdfTextNote {
+  const PdfTextNote(this.noteId, this.rects);
+
+  final String noteId;
+  final List<Rect> rects;
+}
+
+/// 画在页面上的东西：涂鸦、摘录框、正在框选的框、刚跳过来时闪一下的框、
+/// 长按选中的字、划线和高亮。
 /// 改了就通知页面重画（不重建页面、不重新渲染图片）
 class PdfDecor extends ChangeNotifier {
   final ink = <int, List<InkStroke>>{};
@@ -126,6 +148,15 @@ class PdfDecor extends ChangeNotifier {
 
   /// 跳到笔记时闪一下
   (int, Rect)? flash;
+
+  /// 划线、高亮（按页）
+  final marks = <int, List<PdfTextMark>>{};
+
+  /// 长按选字记的笔记（按页）
+  final textNotes = <int, List<PdfTextNote>>{};
+
+  /// 长按选中的字：第几页、按行合成的框
+  (int, List<Rect>)? textSelection;
 
   void changed() => notifyListeners();
 }
@@ -397,6 +428,7 @@ class _DecorPainter extends CustomPainter {
       r.right * size.width,
       r.bottom * size.height,
     );
+    _paintMarks(canvas, size, scaled);
     for (final b in decor.boxes[page] ?? const <PdfBox>[]) {
       final r = scaled(b.rect);
       canvas
@@ -475,6 +507,87 @@ class _DecorPainter extends CustomPainter {
     }
   }
 
+  /// 划线、高亮、笔记的小圆点、选中的字。线的粗细跟着字高走，放大时一起变粗
+  void _paintMarks(Canvas canvas, Size size, Rect Function(Rect) scaled) {
+    for (final m in decor.marks[page] ?? const <PdfTextMark>[]) {
+      for (final line in m.rects) {
+        final r = scaled(line);
+        final h = r.height;
+        switch (m.style) {
+          case MarkStyle.highlight:
+            canvas.drawRect(
+              Rect.fromLTRB(
+                r.left,
+                r.top - h * 0.06,
+                r.right,
+                r.bottom + h * 0.04,
+              ),
+              Paint()..color = m.color.withValues(alpha: 0.38),
+            );
+          case MarkStyle.line:
+            final y = r.bottom + h * 0.08;
+            canvas.drawLine(
+              Offset(r.left, y),
+              Offset(r.right, y),
+              Paint()
+                ..color = m.color
+                ..strokeWidth = max(1, h * 0.07),
+            );
+          case MarkStyle.wave:
+            canvas.drawPath(
+              _wave(r.left, r.right, r.bottom + h * 0.1, h),
+              Paint()
+                ..color = m.color
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = max(1, h * 0.06),
+            );
+        }
+      }
+    }
+    // 记了笔记的字：底下一排稀疏的浅色小点，大小、间距和 TXT / EPUB 一样（页面按屏幕宽排时），放大时跟着放大
+    final dots = Paint()..color = PagePainter.markColor.withValues(alpha: 0.8);
+    for (final n in decor.textNotes[page] ?? const <PdfTextNote>[]) {
+      for (final line in n.rects) {
+        final r = scaled(line);
+        final h = r.height;
+        final radius = (h * 0.055).clamp(0.9, 1.5);
+        final step = (h * 0.32).clamp(4.5, 8.0);
+        // 和直线一样在字的下面
+        final y = r.bottom + h * 0.1;
+        for (var x = r.left + step / 2; x < r.right; x += step) {
+          canvas.drawCircle(Offset(x, y), radius, dots);
+        }
+      }
+    }
+    if (decor.textSelection case (final p, final rects) when p == page) {
+      final paint = Paint()..color = const Color(0x552E9C8F);
+      for (final line in rects) {
+        final r = scaled(line);
+        canvas.drawRect(r.inflate(r.height * 0.04), paint);
+      }
+    }
+  }
+
+  /// 波浪线：从 [left] 到 [right]，中线在 [y]，[h] 是字高
+  static Path _wave(double left, double right, double y, double h) {
+    final amp = h * 0.07, step = max(2.0, h * 0.22);
+    final path = Path()..moveTo(left, y);
+    var x = left;
+    var up = true;
+    while (x < right) {
+      final next = min(right, x + step);
+      path.quadraticBezierTo(
+        (x + next) / 2,
+        y + (up ? -amp : amp) * 2,
+        next,
+        y,
+      );
+      x = next;
+      up = !up;
+    }
+    return path;
+  }
+
   @override
   bool shouldRepaint(_DecorPainter old) =>
       old.decor != decor || old.page != page;
@@ -511,7 +624,7 @@ abstract class PdfSurface {
   /// 双击：放大到 2.5 倍 / 还原（固定了宽度时还原到固定的宽度）
   void toggleZoom(Offset at);
 
-  /// 自动阅读：往下滚 [dy]（只有上下连续时有用）；到底了返回 false
+  /// 自动阅读：往后滚 [dy]（只有连续滚动时有用）；到底了返回 false
   bool scrollBy(double dy);
 }
 
@@ -643,12 +756,16 @@ class PdfPagedSurface extends StatefulWidget {
     this.tint,
     this.crop,
     this.onZoomed,
+    this.rtl = false,
   });
 
   final PdfEngine engine;
   final PdfImages images;
   final PdfDecor decor;
   final int initialPage;
+
+  /// 从右往左读：下一页在左边，往右划翻到下一页
+  final bool rtl;
 
   /// 固定的左右范围（null：缩到最小是整页）
   final PdfCrop? crop;
@@ -992,8 +1109,10 @@ class PdfPagedSurfaceState extends State<PdfPagedSurface>
     final delta = d.focalPointDelta;
     if (_gesture == _Gesture.page) {
       final pos = _pages.position;
+      // 从右往左时 PageView 倒过来排：往右拖是往后翻
+      final dx = widget.rtl ? -delta.dx : delta.dx;
       pos.jumpTo(
-        (pos.pixels - delta.dx).clamp(pos.minScrollExtent, pos.maxScrollExtent),
+        (pos.pixels - dx).clamp(pos.minScrollExtent, pos.maxScrollExtent),
       );
     } else if (_gesture == _Gesture.pan) {
       c.value = _clamp(
@@ -1012,12 +1131,12 @@ class PdfPagedSurfaceState extends State<PdfPagedSurface>
     final c = _zoomOf(_current);
     switch (g) {
       case _Gesture.page:
-        _settlePage(v.dx);
+        _settlePage(widget.rtl ? -v.dx : v.dx);
       case _Gesture.pan:
         final stuck = (c.value.getTranslation().x - _startX).abs() < 2;
         if (zoomed && stuck && v.dx.abs() > 350 && v.dx.abs() > v.dy.abs()) {
           // 放大了、左右已经拖到头了还在划：翻页
-          _turnPage(v.dx < 0 ? 1 : -1);
+          _turnPage((v.dx < 0) != widget.rtl ? 1 : -1);
         } else if (v.distance > 50) {
           _flingPan(c, v);
         }
@@ -1044,7 +1163,8 @@ class PdfPagedSurfaceState extends State<PdfPagedSurface>
     );
   }
 
-  /// 翻页拖到一半松手：快速划过去就翻，否则看拖过了一半没有
+  /// 翻页拖到一半松手：快速划过去就翻，否则看拖过了一半没有。
+  /// [velocity] 按从左往右算（从右往左时调用方先取反）
   void _settlePage(double velocity) {
     final pos = _pages.position;
     final extent = pos.viewportDimension;
@@ -1125,6 +1245,7 @@ class PdfPagedSurfaceState extends State<PdfPagedSurface>
       }
       final view = PageView.builder(
         controller: _pages,
+        reverse: widget.rtl,
         // 翻页由下面的手势识别器拖动 PageController，PageView 自己不认手势
         physics: const NeverScrollableScrollPhysics(),
         onPageChanged: _onPage,
@@ -1194,6 +1315,7 @@ class PdfScrollSurface extends StatefulWidget {
     this.crop,
     this.onZoomed,
     this.horizontal = false,
+    this.rtl = false,
   });
 
   final PdfEngine engine;
@@ -1213,6 +1335,9 @@ class PdfScrollSurface extends StatefulWidget {
   /// 左右连续：一页接一页横着排，每页整页放进屏幕（上下居中），左右滑动着看
   final bool horizontal;
 
+  /// 左右连续时从右往左排：第一页在最右边，往右划往后看（上下连续时不用）
+  final bool rtl;
+
   @override
   State<PdfScrollSurface> createState() => PdfScrollSurfaceState();
 }
@@ -1229,7 +1354,8 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
   Size _view = Size.zero;
 
   /// 每页在长条上的上边、高（宽都是屏幕宽）。
-  /// 左右连续时是每页的左边、宽（[_cross] 是每页的上边、高）
+  /// 左右连续时是每页离开头多远、宽（[_cross] 是每页的上边、高）：从左往右时就是左边，
+  /// 从右往左时开头在最右边（见 [_pageBox]、[_fromStart]）
   List<double> _tops = const [];
   List<double> _heights = const [];
   List<(double, double)> _cross = const [];
@@ -1238,6 +1364,12 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
   double _layoutHeight = -1;
 
   bool get _h => widget.horizontal;
+
+  /// 左右连续、从右往左
+  bool get _rtl => _h && widget.rtl;
+
+  /// 长条上横着的位置 [x] 离开头多远（从右往左时从最右边算起）
+  double _fromStart(double x) => _rtl ? _total - x : x;
 
   /// 左右连续时不用固定宽度
   PdfCrop? get _crop => _h ? null : widget.crop;
@@ -1276,8 +1408,9 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
   @override
   void didUpdateWidget(PdfScrollSurface oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.horizontal != widget.horizontal) {
-      // 上下、左右连续换了：重新排，停在现在这一页
+    if (oldWidget.horizontal != widget.horizontal ||
+        (_h && oldWidget.rtl != widget.rtl)) {
+      // 上下、左右连续换了，或者换了阅读方向：重新排，停在现在这一页
       final keep = current;
       _layoutWidth = -1;
       _zoom.value = Matrix4.identity();
@@ -1383,7 +1516,12 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
 
   /// 第几页在长条上的位置（缩放前）
   Rect _pageBox(int i) => _h
-      ? Rect.fromLTWH(_tops[i], _cross[i].$1, _heights[i], _cross[i].$2)
+      ? Rect.fromLTWH(
+          _rtl ? _total - _tops[i] - _heights[i] : _tops[i],
+          _cross[i].$1,
+          _heights[i],
+          _cross[i].$2,
+        )
       : Rect.fromLTWH(0, _tops[i], _layoutWidth, _heights[i]);
 
   /// 屏幕在长条方向上有多长
@@ -1391,7 +1529,7 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
 
   double get _scale => _zoom.value.getMaxScaleOnAxis();
 
-  /// 长条上第 y 处是第几页
+  /// 离开头 y 处是第几页（左右连续时先用 [_fromStart] 换算）
   int _pageAt(double y) {
     var lo = 0, hi = _tops.length - 1;
     while (lo < hi) {
@@ -1409,7 +1547,7 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
     if (_tops.isEmpty || _view.isEmpty) return;
     final t = _zoom.value.getTranslation();
     final center = _h
-        ? (_view.width / 2 - t.x) / _scale
+        ? _fromStart((_view.width / 2 - t.x) / _scale)
         : (_view.height / 2 - t.y) / _scale;
     final i = _pageAt(center);
     if (i != _current) {
@@ -1443,13 +1581,16 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
     final s = _scale;
     final t = _zoom.value.getTranslation();
     if (_h) {
-      // 这一页在屏幕上左右居中（放大了时从这一页的左边看起）
+      // 这一页在屏幕上左右居中（放大了时从这一页开头那一边看起）
       final box = _pageBox(page);
       var x = box.left;
       if (s * box.width < _view.width) {
         x -= (_view.width / s - box.width) / 2;
       } else if (focus != null) {
         x += focus.left * box.width - _view.width / 3 / s;
+      } else if (_rtl) {
+        // 从右往左：放大了从这一页的右边看起
+        x = box.right - _view.width / s;
       }
       _zoom.value = _clamp(
         Matrix4.identity()
@@ -1491,7 +1632,7 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
     final before = _zoom.value.getTranslation();
     _zoom.value = _clamp(
       _zoom.value.clone()
-        ..leftTranslateByDouble(_h ? -dy : 0, _h ? 0 : -dy, 0, 1),
+        ..leftTranslateByDouble(_h ? (_rtl ? dy : -dy) : 0, _h ? 0 : -dy, 0, 1),
     );
     setState(() {});
     final after = _zoom.value.getTranslation();
@@ -1508,7 +1649,7 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
   (int, Offset)? locate(Offset point) {
     if (_tops.isEmpty) return null;
     final scene = _zoom.toScene(point);
-    final i = _pageAt(_h ? scene.dx : scene.dy);
+    final i = _pageAt(_h ? _fromStart(scene.dx) : scene.dy);
     final box = _pageBox(i);
     return (
       i,
@@ -1617,8 +1758,9 @@ class PdfScrollSurfaceState extends State<PdfScrollSurface>
             xs.reduce(max),
             ys.reduce(max),
           );
-          final first = _pageAt(_h ? rect.left : rect.top);
-          final last = _pageAt(_h ? rect.right : rect.bottom);
+          final a = _pageAt(_h ? _fromStart(rect.left) : rect.top);
+          final b = _pageAt(_h ? _fromStart(rect.right) : rect.bottom);
+          final first = min(a, b), last = max(a, b);
           final content = _content;
           return SizedBox(
             width: content.width,

@@ -1,15 +1,17 @@
 package com.dabeidushu.app
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.os.StatFs
 import android.view.KeyEvent
-import com.ryanheise.audioservice.AudioServiceActivity
+import com.ryanheise.audioservice.AudioServiceFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-// 继承 AudioServiceActivity：听书的后台播放服务（audio_service）需要和界面共用同一个 FlutterEngine。
-class MainActivity : AudioServiceActivity() {
+// 继承 AudioServiceFragmentActivity：听书的后台播放服务（audio_service）需要和界面共用同一个 FlutterEngine；
+// 用 Fragment 版是因为隐藏书单的系统验证（local_auth，安卓的 BiometricPrompt）要求 FragmentActivity。
+class MainActivity : AudioServiceFragmentActivity() {
     private var importChannel: ImportChannel? = null
     private var readerChannel: ReaderChannel? = null
     private var shareChannel: ShareChannel? = null
@@ -31,6 +33,8 @@ class MainActivity : AudioServiceActivity() {
                 }
                 // 系统现在用多粗的字（HyperOS"字体粗细"、"粗体文字"），App 的字跟着走
                 "systemFontWeight" -> result.success(SystemFontWeight.detect(this))
+                // 安卓版本（API 级别）：安卓 8 及以下的指纹对话框要 AppCompat 主题，隐藏书单在那些版本上不用系统验证
+                "sdkInt" -> result.success(Build.VERSION.SDK_INT)
                 else -> result.notImplemented()
             }
         }

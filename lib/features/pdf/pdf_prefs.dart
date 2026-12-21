@@ -198,3 +198,31 @@ class PdfPrefsController extends Notifier<PdfPrefs> {
 final pdfPrefsProvider = NotifierProvider<PdfPrefsController, PdfPrefs>(
   PdfPrefsController.new,
 );
+
+/// 这本 PDF 从右往左读（左右翻页、左右连续时；上下连续不分左右）。
+/// 每本书各记各的（同一个人既读横排论文也读竖排漫画、古籍），默认从左往右；只存本机
+class PdfRtlController extends AsyncNotifier<bool> {
+  PdfRtlController(this.bookId);
+
+  final String bookId;
+
+  static String keyOf(String bookId) => 'pdf.rtl.$bookId';
+
+  @override
+  Future<bool> build() async =>
+      await ref.read(bookRepositoryProvider).getSetting(keyOf(bookId)) == '1';
+
+  Future<void> set(bool rtl) async {
+    if (state.value == rtl) return;
+    state = AsyncData(rtl);
+    final repo = ref.read(bookRepositoryProvider);
+    await (rtl
+        ? repo.setSetting(keyOf(bookId), '1')
+        : repo.deleteSetting(keyOf(bookId)));
+  }
+}
+
+final pdfRtlProvider =
+    AsyncNotifierProvider.family<PdfRtlController, bool, String>(
+      PdfRtlController.new,
+    );

@@ -17,7 +17,7 @@ class SelectionActions {
     required this.onVoiceNote,
     required this.onExcerpt,
     required this.onCopy,
-    required this.onMarkAd,
+    this.onMarkAd,
     this.lastMark = (MarkStyle.line, MarkColor.red),
     this.onAsk,
     this.onTranslate,
@@ -38,8 +38,8 @@ class SelectionActions {
   final VoidCallback onExcerpt;
   final VoidCallback onCopy;
 
-  /// 标为广告（直接加成净化规则，不用再编辑）
-  final VoidCallback onMarkAd;
+  /// 标为广告（直接加成净化规则，不用再编辑）；PDF 没有净化，为 null 时不显示
+  final VoidCallback? onMarkAd;
 
   /// 问 AI：打开"问这本书"，选中的文字作为引用；没设置 AI 等情况下为 null
   final VoidCallback? onAsk;
@@ -57,7 +57,7 @@ class SelectionActions {
 /// 选文字：像截屏点选一样——
 ///
 /// - 点一下没选中的字：选中整段；点已选中的字：取消那一句；可以选好几段
-/// - 按住上下拖动：拖过的段落整段选上（左右铺满）
+/// - 按住上下拖动：拖过的段落整段选上（左右铺满）；竖排时左右拖动、上下铺满
 /// - 右边两个淡淡的小箭头翻上一页 / 下一页，可以跨页接着选
 /// - 选中后在选区旁边浮出和"长按拖选"一样的深色菜单（[SelectionMenu]）
 ///
@@ -76,7 +76,11 @@ class TextSelectOverlay extends StatefulWidget {
     this.selectionBounds,
     this.selectionCenterX,
     this.dark = false,
+    this.vertical = false,
   });
+
+  /// 竖排：拖动的框是竖的（左右拖过的列整段选上，上下铺满）
+  final bool vertical;
 
   /// 选中的字在这一屏上占的范围（这一层的坐标）：浮动菜单放在它上面或下面；不在屏幕上时为 null
   final Rect? selectionBounds;
@@ -163,14 +167,21 @@ class TextSelectOverlayState extends State<TextSelectOverlay> {
                 onTapUp: _onTapUp,
                 child: CustomPaint(
                   painter: _BandPainter(
-                    band: _dragging
+                    band: !_dragging
+                        ? null
+                        : widget.vertical
                         ? Rect.fromLTRB(
+                            min(_from!.dx, _to!.dx),
+                            TextSelectOverlay.bandInset,
+                            max(_from!.dx, _to!.dx),
+                            size.height - TextSelectOverlay.bandInset,
+                          )
+                        : Rect.fromLTRB(
                             TextSelectOverlay.bandInset,
                             min(_from!.dy, _to!.dy),
                             size.width - TextSelectOverlay.bandInset,
                             max(_from!.dy, _to!.dy),
-                          )
-                        : null,
+                          ),
                   ),
                 ),
               ),
@@ -188,6 +199,8 @@ class TextSelectOverlayState extends State<TextSelectOverlay> {
                       child: _Hint(
                         selected
                             ? S.selectCount(widget.selectedChars)
+                            : widget.vertical
+                            ? S.selectHintVertical
                             : S.selectHint,
                       ),
                     ),

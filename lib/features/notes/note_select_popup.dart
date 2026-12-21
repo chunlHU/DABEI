@@ -31,12 +31,18 @@ class SpanSelectOverlay extends StatefulWidget {
     required this.onHandleMove,
     required this.onHandleEnd,
     this.anchor,
+    this.passThrough = false,
   });
+
+  /// 不盖住整页：点、长按、拖动、缩放都落到下面的页面上，由阅读页自己处理（PDF 选区显示着时
+  /// 还能拖动、缩放页面）；这一层只有拖柄和菜单接手势
+  final bool passThrough;
 
   /// 两头都不在这一页上时（点的划线跨了页），菜单对着它放（这一层的坐标）
   final Rect? anchor;
 
-  /// 选区起点、终点那一行的竖条（这一层的坐标：宽度为 0，上下是那一行的字高）；不在屏幕上时为 null
+  /// 选区起点、终点那一行的竖条（这一层的坐标：宽度为 0，上下是那一行的字高）；不在屏幕上时为 null。
+  /// 竖排时是横条（高度为 0，左右是那一列的宽）
   final Rect? start;
   final Rect? end;
 
@@ -81,6 +87,7 @@ class _SpanSelectOverlayState extends State<SpanSelectOverlay> {
 
   Widget _handle(int which, Rect caret) {
     const d = SpanSelectOverlay.handleSize;
+    if (caret.height == 0) return _crossHandle(which, caret);
     // 起点的圆点挂在左下、尖角朝右上；终点的挂在右下、尖角朝左上
     final left = which == 0 ? caret.left - d : caret.left;
     return Positioned(
@@ -113,14 +120,63 @@ class _SpanSelectOverlayState extends State<SpanSelectOverlay> {
     );
   }
 
-  /// 拖柄上方那一截竖线（标出选区的头尾）
-  Widget _stem(Rect caret) => Positioned(
-    left: caret.left - 1,
-    top: caret.top,
-    width: 2,
-    height: caret.height,
-    child: const IgnorePointer(child: ColoredBox(color: NoteColors.green)),
-  );
+  /// 竖排的拖柄：起点的挂在横条右上、终点的挂在横条左下，拖动时对准横条的中点
+  Widget _crossHandle(int which, Rect caret) {
+    const d = SpanSelectOverlay.handleSize;
+    final start = which == 0;
+    return Positioned(
+      left: (start ? caret.right : caret.left - d) - 12,
+      top: start ? caret.top - d - 16 : caret.top - 4,
+      width: d + 24,
+      height: d + 20,
+      child: Semantics(
+        label: start ? S.popHandleStart : S.popHandleEnd,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onPanStart: (s) {
+            _grab = caret.center - _local(s.globalPosition);
+            widget.onHandleStart(which);
+          },
+          onPanUpdate: (u) =>
+              widget.onHandleMove(_local(u.globalPosition) + _grab),
+          onPanEnd: (_) {
+            widget.onHandleEnd();
+            HapticFeedback.selectionClick();
+          },
+          child: Padding(
+            padding: start
+                ? const EdgeInsets.fromLTRB(12, 16, 12, 4)
+                : const EdgeInsets.fromLTRB(12, 4, 12, 16),
+            child: RotatedBox(
+              quarterTurns: start ? 2 : 0,
+              child: CustomPaint(painter: _HandlePainter(start: true)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 拖柄上方那一截竖线（标出选区的头尾）；竖排时是横线
+  Widget _stem(Rect caret) => caret.height == 0
+      ? Positioned(
+          left: caret.left,
+          top: caret.top - 1,
+          width: caret.width,
+          height: 2,
+          child: const IgnorePointer(
+            child: ColoredBox(color: NoteColors.green),
+          ),
+        )
+      : Positioned(
+          left: caret.left - 1,
+          top: caret.top,
+          width: 2,
+          height: caret.height,
+          child: const IgnorePointer(
+            child: ColoredBox(color: NoteColors.green),
+          ),
+        );
 
   @override
   Widget build(BuildContext context) {
@@ -133,16 +189,18 @@ class _SpanSelectOverlayState extends State<SpanSelectOverlay> {
       },
       child: Stack(
         children: [
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapUp: (_) => widget.onCancel(),
-              onLongPressStart: (d) => widget.onLongPressStart(d.localPosition),
-              onLongPressMoveUpdate: (d) =>
-                  widget.onLongPressMove(d.localPosition),
-              onLongPressEnd: (_) => widget.onLongPressEnd(),
+          if (!widget.passThrough)
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (_) => widget.onCancel(),
+                onLongPressStart: (d) =>
+                    widget.onLongPressStart(d.localPosition),
+                onLongPressMoveUpdate: (d) =>
+                    widget.onLongPressMove(d.localPosition),
+                onLongPressEnd: (_) => widget.onLongPressEnd(),
+              ),
             ),
-          ),
           if (start != null) ...[_stem(start), _handle(0, start)],
           if (end != null) ...[_stem(end), _handle(1, end)],
           if (!widget.dragging &&
@@ -150,7 +208,12 @@ class _SpanSelectOverlayState extends State<SpanSelectOverlay> {
             Positioned.fill(
               child: CustomSingleChildLayout(
                 delegate: SelectionMenuLayout(
-                  top: (start ?? end ?? widget.anchor)!.top,
+                  // 竖排时起点的拖柄挂在横条上方：菜单再往上让开它
+                  top:
+                      (start ?? end ?? widget.anchor)!.top -
+                      (start != null && start.height == 0
+                          ? SpanSelectOverlay.handleSize + 8
+                          : 0),
                   bottom: (end ?? start ?? widget.anchor)!.bottom,
                   centerX: start != null && end != null && start.top == end.top
                       ? (start.left + end.left) / 2
@@ -230,7 +293,7 @@ class SelectionMenuLayout extends SingleChildLayoutDelegate {
 }
 
 /// 选中文字后浮在选区旁边的深色菜单（三种选文字方式共用）：
-/// 复制、划线、写想法、说一句、摘录、问 AI、翻译、广告。
+/// 复制、划线、写想法、说一句、摘录、问 AI、翻译、广告（PDF 没有）。
 ///
 /// - 一行放得下（平板、横屏）就一行全放；放不下时放前面几个，右边一个小箭头翻到其余的
 /// - 点"划线"：先用上一次的样式和颜色划上，菜单上面再出一排样式和颜色，点了就换掉刚划的
@@ -291,7 +354,8 @@ class _SelectionMenuState extends State<SelectionMenu> {
         _Item(Icons.auto_awesome_outlined, S.popAsk, a.onAsk),
       if (a.onTranslate != null)
         _Item(Icons.translate_rounded, S.selectTranslate, a.onTranslate),
-      _Item(Icons.block_rounded, S.selectAd, a.onMarkAd),
+      if (a.onMarkAd != null)
+        _Item(Icons.block_rounded, S.selectAd, a.onMarkAd),
     ];
   }
 
