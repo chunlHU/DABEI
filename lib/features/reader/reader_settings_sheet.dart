@@ -670,7 +670,12 @@ class _FontLabel extends StatelessWidget {
 /// 样子和翻页方式的块一样；从右往左时高亮（不是默认的方向），后面一道细线和翻页方式隔开。
 /// PDF 的设置面板也用它
 class DirectionPill extends StatelessWidget {
-  const DirectionPill({super.key, required this.rtl, required this.onTap});
+  const DirectionPill({
+    super.key,
+    required this.rtl,
+    required this.onTap,
+    this.enabled = true,
+  });
 
   /// 这一行的块左右留白（比别的行窄一点，加上它一行还放得下）
   static const rowPadding = 11.0;
@@ -678,18 +683,24 @@ class DirectionPill extends StatelessWidget {
   final bool rtl;
   final VoidCallback onTap;
 
+  /// false：现在的翻页方式不分左右（PDF 上下连续），淡下去，点了由 [onTap] 给提示
+  final bool enabled;
+
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      SheetPill(
-        padding: rowPadding,
-        selected: rtl,
-        tooltip:
-            '${S.setDirection}：'
-            '${rtl ? S.directionRtlFull : S.directionLtrFull}',
-        onTap: onTap,
-        child: Text(rtl ? S.directionRtl : S.directionLtr),
+      Opacity(
+        opacity: enabled ? 1 : 0.4,
+        child: SheetPill(
+          padding: rowPadding,
+          selected: rtl && enabled,
+          tooltip:
+              '${S.setDirection}：'
+              '${rtl ? S.directionRtlFull : S.directionLtrFull}',
+          onTap: onTap,
+          child: Text(rtl ? S.directionRtl : S.directionLtr),
+        ),
       ),
       Container(
         width: hairlineWidth * 2,

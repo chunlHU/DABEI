@@ -932,6 +932,8 @@ class StringsZhHans {
   String get directionLtrFull => '从左往右（下一页在右边）';
   String get directionRtlFull => '从右往左（下一页在左边）';
   String get verticalNoScroll => '竖排时不能上下滚动，按平移翻页';
+  String get pdfDirectionSideways => '阅读方向只对左右翻页、左右连续有效';
+  String get pdfSelectScanned => '这一页没有文字层（扫描的图片），可以用框选摘录';
   String get statsTodayLabel => '今天';
   // 时长（阅读统计、我的）
   String get timeUnderMinute => '不到 1 分钟';

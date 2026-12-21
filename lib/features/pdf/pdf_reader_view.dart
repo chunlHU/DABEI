@@ -176,6 +176,13 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
 
   PdfSurface? get _surface => _surfaceKey.currentState as PdfSurface?;
 
+  /// 这本书从右往左读（上下连续时不分左右）
+  bool get _rtl {
+    final prefs = ref.read(pdfPrefsProvider);
+    return (!prefs.scroll || prefs.horizontal) &&
+        (ref.read(pdfRtlProvider(_bookId)).value ?? false);
+  }
+
   String get _bookId => widget.book.id;
 
   @override
@@ -414,11 +421,12 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
       }
     }
     final prefs = ref.read(pdfPrefsProvider);
-    // 一页一页翻、左右连续时点左右两边翻页
+    // 一页一页翻、左右连续时点左右两边翻页（从右往左读时点左边是下一页）
     final paged = !prefs.scroll || prefs.horizontal;
     if (paged && !s.zoomed) {
-      if (at.dx < width / 3) return _turn(-1);
-      if (at.dx > width * 2 / 3) return _turn(1);
+      final next = _rtl ? -1 : 1;
+      if (at.dx < width / 3) return _turn(-next);
+      if (at.dx > width * 2 / 3) return _turn(next);
     }
     final first = _tapAt;
     if (_tapWait?.isActive ?? false) {
@@ -989,6 +997,7 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
         ref.watch(bookSettingsProvider(_bookId)).value ??
         const ReaderSettings();
     final prefs = ref.watch(pdfPrefsProvider);
+    ref.watch(pdfRtlProvider(_bookId));
     if (_entered) _system.apply(settings, onVolumeKey: _turn);
     final theme = settings.effectiveTheme(Theme.of(context).brightness);
     final size = MediaQuery.sizeOf(context);
@@ -1080,6 +1089,7 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
               crop: _crop,
               onZoomed: _onZoomed,
               horizontal: prefs.horizontal,
+              rtl: _rtl,
             )
           : PdfPagedSurface(
               key: _surfaceKey,
@@ -1092,6 +1102,7 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
               tint: tint,
               crop: _crop,
               onZoomed: _onZoomed,
+              rtl: _rtl,
             );
     }
     final toolsExpanded = prefs.toolsExpanded || _toolsOpen || _tool != null;
@@ -1252,6 +1263,7 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
                 onJump: engine.pageCount <= 1
                     ? null
                     : (v) => _jump((v * (engine.pageCount - 1)).round()),
+                rtl: _rtl,
                 onToc: () => unawaited(_showToc()),
                 onNotes: _showNotes,
                 onSettings: () => unawaited(_showSettings(theme, sideNotes)),

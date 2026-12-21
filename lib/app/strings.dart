@@ -794,6 +794,8 @@ abstract final class S {
   static String get directionLtrFull => _t.directionLtrFull;
   static String get directionRtlFull => _t.directionRtlFull;
   static String get verticalNoScroll => _t.verticalNoScroll;
+  static String get pdfDirectionSideways => _t.pdfDirectionSideways;
+  static String get pdfSelectScanned => _t.pdfSelectScanned;
   static String get statsTodayLabel => _t.statsTodayLabel;
   static String get timeUnderMinute => _t.timeUnderMinute;
   static String timeMinutes(int m) => _t.timeMinutes(m);

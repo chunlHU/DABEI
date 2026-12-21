@@ -532,6 +532,166 @@ void main() {
       await settle(tester);
     });
 
+    testWidgets('这本书从右往左读：左右翻页时点左边、往右划是下一页，下一页从左边进来', (tester) async {
+      await BookRepository(
+        app.db,
+        app.paths,
+      ).setSetting(PdfRtlController.keyOf('p'), '1');
+      await open(tester, FakePdfEngine());
+      final r = tester.getRect(find.byType(PdfReaderView));
+      await tester.tapAt(Offset(r.width * 0.1, r.height / 3));
+      await tester.pumpAndSettle();
+      expect(find.text('2 / 3'), findsOneWidget);
+      await tester.dragFrom(r.center, Offset(r.width * 0.6, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('3 / 3'), findsOneWidget);
+      // 翻页的过程中下一页在左边
+      final g = await tester.startGesture(r.center);
+      await g.moveBy(const Offset(-20, 0));
+      await g.moveBy(Offset(-r.width * 0.3, 0));
+      await tester.pump();
+      final shown = tester
+          .widgetList<PdfPageLayer>(find.byType(PdfPageLayer))
+          .map((l) => l.page)
+          .toSet();
+      expect(shown, containsAll([1, 2]));
+      final prev = tester.getRect(
+        find.byWidgetPredicate((w) => w is PdfPageLayer && w.page == 1),
+      );
+      expect(prev.left, greaterThan(r.width * 0.5), reason: '上一页在右边');
+      await g.up();
+      await tester.pumpAndSettle();
+      expect(find.text('3 / 3'), findsOneWidget, reason: '没拖过一半，回到原页');
+      await tester.tapAt(Offset(r.width * 0.9, r.height / 3));
+      await tester.pumpAndSettle();
+      expect(find.text('2 / 3'), findsOneWidget);
+      // 页码进度条也从右往左
+      await openMenu(tester);
+      expect(
+        tester
+            .widget<Directionality>(
+              find
+                  .ancestor(
+                    of: find.byType(Slider),
+                    matching: find.byType(Directionality),
+                  )
+                  .first,
+            )
+            .textDirection,
+        TextDirection.rtl,
+      );
+      await app.unmount(tester);
+      await settle(tester);
+    });
+
+    testWidgets('左右连续、从右往左：第二页在第一页左边，往右滑往后看，点左边翻一页', (tester) async {
+      final repo = BookRepository(app.db, app.paths);
+      await repo.setSetting(
+        PdfPrefsController.key,
+        jsonEncode({'scroll': true, 'horizontal': true}),
+      );
+      await repo.setSetting(PdfRtlController.keyOf('p'), '1');
+      await open(tester, FakePdfEngine(pages: 4));
+      final surface = tester.state<PdfScrollSurfaceState>(
+        find.byType(PdfScrollSurface),
+      );
+      final view = surface.viewSize;
+      final p0 = surface.pageRect(0)!, p1 = surface.pageRect(1)!;
+      expect(p0.left, greaterThanOrEqualTo(-0.5));
+      expect(p0.right, lessThanOrEqualTo(view.width + 0.5));
+      expect(p1.right, lessThan(p0.left), reason: '第二页在左边');
+      expect(find.text('1 / 4'), findsOneWidget);
+
+      await tester.dragFrom(
+        Offset(view.width * 0.2, view.height / 2),
+        Offset(view.width * 0.7, 0),
+      );
+      await settle(tester);
+      expect(surface.pageRect(0)!.left, greaterThan(view.width * 0.5));
+      expect(find.text('2 / 4'), findsOneWidget);
+
+      await tester.tapAt(Offset(view.width * 0.1, view.height / 2));
+      await tester.pump(const Duration(milliseconds: 400));
+      await settle(tester);
+      expect(find.text('3 / 4'), findsOneWidget);
+      final p2 = surface.pageRect(2)!;
+      expect(p2.center.dx, closeTo(view.width / 2, 1));
+      expect(surface.locate(p2.center)!.$1, 2);
+      expect(surface.locate(p2.center)!.$2.dx, closeTo(0.5, 0.01));
+      // 自动阅读往后滚：内容往右走
+      final before = surface.pageRect(2)!.left;
+      expect(surface.scrollBy(30), isTrue);
+      expect(surface.pageRect(2)!.left, closeTo(before + 30, 0.5));
+      await app.unmount(tester);
+      await settle(tester);
+    });
+
+    testWidgets('PDF 设置"翻页"一行最前面是阅读方向：按书记；上下连续时变灰，点了提示', (tester) async {
+      await open(tester, FakePdfEngine());
+      final ctx = tester.element(find.byType(PdfReaderView));
+      final container = ProviderScope.containerOf(ctx);
+      unawaited(
+        showPdfSettings(
+          ctx,
+          theme: ReaderTheme.values.first,
+          bookId: 'p',
+          sideNotes: false,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getCenter(find.text(S.directionLtr)).dx,
+        lessThan(tester.getCenter(find.text(S.pdfFlowPaged)).dx),
+      );
+      expect(
+        (tester.getCenter(find.text(S.directionLtr)).dy -
+                tester.getCenter(find.text(S.pdfFlowPaged)).dy)
+            .abs(),
+        lessThan(1),
+      );
+      await tester.tap(find.text(S.directionLtr));
+      await settle(tester);
+      expect(find.text(S.directionRtl), findsOneWidget);
+      expect(container.read(pdfRtlProvider('p')).value, isTrue);
+      expect(
+        await BookRepository(
+          app.db,
+          app.paths,
+        ).getSetting(PdfRtlController.keyOf('p')),
+        '1',
+      );
+      expect(
+        await BookRepository(
+          app.db,
+          app.paths,
+        ).getSetting(PdfRtlController.keyOf('other')),
+        isNull,
+        reason: '别的书不跟着变',
+      );
+      expect(
+        tester
+            .state<PdfPagedSurfaceState>(find.byType(PdfPagedSurface))
+            .widget
+            .rtl,
+        isTrue,
+      );
+
+      // 上下连续：变灰，点了只提示、不改
+      await tester.tap(find.text(S.pdfFlowScroll));
+      await settle(tester);
+      await tester.tap(find.text(S.directionRtl));
+      await tester.pump();
+      expect(find.text(S.pdfDirectionSideways), findsOneWidget);
+      expect(container.read(pdfRtlProvider('p')).value, isTrue);
+      expect(
+        tester.widget<PdfScrollSurface>(find.byType(PdfScrollSurface)).rtl,
+        isFalse,
+      );
+      await tester.pump(const Duration(seconds: 3));
+      await app.unmount(tester);
+      await settle(tester);
+    });
+
     testWidgets(
       '平板：笔记栏默认展开、只列当前页的笔记，翻页跟着换；拖分隔线改宽度并记住；点小箭头折叠、展开；收起、再展开；设置里显示 / 收起',
       (tester) async {

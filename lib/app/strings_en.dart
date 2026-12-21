@@ -3924,6 +3924,12 @@ Contents: reading progress, booklists and settings for $books books; $notes note
   @override
   String get verticalNoScroll =>
       'Vertical text can’t scroll up and down; pages slide instead';
+  @override
+  String get pdfDirectionSideways =>
+      'Page direction only applies to sideways paging and sideways scrolling';
+  @override
+  String get pdfSelectScanned =>
+      'This page has no text layer (it’s a scanned image). Use the box tool to clip it';
 }
 
 const _monthNames = [

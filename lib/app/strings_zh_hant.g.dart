@@ -2133,6 +2133,12 @@ class StringsZhHant extends StringsZhHans {
   String get verticalNoScroll => '豎排時不能上下滾動，按平移翻頁';
 
   @override
+  String get pdfDirectionSideways => '閱讀方向只對左右翻頁、左右連續有效';
+
+  @override
+  String get pdfSelectScanned => '這一頁沒有文字層（掃描的圖片），可以用框選摘錄';
+
+  @override
   String get timeUnderMinute => '不到 1 分鐘';
 
   @override
