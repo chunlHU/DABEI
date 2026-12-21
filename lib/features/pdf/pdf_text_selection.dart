@@ -12,7 +12,6 @@ import '../../data/providers.dart';
 import '../../platform/share_channel.dart';
 import '../notes/marks.dart';
 import '../notes/note_export.dart' show showNoteCardSheet;
-import '../notes/note_labels.dart';
 import '../notes/note_repository.dart';
 import '../notes/note_select.dart';
 import '../notes/note_select_popup.dart';
@@ -33,7 +32,7 @@ import 'pdf_text_select.dart';
 /// - 松手后两头各一个拖柄，可以微调；点空白处取消
 /// - 浮动菜单：复制、划线（直线 / 波浪线 / 高亮，换颜色）、写想法、说一句、摘录、问 AI、翻译（没有"标为广告"）
 /// - 划线和笔记按文字层里字的范围存（[NoteAnchor.pdfText]），沿着每一行画，放大时跟着放大
-/// - 点已有的划线：选中那一条，可以删除；点笔记的小圆点打开那条笔记
+/// - 记了笔记的字底下一排小点（和 TXT / EPUB 一样），点这些字打开笔记；点已有的划线：选中那一条，可以删除
 ///
 /// 选区显示着时一根手指拖动、两根手指缩放照常（拖柄、菜单跟着页面走）。
 /// 扫描版（没有文字层）的页上长按提示用框选摘录。
@@ -56,6 +55,9 @@ mixin PdfTextSelection on ConsumerState<PdfReaderView> {
 
   /// 打开一条笔记
   void openTextNote(String noteId);
+
+  /// 打开本书笔记（点的地方叠着几条笔记时）
+  void openAllNotes();
 
   // ---------------- 选区 ----------------
 
@@ -180,19 +182,19 @@ mixin PdfTextSelection on ConsumerState<PdfReaderView> {
     final (page, pos) = hit;
     final r = s.pageRect(page);
     if (r == null || r.isEmpty) return false;
-    // 小圆点很小：手指周围 16 点内都算
-    final slop = 16 / r.width;
-    for (final n in textDecor.textNotes[page] ?? const <PdfTextNote>[]) {
-      final dot = n.dot;
-      if (dot == null) continue;
-      final d = Offset(
-        (dot.dx - pos.dx),
-        (dot.dy - pos.dy) * r.height / r.width,
-      );
-      if (d.distance <= slop) {
-        openTextNote(n.noteId);
-        return true;
-      }
+    // 点在记了笔记的字上：打开那条笔记（几条叠在一起时打开本书笔记），和 TXT / EPUB 一样先看笔记再看划线
+    final pad = 2 / r.width;
+    final hits = {
+      for (final n in textDecor.textNotes[page] ?? const <PdfTextNote>[])
+        if (n.rects.any((x) => x.inflate(pad).contains(pos))) n.noteId,
+    };
+    if (hits.length == 1) {
+      openTextNote(hits.single);
+      return true;
+    }
+    if (hits.length > 1) {
+      openAllNotes();
+      return true;
     }
     for (final m in _pdfMarks) {
       final a = m.anchor;
@@ -238,7 +240,7 @@ mixin PdfTextSelection on ConsumerState<PdfReaderView> {
     unawaited(_refreshTextDecor());
   }
 
-  /// 笔记变了：长按选字记的笔记在最后一行末尾画小圆点
+  /// 笔记变了：长按选字记的笔记，这些字底下画一排小点
   void onTextNotes(List<Note> notes) {
     _textNotes = [
       for (final n in notes)
@@ -277,11 +279,7 @@ mixin PdfTextSelection on ConsumerState<PdfReaderView> {
     for (final n in _textNotes) {
       final a = n.anchor!;
       (textDecor.textNotes[a.pdf!.page] ??= []).add(
-        PdfTextNote(
-          n.id,
-          rectsOf(a),
-          NoteColor.of(n.color)?.color ?? const Color(0xFF2E9C8F),
-        ),
+        PdfTextNote(n.id, rectsOf(a)),
       );
     }
     textDecor.changed();

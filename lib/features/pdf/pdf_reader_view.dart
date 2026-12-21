@@ -214,6 +214,9 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView>
   void askWithQuote(String quote) => _ask(quote: quote);
 
   @override
+  void openAllNotes() => _showNotes();
+
+  @override
   void openTextNote(String noteId) {
     final note = _notes.where((n) => n.id == noteId).firstOrNull;
     if (note != null) unawaited(_openNote(note));

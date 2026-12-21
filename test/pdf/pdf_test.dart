@@ -1173,7 +1173,9 @@ void main() {
       await settle(tester);
     });
 
-    testWidgets('选字后摘录：存成"摘录"笔记，原文是选中的字（不是图片）；页面上画小圆点，点它打开笔记', (tester) async {
+    testWidgets('选字后摘录：存成"摘录"笔记，原文是选中的字（不是图片）；字底下画一排小点，点这些字打开笔记', (
+      tester,
+    ) async {
       await open(tester, textEngine());
       final g = await tester.startGesture(charCenter(tester, 0, line: 1));
       await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
@@ -1195,10 +1197,16 @@ void main() {
       final sel =
           tester.state<State>(find.byType(PdfReaderView)) as PdfTextSelection;
       final decor = sel.textDecor;
-      final dot = decor.textNotes[0]!.single.dot!;
+      // 选中的五个字在同一行：一个框，底下画小点
+      final lines = decor.textNotes[0]!.single.rects;
+      expect(lines, hasLength(1));
+      expect(lines.single.left, closeTo(0.1, 1e-9));
+      expect(lines.single.right, closeTo(0.35, 1e-9));
       expect(decor.boxes[0], isNull, reason: '不画框选摘录的框');
       await tester.pump(const Duration(seconds: 5));
-      await tester.tapAt(onPage(tester, dot));
+      expect(find.textContaining('第二行的文'), findsNothing);
+      // 点这几个字中间的一个：打开这条笔记
+      await tester.tapAt(charCenter(tester, 2, line: 1));
       await tester.pumpAndSettle();
       expect(find.textContaining('第二行的文'), findsWidgets);
       await app.unmount(tester);

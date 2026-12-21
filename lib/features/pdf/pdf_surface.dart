@@ -7,6 +7,7 @@ import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../notes/marks.dart' show MarkStyle;
+import '../reader/render/page_painter.dart' show PagePainter;
 import 'engine/pdf_engine.dart';
 import 'pdf_ink.dart';
 
@@ -123,21 +124,13 @@ class PdfTextMark {
   final Color color;
 }
 
-/// 长按选字后记的笔记（写想法、说一句、摘录）：在最后一行末尾画一个小圆点，点它打开笔记
+/// 长按选字后记的笔记（写想法、说一句、摘录）：和 TXT / EPUB 一样，这些字每一行底下画一排小点，
+/// 点这些字打开笔记
 class PdfTextNote {
-  const PdfTextNote(this.noteId, this.rects, this.color);
+  const PdfTextNote(this.noteId, this.rects);
 
   final String noteId;
   final List<Rect> rects;
-  final Color color;
-
-  /// 小圆点在页面上的位置（0–1）
-  Offset? get dot {
-    final last = rects.lastOrNull;
-    if (last == null) return null;
-    // 挂在最后一个字的右上角上方，不盖住后面的字
-    return Offset(last.right, last.top - last.height * 0.2);
-  }
 }
 
 /// 画在页面上的东西：涂鸦、摘录框、正在框选的框、刚跳过来时闪一下的框、
@@ -551,16 +544,20 @@ class _DecorPainter extends CustomPainter {
         }
       }
     }
+    // 记了笔记的字：底下一排稀疏的浅色小点，大小、间距和 TXT / EPUB 一样（页面按屏幕宽排时），放大时跟着放大
+    final dots = Paint()..color = PagePainter.markColor.withValues(alpha: 0.8);
     for (final n in decor.textNotes[page] ?? const <PdfTextNote>[]) {
-      final dot = n.dot;
-      final last = n.rects.lastOrNull;
-      if (dot == null || last == null) continue;
-      final h = last.height * size.height;
-      canvas.drawCircle(
-        Offset(dot.dx * size.width, dot.dy * size.height),
-        max(2, h * 0.14),
-        Paint()..color = n.color,
-      );
+      for (final line in n.rects) {
+        final r = scaled(line);
+        final h = r.height;
+        final radius = (h * 0.055).clamp(0.9, 1.5);
+        final step = (h * 0.32).clamp(4.5, 8.0);
+        // 和直线一样在字的下面
+        final y = r.bottom + h * 0.1;
+        for (var x = r.left + step / 2; x < r.right; x += step) {
+          canvas.drawCircle(Offset(x, y), radius, dots);
+        }
+      }
     }
     if (decor.textSelection case (final p, final rects) when p == page) {
       final paint = Paint()..color = const Color(0x552E9C8F);
