@@ -51,7 +51,7 @@ void main() {
     await app.unmount(tester);
   });
 
-  testWidgets('"应用到所有书籍"右边的阅读方向按钮：点一下换成从右往左，跟着开关只改这本书', (tester) async {
+  testWidgets('翻页方式一行最前面的阅读方向：点一下换成从右往左，跟着开关只改这本书', (tester) async {
     final c = ProviderContainer(overrides: app.overrides);
     addTearDown(c.dispose);
     await tester.pumpWidget(
