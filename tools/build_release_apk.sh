@@ -155,6 +155,25 @@ if [ -n "$apksigner" ] && [ -n "$KEYTOOL" ]; then
   else
     echo "    签名正确（正式签名）。"
   fi
+  # V1、V2 两种都要有：有的手机（如 ColorOS）的安装器没有 V1 的签名文件就装不上。
+  # apksigner 按安装包的最低安卓版本（7.0）核对，7.0 起系统不看 V1，它就不检查 V1、一律报 false；
+  # 所以假装最低是 6.0（23）让它把 V1 也验一遍
+  schemes="$(JAVA_HOME="$jdk_home" PATH="$jdk_home/bin:$PATH" "$apksigner" verify -v --min-sdk-version 23 "$apk" 2>&1 || true)"
+  if printf '%s\n' "$schemes" | grep -q "Verified using"; then
+    for v in v1 v2; do
+      if ! printf '%s\n' "$schemes" | grep -q "Verified using $v scheme.*: true"; then
+        echo "这个安装包没有 ${v} 签名，有的手机会装不上。检查 android/app/build.gradle.kts 里的 enableV1Signing、enableV2Signing。"
+        exit 1
+      fi
+    done
+    echo "    V1、V2 签名都有。"
+  elif printf '%s\n' "$schemes" | grep -q "DOES NOT VERIFY"; then
+    printf '%s\n' "$schemes" | grep "ERROR" | head -3
+    echo "这个安装包缺 V1 签名（或签名不完整），有的手机会装不上。检查 android/app/build.gradle.kts 里的 enableV1Signing。"
+    exit 1
+  else
+    echo "    核对 V1、V2 的工具没能运行，跳过。"
+  fi
 else
   echo "    没找到核对工具，跳过（不影响安装包）。"
 fi

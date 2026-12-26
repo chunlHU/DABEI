@@ -52,6 +52,10 @@ android {
                 keyPassword = keystoreProperties.getProperty("keyPassword")
                 storeFile = file(keystoreProperties.getProperty("storeFile"))
                 storePassword = keystoreProperties.getProperty("storePassword")
+                // 最低支持安卓 7.0 时打包工具默认只签 V2；有的手机自带的安装器（如 ColorOS）
+                // 装之前要找 V1 的签名文件，找不到就提示"安装包没有签名文件"。两种都签（同一个证书，老用户照常覆盖升级）
+                enableV1Signing = true
+                enableV2Signing = true
             }
         }
     }
