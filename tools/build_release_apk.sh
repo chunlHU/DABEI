@@ -155,6 +155,17 @@ if [ -n "$apksigner" ] && [ -n "$KEYTOOL" ]; then
   else
     echo "    签名正确（正式签名）。"
   fi
+  # V1、V2 两种都要有：有的手机（如 ColorOS）的安装器没有 V1 的签名文件就装不上
+  schemes="$(JAVA_HOME="$jdk_home" PATH="$jdk_home/bin:$PATH" "$apksigner" verify -v "$apk" 2>/dev/null || true)"
+  if [ -n "$schemes" ]; then
+    for v in v1 v2; do
+      if ! printf '%s\n' "$schemes" | grep -q "Verified using $v scheme.*: true"; then
+        echo "这个安装包没有 ${v} 签名，有的手机会装不上。检查 android/app/build.gradle.kts 里的 enableV1Signing、enableV2Signing。"
+        exit 1
+      fi
+    done
+    echo "    V1、V2 签名都有。"
+  fi
 else
   echo "    没找到核对工具，跳过（不影响安装包）。"
 fi
